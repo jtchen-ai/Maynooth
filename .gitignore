@@ -1,0 +1,4 @@
+﻿# Ignore download accelerator cache directories
+.accelerate/
+**/.accelerate/
+
