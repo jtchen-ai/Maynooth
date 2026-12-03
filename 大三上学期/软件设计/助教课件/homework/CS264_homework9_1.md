@@ -1,0 +1,3 @@
+**1.Please briefly describe the implementation of facade pattern.**
+
+The Facade Pattern is a design pattern that provides a simple interface to access a complex system, hiding the complexity of the system's internals. To implement it, we can create a facade class that holds references to various parts of the system and offers a simplified interface for clients to use. Clients interact only with the facade class, without needing to understand the internal details of the system. This helps reduce system complexity and enhances maintainability.

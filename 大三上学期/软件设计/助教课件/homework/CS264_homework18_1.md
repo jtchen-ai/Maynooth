@@ -1,0 +1,2 @@
+**What is the purpose of iterator pattern?**
+The Iterator Pattern is used to provide a consistent way to access the elements of a collection without exposing its internal structure. It decouples the client code from the details of how elements are stored, promoting flexibility and maintainability.
