@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 2 · 色彩模型、图像表示、2D vs 3D 与二维变换 | CS426FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .sandbox-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 760px) {
+      .sandbox-split { grid-template-columns: 1fr; }
+    }
+    .side-panel {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 14px;
+      font-size: 13.5px;
+    }
+    .swatch-box {
+      width: 100%;
+      height: 82px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .swatch-badge {
+      background: rgba(255, 255, 255, 0.92);
+      color: #0f172a;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12.5px;
+    }
+    .coord-list {
+      margin: 8px 0 0;
+      padding: 0;
+      list-style: none;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    .coord-list li {
+      padding: 4px 8px;
+      border-bottom: 1px dashed var(--border-light);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .coord-list li:last-child { border-bottom: none; }
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .diagram-caption {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .matrix-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+    .matrix-card h4 {
+      margin: 0 0 6px;
+      font-size: 14px;
+      color: var(--primary);
+    }
+    .matrix-card p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS426FZ Computer Graphics</span>
+        <span class="badge">Day 2 / 7</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">总控台 Hub</a>
+        <a href="../reference/cs426-exam-cheatsheet.html">速查表</a>
+        <a href="./day01-foundations-devices.html">← Day 1</a>
+        <a href="./day03-3d-transforms-homogeneous.html">Day 3 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Hero & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Lecture 2 (pp. 1–54)</span>
+        <span class="badge badge-exam">2024 Exam Q1(d) · 5 marks &amp; Q2(a) · 6 marks</span>
+        <span class="badge">预计用时 20 min</span>
+      </div>
+      <h1>Day 2：色彩模型、数字图像、2D vs 3D 与二维几何变换</h1>
+      <p class="hook-text">
+        今天攻克图形学从“像素着色”到“几何运动”的核心桥梁：用直觉沙盒吃透 <strong>RGB 加色 vs CMYK 减色</strong>向量与 4 种图像格式，直接拿下必考题 <strong>Q1(d)（2D vs 3D 对比与画图）</strong>，并用 Dr. Pal 的列向量 3×3 齐次矩阵掌握 <strong>2D 平移（Q2a）、缩放、旋转三角推导与 4 类反射</strong>手算。
+      </p>
+    </section>
+
+    <!-- 2. Color Models + Signature Interactive Sandbox #1 -->
+    <section class="section-card">
+      <h2>1. 色彩模型：Additive RGB vs Subtractive CMYK</h2>
+      <p class="transition-in">屏幕发光与纸张吸光是相反的物理过程——先通过下方混色沙盒亲眼看清两套基色向量为何恰好互为对偶。</p>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="mini-card">
+          <h4>Additive Color Model（加色模型 · RGB）</h4>
+          <ul>
+            <li><strong>三原色（Basis）</strong>：Red <code>[1,0,0]</code>, Green <code>[0,1,0]</code>, Blue <code>[0,0,1]</code>。</li>
+            <li><strong>数值范围与场景</strong>：每通道 <strong>0–255</strong>，用于数字屏幕显示（电脑显示器、手机屏幕、电子游戏画面）。</li>
+            <li><strong>混合规律</strong>：色光叠加越混越亮；<strong>C=[0,1,1]</strong>, <strong>M=[1,0,1]</strong>, <strong>Y=[1,1,0]</strong>, <strong>White=[1,1,1]</strong>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>Subtractive Color Model（减色模型 · CMYK）</h4>
+          <ul>
+            <li><strong>基色（Basis）</strong>：Cyan <code>[1,0,0]</code>, Magenta <code>[0,1,0]</code>, Yellow <code>[0,0,1]</code>（另加 Black Key <strong>K</strong>）。</li>
+            <li><strong>数值范围与场景</strong>：按油墨<strong>百分比（0%–100%）</strong>描述，主要用于印刷品（如彩色杂志印刷）。</li>
+            <li><strong>混合规律</strong>：油墨吸收白纸反射光，越混越暗；<strong>R=[0,1,1]</strong>, <strong>G=[1,0,1]</strong>, <strong>B=[1,1,0]</strong>, <strong>Black K=[1,1,1]</strong>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Signature Interactive Sandbox #1 -->
+      <div class="sandbox" id="colorSandbox">
+        <div class="controls-bar">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;" role="group" aria-label="Color model mode">
+            <button type="button" class="btn active" id="btnModeRGB" aria-label="Switch to Additive RGB mode">Additive RGB（屏幕加色）</button>
+            <button type="button" class="btn" id="btnModeCMYK" aria-label="Switch to Subtractive CMYK mode">Subtractive CMYK（印刷减色）</button>
+          </div>
+          <button type="button" class="btn btn-reset" id="btnResetColor" aria-label="Reset color mixer">Reset</button>
+        </div>
+
+        <div class="preset-row" id="colorPresets" aria-label="Canonical color vector presets"></div>
+
+        <div class="controls-bar" id="rgbSliders">
+          <div class="control-group" style="flex:1;">
+            <label for="slR">Red (R): <strong id="valR">255</strong> / 255</label>
+            <input type="range" id="slR" min="0" max="255" value="255" aria-label="Red channel 0 to 255">
+          </div>
+          <div class="control-group" style="flex:1;">
+            <label for="slG">Green (G): <strong id="valG">255</strong> / 255</label>
+            <input type="range" id="slG" min="0" max="255" value="255" aria-label="Green channel 0 to 255">
+          </div>
+          <div class="control-group" style="flex:1;">
+            <label for="slB">Blue (B): <strong id="valB">255</strong> / 255</label>
+            <input type="range" id="slB" min="0" max="255" value="255" aria-label="Blue channel 0 to 255">
+          </div>
+        </div>
+
+        <div class="controls-bar" id="cmykSliders" style="display:none;">
+          <div class="control-group" style="flex:1;">
+            <label for="slC">Cyan (C): <strong id="valC">100</strong>%</label>
+            <input type="range" id="slC" min="0" max="100" value="100" aria-label="Cyan ink percentage">
+          </div>
+          <div class="control-group" style="flex:1;">
+            <label for="slM">Magenta (M): <strong id="valM">100</strong>%</label>
+            <input type="range" id="slM" min="0" max="100" value="100" aria-label="Magenta ink percentage">
+          </div>
+          <div class="control-group" style="flex:1;">
+            <label for="slY">Yellow (Y): <strong id="valY">100</strong>%</label>
+            <input type="range" id="slY" min="0" max="100" value="100" aria-label="Yellow ink percentage">
+          </div>
+          <div class="control-group" style="flex:1;">
+            <label for="slK">Black (K): <strong id="valK">0</strong>%</label>
+            <input type="range" id="slK" min="0" max="100" value="0" aria-label="Black key ink percentage">
+          </div>
+        </div>
+
+        <div class="sandbox-split">
+          <div class="canvas-stage">
+            <canvas id="colorCanvas" width="480" height="320" aria-label="Interactive RGB and CMYK Venn color mixing diagram"></canvas>
+          </div>
+          <div class="side-panel">
+            <div class="swatch-box" id="colorSwatch">
+              <span class="swatch-badge" id="swatchHex">#FFFFFF</span>
+              <span class="swatch-badge" id="swatchName">White</span>
+            </div>
+            <div id="colorVectorReadout" style="line-height:1.7;"></div>
+          </div>
+        </div>
+
+        <div class="readout-bar" id="colorPills"></div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">高频陷阱：别把 RGB 与 CMYK 的三元组向量混用！</span>
+        在 <strong>RGB</strong> 中，<code>[1, 1, 1]</code> 是<strong>白色 White</strong>，<code>[0, 1, 1]</code> 是 Cyan；而在 <strong>CMYK</strong> 中，<code>[1, 1, 1]</code> 是<strong>黑色 Black (K)</strong>，<code>[0, 1, 1]</code> 是 Red（因为 M+Y 吸收绿光和蓝光，只反射红光）。考前用一句话记住：<em>RGB 加满变白，CMYK 叠满变黑</em>。
+      </div>
+    </section>
+
+    <!-- 3. Digital Image Representation & Formats -->
+    <section class="section-card">
+      <h2>2. 数字图像表示、图像处理与 4 大文件格式</h2>
+      <p class="transition-in">确定每个点的颜色编码后，整幅数字图像就是按行和列排布的二维像素矩阵 <code>Img(x, y)</code>。</p>
+
+      <div class="grid-4" style="margin-bottom:14px;">
+        <div class="mini-card">
+          <h4>Pixel（像素）</h4>
+          <p>屏幕显示的最小可寻址图元（basic building block），每个像素都有强度值与地址 <span class="math">Img(x, y)</span>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Image Size（尺寸）</h4>
+          <p>水平像素总数 × 垂直像素总数（2D array 行×列），例如 <span class="math">1024 × 768</span>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Aspect Ratio（宽高比）</h4>
+          <p>图像宽度与高度之比 <span class="math">W : H</span>，例如 <code>1024 : 768 = 4 : 3</code>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Resolution（分辨率）</h4>
+          <p>单位长度内包含的像素数（number of pixels per unit），决定细节清晰度。</p>
+        </div>
+      </div>
+
+      <h3>4 种常见图像文件格式对比（Lecture 2 pp. 13–14）</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>格式（全称）</th>
+            <th>扩展名</th>
+            <th>核心特征</th>
+            <th>典型应用场景</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>JPEG</strong> (Joint Photographic Experts Group)</td>
+            <td><code>.jpeg</code></td>
+            <td>有损压缩（lossy），文件体积小，适合连续色调自然照片</td>
+            <td>数码摄影（digital photography）</td>
+          </tr>
+          <tr>
+            <td><strong>PNG</strong> (Portable Network Graphics)</td>
+            <td><code>.png</code></td>
+            <td>无损压缩，边缘锐利、支持透明通道</td>
+            <td>网页图形与界面图片（web graphics）</td>
+          </tr>
+          <tr>
+            <td><strong>GIF</strong> (Graphics Interchange Format)</td>
+            <td><code>.gif</code></td>
+            <td>索引色表，<strong>最多支持 256 种颜色（up to 256 colors）</strong></td>
+            <td>简单图形、图标与轻量动图</td>
+          </tr>
+          <tr>
+            <td><strong>TIFF / TIF</strong> (Tagged Image File)</td>
+            <td><code>.tif</code></td>
+            <td>支持多种压缩形式，<strong>保持图像完整性与高清晰度</strong></td>
+            <td>专业摄影与高保真出版（professional photography）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Image Processing（图像处理）定义与 6 大应用（pp. 9, 12）</h3>
+      <p style="margin:6px 0 10px;font-size:14.5px;">
+        <strong>定义</strong>：对二维图像执行特定运算（如二值化 <em>binarization</em>、滤波 <em>filtering</em>），输入是一幅图像（如照片、视频帧），输出是增强后的图像或提取出的特征信息。
+      </p>
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>摄影与医学</h4>
+          <ul>
+            <li><strong>Computerized Photography</strong>：数字采集与计算摄影处理。</li>
+            <li><strong>Medical / Biological</strong>：图像分割（segmentation）与疾病检测分析。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>识别与生物特征</h4>
+          <ul>
+            <li><strong>Automatic Character Recognition</strong>：数字与字母自动识别（OCR）。</li>
+            <li><strong>Fingerprint / Face / Iris</strong>：身份认证与门禁访问控制。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>遥感与工业质检</h4>
+          <ul>
+            <li><strong>Remote Sensing</strong>：远距离目标捕获与地物观测。</li>
+            <li><strong>Industrial Application</strong>：质量控制（quality control）与缺陷检测（defect detection）。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 2D vs 3D Representations (Exam Q1d Anchor) -->
+    <section class="section-card">
+      <h2>3. 2D vs 3D 图形表示（2024 真题 Q1d 必考画图）</h2>
+      <p class="transition-in">从像素平面跃迁到几何空间时，最先要厘清二维平面图形与三维立体模型的本质差异——这正是 2024 必答题 Q1(d) 的原题。</p>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">2024 真题原题 · QUESTION 1(d) (5 marks)</span>
+        <em>"Distinguish between 2-dimensional and 3-dimensional representations in computer graphics. Include diagrams for each type with your answer."</em>
+        <br>得分关键：<strong>5 条结构化对比 + 2 张标注清晰的坐标轴与几何体示意图</strong>（2D 标出 x/y 轴与长宽；3D 标出 x/y/z 轴与长宽高/深度）。
+      </div>
+
+      <!-- Exam-ready inline SVGs -->
+      <div class="grid-2" style="margin:14px 0;">
+        <div class="diagram-card">
+          <svg viewBox="0 0 380 230" width="380" height="230" role="img" aria-label="2D Representation Exam Diagram with x and y axes">
+            <rect x="0" y="0" width="380" height="230" fill="#ffffff"/>
+            <!-- Grid subtle -->
+            <path d="M55 30 L55 185 L340 185" fill="none" stroke="#0f172a" stroke-width="2.2"/>
+            <!-- Arrows -->
+            <polygon points="55,22 49,34 61,34" fill="#0f172a"/>
+            <polygon points="348,185 336,179 336,191" fill="#0f172a"/>
+            <text x="64" y="34" font-size="14" font-weight="700" fill="#0f172a">Y-axis (Width / Height)</text>
+            <text x="275" y="206" font-size="14" font-weight="700" fill="#0f172a">X-axis (Length)</text>
+            <text x="28" y="202" font-size="13" font-weight="600" fill="#475569">O(0,0)</text>
+            <!-- 2D Rectangle -->
+            <rect x="90" y="72" width="115" height="80" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4"/>
+            <text x="147" y="116" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">2D Rectangle</text>
+            <text x="147" y="168" text-anchor="middle" font-size="12" fill="#475569">Length (x)</text>
+            <text x="74" y="114" text-anchor="middle" font-size="12" fill="#475569" transform="rotate(-90 74 114)">Width (y)</text>
+            <!-- Circle & Triangle -->
+            <circle cx="268" cy="90" r="28" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+            <text x="268" y="94" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">Circle</text>
+            <polygon points="242,165 294,165 268,128" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+            <text x="268" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#b45309">Triangle</text>
+            <text x="190" y="222" text-anchor="middle" font-size="12" fill="#475569">Flat plane · No thickness (2D: x, y only)</text>
+          </svg>
+          <div class="diagram-caption">考场必画图 A：2D Representation（仅 x, y 两轴，无厚度）</div>
+        </div>
+
+        <div class="diagram-card">
+          <svg viewBox="0 0 380 230" width="380" height="230" role="img" aria-label="3D Representation Exam Diagram with x, y, and z axes">
+            <rect x="0" y="0" width="380" height="230" fill="#ffffff"/>
+            <!-- 3D Axes -->
+            <line x1="88" y1="158" x2="88" y2="28" stroke="#0f172a" stroke-width="2.2"/>
+            <line x1="88" y1="158" x2="345" y2="158" stroke="#0f172a" stroke-width="2.2"/>
+            <line x1="88" y1="158" x2="34" y2="202" stroke="#0f172a" stroke-width="2.2"/>
+            <polygon points="88,20 82,32 94,32" fill="#0f172a"/>
+            <polygon points="353,158 341,152 341,164" fill="#0f172a"/>
+            <polygon points="28,207 40,204 33,195" fill="#0f172a"/>
+            <text x="98" y="34" font-size="14" font-weight="700" fill="#0f172a">Y-axis (Height)</text>
+            <text x="290" y="178" font-size="14" font-weight="700" fill="#0f172a">X-axis (Length)</text>
+            <text x="12" y="218" font-size="13" font-weight="700" fill="#0f172a">Z-axis (Depth)</text>
+            <text x="95" y="174" font-size="12" font-weight="600" fill="#475569">O(0,0,0)</text>
+            <!-- 3D Cube -->
+            <!-- Back face -->
+            <rect x="148" y="56" width="84" height="72" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6" stroke-dasharray="5,4"/>
+            <!-- Front face -->
+            <rect x="116" y="84" width="84" height="72" fill="rgba(239,246,255,0.75)" stroke="#1d4ed8" stroke-width="2.3"/>
+            <!-- Connecting edges -->
+            <line x1="116" y1="84" x2="148" y2="56" stroke="#1d4ed8" stroke-width="2.2"/>
+            <line x1="200" y1="84" x2="232" y2="56" stroke="#1d4ed8" stroke-width="2.2"/>
+            <line x1="200" y1="156" x2="232" y2="128" stroke="#1d4ed8" stroke-width="2.2"/>
+            <line x1="116" y1="156" x2="148" y2="128" stroke="#93c5fd" stroke-width="1.6" stroke-dasharray="5,4"/>
+            <line x1="232" y1="56" x2="232" y2="128" stroke="#1d4ed8" stroke-width="2.2"/>
+            <line x1="148" y1="56" x2="232" y2="56" stroke="#1d4ed8" stroke-width="2.2"/>
+            <text x="158" y="124" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">3D Cube</text>
+            <text x="236" y="148" font-size="12" fill="#047857" font-weight="600">Depth (z)</text>
+            <!-- 3D Cylinder mini example -->
+            <ellipse cx="298" cy="70" rx="28" ry="10" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+            <line x1="270" y1="70" x2="270" y2="125" stroke="#047857" stroke-width="2"/>
+            <line x1="326" y1="70" x2="326" y2="125" stroke="#047857" stroke-width="2"/>
+            <path d="M270 125 A28 10 0 0 0 326 125" fill="none" stroke="#047857" stroke-width="2"/>
+            <path d="M270 125 A28 10 0 0 1 326 125" fill="none" stroke="#6ee7b7" stroke-width="1.5" stroke-dasharray="4,3"/>
+            <text x="298" y="106" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">Cylinder</text>
+            <text x="210" y="222" text-anchor="middle" font-size="12" fill="#475569">Has depth &amp; volume (Front / Side views)</text>
+          </svg>
+          <div class="diagram-caption">考场必画图 B：3D Representation（x, y, z 三轴，具深度与多视图）</div>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>对比维度（Slide 1-18）</th>
+            <th>2D（Two-Dimensional）</th>
+            <th>3D（Three-Dimensional）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>A. 构成维度（Dimensions）</strong></td>
+            <td>平面上仅包含<strong>长度与宽度（length, width）</strong>，无厚度（no thickness），仅在两个方向度量。</td>
+            <td>立体空间包含<strong>长度、宽度与高度/深度（length, width, height / depth）</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>B. 数学坐标轴（Axes）</strong></td>
+            <td>由两个坐标轴表示：<strong>x-axis, y-axis</strong>，点记作 <span class="math">(x, y)</span>。</td>
+            <td>由三个坐标轴表示：<strong>x-axis, y-axis, z-axis</strong>，点记作 <span class="math">(x, y, z)</span>。</td>
+          </tr>
+          <tr>
+            <td><strong>C. 典型几何体（Geometries）</strong></td>
+            <td>Circle（圆）、Triangle（三角形）、Square（正方形）、Rectangle（矩形）、Pentagon、Polygon。</td>
+            <td>Cube（立方体）、Cone（圆锥）、Cylinder（圆柱）、Sphere（球体）。</td>
+          </tr>
+          <tr>
+            <td><strong>D. 概念绘图适用性</strong></td>
+            <td><strong>不适合（not suitable）</strong>复杂立体概念绘图（conceptual drawing）。</td>
+            <td><strong>非常适合（suitable）</strong>概念绘图，可存储几何数据以生成正视图（front view）、侧视图（side view）等。</td>
+          </tr>
+          <tr>
+            <td><strong>E. 创建方式与典型应用</strong></td>
+            <td>常用于传统绘图方法、传统印刷（printing）、排版（typography）与平面制图。</td>
+            <td>由计算机三维软件创建，广泛应用于 CAD 建模、动画、游戏与仿真。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 5. Signature Interactive Sandbox #2: 2D Transformation Geometry Lab -->
+    <section class="section-card">
+      <h2>4. 二维几何变换交互实验室（2D Transformation Lab）</h2>
+      <p class="transition-in">二维变换的核心是用一套 3×3 齐次矩阵统一完成“移位、缩放、旋转、镜像”——先动手调节参数并一键重放 Lecture 2 全部 3 道课堂原题。</p>
+
+      <div class="sandbox" id="transformSandbox">
+        <div class="preset-row" role="group" aria-label="Lecture 2 worked examples">
+          <button type="button" class="btn btn-sm btn-primary" id="preDefault" aria-label="Load default triangle">默认三角形 Triangle</button>
+          <button type="button" class="btn btn-sm" id="preTrans" aria-label="Load Lecture 2 translation example">课堂原题1：平移 (2,4)+(4,2)</button>
+          <button type="button" class="btn btn-sm" id="preScale" aria-label="Load Lecture 2 square scaling example">课堂原题2：正方形缩放 Sx=3, Sy=4</button>
+          <button type="button" class="btn btn-sm" id="preRot" aria-label="Load Lecture 2 rotation example">课堂原题3：线段 (5,5) 逆时针转 30°</button>
+          <button type="button" class="btn btn-sm btn-reset" id="btnReset2D" aria-label="Reset 2D transformation sandbox">Reset</button>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group" style="min-width:210px;">
+            <label for="tfMode">选择 2D 变换类型（Mode）</label>
+            <select id="tfMode" aria-label="Select 2D transformation mode">
+              <option value="translate">1. Translation（2D 平移）</option>
+              <option value="scale">2. Scaling（2D 缩放）</option>
+              <option value="rotate">3. Rotation（2D 绕原点旋转）</option>
+              <option value="refX">4a. Reflection：沿 X-axis 反射</option>
+              <option value="refY">4b. Reflection：沿 Y-axis 反射</option>
+              <option value="refO">4c. Reflection：垂直 XY 平面（关于原点）</option>
+              <option value="refXY">4d. Reflection：沿直线 X = Y（45°/225°）</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="ctrlTx">
+            <label for="slTx">平移 T<sub>x</sub>：<strong id="valTx">4</strong></label>
+            <input type="range" id="slTx" min="-8" max="8" step="0.5" value="4" aria-label="Translation X offset">
+          </div>
+          <div class="control-group" id="ctrlTy">
+            <label for="slTy">平移 T<sub>y</sub>：<strong id="valTy">2</strong></label>
+            <input type="range" id="slTy" min="-8" max="8" step="0.5" value="2" aria-label="Translation Y offset">
+          </div>
+
+          <div class="control-group" id="ctrlSx" style="display:none;">
+            <label for="slSx">缩放 S<sub>x</sub>：<strong id="valSx">2</strong></label>
+            <input type="range" id="slSx" min="0.25" max="4" step="0.25" value="2" aria-label="Scaling factor Sx">
+          </div>
+          <div class="control-group" id="ctrlSy" style="display:none;">
+            <label for="slSy">缩放 S<sub>y</sub>：<strong id="valSy">2</strong></label>
+            <input type="range" id="slSy" min="0.25" max="4" step="0.25" value="2" aria-label="Scaling factor Sy">
+          </div>
+
+          <div class="control-group" id="ctrlAng" style="display:none;min-width:190px;">
+            <label for="slAng">旋转角 β（+CCW / −CW）：<strong id="valAng">30°</strong></label>
+            <input type="range" id="slAng" min="-180" max="180" step="5" value="30" aria-label="Rotation angle beta in degrees">
+          </div>
+        </div>
+
+        <div class="sandbox-split">
+          <div class="canvas-stage">
+            <canvas id="tfCanvas" width="560" height="420" aria-label="2D Cartesian plane showing original and transformed geometry"></canvas>
+          </div>
+          <div class="side-panel">
+            <div style="font-weight:700;color:var(--primary);margin-bottom:6px;">列向量 3×3 齐次矩阵（M · P）</div>
+            <div id="tfMatrixBox" style="overflow-x:auto;margin-bottom:10px;"></div>
+            <div style="font-weight:700;color:var(--text);margin-bottom:4px;">当前变换方程</div>
+            <div id="tfEqBox" class="formula-box" style="margin:4px 0 10px;padding:8px 10px;font-size:13.5px;"></div>
+            <div style="font-weight:700;color:var(--text);">精确顶点坐标对照（原 → 新）</div>
+            <ul class="coord-list" id="tfCoordList"></ul>
+          </div>
+        </div>
+
+        <div class="readout-bar" id="tfPills"></div>
+      </div>
+    </section>
+
+    <!-- 6. Core Rules, Equations, 3x3 Homogeneous Matrices & Exam Diagrams -->
+    <section class="section-card">
+      <h2>5. 四大 2D 变换公式、3×3 齐次矩阵与必画示意图</h2>
+      <p class="transition-in">实验直觉已经建立，下面把 Dr. Srikanta Pal 课件中的规范公式与考场得分图逐一固化。全课统一采用<strong>列向量左乘</strong>：<span class="math">[x₁, y₁, 1]ᵀ = M · [x₀, y₀, 1]ᵀ</span>。</p>
+
+      <div class="grid-2">
+        <!-- 5.1 Translation -->
+        <div class="mini-card">
+          <h4>① 2D Translation（平移 · 2024 Exam Q2a）</h4>
+          <p>将物体从一处移动到另一处，<strong>形状与大小/半径均不改变</strong>。位移对 <span class="math">(T<sub>x</sub>, T<sub>y</sub>)</span> 称为 <strong>Translation Vector / Shift Vector</strong>。</p>
+          <div class="formula-box" style="font-size:14px;padding:10px;">
+            x<sub>1</sub> = x<sub>0</sub> + T<sub>x</sub>, &nbsp; y<sub>1</sub> = y<sub>0</sub> + T<sub>y</sub> &nbsp; (Q = P + T)<br>
+            <div style="margin-top:8px;">
+              <span class="matrix-wrap">
+                <table class="matrix"><tr><td>x<sub>1</sub></td></tr><tr><td>y<sub>1</sub></td></tr><tr><td>1</td></tr></table>
+                <span>=</span>
+                <table class="matrix"><tr><td>1</td><td>0</td><td>T<sub>x</sub></td></tr><tr><td>0</td><td>1</td><td>T<sub>y</sub></td></tr><tr><td>0</td><td>0</td><td>1</td></tr></table>
+                <span>·</span>
+                <table class="matrix"><tr><td>x<sub>0</sub></td></tr><tr><td>y<sub>0</sub></td></tr><tr><td>1</td></tr></table>
+              </span>
+            </div>
+          </div>
+          <p><strong>课堂例题（Slide 1-25）</strong>：点 <span class="math">P(2, 4)</span>，平移向量 <span class="math">(T<sub>x</sub>, T<sub>y</sub>) = (4, 2)</span> → <span class="math">x<sub>1</sub> = 2+4 = 6</span>, <span class="math">y<sub>1</sub> = 4+2 = 6</span> → <strong>Q(6, 6)</strong>。</p>
+        </div>
+
+        <!-- Translation Exam SVG -->
+        <div class="diagram-card">
+          <svg viewBox="0 0 360 225" width="360" height="225" role="img" aria-label="2D Translation Exam Diagram showing point P shifted by Tx and Ty to Q">
+            <rect x="0" y="0" width="360" height="225" fill="#ffffff"/>
+            <line x1="42" y1="188" x2="335" y2="188" stroke="#0f172a" stroke-width="2"/>
+            <line x1="42" y1="188" x2="42" y2="20" stroke="#0f172a" stroke-width="2"/>
+            <polygon points="42,14 36,25 48,25" fill="#0f172a"/>
+            <polygon points="342,188 331,182 331,194" fill="#0f172a"/>
+            <text x="50" y="28" font-size="13" font-weight="700" fill="#0f172a">Y</text>
+            <text x="330" y="208" font-size="13" font-weight="700" fill="#0f172a">X</text>
+            <text x="24" y="204" font-size="12" fill="#475569">O</text>
+            <!-- Dashed projections -->
+            <line x1="110" y1="138" x2="255" y2="138" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5,4"/>
+            <line x1="255" y1="138" x2="255" y2="62" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5,4"/>
+            <text x="182" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">Tₓ (Shift in X)</text>
+            <text x="302" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">Tᵧ (Shift in Y)</text>
+            <!-- Vector arrow P -> Q -->
+            <line x1="110" y1="138" x2="246" y2="67" stroke="#1d4ed8" stroke-width="2.4"/>
+            <polygon points="254,63 241,63 247,73" fill="#1d4ed8"/>
+            <text x="164" y="92" font-size="12" font-weight="700" fill="#1d4ed8" transform="rotate(-27 164 92)">T = (Tₓ, Tᵧ)</text>
+            <!-- Points -->
+            <circle cx="110" cy="138" r="6" fill="#475569"/>
+            <text x="64" y="128" font-size="13" font-weight="700" fill="#0f172a">P(x₀, y₀)</text>
+            <circle cx="255" cy="62" r="6" fill="#047857"/>
+            <text x="195" y="46" font-size="13" font-weight="700" fill="#047857">Q(x₁, y₁) = (x₀+Tₓ, y₀+Tᵧ)</text>
+            <text x="188" y="218" text-anchor="middle" font-size="12" fill="#475569">Q2(a) 考场示意图：标出 P、Q、Tₓ、Tᵧ 与位移箭头</text>
+          </svg>
+          <div class="diagram-caption">Exam Q2(a) 必画图：2D Translation 平移向量示意图</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <!-- 5.2 Scaling -->
+        <div class="mini-card">
+          <h4>② 2D Scaling（缩放 · Slide 1-26 至 1-31）</h4>
+          <p>通过将原坐标乘以缩放因子 <span class="math">S<sub>x</sub>, S<sub>y</sub></span> 实现放大（&gt;1）或压缩（&lt;1）。</p>
+          <div class="formula-box" style="font-size:14px;padding:10px;">
+            P<sub>1</sub> = P<sub>0</sub> · S<sub>x</sub>, &nbsp; Q<sub>1</sub> = Q<sub>0</sub> · S<sub>y</sub><br>
+            <div style="margin-top:8px;">
+              <span class="matrix-wrap">
+                <table class="matrix"><tr><td>P<sub>1</sub></td></tr><tr><td>Q<sub>1</sub></td></tr><tr><td>1</td></tr></table>
+                <span>=</span>
+                <table class="matrix"><tr><td>S<sub>x</sub></td><td>0</td><td>0</td></tr><tr><td>0</td><td>S<sub>y</sub></td><td>0</td></tr><tr><td>0</td><td>0</td><td>1</td></tr></table>
+                <span>·</span>
+                <table class="matrix"><tr><td>P<sub>0</sub></td></tr><tr><td>Q<sub>0</sub></td></tr><tr><td>1</td></tr></table>
+              </span>
+            </div>
+          </div>
+          <p><strong>课堂例题（pp. 29–31）</strong>：正方形 <span class="math">P(1,4), Q(4,4), R(4,1), S(1,1)</span>，取 <span class="math">S<sub>x</sub>=3, S<sub>y</sub>=4</span> → 新顶点 <strong>P'(3,16), Q'(12,16), R'(12,4), S'(3,4)</strong>。</p>
+        </div>
+
+        <!-- 5.3 Rotation -->
+        <div class="mini-card">
+          <h4>③ 2D Rotation（绕原点旋转 · Slide 1-32 至 1-43）</h4>
+          <p>需指定 <strong>Pivot Point（旋转中心）</strong> 与 <strong>旋转角 β</strong>：<strong>Anti-Clockwise（逆时针）为正 +β</strong>，<strong>Clockwise（顺时针）为负 −β</strong>。</p>
+          <div class="formula-box" style="font-size:13.5px;padding:10px;">
+            <strong>CCW (+β)</strong>：P<sub>1</sub> = P<sub>0</sub>cosβ − Q<sub>0</sub>sinβ, &nbsp; Q<sub>1</sub> = P<sub>0</sub>sinβ + Q<sub>0</sub>cosβ<br>
+            <strong>CW (−β)</strong>：P<sub>1</sub> = P<sub>0</sub>cosβ + Q<sub>0</sub>sinβ, &nbsp; Q<sub>1</sub> = −P<sub>0</sub>sinβ + Q<sub>0</sub>cosβ
+            <div style="margin-top:8px;">
+              <span class="matrix-wrap">
+                <span>R<sub>CCW</sub>(β) =</span>
+                <table class="matrix"><tr><td>cosβ</td><td>−sinβ</td><td>0</td></tr><tr><td>sinβ</td><td>cosβ</td><td>0</td></tr><tr><td>0</td><td>0</td><td>1</td></tr></table>
+              </span>
+            </div>
+          </div>
+          <p><strong>课堂例题（pp. 40–42）</strong>：线段 <span class="math">(0,0)→(5,5)</span> 逆时针转 30° → <strong>(1.83, 6.83)</strong>。</p>
+        </div>
+      </div>
+
+      <!-- 5.4 Reflection -->
+      <h3 style="margin-top:18px;">④ 2D Reflection（二维反射：4 种标准情况与 3×3 齐次矩阵，pp. 44–54）</h3>
+      <p style="font-size:14px;margin:4px 0 8px;">
+        反射产生关于反射轴旋转 <strong>180°</strong> 的镜像图形，<strong>物体大小保持不变</strong>。坐标平面四个象限符号：<strong>Q I (+, +)</strong>、<strong>Q II (−, +)</strong>、<strong>Q III (−, −)</strong>、<strong>Q IV (+, −)</strong>。
+      </p>
+      <div class="matrix-grid">
+        <div class="matrix-card">
+          <h4>1. 沿 X-axis 反射</h4>
+          <table class="matrix"><tr><td>1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>−1</td><td>0</td></tr><tr><td>0</td><td>0</td><td>1</td></tr></table>
+          <p><span class="math">X<sub>1</sub> = X<sub>0</sub>, Y<sub>1</sub> = −Y<sub>0</sub></span><br>上下翻转（X 不变，Y 取负）</p>
+        </div>
+        <div class="matrix-card">
+          <h4>2. 沿 Y-axis 反射</h4>
+          <table class="matrix"><tr><td>−1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td></tr><tr><td>0</td><td>0</td><td>1</td></tr></table>
+          <p><span class="math">X<sub>1</sub> = −X<sub>0</sub>, Y<sub>1</sub> = Y<sub>0</sub></span><br>左右翻转（Y 不变，X 取负）</p>
+        </div>
+        <div class="matrix-card">
+          <h4>3. 垂直 XY 平面（原点）</h4>
+          <table class="matrix"><tr><td>−1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>−1</td><td>0</td></tr><tr><td>0</td><td>0</td><td>1</td></tr></table>
+          <p><span class="math">X<sub>1</sub> = −X<sub>0</sub>, Y<sub>1</sub> = −Y<sub>0</sub></span><br>对角翻转（X、Y 均取负）</p>
+        </div>
+        <div class="matrix-card">
+          <h4>4. 沿直线 X = Y (45°/225°)</h4>
+          <table class="matrix"><tr><td>0</td><td>1</td><td>0</td></tr><tr><td>1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td>1</td></tr></table>
+          <p><span class="math">X<sub>1</sub> = Y<sub>0</sub>, Y<sub>1</sub> = X<sub>0</sub></span><br>坐标互换，映射为 (Y, X)</p>
+        </div>
+      </div>
+
+      <div class="callout callout-pitfall" style="margin-top:16px;">
+        <span class="callout-title">考场必防 3 大扣分雷区（Common Pitfalls）</span>
+        <ol style="margin:6px 0 0;padding-left:20px;">
+          <li><strong>旋转矩阵负号位置写反</strong>：在 Dr. Pal 的列向量左乘体系中，逆时针（CCW）的 <code>−sinβ</code> 在<strong>第 1 行第 2 列</strong>；千万别和行向量教材（负号在第 2 行第 1 列）混淆！</li>
+          <li><strong>顺时针（CW）双重取负</strong>：求顺时针旋转 30° 时，要么在 CCW 公式里代入 <code>β = −30°</code>，要么直接套 CW 公式并代入 <code>+30°</code>，<strong>绝对不能既用 CW 公式又代 −30°</strong>！</li>
+          <li><strong>反射轴记忆写反</strong>：沿 X 轴反射时，点跨过 X 轴到另一侧，因此 <strong>X 保持不变、Y 变号</strong>；沿 Y 轴反射时则是 <strong>Y 保持不变、X 变号</strong>。</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 7. Worked Derivation Stepper -->
+    <section class="section-card">
+      <h2>6. 手算推导步进器：2D 旋转三角证明 + 2024 真题 Q2(a) 满分范例</h2>
+      <p class="transition-in">记住公式容易在考场紧张时写错符号——按步骤推一遍旋转三角公式，并走完 2024 Q2(a) 的完整答题模板。</p>
+      <div id="day02Stepper"></div>
+    </section>
+
+    <!-- 8. Spaced-Recall Flashcards (2 Day 1 + 3 Day 2) -->
+    <section class="section-card">
+      <h2>7. 间隔回忆闪卡（含 Day 1 跨天抗遗忘复测）</h2>
+      <p class="transition-in">先遮住答案在脑中复述 5 秒再点击翻卡——前 2 张专门巩固 Day 1 必考硬件考点，后 3 张锁死今天的核心矩阵。</p>
+      <div id="day02Flashcards"></div>
+    </section>
+
+    <!-- 9. Anti-Clue Mastery Quiz -->
+    <section class="section-card">
+      <h2>8. 防线索真题风格测验（目标 ≥ 85% 即 6 题至少对 5 题）</h2>
+      <p class="transition-in">全部选项字数均衡、无长度暗示，每个错误选项对应一个真实考场错法——闭卷独立完成并核对错因。</p>
+      <div id="day02Quiz"></div>
+    </section>
+
+    <!-- 10. Feynman & Exam Diagram Check -->
+    <section class="section-card">
+      <h2>9. 费曼输出与真题画图核查（Exam Q1d &amp; Q2a 闭卷演练）</h2>
+      <p class="transition-in">只看懂答案不等于掌握——合上笔记，按 2024 真题分值要求写出完整要点并自己在纸上补全示意图，再展开评分标准自查。</p>
+      <div id="day02Feynman"></div>
+    </section>
+
+    <!-- 11. Primary Source + Teacher Reminder -->
+    <section class="section-card">
+      <h2>10. 原文出处与下一步衔接提醒</h2>
+      <div class="callout callout-tip" style="margin-bottom:0;">
+        <span class="callout-title">Primary Sources &amp; Tutor Note</span>
+        本节全部定义、色彩向量、图像格式、2D 变换方程与算例均核对自 <code>Computer Graphics-CS426-Lectures-2.pdf (pp. 1–54)</code>、<code>2024-CS426FZ-January.pdf (Q1d, Q2a)</code> 及参考教材 Hearn &amp; Baker <em>Computer Graphics, C Version</em>（第 5 章）。
+        <br>如果对 <strong>旋转三角和角展开</strong>、<strong>CW/CCW 负号切换</strong> 或 <strong>3×3 齐次矩阵乘法</strong> 仍有任何疑问，欢迎随时直接追问；完全过关后即可进入 <strong>Day 3（4×4 齐次坐标与 3D 几何变换真题手算专训）</strong>！
+      </div>
+    </section>
+
+    <footer class="lesson-footer">
+      <a class="btn" href="./day01-foundations-devices.html">← Day 1：基础与显示硬件</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn" href="../index.html">返回 7 天总控台</a>
+        <a class="btn" href="../reference/cs426-exam-cheatsheet.html">考前速查表</a>
+      </div>
+      <a class="btn btn-primary" href="./day03-3d-transforms-homogeneous.html">Day 3：齐次坐标与 3D 变换 →</a>
+    </footer>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* =========================================================
+         SANDBOX 1: Additive RGB vs Subtractive CMYK Color Mixer
+      ========================================================= */
+      let colorMode = "rgb";
+      const cCanvas = document.getElementById("colorCanvas");
+      const cCtx = cCanvas.getContext("2d");
+
+      const slR = document.getElementById("slR");
+      const slG = document.getElementById("slG");
+      const slB = document.getElementById("slB");
+      const slC = document.getElementById("slC");
+      const slM = document.getElementById("slM");
+      const slY = document.getElementById("slY");
+      const slK = document.getElementById("slK");
+
+      const RGB_PRESETS = [
+        { label: "R [1,0,0]", r: 255, g: 0, b: 0 },
+        { label: "G [0,1,0]", r: 0, g: 255, b: 0 },
+        { label: "B [0,0,1]", r: 0, g: 0, b: 255 },
+        { label: "C [0,1,1]", r: 0, g: 255, b: 255 },
+        { label: "M [1,0,1]", r: 255, g: 0, b: 255 },
+        { label: "Y [1,1,0]", r: 255, g: 255, b: 0 },
+        { label: "W [1,1,1]", r: 255, g: 255, b: 255 }
+      ];
+
+      const CMYK_PRESETS = [
+        { label: "C [1,0,0]", c: 100, m: 0, y: 0, k: 0 },
+        { label: "M [0,1,0]", c: 0, m: 100, y: 0, k: 0 },
+        { label: "Y [0,0,1]", c: 0, m: 0, y: 100, k: 0 },
+        { label: "R [0,1,1]", c: 0, m: 100, y: 100, k: 0 },
+        { label: "G [1,0,1]", c: 100, m: 0, y: 100, k: 0 },
+        { label: "B [1,1,0]", c: 100, m: 100, y: 0, k: 0 },
+        { label: "K [1,1,1]", c: 100, m: 100, y: 100, k: 0 }
+      ];
+
+      function toHex(n) {
+        const s = Math.max(0, Math.min(255, Math.round(n))).toString(16).toUpperCase();
+        return s.length === 1 ? "0" + s : s;
+      }
+
+      function drawPillLabel(ctx, text, x, y, darkBg) {
+        ctx.save();
+        ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        const tw = ctx.measureText(text).width;
+        const padX = 6;
+        const h = 20;
+        ctx.fillStyle = darkBg ? "rgba(15, 23, 42, 0.82)" : "rgba(255, 255, 255, 0.90)";
+        ctx.strokeStyle = darkBg ? "rgba(226, 232, 240, 0.65)" : "rgba(15, 23, 42, 0.35)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.rect(x - tw / 2 - padX, y - h / 2, tw + padX * 2, h);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = darkBg ? "#f8fafc" : "#0f172a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, x, y);
+        ctx.restore();
+      }
+
+      function identifyColorName(r, g, b) {
+        const rr = r >= 180 ? 1 : (r <= 75 ? 0 : -1);
+        const gg = g >= 180 ? 1 : (g <= 75 ? 0 : -1);
+        const bb = b >= 180 ? 1 : (b <= 75 ? 0 : -1);
+        if (rr === 1 && gg === 0 && bb === 0) return "Red (红)";
+        if (rr === 0 && gg === 1 && bb === 0) return "Green (绿)";
+        if (rr === 0 && gg === 0 && bb === 1) return "Blue (蓝)";
+        if (rr === 0 && gg === 1 && bb === 1) return "Cyan (青)";
+        if (rr === 1 && gg === 0 && bb === 1) return "Magenta (品红)";
+        if (rr === 1 && gg === 1 && bb === 0) return "Yellow (黄)";
+        if (rr === 1 && gg === 1 && bb === 1) return "White (白)";
+        if (rr === 0 && gg === 0 && bb === 0) return "Black (黑)";
+        return "Custom Mix (混合色)";
+      }
+
+      function renderColorPresets() {
+        const box = document.getElementById("colorPresets");
+        const list = colorMode === "rgb" ? RGB_PRESETS : CMYK_PRESETS;
+        box.innerHTML = list.map(function (p, i) {
+          return '<button type="button" class="btn btn-sm" data-cp="' + i + '" aria-label="Preset ' + p.label + '">' + p.label + '</button>';
+        }).join("");
+        box.querySelectorAll("[data-cp]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const p = list[Number(btn.getAttribute("data-cp"))];
+            if (colorMode === "rgb") {
+              slR.value = p.r; slG.value = p.g; slB.value = p.b;
+            } else {
+              slC.value = p.c; slM.value = p.m; slY.value = p.y; slK.value = p.k;
+            }
+            renderColor();
+          });
+        });
+      }
+
+      function renderColor() {
+        const w = cCanvas.width;
+        const h = cCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2 + 12;
+        const rad = 82;
+        const off = 46;
+
+        const pTop = { x: cx, y: cy - off };
+        const pBL = { x: cx - off * 0.92, y: cy + off * 0.65 };
+        const pBR = { x: cx + off * 0.92, y: cy + off * 0.65 };
+
+        cCtx.clearRect(0, 0, w, h);
+
+        if (colorMode === "rgb") {
+          const r = Number(slR.value);
+          const g = Number(slG.value);
+          const b = Number(slB.value);
+          document.getElementById("valR").textContent = r;
+          document.getElementById("valG").textContent = g;
+          document.getElementById("valB").textContent = b;
+
+          // Dark screen background
+          cCtx.fillStyle = "#0f172a";
+          cCtx.fillRect(0, 0, w, h);
+
+          cCtx.save();
+          cCtx.globalCompositeOperation = "lighter";
+
+          // Red circle (top)
+          cCtx.fillStyle = "rgb(" + r + ",0,0)";
+          cCtx.beginPath(); cCtx.arc(pTop.x, pTop.y, rad, 0, Math.PI * 2); cCtx.fill();
+
+          // Green circle (bottom-left)
+          cCtx.fillStyle = "rgb(0," + g + ",0)";
+          cCtx.beginPath(); cCtx.arc(pBL.x, pBL.y, rad, 0, Math.PI * 2); cCtx.fill();
+
+          // Blue circle (bottom-right)
+          cCtx.fillStyle = "rgb(0,0," + b + ")";
+          cCtx.beginPath(); cCtx.arc(pBR.x, pBR.y, rad, 0, Math.PI * 2); cCtx.fill();
+
+          cCtx.restore();
+
+          // Crisp circle outlines so even 0-channel circles remain visible
+          cCtx.strokeStyle = "rgba(226,232,240,0.45)";
+          cCtx.lineWidth = 1.5;
+          [pTop, pBL, pBR].forEach(function (pt) {
+            cCtx.beginPath(); cCtx.arc(pt.x, pt.y, rad, 0, Math.PI * 2); cCtx.stroke();
+          });
+
+          // Labels >= 12px
+          drawPillLabel(cCtx, "R [1,0,0]", pTop.x, pTop.y - 52, true);
+          drawPillLabel(cCtx, "G [0,1,0]", pBL.x - 42, pBL.y + 42, true);
+          drawPillLabel(cCtx, "B [0,0,1]", pBR.x + 42, pBR.y + 42, true);
+          drawPillLabel(cCtx, "Y [1,1,0]", (pTop.x + pBL.x) / 2 - 22, (pTop.y + pBL.y) / 2 - 4, true);
+          drawPillLabel(cCtx, "M [1,0,1]", (pTop.x + pBR.x) / 2 + 22, (pTop.y + pBR.y) / 2 - 4, true);
+          drawPillLabel(cCtx, "C [0,1,1]", cx, pBL.y + 38, true);
+          drawPillLabel(cCtx, "Mix [" + (r / 255).toFixed(2) + "," + (g / 255).toFixed(2) + "," + (b / 255).toFixed(2) + "]", cx, cy + 4, true);
+
+          // Title bar inside canvas
+          cCtx.fillStyle = "#e2e8f0";
+          cCtx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          cCtx.textAlign = "left";
+          cCtx.fillText("Additive RGB Light Mixing (Dark Screen)", 14, 22);
+
+          const hex = "#" + toHex(r) + toHex(g) + toHex(b);
+          document.getElementById("colorSwatch").style.background = hex;
+          document.getElementById("swatchHex").textContent = hex;
+          document.getElementById("swatchName").textContent = identifyColorName(r, g, b);
+          document.getElementById("colorVectorReadout").innerHTML =
+            '<strong>当前模式</strong>：Additive RGB（屏幕加色发光）<br>' +
+            '<strong>8-bit 通道值</strong>：<code>(' + r + ', ' + g + ', ' + b + ')</code>（范围 0–255）<br>' +
+            '<strong>归一化向量</strong>：<code>[' + (r / 255).toFixed(2) + ', ' + (g / 255).toFixed(2) + ', ' + (b / 255).toFixed(2) + ']</code><br>' +
+            '<strong>叠加中心规则</strong>：R + G = Y，G + B = C，R + B = M，三光全满 → <strong>White [1,1,1]</strong>。';
+
+          document.getElementById("colorPills").innerHTML =
+            '<span class="pill">Basis: R=[1,0,0] G=[0,1,0] B=[0,0,1]</span>' +
+            '<span class="pill">Secondary: C=[0,1,1] M=[1,0,1] Y=[1,1,0]</span>' +
+            '<span class="pill">Full Mix: W=[1,1,1]</span>';
+        } else {
+          const cPct = Number(slC.value);
+          const mPct = Number(slM.value);
+          const yPct = Number(slY.value);
+          const kPct = Number(slK.value);
+          document.getElementById("valC").textContent = cPct;
+          document.getElementById("valM").textContent = mPct;
+          document.getElementById("valY").textContent = yPct;
+          document.getElementById("valK").textContent = kPct;
+
+          const c = cPct / 100;
+          const m = mPct / 100;
+          const y = yPct / 100;
+          const k = kPct / 100;
+
+          // White paper background
+          cCtx.fillStyle = "#ffffff";
+          cCtx.fillRect(0, 0, w, h);
+
+          cCtx.save();
+          cCtx.globalCompositeOperation = "multiply";
+
+          // Cyan ink absorbs Red
+          cCtx.fillStyle = "rgb(" + Math.round(255 * (1 - c)) + ",255,255)";
+          cCtx.beginPath(); cCtx.arc(pTop.x, pTop.y, rad, 0, Math.PI * 2); cCtx.fill();
+
+          // Magenta ink absorbs Green
+          cCtx.fillStyle = "rgb(255," + Math.round(255 * (1 - m)) + ",255)";
+          cCtx.beginPath(); cCtx.arc(pBL.x, pBL.y, rad, 0, Math.PI * 2); cCtx.fill();
+
+          // Yellow ink absorbs Blue
+          cCtx.fillStyle = "rgb(255,255," + Math.round(255 * (1 - y)) + ")";
+          cCtx.beginPath(); cCtx.arc(pBR.x, pBR.y, rad, 0, Math.PI * 2); cCtx.fill();
+
+          // Optional K key-ink tint across central overlap region
+          if (k > 0) {
+            const kv = Math.round(255 * (1 - k));
+            cCtx.fillStyle = "rgb(" + kv + "," + kv + "," + kv + ")";
+            cCtx.beginPath(); cCtx.arc(cx, cy + 4, 38, 0, Math.PI * 2); cCtx.fill();
+          }
+          cCtx.restore();
+
+          cCtx.strokeStyle = "rgba(15,23,42,0.35)";
+          cCtx.lineWidth = 1.5;
+          [pTop, pBL, pBR].forEach(function (pt) {
+            cCtx.beginPath(); cCtx.arc(pt.x, pt.y, rad, 0, Math.PI * 2); cCtx.stroke();
+          });
+
+          drawPillLabel(cCtx, "C [1,0,0]", pTop.x, pTop.y - 52, false);
+          drawPillLabel(cCtx, "M [0,1,0]", pBL.x - 42, pBL.y + 42, false);
+          drawPillLabel(cCtx, "Y [0,0,1]", pBR.x + 42, pBR.y + 42, false);
+          drawPillLabel(cCtx, "B [1,1,0]", (pTop.x + pBL.x) / 2 - 22, (pTop.y + pBL.y) / 2 - 4, false);
+          drawPillLabel(cCtx, "G [1,0,1]", (pTop.x + pBR.x) / 2 + 22, (pTop.y + pBR.y) / 2 - 4, false);
+          drawPillLabel(cCtx, "R [0,1,1]", cx, pBL.y + 38, false);
+          drawPillLabel(cCtx, "CMY [" + c.toFixed(2) + "," + m.toFixed(2) + "," + y.toFixed(2) + "]", cx, cy + 4, false);
+
+          cCtx.fillStyle = "#0f172a";
+          cCtx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          cCtx.textAlign = "left";
+          cCtx.fillText("Subtractive CMYK Ink Mixing (White Paper)", 14, 22);
+
+          const outR = Math.round(255 * (1 - c) * (1 - k));
+          const outG = Math.round(255 * (1 - m) * (1 - k));
+          const outB = Math.round(255 * (1 - y) * (1 - k));
+          const hex = "#" + toHex(outR) + toHex(outG) + toHex(outB);
+
+          document.getElementById("colorSwatch").style.background = hex;
+          document.getElementById("swatchHex").textContent = hex;
+          document.getElementById("swatchName").textContent = identifyColorName(outR, outG, outB);
+          document.getElementById("colorVectorReadout").innerHTML =
+            '<strong>当前模式</strong>：Subtractive CMYK（印刷油墨减色）<br>' +
+            '<strong>油墨百分比</strong>：<code>C=' + cPct + '%, M=' + mPct + '%, Y=' + yPct + '%, K=' + kPct + '%</code><br>' +
+            '<strong>CMY 向量</strong>：<code>[' + c.toFixed(2) + ', ' + m.toFixed(2) + ', ' + y.toFixed(2) + ']</code>（等效屏幕 RGB ' + outR + ',' + outG + ',' + outB + '）<br>' +
+            '<strong>吸收叠加规则</strong>：M + Y = R，C + Y = G，C + M = B，三墨全满 → <strong>Black K [1,1,1]</strong>。';
+
+          document.getElementById("colorPills").innerHTML =
+            '<span class="pill">Basis: C=[1,0,0] M=[0,1,0] Y=[0,0,1]</span>' +
+            '<span class="pill">Secondary: R=[0,1,1] G=[1,0,1] B=[1,1,0]</span>' +
+            '<span class="pill">Full Mix: K=[1,1,1] (Black)</span>';
+        }
+      }
+
+      function setColorMode(mode) {
+        colorMode = mode;
+        document.getElementById("btnModeRGB").classList.toggle("active", mode === "rgb");
+        document.getElementById("btnModeCMYK").classList.toggle("active", mode === "cmyk");
+        document.getElementById("rgbSliders").style.display = mode === "rgb" ? "flex" : "none";
+        document.getElementById("cmykSliders").style.display = mode === "cmyk" ? "flex" : "none";
+        renderColorPresets();
+        renderColor();
+      }
+
+      document.getElementById("btnModeRGB").addEventListener("click", function () { setColorMode("rgb"); });
+      document.getElementById("btnModeCMYK").addEventListener("click", function () { setColorMode("cmyk"); });
+      document.getElementById("btnResetColor").addEventListener("click", function () {
+        slR.value = 255; slG.value = 255; slB.value = 255;
+        slC.value = 100; slM.value = 100; slY.value = 100; slK.value = 0;
+        setColorMode("rgb");
+      });
+      [slR, slG, slB, slC, slM, slY, slK].forEach(function (el) {
+        el.addEventListener("input", renderColor);
+      });
+      setColorMode("rgb");
+
+      /* =========================================================
+         SANDBOX 2: 2D Transformation Geometry Lab
+      ========================================================= */
+      const tfCanvas = document.getElementById("tfCanvas");
+      const tfCtx = tfCanvas.getContext("2d");
+      const tfMode = document.getElementById("tfMode");
+
+      const slTx = document.getElementById("slTx");
+      const slTy = document.getElementById("slTy");
+      const slSx = document.getElementById("slSx");
+      const slSy = document.getElementById("slSy");
+      const slAng = document.getElementById("slAng");
+
+      const SHAPES = {
+        triangle: {
+          kind: "polygon",
+          label: "默认三角形 ABC",
+          pts: [
+            { name: "A", x: 1, y: 1 },
+            { name: "B", x: 5, y: 1 },
+            { name: "C", x: 2, y: 4 }
+          ]
+        },
+        slideTrans: {
+          kind: "point",
+          label: "Slide 1-25 例题点 P(2,4)",
+          pts: [{ name: "P", x: 2, y: 4 }]
+        },
+        slideScale: {
+          kind: "polygon",
+          label: "Slide 1-29 正方形 PQRS",
+          pts: [
+            { name: "P", x: 1, y: 4 },
+            { name: "Q", x: 4, y: 4 },
+            { name: "R", x: 4, y: 1 },
+            { name: "S", x: 1, y: 1 }
+          ]
+        },
+        slideRot: {
+          kind: "segment",
+          label: "Slide 1-40 线段 (0,0)→(5,5)",
+          pts: [
+            { name: "O", x: 0, y: 0 },
+            { name: "A", x: 5, y: 5 }
+          ]
+        }
+      };
+
+      let activeShapeKey = "triangle";
+
+      function fmtNum(v) {
+        const clean = Math.abs(v) < 1e-9 ? 0 : v;
+        return Number.isInteger(clean) ? String(clean) : clean.toFixed(2).replace(/\.00$/, "");
+      }
+
+      function getMatrix(mode) {
+        const tx = Number(slTx.value);
+        const ty = Number(slTy.value);
+        const sx = Number(slSx.value);
+        const sy = Number(slSy.value);
+        const deg = Number(slAng.value);
+        const rad = deg * Math.PI / 180;
+        const cs = Math.cos(rad);
+        const sn = Math.sin(rad);
+
+        if (mode === "translate") {
+          return {
+            m: [[1, 0, tx], [0, 1, ty], [0, 0, 1]],
+            eq: "x<sub>1</sub> = x<sub>0</sub> + (" + fmtNum(tx) + "), &nbsp; y<sub>1</sub> = y<sub>0</sub> + (" + fmtNum(ty) + ")",
+            note: "平移向量 T = (" + fmtNum(tx) + ", " + fmtNum(ty) + ")，形状与大小不变。"
+          };
+        }
+        if (mode === "scale") {
+          return {
+            m: [[sx, 0, 0], [0, sy, 0], [0, 0, 1]],
+            eq: "x<sub>1</sub> = x<sub>0</sub> · " + fmtNum(sx) + ", &nbsp; y<sub>1</sub> = y<sub>0</sub> · " + fmtNum(sy),
+            note: "缩放因子 Sx = " + fmtNum(sx) + ", Sy = " + fmtNum(sy) + "（相对于原点）。"
+          };
+        }
+        if (mode === "rotate") {
+          return {
+            m: [[cs, -sn, 0], [sn, cs, 0], [0, 0, 1]],
+            eq: "x<sub>1</sub> = x<sub>0</sub>cos(" + deg + "°) − y<sub>0</sub>sin(" + deg + "°)<br>y<sub>1</sub> = x<sub>0</sub>sin(" + deg + "°) + y<sub>0</sub>cos(" + deg + "°)",
+            note: deg >= 0 ? "逆时针 (CCW) 旋转 +" + deg + "°（正角）" : "顺时针 (CW) 旋转 " + deg + "°（负角）"
+          };
+        }
+        if (mode === "refX") {
+          return {
+            m: [[1, 0, 0], [0, -1, 0], [0, 0, 1]],
+            eq: "X<sub>1</sub> = X<sub>0</sub>, &nbsp; Y<sub>1</sub> = −Y<sub>0</sub>",
+            note: "沿 X 轴镜像反射（180° 翻转）：X 坐标不变，Y 坐标取负。"
+          };
+        }
+        if (mode === "refY") {
+          return {
+            m: [[-1, 0, 0], [0, 1, 0], [0, 0, 1]],
+            eq: "X<sub>1</sub> = −X<sub>0</sub>, &nbsp; Y<sub>1</sub> = Y<sub>0</sub>",
+            note: "沿 Y 轴镜像反射（180° 翻转）：Y 坐标不变，X 坐标取负。"
+          };
+        }
+        if (mode === "refO") {
+          return {
+            m: [[-1, 0, 0], [0, -1, 0], [0, 0, 1]],
+            eq: "X<sub>1</sub> = −X<sub>0</sub>, &nbsp; Y<sub>1</sub> = −Y<sub>0</sub>",
+            note: "垂直于 XY 平面（关于原点对称反射）：X 与 Y 均取负。"
+          };
+        }
+        return {
+          m: [[0, 1, 0], [1, 0, 0], [0, 0, 1]],
+          eq: "X<sub>1</sub> = Y<sub>0</sub>, &nbsp; Y<sub>1</sub> = X<sub>0</sub>",
+          note: "沿直线 X = Y（45°/225°）反射：原坐标 (x, y) 互换为 (y, x)。"
+        };
+      }
+
+      function applyMat(m, pt) {
+        return {
+          name: pt.name + "'",
+          x: m[0][0] * pt.x + m[0][1] * pt.y + m[0][2],
+          y: m[1][0] * pt.x + m[1][1] * pt.y + m[1][2]
+        };
+      }
+
+      function syncControlVisibility() {
+        const mode = tfMode.value;
+        document.getElementById("ctrlTx").style.display = mode === "translate" ? "flex" : "none";
+        document.getElementById("ctrlTy").style.display = mode === "translate" ? "flex" : "none";
+        document.getElementById("ctrlSx").style.display = mode === "scale" ? "flex" : "none";
+        document.getElementById("ctrlSy").style.display = mode === "scale" ? "flex" : "none";
+        document.getElementById("ctrlAng").style.display = mode === "rotate" ? "flex" : "none";
+      }
+
+      function render2D() {
+        syncControlVisibility();
+        const mode = tfMode.value;
+        document.getElementById("valTx").textContent = fmtNum(Number(slTx.value));
+        document.getElementById("valTy").textContent = fmtNum(Number(slTy.value));
+        document.getElementById("valSx").textContent = fmtNum(Number(slSx.value));
+        document.getElementById("valSy").textContent = fmtNum(Number(slSy.value));
+        const degVal = Number(slAng.value);
+        document.getElementById("valAng").textContent = (degVal > 0 ? "+" : "") + degVal + "°";
+
+        const shape = SHAPES[activeShapeKey];
+        const info = getMatrix(mode);
+        const orig = shape.pts;
+        const trans = orig.map(function (p) { return applyMat(info.m, p); });
+
+        // Dynamic symmetric axis range so all vertices stay cleanly inside canvas
+        let maxAbs = 9;
+        orig.concat(trans).forEach(function (p) {
+          maxAbs = Math.max(maxAbs, Math.abs(p.x) + 2, Math.abs(p.y) + 2);
+        });
+        const bound = maxAbs > 11 ? Math.ceil(maxAbs / 2) * 2 : 10;
+        const step = bound > 12 ? 4 : 2;
+
+        const w = tfCanvas.width;
+        const h = tfCanvas.height;
+        const pad = 32;
+        const plotW = w - pad * 2;
+        const plotH = h - pad * 2;
+        const scale = Math.min(plotW / (bound * 2), plotH / (bound * 2));
+        const ox = w / 2;
+        const oy = h / 2;
+
+        function sx(x) { return ox + x * scale; }
+        function sy(y) { return oy - y * scale; }
+
+        // Background
+        tfCtx.fillStyle = "#ffffff";
+        tfCtx.fillRect(0, 0, w, h);
+
+        // Grid lines
+        tfCtx.strokeStyle = "#e2e8f0";
+        tfCtx.lineWidth = 1;
+        for (let g = -bound; g <= bound; g += (bound > 12 ? 2 : 1)) {
+          tfCtx.beginPath(); tfCtx.moveTo(sx(g), sy(-bound)); tfCtx.lineTo(sx(g), sy(bound)); tfCtx.stroke();
+          tfCtx.beginPath(); tfCtx.moveTo(sx(-bound), sy(g)); tfCtx.lineTo(sx(bound), sy(g)); tfCtx.stroke();
+        }
+
+        // Quadrant tags (>=12px)
+        tfCtx.fillStyle = "#94a3b8";
+        tfCtx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        tfCtx.textAlign = "right";
+        tfCtx.fillText("Q I (+,+)", sx(bound) - 6, sy(bound) + 16);
+        tfCtx.fillText("Q IV (+,−)", sx(bound) - 6, sy(-bound) - 8);
+        tfCtx.textAlign = "left";
+        tfCtx.fillText("Q II (−,+)", sx(-bound) + 6, sy(bound) + 16);
+        tfCtx.fillText("Q III (−,−)", sx(-bound) + 6, sy(-bound) - 8);
+
+        // Highlight reflection mirror axis if applicable
+        if (mode === "refX" || mode === "refY" || mode === "refXY" || mode === "refO") {
+          tfCtx.save();
+          tfCtx.strokeStyle = "#b45309";
+          tfCtx.lineWidth = 3;
+          tfCtx.setLineDash([7, 5]);
+          if (mode === "refX") {
+            tfCtx.beginPath(); tfCtx.moveTo(sx(-bound), sy(0)); tfCtx.lineTo(sx(bound), sy(0)); tfCtx.stroke();
+          } else if (mode === "refY") {
+            tfCtx.beginPath(); tfCtx.moveTo(sx(0), sy(-bound)); tfCtx.lineTo(sx(0), sy(bound)); tfCtx.stroke();
+          } else if (mode === "refXY") {
+            tfCtx.beginPath(); tfCtx.moveTo(sx(-bound), sy(-bound)); tfCtx.lineTo(sx(bound), sy(bound)); tfCtx.stroke();
+            tfCtx.fillStyle = "#b45309";
+            tfCtx.font = "bold 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+            tfCtx.textAlign = "right";
+            tfCtx.fillText("Mirror: X = Y (45°)", sx(bound) - 8, sy(bound - 1.5));
+          } else if (mode === "refO") {
+            tfCtx.setLineDash([]);
+            tfCtx.fillStyle = "#fffbeb";
+            tfCtx.beginPath(); tfCtx.arc(ox, oy, 9, 0, Math.PI * 2); tfCtx.fill(); tfCtx.stroke();
+          }
+          tfCtx.restore();
+        }
+
+        // Bold X & Y axes
+        tfCtx.strokeStyle = "#0f172a";
+        tfCtx.lineWidth = 2;
+        tfCtx.beginPath(); tfCtx.moveTo(sx(-bound), oy); tfCtx.lineTo(sx(bound), oy); tfCtx.stroke();
+        tfCtx.beginPath(); tfCtx.moveTo(ox, sy(-bound)); tfCtx.lineTo(ox, sy(bound)); tfCtx.stroke();
+
+        // Axis ticks (>=12px)
+        tfCtx.fillStyle = "#475569";
+        tfCtx.font = "12px ui-monospace, Consolas, monospace";
+        tfCtx.textAlign = "center";
+        for (let t = -bound; t <= bound; t += step) {
+          if (t === 0) continue;
+          tfCtx.fillText(String(t), sx(t), oy + 15);
+          tfCtx.textAlign = "right";
+          tfCtx.fillText(String(t), ox - 6, sy(t) + 4);
+          tfCtx.textAlign = "center";
+        }
+        tfCtx.fillStyle = "#0f172a";
+        tfCtx.font = "bold 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        tfCtx.fillText("X", sx(bound) + 12, oy + 4);
+        tfCtx.fillText("Y", ox, sy(bound) - 10);
+
+        // Draw Original Shape (dashed blue-slate)
+        function drawShape(pts, isNew) {
+          tfCtx.save();
+          const strokeCol = isNew ? "#047857" : "#1d4ed8";
+          const fillCol = isNew ? "rgba(4, 120, 87, 0.16)" : "rgba(29, 78, 216, 0.10)";
+          tfCtx.strokeStyle = strokeCol;
+          tfCtx.fillStyle = fillCol;
+          tfCtx.lineWidth = isNew ? 2.6 : 2;
+          if (!isNew) tfCtx.setLineDash([6, 4]);
+
+          if (shape.kind === "polygon") {
+            tfCtx.beginPath();
+            pts.forEach(function (p, idx) {
+              if (idx === 0) tfCtx.moveTo(sx(p.x), sy(p.y));
+              else tfCtx.lineTo(sx(p.x), sy(p.y));
+            });
+            tfCtx.closePath();
+            tfCtx.fill();
+            tfCtx.stroke();
+          } else if (shape.kind === "segment") {
+            tfCtx.beginPath();
+            tfCtx.moveTo(sx(pts[0].x), sy(pts[0].y));
+            tfCtx.lineTo(sx(pts[1].x), sy(pts[1].y));
+            tfCtx.stroke();
+          } else if (shape.kind === "point") {
+            // Draw small reference circle of unchanged radius around point (matches Slide 1-25 wording)
+            tfCtx.beginPath();
+            tfCtx.arc(sx(pts[0].x), sy(pts[0].y), 1.1 * scale, 0, Math.PI * 2);
+            tfCtx.fill();
+            tfCtx.stroke();
+          }
+          tfCtx.restore();
+
+          // Vertex dots & crisp labels >= 12px
+          pts.forEach(function (p) {
+            tfCtx.fillStyle = isNew ? "#047857" : "#1d4ed8";
+            tfCtx.beginPath();
+            tfCtx.arc(sx(p.x), sy(p.y), 4.5, 0, Math.PI * 2);
+            tfCtx.fill();
+            const txt = p.name + "(" + fmtNum(p.x) + "," + fmtNum(p.y) + ")";
+            const yOff = isNew ? -11 : 16;
+            tfCtx.font = "bold 12px ui-monospace, Consolas, monospace";
+            tfCtx.textAlign = "center";
+            tfCtx.fillStyle = isNew ? "#047857" : "#1d4ed8";
+            tfCtx.fillText(txt, sx(p.x), sy(p.y) + yOff);
+          });
+        }
+
+        // Helper visual cues (translation arrow / rotation arc)
+        if (mode === "translate") {
+          const p0 = orig[0], p1 = trans[0];
+          tfCtx.save();
+          tfCtx.strokeStyle = "#b45309";
+          tfCtx.lineWidth = 2;
+          tfCtx.beginPath(); tfCtx.moveTo(sx(p0.x), sy(p0.y)); tfCtx.lineTo(sx(p1.x), sy(p1.y)); tfCtx.stroke();
+          tfCtx.restore();
+        } else if (mode === "rotate") {
+          const refP = orig[orig.length - 1];
+          const rDist = Math.hypot(refP.x, refP.y);
+          if (rDist > 0.1) {
+            const a0 = Math.atan2(refP.y, refP.x);
+            const a1 = a0 + degVal * Math.PI / 180;
+            tfCtx.save();
+            tfCtx.strokeStyle = "#b45309";
+            tfCtx.lineWidth = 1.6;
+            tfCtx.setLineDash([4, 4]);
+            tfCtx.beginPath();
+            tfCtx.arc(ox, oy, rDist * scale, 0, Math.PI * 2);
+            tfCtx.stroke();
+            tfCtx.setLineDash([]);
+            tfCtx.lineWidth = 2.6;
+            // Canvas y grows downward, so negate math angles
+            tfCtx.beginPath();
+            tfCtx.arc(ox, oy, Math.min(rDist * scale * 0.45, 58), -a0, -a1, degVal > 0);
+            tfCtx.stroke();
+            tfCtx.restore();
+          }
+        }
+
+        drawShape(orig, false);
+        drawShape(trans, true);
+
+        // Legend at top-left
+        tfCtx.fillStyle = "rgba(255,255,255,0.92)";
+        tfCtx.fillRect(10, 8, 224, 24);
+        tfCtx.font = "bold 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        tfCtx.textAlign = "left";
+        tfCtx.fillStyle = "#1d4ed8";
+        tfCtx.fillText("虚线蓝 = 原图形", 16, 24);
+        tfCtx.fillStyle = "#047857";
+        tfCtx.fillText("实线绿 = 变换后", 122, 24);
+
+        // Update 3x3 matrix readout
+        const m = info.m;
+        document.getElementById("tfMatrixBox").innerHTML =
+          '<span class="matrix-wrap">' +
+            '<table class="matrix"><tr><td>x<sub>1</sub></td></tr><tr><td>y<sub>1</sub></td></tr><tr><td>1</td></tr></table>' +
+            '<span>=</span>' +
+            '<table class="matrix">' +
+              '<tr><td>' + fmtNum(m[0][0]) + '</td><td>' + fmtNum(m[0][1]) + '</td><td>' + fmtNum(m[0][2]) + '</td></tr>' +
+              '<tr><td>' + fmtNum(m[1][0]) + '</td><td>' + fmtNum(m[1][1]) + '</td><td>' + fmtNum(m[1][2]) + '</td></tr>' +
+              '<tr><td>0</td><td>0</td><td>1</td></tr>' +
+            '</table>' +
+            '<span>·</span>' +
+            '<table class="matrix"><tr><td>x<sub>0</sub></td></tr><tr><td>y<sub>0</sub></td></tr><tr><td>1</td></tr></table>' +
+          '</span>';
+
+        document.getElementById("tfEqBox").innerHTML = info.eq;
+        document.getElementById("tfCoordList").innerHTML = orig.map(function (p, i) {
+          const np = trans[i];
+          return '<li><span>' + p.name + '(' + fmtNum(p.x) + ', ' + fmtNum(p.y) + ')</span><span>→ <strong>' + np.name + '(' + fmtNum(np.x) + ', ' + fmtNum(np.y) + ')</strong></span></li>';
+        }).join("");
+
+        document.getElementById("tfPills").innerHTML =
+          '<span class="pill">当前图形：' + shape.label + '</span>' +
+          '<span class="pill">' + info.note + '</span>';
+      }
+
+      document.getElementById("preDefault").addEventListener("click", function () {
+        activeShapeKey = "triangle";
+        tfMode.value = "translate";
+        slTx.value = 3; slTy.value = 2;
+        render2D();
+      });
+      document.getElementById("preTrans").addEventListener("click", function () {
+        activeShapeKey = "slideTrans";
+        tfMode.value = "translate";
+        slTx.value = 4; slTy.value = 2;
+        render2D();
+      });
+      document.getElementById("preScale").addEventListener("click", function () {
+        activeShapeKey = "slideScale";
+        tfMode.value = "scale";
+        slSx.value = 3; slSy.value = 4;
+        render2D();
+      });
+      document.getElementById("preRot").addEventListener("click", function () {
+        activeShapeKey = "slideRot";
+        tfMode.value = "rotate";
+        slAng.value = 30;
+        render2D();
+      });
+      document.getElementById("btnReset2D").addEventListener("click", function () {
+        activeShapeKey = "triangle";
+        tfMode.value = "translate";
+        slTx.value = 4; slTy.value = 2;
+        slSx.value = 2; slSy.value = 2;
+        slAng.value = 30;
+        render2D();
+      });
+      tfMode.addEventListener("change", render2D);
+      [slTx, slTy, slSx, slSy, slAng].forEach(function (el) {
+        el.addEventListener("input", render2D);
+      });
+      render2D();
+
+      /* =========================================================
+         STEPPER: 2D Rotation Proof + Worked Ex + Exam Q2(a)
+      ========================================================= */
+      CourseEngine.initStepper("day02Stepper", [
+        {
+          label: "极坐标建模",
+          title: "2D 旋转推导 Step 1：用半径 r 与初始角 θ 表示原点 A(P₀, Q₀)",
+          html:
+            '<p>设点 <span class="math">A(P<sub>0</sub>, Q<sub>0</sub>)</span> 到原点距离为 <span class="math">r</span>，与正 X 轴夹角为 <span class="math">θ</span>。根据直角三角形定义：</p>' +
+            '<div class="formula-box">cos θ = P<sub>0</sub> / r &nbsp;⇒&nbsp; <strong>P<sub>0</sub> = r cos θ</strong> &nbsp;&nbsp;(式 1)<br>sin θ = Q<sub>0</sub> / r &nbsp;⇒&nbsp; <strong>Q<sub>0</sub> = r sin θ</strong> &nbsp;&nbsp;(式 2)</div>' +
+            '<p style="color:#475569;font-size:14px;">旋转不改变点到原点的半径距离 <span class="math">r</span>，仅沿圆周路径改变角度。</p>'
+        },
+        {
+          label: "旋转角展开",
+          title: "2D 旋转推导 Step 2：逆时针旋转 β 后展开 cos(θ+β) 与 sin(θ+β)",
+          html:
+            '<p>将点 <span class="math">A</span> 绕原点<strong>逆时针（CCW）旋转角度 β</strong> 至 <span class="math">A\'(P<sub>1</sub>, Q<sub>1</sub>)</span>，新极角为 <span class="math">θ + β</span>：</p>' +
+            '<div class="formula-box">P<sub>1</sub> = r cos(θ + β) = r (cos θ cos β − sin θ sin β) = <strong>(r cos θ) cos β − (r sin θ) sin β</strong><br>' +
+            'Q<sub>1</sub> = r sin(θ + β) = r (sin θ cos β + cos θ sin β) = <strong>(r sin θ) cos β + (r cos θ) sin β</strong></div>'
+        },
+        {
+          label: "代换得矩阵",
+          title: "2D 旋转推导 Step 3：代回 (式 1)(式 2) 写出标准矩阵与顺时针形式",
+          html:
+            '<p>将 <span class="math">r cos θ = P<sub>0</sub></span>、<span class="math">r sin θ = Q<sub>0</sub></span> 代入上式，立即得到 2D 逆时针（CCW）旋转方程与矩阵：</p>' +
+            '<div class="formula-box"><strong>P<sub>1</sub> = P<sub>0</sub> cos β − Q<sub>0</sub> sin β</strong><br><strong>Q<sub>1</sub> = P<sub>0</sub> sin β + Q<sub>0</sub> cos β</strong>' +
+            '<div style="margin-top:10px;"><span class="matrix-wrap"><table class="matrix"><tr><td>P<sub>1</sub></td></tr><tr><td>Q<sub>1</sub></td></tr></table><span>=</span><table class="matrix"><tr><td>cos β</td><td>−sin β</td></tr><tr><td>sin β</td><td>cos β</td></tr></table><span>·</span><table class="matrix"><tr><td>P<sub>0</sub></td></tr><tr><td>Q<sub>0</sub></td></tr></table></span></div></div>' +
+            '<p style="font-size:14px;"><strong>顺时针（CW）推论</strong>：将 <span class="math">β</span> 替换为 <span class="math">−β</span>（利用 <span class="math">cos(−β)=cos β, sin(−β)=−sin β</span>），负号移至第 2 行第 1 列：<span class="math">P<sub>1</sub> = P<sub>0</sub> cos β + Q<sub>0</sub> sin β</span>，<span class="math">Q<sub>1</sub> = −P<sub>0</sub> sin β + Q<sub>0</sub> cos β</span>。</p>'
+        },
+        {
+          label: "课堂算例 (5,5)",
+          title: "2D 旋转完整手算：线段 (0,0)→(5,5) 逆时针旋转 30°（Slide 1-40）",
+          html:
+            '<p><strong>已知</strong>：起点 <span class="math">(0,0)</span> 绕原点旋转后仍为 <span class="math">(0,0)</span>；终点 <span class="math">(P<sub>0</sub>, Q<sub>0</sub>) = (5, 5)</span>，逆时针角 <span class="math">β = +30°</span>。</p>' +
+            '<p>查科学计算器：<span class="math">cos 30° = √3/2 ≈ 0.866</span>，<span class="math">sin 30° = 0.5</span>。</p>' +
+            '<div class="formula-box">P<sub>1</sub> = 5 · cos 30° − 5 · sin 30° = 5 × 0.866 − 5 × 0.5 = 4.33 − 2.50 = <strong>1.83</strong><br>' +
+            'Q<sub>1</sub> = 5 · sin 30° + 5 · cos 30° = 5 × 0.5 + 5 × 0.866 = 2.50 + 4.33 = <strong>6.83</strong></div>' +
+            '<p><strong>结论</strong>：新线段为 <span class="math">(0, 0) → (1.83, 6.83)</span>。自检：长度 <span class="math">√(1.83² + 6.83²) ≈ 7.07 = √(5² + 5²)</span>，长度守恒！</p>'
+        },
+        {
+          label: "真题 Q2a 理论",
+          title: "2024 Exam Q2(a) 满分框架 Step 1：2D Translation 定义、公式与画图（6 marks）",
+          html:
+            '<p><strong>原题</strong>：<em>Explain the 2D translation technique with appropriate diagrams. (6 marks)</em></p>' +
+            '<ul style="margin:6px 0;padding-left:20px;">' +
+              '<li><strong>1. 概念定义（1.5 分）</strong>：2D Translation 是将二维物体/点从屏幕一处移动到另一处的刚体变换，<strong>不改变物体的形状、方向与大小（半径）</strong>。</li>' +
+              '<li><strong>2. 平移向量与方程（2 分）</strong>：设原坐标 <span class="math">P(x<sub>0</sub>, y<sub>0</sub>)</span>，平移向量（Translation / Shift Vector）为 <span class="math">(T<sub>x</sub>, T<sub>y</sub>)</span>，新坐标 <span class="math">Q(x<sub>1</sub>, y<sub>1</sub>)</span> 满足 <span class="math">x<sub>1</sub> = x<sub>0</sub> + T<sub>x</sub></span>，<span class="math">y<sub>1</sub> = y<sub>0</sub> + T<sub>y</sub></span>，即向量形式 <span class="math">Q = P + T</span>。</li>' +
+              '<li><strong>3. 3×3 齐次矩阵与示意图（1.5 分）</strong>：写出列向量 3×3 矩阵（第 3 列为 <span class="math">[T<sub>x</sub>, T<sub>y</sub>, 1]ᵀ</span>），并画出 x-y 坐标系中 <span class="math">P(x<sub>0</sub>, y<sub>0</sub>) → Q(x<sub>1</sub>, y<sub>1</sub>)</span> 及水平 <span class="math">T<sub>x</sub></span>、竖直 <span class="math">T<sub>y</sub></span> 虚线标注。</li>' +
+            '</ul>'
+        },
+        {
+          label: "真题 Q2a 算例",
+          title: "2024 Exam Q2(a) 满分收尾 Step 2：补 1 个数值算例稳拿全分",
+          html:
+            '<p>即使题目没给具体数字，在解释完公式和示意图后附上课件里的标准数值例题（Slide 1-25），能让考官直接给满 6/6 分：</p>' +
+            '<div class="formula-box"><strong>Example</strong>: Given point P(x<sub>0</sub>, y<sub>0</sub>) = (2, 4) and shift vector (T<sub>x</sub>, T<sub>y</sub>) = (4, 2).<br>' +
+            'x<sub>1</sub> = x<sub>0</sub> + T<sub>x</sub> = 2 + 4 = <strong>6</strong><br>' +
+            'y<sub>1</sub> = y<sub>0</sub> + T<sub>y</sub> = 4 + 2 = <strong>6</strong><br>' +
+            'Thus, new coordinates Q = <strong>(6, 6)</strong> (shape and radius remain unchanged).</div>'
+        }
+      ]);
+
+      /* =========================================================
+         SPACED-RECALL FLASHCARDS (2 from Day 1 + 3 from Day 2)
+      ========================================================= */
+      CourseEngine.initFlashcards("day02Flashcards", [
+        {
+          tag: "Day 1 Spaced Recall · Q1c",
+          q: "DVST（Direct View Storage Tube）中的 Primary Gun 与 Flood / Secondary Gun 各自起什么作用？有何优点？",
+          a: "<strong>Primary Gun</strong> 负责将图像信息以电荷分布（charge distribution）形式存储到荧光屏后方的存储层；<strong>Flood / Secondary Gun</strong> 持续发射电子束将存储的图像显示在屏幕上。三大优点：<strong>Less Time Consuming、High-Resolution、Less Cost</strong>。"
+        },
+        {
+          tag: "Day 1 Spaced Recall · CRT",
+          q: "CRT 的 Raster Scan（光栅扫描）与 Random / Vector Scan（随机扫描）在扫描路径与存储方式上有何区别？",
+          a: "<strong>Raster Scan</strong> 电子束从上到下逐行扫描全屏，画面数据存放在 <strong>Refresh / Frame Buffer</strong> 中（如电视）；<strong>Random Scan</strong> 电子束仅定向移至需绘图的区域，像铅笔一样绘制直线段（30–60 次/秒），又称 Vector / Stroke-writing display。"
+        },
+        {
+          tag: "Day 2 Core · Color",
+          q: "对比 Additive RGB 与 Subtractive CMYK 的基色向量，以及 [1, 1, 1] 分别代表什么颜色？",
+          a: "<strong>RGB（屏幕，0–255）</strong>：R=[1,0,0], G=[0,1,0], B=[0,0,1]；C=[0,1,1], M=[1,0,1], Y=[1,1,0]；<strong>W=[1,1,1]（白）</strong>。<br><strong>CMYK（印刷，百分比）</strong>：C=[1,0,0], M=[0,1,0], Y=[0,0,1]；R=[0,1,1], G=[1,0,1], B=[1,1,0]；<strong>K=[1,1,1]（黑）</strong>。"
+        },
+        {
+          tag: "Day 2 Core · Rotation",
+          q: "在 Dr. Pal 的列向量左乘约定下，2D 逆时针 (CCW) 与顺时针 (CW) 旋转角 β 的公式符号有何区别？",
+          a: "<strong>CCW (+β)</strong>：P<sub>1</sub> = P<sub>0</sub>cosβ − Q<sub>0</sub>sinβ，Q<sub>1</sub> = P<sub>0</sub>sinβ + Q<sub>0</sub>cosβ（矩阵第 1 行第 2 列为 <code>−sinβ</code>）。<br><strong>CW (−β)</strong>：P<sub>1</sub> = P<sub>0</sub>cosβ + Q<sub>0</sub>sinβ，Q<sub>1</sub> = −P<sub>0</sub>sinβ + Q<sub>0</sub>cosβ（负号移至第 2 行第 1 列）。"
+        },
+        {
+          tag: "Day 2 Core · Reflection",
+          q: "背诵全部 4 种 2D 反射变换的新坐标 (X₁, Y₁) 与 3×3 齐次矩阵形式。",
+          a: "① 沿 X 轴：(X<sub>0</sub>, −Y<sub>0</sub>) → diag(1, −1, 1)；<br>② 沿 Y 轴：(−X<sub>0</sub>, Y<sub>0</sub>) → diag(−1, 1, 1)；<br>③ 垂直 XY 平面（原点）：(−X<sub>0</sub>, −Y<sub>0</sub>) → diag(−1, −1, 1)；<br>④ 沿直线 X=Y（45°/225°）：(Y<sub>0</sub>, X<sub>0</sub>) → 行 [0,1,0], [1,0,0], [0,0,1]。"
+        }
+      ]);
+
+      /* =========================================================
+         ANTI-CLUE EXAM QUIZ (6 MCQs, balanced option lengths!)
+      ========================================================= */
+      CourseEngine.initQuiz("day02Quiz", [
+        {
+          stem: "在 Subtractive CMYK 减色模型（以 C、M、Y 为基色）中，下列哪一项正确给出了 Red 的三元组向量及 [1, 1, 1] 所代表的颜色？",
+          options: [
+            "Red = [1, 0, 0]；向量 [1, 1, 1] 表示白色 White",
+            "Red = [1, 1, 0]；向量 [1, 1, 1] 表示白色 White",
+            "Red = [0, 1, 1]；向量 [1, 1, 1] 表示黑色 Black",
+            "Red = [1, 0, 1]；向量 [1, 1, 1] 表示黑色 Black"
+          ],
+          answer: 2,
+          explain: "在 CMYK 减色模型中，基色 C=[1,0,0]、M=[0,1,0]、Y=[0,0,1]；Magenta 与 Yellow 叠加吸收绿蓝光呈现 Red=[0,1,1]，而三墨全满 [1,1,1] 代表黑色 Black (K)。[1,0,0] 与 White=[1,1,1] 是 RGB 模型中的结果，[1,0,1] 在 CMYK 中为 Green，[1,1,0] 为 Blue。"
+        },
+        {
+          stem: "根据 Lecture 2 对图像文件格式的分类，哪一种格式用于存储最多 256 种颜色的图形，哪一种格式用于保持专业摄影的完整性与清晰度？",
+          options: [
+            "GIF 最多存储 256 色；TIFF 保持图像完整性与清晰度",
+            "PNG 最多存储 256 色；JPEG 保持图像完整性与清晰度",
+            "JPEG 最多存储 256 色；PNG 保持图像完整性与清晰度",
+            "TIFF 最多存储 256 色；GIF 保持图像完整性与清晰度"
+          ],
+          answer: 0,
+          explain: "Slide 1-13 与 1-14 明确定义：GIF（.gif）存储最多 256 色图形；TIFF/TIF（.tif）支持多种压缩形式，用于保持图像完整性与清晰度，常用于专业摄影；JPEG 用于数码照片，PNG 常用于网页图形。"
+        },
+        {
+          stem: "对照 2024 真题 Q1(d) 与课件 Slide 1-18，以下哪一项准确区分了 3D 表示与 2D 表示的核心特征？",
+          options: [
+            "3D 仅包含长宽与 xy 轴，不适合用于概念设计绘图",
+            "3D 仅含矩形与多边形几何，主要依靠传统手绘完成",
+            "3D 物体没有厚度概念，只能从两个平面方向来度量",
+            "3D 包含长宽高与 xyz 轴，适合用软件完成概念绘图"
+          ],
+          answer: 3,
+          explain: "3D 表示具有长、宽、高（深度）三维度与 x, y, z 三坐标轴，典型几何体为 cube、cone、cylinder、sphere，非常适合通过计算机软件完成概念绘图与多视图展示；其余三项均是 2D 表示的特征。"
+        },
+        {
+          stem: "点 P(3, 2) 先执行平移 (Tₓ, Tᵧ) = (4, 1) 得到点 Q，再对点 Q 执行缩放 (Sₓ, Sᵧ) = (2, 3)。请问最终得到的顶点坐标是多少？",
+          options: [
+            "最终变换后的顶点坐标为 (10, 7)",
+            "最终变换后的顶点坐标为 (14, 9)",
+            "最终变换后的顶点坐标为 (9, 6)",
+            "最终变换后的顶点坐标为 (21, 6)"
+          ],
+          answer: 1,
+          explain: "严格按顺序计算：先平移得 Q = (3+4, 2+1) = (7, 3)；再以 (Sx, Sy) = (2, 3) 缩放得 (7×2, 3×3) = (14, 9)。(10, 7) 是先缩放再平移的错误顺序结果；(9, 6) 误把缩放因子相加；(21, 6) 误把 Sx 与 Sy 互换。"
+        },
+        {
+          stem: "将点 A(5, 5) 绕原点按顺时针（Clockwise）方向旋转 30°（cos 30° ≈ 0.866，sin 30° = 0.5）。使用课程列向量公式计算，新坐标 (P₁, Q₁) 为多少？",
+          options: [
+            "旋转后新坐标 (P₁, Q₁) = (1.83, 6.83)",
+            "旋转后新坐标 (P₁, Q₁) = (6.83, −1.83)",
+            "旋转后新坐标 (P₁, Q₁) = (6.83, 1.83)",
+            "旋转后新坐标 (P₁, Q₁) = (−1.83, 6.83)"
+          ],
+          answer: 2,
+          explain: "顺时针旋转对应负角 β = −30°（或直接套 CW 公式）：P₁ = 5cos30° + 5sin30° = 4.33 + 2.50 = 6.83；Q₁ = −5sin30° + 5cos30° = −2.50 + 4.33 = 1.83，得 (6.83, 1.83)。直觉验证：(5,5) 原在 45° 射线，顺时针转 30° 落在 15°（仍在第一象限且更靠近 X 轴）。(1.83, 6.83) 是逆时针 30° 的课堂原题结果。"
+        },
+        {
+          stem: "下列哪一个 3×3 齐次矩阵表示沿直线 X = Y（45°/225°）的 2D 反射，并将点 (3, −7) 正确映射到新坐标？",
+          options: [
+            "矩阵行 [0,1,0], [1,0,0], [0,0,1]，映射到 (−7, 3)",
+            "矩阵行 [−1,0,0], [0,−1,0], [0,0,1]，映射到 (−3, 7)",
+            "矩阵行 [1,0,0], [0,−1,0], [0,0,1]，映射到 (3, 7)",
+            "矩阵行 [−1,0,0], [0,1,0], [0,0,1]，映射到 (−3, −7)"
+          ],
+          answer: 0,
+          explain: "沿直线 X = Y 反射满足 X₁ = Y₀、Y₁ = X₀，对应置换矩阵行 [0,1,0], [1,0,0], [0,0,1]，故 (3, −7) 互换坐标得 (−7, 3)。其余三项分别对应关于原点、沿 X 轴和沿 Y 轴的反射矩阵与结果。"
+        }
+      ], "day02");
+
+      /* =========================================================
+         FEYNMAN & EXAM DIAGRAM CHECK (Exam Q1d & Q2a)
+      ========================================================= */
+      CourseEngine.initFeynman("day02Feynman", [
+        {
+          prompt: "【2024 Exam Q1(d) · 5 marks】请闭卷用英文或中英结合区分 2D 与 3D 表示（至少 5 个维度），并写明你在考卷上画的 2 张示意图各自标出了哪些关键元素：",
+          rubric:
+            '<strong>评分标准对照（共 5 分）</strong>：<br>' +
+            '1. <strong>Dimensions (1 分)</strong>：2D = length &amp; width（平面无厚度）；3D = length, width &amp; height/depth。<br>' +
+            '2. <strong>Mathematical Axes (1 分)</strong>：2D 用 x-axis, y-axis；3D 用 x-axis, y-axis, z-axis。<br>' +
+            '3. <strong>Geometry Examples (1 分)</strong>：2D 举 circle / triangle / square / rectangle / polygon；3D 举 cube / cone / cylinder / sphere。<br>' +
+            '4. <strong>Conceptual Drawing &amp; Creation (1 分)</strong>：2D 不适合立体概念绘图（偏传统绘画/排版印刷）；3D 适合概念绘图与多视图（front/side view），由计算机软件创建。<br>' +
+            '5. <strong>Diagrams (1 分)</strong>：画 2 张清晰标注的坐标图——2D 画出 x/y 轴 + 矩形/圆；3D 画出 x/y/z 轴 + 带虚线背棱的立方体（标注 Length/Width/Depth）。'
+        },
+        {
+          prompt: "【2024 Exam Q2(a) · 6 marks】请闭卷完整阐述 2D Translation（二维平移）技术：写出定义、Shift Vector、标量与 3×3 齐次矩阵、画图步骤以及 1 个数值验证例子：",
+          rubric:
+            '<strong>评分标准对照（共 6 分）</strong>：<br>' +
+            '1. <strong>Definition (1 分)</strong>：将物体从屏幕原位置移动到新位置，<strong>不改变形状、尺寸与半径</strong>。<br>' +
+            '2. <strong>Variables &amp; Equations (1.5 分)</strong>：原坐标 P(x<sub>0</sub>, y<sub>0</sub>)，平移向量（translation/shift vector）T = (T<sub>x</sub>, T<sub>y</sub>)，新坐标 Q(x<sub>1</sub>, y<sub>1</sub>) 满足 x<sub>1</sub> = x<sub>0</sub> + T<sub>x</sub>，y<sub>1</sub> = y<sub>0</sub> + T<sub>y</sub>（Q = P + T）。<br>' +
+            '3. <strong>Matrix Form (1 分)</strong>：正确写出列向量加法形式及 3×3 齐次矩阵 <code>[[1,0,Tx],[0,1,Ty],[0,0,1]]</code> 乘以 <code>[x0,y0,1]ᵀ</code>。<br>' +
+            '4. <strong>Diagram (1.5 分)</strong>：在 X-Y 坐标系标出原点 O、原位置 P(x<sub>0</sub>, y<sub>0</sub>)、新位置 Q(x<sub>1</sub>, y<sub>1</sub>)、指向箭头 T 及水平位移 T<sub>x</sub>、竖直位移 T<sub>y</sub>。<br>' +
+            '5. <strong>Worked Example (1 分)</strong>：如 P(2,4) 沿 (T<sub>x</sub>, T<sub>y</sub>)=(4,2) 平移 → x<sub>1</sub>=6, y<sub>1</sub>=6 → Q(6,6)。'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

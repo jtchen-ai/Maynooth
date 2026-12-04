@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 1 · 图形学基础、应用领域与显示硬件 | CS426FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .mode-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .svg-frame {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    .svg-caption {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 8px 0 0;
+      text-align: center;
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .exam-highlight {
+      border-left: 4px solid var(--warn);
+      background: var(--warn-soft);
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .compact-list {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 14px;
+    }
+    .compact-list li {
+      margin-bottom: 4px;
+    }
+    .source-note {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-top: 18px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS426FZ Computer Graphics</span>
+        <span class="badge">Day 1 / 7</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">← 课程总控台</a>
+        <a href="../reference/cs426-exam-cheatsheet.html">考前速查表</a>
+        <a href="./day02-color-images-2d-transforms.html">Day 2 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Block 1: Hero & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Lecture 1 · Slides 1–92</span>
+        <span class="badge badge-exam">必答题锚点：2024 Exam Q1(a)(b)(c) · 15/20 分</span>
+        <span class="badge">预计用时 20 分钟</span>
+      </div>
+      <h1>Day 1：计算机图形学基础、应用领域与显示硬件架构</h1>
+      <p class="hook-text">
+        笔试 <strong>Question 1 为 20 分必答题</strong>，其中 <strong>15 分直接出自 Lecture 1</strong>。本课带你彻底攻克 Interactive vs Passive、Raster vs Vector 分类，精准记忆 Entertainment 与 GUI 的得分细则，梳理输入输出外设，并通过交互沙盒直觉化掌握 CRT 扫描与 <strong>DVST 双电子枪结构图</strong>，确保考场 15 分钟稳拿满格基础分。
+      </p>
+    </section>
+
+    <!-- Block 2: Foundations, History & System Framework -->
+    <section class="section-card">
+      <h2>1. 图形学定义、发展里程碑与交互式系统框架</h2>
+      <p class="transition-in">先建立全局坐标系：计算机图形学做什么、从哪来，以及一条用户操作如何闭环生成屏幕图像。</p>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Definition of Computer Graphics（核心定义）</h4>
+          <p><strong>Computer Graphics (CG)</strong> is the art and science of creating, storing, modifying, and representing pictures on computer screens via programming for proper visualization.</p>
+          <ul class="compact-list">
+            <li><strong>Why CG?</strong> 直观可视化复杂数据、艺术化呈现图表、简化任意尺寸图像的屏幕显示、助力设计师快速构建 2D/3D 造型。</li>
+            <li><strong>4 Crucial System Components</strong>（Host 主机之外的四大硬件）：<strong>Input devices</strong>（输入）、<strong>Display devices</strong>（显示）、<strong>Output devices</strong>（输出）、<strong>Interfacing devices</strong>（视频 I/O 或电视接口）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>History Milestones（四大历史节点）</h4>
+          <ul class="compact-list">
+            <li><strong>1950 · Bell Labs &amp; Boeing</strong>：图形学最初面向政府与企业研发中心的科学家与工程师引入。</li>
+            <li><strong>1963 · Ivan Sutherland（课件记作 Evan Sutherland）</strong>：在 MIT 博士论文中提出首个交互式计算机图形设计系统 <em>Sketchpad</em>。</li>
+            <li><strong>1960s–1970s · 高校工具爆发期</strong>：Ohio State University、MIT、University of Utah 与 New York Institute of Technology (NYIT) 开发出核心图形工具。</li>
+            <li><strong>1970 · Xerox PARC</strong>：著名施乐帕洛阿尔托研究中心奠定了早期图形界面与交互系统基础。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Framework of Interactive Graphics System（交互式图形系统架构图）</h3>
+      <div class="svg-frame">
+        <svg viewBox="0 0 820 218" width="820" height="218" role="img" aria-label="Framework of Interactive Graphics System diagram">
+          <defs>
+            <marker id="arrBlue" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+              <polygon points="0 0, 9 3.5, 0 7" fill="#1d4ed8"></polygon>
+            </marker>
+            <marker id="arrGreen" markerWidth="10" markerHeight="10" refX="8" refY="3.5" orient="auto">
+              <polygon points="0 0, 9 3.5, 0 7" fill="#047857"></polygon>
+            </marker>
+          </defs>
+          <rect x="4" y="4" width="812" height="210" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"></rect>
+
+          <!-- Node 1 -->
+          <rect x="20" y="28" width="166" height="74" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"></rect>
+          <text x="103" y="56" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Application Model</text>
+          <text x="103" y="76" text-anchor="middle" font-size="12" fill="#475569">对象模型与几何数据</text>
+          <text x="103" y="93" text-anchor="middle" font-size="12" fill="#1d4ed8">(Designer builds)</text>
+
+          <!-- Arrow 1 -> 2 -->
+          <line x1="186" y1="65" x2="218" y2="65" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrBlue)"></line>
+
+          <!-- Node 2 -->
+          <rect x="224" y="28" width="174" height="74" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"></rect>
+          <text x="311" y="56" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Application Program</text>
+          <text x="311" y="76" text-anchor="middle" font-size="12" fill="#475569">基于模型编写的程序</text>
+          <text x="311" y="93" text-anchor="middle" font-size="12" fill="#1d4ed8">(Programmer writes)</text>
+
+          <!-- Arrow 2 -> 3 -->
+          <line x1="398" y1="65" x2="430" y2="65" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrBlue)"></line>
+
+          <!-- Node 3 -->
+          <rect x="436" y="28" width="166" height="74" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"></rect>
+          <text x="519" y="56" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Graphics System</text>
+          <text x="519" y="76" text-anchor="middle" font-size="12" fill="#475569">执行绘图与渲染管线</text>
+          <text x="519" y="93" text-anchor="middle" font-size="12" fill="#1d4ed8">(Hardware + API)</text>
+
+          <!-- Arrow 3 -> 4 -->
+          <line x1="602" y1="65" x2="634" y2="65" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrBlue)"></line>
+
+          <!-- Node 4 -->
+          <rect x="640" y="28" width="160" height="74" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="2"></rect>
+          <text x="720" y="56" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Display Screen</text>
+          <text x="720" y="76" text-anchor="middle" font-size="12" fill="#475569">屏幕视觉图像输出</text>
+          <text x="720" y="93" text-anchor="middle" font-size="12" fill="#047857">(VDU / Monitor)</text>
+
+          <!-- Feedback loop -->
+          <rect x="285" y="138" width="250" height="58" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="2"></rect>
+          <text x="410" y="162" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">Input Devices &amp; User Control</text>
+          <text x="410" y="182" text-anchor="middle" font-size="12" fill="#047857">Keyboard / Mouse 交互控制反馈</text>
+
+          <!-- Display -> Input feedback -->
+          <path d="M 720 102 L 720 167 L 543 167" fill="none" stroke="#047857" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrGreen)"></path>
+          <text x="632" y="158" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">User observes</text>
+
+          <!-- Input -> Application Program -->
+          <path d="M 311 138 L 311 110" fill="none" stroke="#047857" stroke-width="2.2" marker-end="url(#arrGreen)"></path>
+          <text x="230" y="129" text-anchor="middle" font-size="12" font-weight="600" fill="#047857">Input commands</text>
+
+          <!-- Input -> Graphics System -->
+          <path d="M 519 138 L 519 110" fill="none" stroke="#047857" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrGreen)"></path>
+        </svg>
+        <p class="svg-caption">图 1-1：交互式图形系统闭环架构（Lecture 1 Slide 1-15）：Model → Program → Graphics System → Screen，配合 Keyboard/Mouse 实时回传控制。</p>
+      </div>
+
+      <h3>Two Taxonomies of Computer Graphics（两大必考分类维度）</h3>
+      <div class="grid-2">
+        <div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th colspan="2">分类 A：按绘制方式（In Respect to Draw）</th>
+              </tr>
+              <tr>
+                <th>Raster Graphics（光栅 / 位图）</th>
+                <th>Vector Graphics（矢量图形）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>由大量离散 <strong>Pixels（像素）</strong> 组成网格，又称 <strong>Bitmap image</strong>。</td>
+                <td>通过 <strong>Mathematical formulas（数学公式）</strong> 描述直线、曲线与几何形状。</td>
+              </tr>
+              <tr>
+                <td>常见格式：<code>JPEG</code>、<code>PNG</code>、<code>APNG</code>、<code>GIF</code>。</td>
+                <td>常见格式：<code>SVG</code>、<code>EPS</code>、<code>PDF</code>、<code>AI</code>。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th colspan="2">分类 B：按控制方式（In Respect to Control · 2024 Q1a）</th>
+              </tr>
+              <tr>
+                <th>Interactive Graphics（交互式）</th>
+                <th>Passive / Non-Interactive（被动式）</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>用户对画面拥有<strong>实时控制权</strong>（user has control over the picture），可主动修改生成图像。</td>
+                <td>图像在屏幕上呈现，但用户对已显示的画面<strong>没有任何控制权</strong>（no control over displayed images）。</td>
+              </tr>
+              <tr>
+                <td>经典案例：<strong>Video game（电子游戏）</strong>、CAD 制图、飞行模拟器。</td>
+                <td>经典案例：<strong>TV show（电视节目）</strong>、预渲染电影、静态片头画面。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">2024 真题直击 · Q1(a)（5 marks）</span>
+        原题：<em>"Explain the interactive graphics and passive graphics systems with examples."</em><br>
+        满分要领：不要只写一句“一个能动一个不能动”！必须分两条清晰写出：① <strong>用户控制权限定义</strong>（User has control &amp; can change the produced image vs User has no control over displayed images）；② <strong>信息流差异</strong>（双向输入反馈 vs 单向显示输出）；③ <strong>各自至少 1–2 个标准例子</strong>（Video game / CAD vs TV show / pre-rendered film）。
+      </div>
+    </section>
+
+    <!-- Block 3: 8 Application Areas (Highlight Entertainment & GUI for Q1b) -->
+    <section class="section-card">
+      <h2>2. 计算机图形学 8 大应用领域（重中之重：Entertainment &amp; GUI）</h2>
+      <p class="transition-in">理解基础分类后，重点锁定 2024 必答题 Q1(b) 的 Entertainment 与 GUI，再将全部 8 个领域按关键词打包记忆。</p>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="mini-card exam-highlight">
+          <h4>考题焦点 ①：#4 Entertainment（娱乐产业 · 2024 Q1b）</h4>
+          <ul class="compact-list">
+            <li><strong>核心用途</strong>：广泛用于 <strong>Movies（电影）</strong>、<strong>Music videos（音乐视频）</strong>、<strong>Short films（短片）</strong> 和 <strong>TV serials（电视剧）</strong>，常将 CG 物体/角色与真人演员及实景融合（combined with actors and live scenes）。</li>
+            <li><strong>关键技术</strong>：Advanced modeling（高级建模）、Surface rendering（表面渲染：由模板生成图像的过程）与 Image processing。</li>
+            <li><strong>课件必背作品实例</strong>：
+              <br>• 电影：Paramount Pictures <em>Star Trek</em>；
+              <br>• 获奖短片：<em>Red's Dream</em>、<em>Knick-knack</em>；
+              <br>• 电视剧：<em>Deep Space Nine</em>、<em>Stay Tuned</em>（将 3D 线框人物模型与真人演员合成）。
+            </li>
+          </ul>
+        </div>
+        <div class="mini-card exam-highlight">
+          <h4>考题焦点 ②：#7 Graphical User Interface (GUI · 2024 Q1b)</h4>
+          <ul class="compact-list">
+            <li><strong>核心作用</strong>：通过可视化组件让用户轻松操作软件（如移动鼠标指针双击图标打开、删除或移动文件），替代纯命令行操作。</li>
+            <li><strong>Slide 1-53 / 1-54 规定的全部 7 大 GUI 元素（必背）</strong>：
+              <br>1. <strong>Button</strong>：屏幕/键盘上点击后执行动作的小区域；
+              <br>2. <strong>Dialog box</strong>：显示附加信息并请求用户输入的小窗口；
+              <br>3. <strong>Icon</strong>：代表程序或文件的小符号/图像；
+              <br>4. <strong>Menu</strong>：通过菜单栏提供给用户的命令选项列表；
+              <br>5. <strong>Menu bar</strong>：包含各菜单标签的细长水平条；
+              <br>6. <strong>Tab</strong>：窗口顶部用于切换另一页面/区域的可点击标签；
+              <br>7. <strong>Window</strong>：屏幕上显示当前运行程序的矩形区域。
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>全部 8 大应用领域速览（可按考试优先级筛选）</h3>
+      <div class="filter-pills" role="group" aria-label="Filter application areas">
+        <button type="button" class="btn active" data-app-filter="all" aria-label="Show all 8 application areas">全部 8 项</button>
+        <button type="button" class="btn" data-app-filter="exam" aria-label="Show 2024 exam Q1b areas">2024 Q1(b) 必考 (2 项)</button>
+        <button type="button" class="btn" data-app-filter="engineering" aria-label="Show engineering and data areas">工程、医疗与数据 (4 项)</button>
+        <button type="button" class="btn" data-app-filter="creative" aria-label="Show art and training areas">艺术与培训 (2 项)</button>
+      </div>
+
+      <table class="data-table" id="appTable">
+        <thead>
+          <tr>
+            <th style="width:18%;">领域 Area</th>
+            <th style="width:46%;">核心特征与子技术（Lecture 1 原文要点）</th>
+            <th style="width:36%;">典型示例 Examples</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr data-cat="engineering">
+            <td><strong>1. CAD</strong><br>(Computer-Aided Design)</td>
+            <td><strong>Wireframe</strong>（线框轮廓展示整体外形与内部结构）、<strong>Multi-window</strong>（多视图/放大局部）、<strong>Real-time animation</strong>（车辆变道与内部零件运动测试）、<strong>Lighting models &amp; Surface rendering</strong>（最终成品外观与广告）。</td>
+            <td>汽车车身与车轮组件、飞机机身、建筑平面图（rooms, doors, windows, stairs）、纺织品地毯花纹（Oriental rug pattern）。</td>
+          </tr>
+          <tr data-cat="engineering">
+            <td><strong>2. Presentation Graphics</strong></td>
+            <td>汇总 6 类报告：Financial、Statistical、Mathematical、Scientific、Economic、Managerial；用图形化呈现占比与趋势。</td>
+            <td>4 种标准图表：<strong>Bar chart</strong>、<strong>Pie chart</strong>、<strong>Line graph</strong>、<strong>Surface graph</strong>（3D 对比两组数据）。</td>
+          </tr>
+          <tr data-cat="creative">
+            <td><strong>3. Computer Art</strong></td>
+            <td>涵盖 <strong>Fine art</strong>（电子绘画、摄影）与 <strong>Commercial art</strong>（广告、平面设计、Logo）；常用 <strong>Graphics tablet (digitizer)</strong> 电子绘制。</td>
+            <td>软件：Lumena、PixelPaint、SuperPaint、Mathematica、Blender/Unity；形式：卡通画、角色设计、水彩/油画特效。</td>
+          </tr>
+          <tr data-cat="exam">
+            <td><strong>4. Entertainment ★</strong></td>
+            <td>高级建模、表面渲染及实景合成技术，生成虚拟场景或与真人同框的 CG 角色。</td>
+            <td><em>Star Trek</em>（电影）、<em>Red's Dream</em> &amp; <em>Knick-knack</em>（短片）、<em>Deep Space Nine</em> &amp; <em>Stay Tuned</em>（电视剧）。</td>
+          </tr>
+          <tr data-cat="creative">
+            <td><strong>5. Education &amp; Training</strong></td>
+            <td>构建教学模型提高学习兴趣；专用视觉模拟系统（Simulators）用于高成本/高风险实操训练。</td>
+            <td><strong>Flight simulator</strong>（飞行员/航天员训练，含教官台与 <strong>pen plotter</strong> 航迹记录）、<strong>Military tank simulator</strong>、船长与空管训练。</td>
+          </tr>
+          <tr data-cat="engineering">
+            <td><strong>6. Image Processing</strong></td>
+            <td>对已有图片（如照片）进行修改、编辑与画质增强；支撑现代医学内部成像诊断。</td>
+            <td>老照片清晰度增强、<strong>MRI</strong>、<strong>CT scans</strong> 及其他体内医学影像扫描。</td>
+          </tr>
+          <tr data-cat="exam">
+            <td><strong>7. GUI ★</strong></td>
+            <td>通过可视化元素实现友好人机交互；完整掌握 <strong>Button、Dialog box、Icon、Menu、Menu bar、Tab、Window</strong> 共 7 要素。</td>
+            <td>操作系统桌面、鼠标双击应用图标启动程序、文件打开/移动/删除操作。</td>
+          </tr>
+          <tr data-cat="engineering">
+            <td><strong>8. Visualization</strong></td>
+            <td>将海量数据转化为可视化图形以快速发现趋势与模式；常用 Color coding、Contour plots、Charts、Surface renderings。</td>
+            <td>分为两类：<strong>Scientific Visualization</strong>（科学/工程/医学数据）与 <strong>Non-scientific / Business Visualization</strong>（商业/工业数据）。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Block 4: Input & Output Devices -->
+    <section class="section-card">
+      <h2>3. 图形系统输入设备与硬拷贝输出设备</h2>
+      <p class="transition-in">数据如何进入主机，又如何打印成纸质图纸？抓住“人工/直接采集”与“物理击打/非击打”两条分界线。</p>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Input Devices：Manual vs Direct（输入设备两分法）</h4>
+          <ul class="compact-list">
+            <li><strong>Manual Data Entry Devices（手动输入）</strong>：用户在处理过程中<strong>亲自手动输入</strong>数据。
+              <br>课件清单：<strong>Keyboard、Mouse、Joystick、Touch screen、Microphone、Light pen</strong>。</li>
+            <li><strong>Direct Data Entry Devices（直接输入）</strong>：数据<strong>直接从物理源头</strong>自动送入计算机系统。
+              <br>课件清单：<strong>Scanner、Barcode reader、OCR、Sensor</strong>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>Plotters：专攻 Vector Graphics 的大幅面绘图仪</h4>
+          <ul class="compact-list">
+            <li>用于建筑平面图、工程图纸、施工地图等大尺寸<strong>矢量图形</strong>输出。</li>
+            <li><strong>Flatbed Plotter（平板绘图仪）</strong>：纸张<strong>静止固定</strong>在平板上，多支绘图笔由电机驱动上下左右移动作画。</li>
+            <li><strong>Drum / Roller Plotter（滚筒绘图仪）</strong>：纸张贴附在滚筒上<strong>前后滚动</strong>，绘图笔左右移动，可绘制高达 <strong>A0</strong> 尺寸的大图。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>Printers 对比：Impact（击打式）vs Non-Impact（非击打式）</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>类别 Category</th>
+            <th>工作原理 Mechanism</th>
+            <th>具体机型 Subtypes &amp; Exam Specs</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Impact Printers</strong><br>（击打式打印机）</td>
+            <td>金属或塑料打印头<strong>物理接触</strong>击打色带（ink-filled ribbon）压印在纸上，类似打字机（typewriter）。</td>
+            <td>
+              • <strong>Daisy Wheel Printer</strong>：花瓣状轮盘，每次打印 1 个字符，速度约 <strong>90 cps</strong>（characters/sec）。<br>
+              • <strong>Drum Printer</strong>：滚筒表面分道（通常 <strong>132 tracks</strong>），速度约 <strong>150–2500 lpm</strong>（lines/min）。<br>
+              • <strong>Dot Matrix Printer</strong>：打印头含 <strong>9–24 根针（pins）</strong>，每次印 1 字符，可打印特殊字符、图表与图形。
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Non-Impact Printers</strong><br>（非击打式打印机）</td>
+            <td>打印头与纸张<strong>无物理接触</strong>、无色带（no ribbon）；整页输出（prints a complete page at a time）。</td>
+            <td>
+              • <strong>Inkjet / Deskjet Printer</strong>：通过喷嘴（nozzle）喷墨成像；彩色喷墨含 <strong>4 个墨水喷嘴</strong>（课件列出：sapphire/cyan、red/magenta、yellow、black），图形清晰。<br>
+              • <strong>Laser / Page Printer</strong>：先处理并缓存<strong>整页信息</strong>再打印，文本图像高质量，适合家庭/小型办公室大批量打印。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">易错陷阱预警（Common Hardware Traps）</span>
+        ① <strong>Microphone 与 Light pen</strong> 在 Lecture 1 归类为 <strong>Manual Data Entry</strong>（需用户人工操作输入），不要误判成 Direct Sensor；<br>
+        ② <strong>Dot Matrix（点阵针打）</strong> 虽然能画图表，但依然属于 <strong>Impact Printer</strong>（针头物理击打色带）；<br>
+        ③ <strong>Plotter（绘图仪）</strong> 的标志性考词是绘制 <strong>Vector Graphics</strong>，不是普通位图照片。
+      </div>
+    </section>
+
+    <!-- Block 5: Signature Interactive Sandbox #1 (Canvas) -->
+    <section class="section-card">
+      <h2>4. 直觉沙盒：CRT 光栅扫描 vs 随机矢量扫描 vs DVST 双电子枪模拟器</h2>
+      <p class="transition-in">死记“Primary Gun 存、Flood Gun 显”很容易在考场记反——亲自切换三种成像机制，观察电子束轨迹、帧缓冲与电荷存储网的本质区别。</p>
+
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group" style="flex:1;min-width:260px;">
+            <label>选择显示设备扫描机制（Display Mechanism）</label>
+            <div class="mode-group" role="group" aria-label="Select display scan mode">
+              <button type="button" class="btn active" id="modeRaster" aria-label="Raster Scan CRT mode">Raster Scan（光栅扫描）</button>
+              <button type="button" class="btn" id="modeRandom" aria-label="Random Vector Scan CRT mode">Random Scan（随机矢量）</button>
+              <button type="button" class="btn" id="modeDvst" aria-label="DVST dual electron gun mode">DVST（Primary + Flood Gun）</button>
+            </div>
+          </div>
+
+          <div class="control-group" style="min-width:165px;">
+            <label for="beamSpeed">电子束速度（Speed：<span id="speedVal">2.5×</span>）</label>
+            <input type="range" id="beamSpeed" min="1" max="5" step="0.5" value="2.5" aria-label="Adjust electron beam speed">
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:flex-end;">
+            <button type="button" class="btn btn-primary" id="playPauseBtn" aria-label="Play or pause simulation">Pause 暂停</button>
+            <button type="button" class="btn btn-reset" id="resetSimBtn" aria-label="Reset electron beam simulation">Reset</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="crtDvstCanvas" width="860" height="360" aria-label="Interactive CRT Raster Scan, Random Scan, and DVST electron beam simulation canvas"></canvas>
+        </div>
+
+        <div class="readout-bar" id="simReadout">
+          <span class="pill" id="roMode">模式：Raster Scan CRT</span>
+          <span class="pill" id="roStage">状态：逐行扫描中（Top → Bottom）</span>
+          <span class="pill" id="roMem">图像存储：Refresh / Frame Buffer</span>
+          <span class="pill" id="roExam">考场关键词：Scan lines · Pixel grid · 需持续刷新</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Block 6: 7 Display Devices & DVST Exam Blueprint -->
+    <section class="section-card">
+      <h2>5. 七大显示设备精讲与 DVST 考场标准手绘图</h2>
+      <p class="transition-in">显示系统又称 Video Monitor 或 <strong>VDU (Video Display Unit)</strong>。先把 2024 Q1(c) 的 DVST 部件图彻底刻进脑海，再横向对比全部 7 种显示技术。</p>
+
+      <h3>DVST (Direct View Storage Tube) 考场必画结构图（2024 Exam Q1c · 5 marks）</h3>
+      <div class="svg-frame">
+        <svg viewBox="0 0 820 318" width="820" height="318" role="img" aria-label="Direct View Storage Tube (DVST) internal components diagram">
+          <defs>
+            <marker id="dvBlue" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+              <polygon points="0 0, 8 3.5, 0 7" fill="#1d4ed8"></polygon>
+            </marker>
+            <marker id="dvGreen" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+              <polygon points="0 0, 8 3.5, 0 7" fill="#047857"></polygon>
+            </marker>
+          </defs>
+          <rect x="4" y="4" width="812" height="310" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"></rect>
+
+          <!-- Vacuum Tube Envelope -->
+          <path d="M 32 108 L 285 108 L 505 34 L 664 34 Q 694 148 664 262 L 505 262 L 285 188 L 235 188 L 235 256 L 64 256 L 64 188 L 32 188 Z"
+                fill="#f8fafc" stroke="#64748b" stroke-width="2.2"></path>
+
+          <!-- Primary Gun -->
+          <rect x="44" y="122" width="128" height="52" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"></rect>
+          <text x="108" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">Primary Gun</text>
+          <text x="108" y="163" text-anchor="middle" font-size="12" fill="#0f172a">写入/存储图像</text>
+
+          <!-- Focusing & Deflection Plates -->
+          <rect x="208" y="114" width="66" height="14" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"></rect>
+          <rect x="208" y="168" width="66" height="14" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"></rect>
+          <text x="241" y="92" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Focusing &amp;</text>
+          <text x="241" y="106" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Deflection</text>
+
+          <!-- Flood / Secondary Gun -->
+          <rect x="76" y="198" width="146" height="48" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="2"></rect>
+          <text x="149" y="219" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">Flood / Secondary Gun</text>
+          <text x="149" y="237" text-anchor="middle" font-size="12" fill="#0f172a">发射低速电子流显示</text>
+
+          <!-- Primary Writing Electron Beam -->
+          <path d="M 172 148 L 280 148 L 568 96" fill="none" stroke="#1d4ed8" stroke-width="2.6" marker-end="url(#dvBlue)"></path>
+          <text x="385" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">High-speed writing beam</text>
+
+          <!-- Flood Low-Speed Electrons -->
+          <line x1="222" y1="214" x2="494" y2="128" stroke="#047857" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#dvGreen)"></line>
+          <line x1="222" y1="222" x2="494" y2="178" stroke="#047857" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#dvGreen)"></line>
+          <line x1="222" y1="230" x2="494" y2="228" stroke="#047857" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#dvGreen)"></line>
+          <text x="366" y="222" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">Slow-moving flood electrons</text>
+
+          <!-- Collector -->
+          <line x1="506" y1="44" x2="506" y2="252" stroke="#475569" stroke-width="4" stroke-dasharray="8 5"></line>
+          <text x="506" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#475569">Collector</text>
+
+          <!-- Storage Grid / Mesh -->
+          <rect x="572" y="44" width="16" height="208" fill="#fffbeb" stroke="#b45309" stroke-width="2"></rect>
+          <text x="580" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+          <text x="580" y="102" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+          <text x="580" y="128" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+          <text x="580" y="164" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+          <text x="580" y="196" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+          <text x="580" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">Storage Grid</text>
+
+          <!-- Flood electrons passing through charged mesh to phosphor -->
+          <line x1="590" y1="98" x2="648" y2="98" stroke="#047857" stroke-width="2" marker-end="url(#dvGreen)"></line>
+          <line x1="590" y1="160" x2="648" y2="160" stroke="#047857" stroke-width="2" marker-end="url(#dvGreen)"></line>
+          <line x1="590" y1="194" x2="648" y2="194" stroke="#047857" stroke-width="2" marker-end="url(#dvGreen)"></line>
+
+          <!-- Phosphor-coated Screen -->
+          <path d="M 656 36 Q 684 148 656 260" fill="none" stroke="#1d4ed8" stroke-width="6"></path>
+          <circle cx="668" cy="98" r="5" fill="#10b981"></circle>
+          <circle cx="670" cy="160" r="5" fill="#10b981"></circle>
+          <circle cx="668" cy="194" r="5" fill="#10b981"></circle>
+          <text x="740" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Phosphor-Coated</text>
+          <text x="740" y="148" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Screen</text>
+          <text x="740" y="168" text-anchor="middle" font-size="12" fill="#047857">(Glows steadily)</text>
+
+          <!-- Bottom Legend Strip -->
+          <rect x="24" y="274" width="772" height="30" rx="6" fill="#f1f5f9" stroke="#cbd5e1"></rect>
+          <text x="410" y="294" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f172a">
+            考场口诀：Primary Gun 写电荷（Store）→ Storage Grid 存分布（+）→ Flood Gun 泛光照亮（Display）→ 无闪烁、免帧缓冲
+          </text>
+        </svg>
+        <p class="svg-caption">图 1-2：DVST 内部结构与双电子枪分工图（可直接手绘于 2024 Q1(c) 答题纸）。</p>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="mini-card">
+          <h4>核心双枪（Lecture 1 Slide 1-89）</h4>
+          <p><strong>Primary Gun</strong>：发射高速聚焦电子束，将画面信息以正电荷分布形式<strong>存储</strong>在荧光屏后方的 Storage Grid 上。<br><strong>Flood / Secondary Gun</strong>：持续发射大面积低速电子流，穿过带正电的网格轰击荧光屏以<strong>显示画面</strong>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>辅助部件（完整拿满 5 分）</h4>
+          <p><strong>Focusing &amp; Deflection</strong>：聚焦并偏转主电子枪写入路径。<br><strong>Collector</strong>：平缓泛光电子流并收集二次电子。<br><strong>Storage Grid &amp; Phosphor Screen</strong>：前者保持电荷图案，后者受激持续发光。</p>
+        </div>
+        <div class="mini-card">
+          <h4>三大优势与一处局限</h4>
+          <p><strong>Advantages (Slide 1-89)</strong>：<br>1. <strong>Less Time Consuming</strong>（无需反复刷新）<br>2. <strong>High-Resolution</strong>（复杂图形无闪烁）<br>3. <strong>Less Cost</strong>（省去昂贵帧缓冲）<br><em>局限</em>：局部修改必须整屏擦除，不适合高频实时动画。</p>
+        </div>
+      </div>
+
+      <h3>7 大显示设备全景对比表（Lecture 1 Slides 1-79 to 1-92）</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:17%;">显示设备</th>
+            <th style="width:45%;">核心结构与工作原理</th>
+            <th style="width:38%;">关键考点与典型场景</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. CRT</strong><br>(Cathode-Ray Tube)</td>
+            <td>真空管；4 大部件：① <strong>Electron Gun</strong>（加热灯丝发射电子束）、② <strong>Focusing &amp; Accelerating Anodes</strong>（聚集成细锐高速束）、③ <strong>H/V Deflection Plates</strong>（电磁场偏转导向）、④ <strong>Phosphor-coated Screen</strong>（受高速电子撞击发光）。</td>
+            <td>两种扫描：<br>• <strong>Raster Scan</strong>：逐行从上到下扫描，依赖 <strong>Refresh / Frame Buffer</strong>（如 TV）。<br>• <strong>Random / Vector Scan</strong>：仅向需绘直线处偏转，似铅笔画线（stroke-writing），刷新率 <strong>30–60 Hz</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>2. Color CRT Monitor</strong></td>
+            <td>混合 <strong>Red, Green, Blue (RGB)</strong> 三原色呈现数百万种颜色，分两种显色技术。</td>
+            <td>• <strong>Beam-Penetration</strong>：内涂红/绿双层荧光粉，按穿透深度只呈现 4 色：<strong>Red, Green, Orange, Yellow</strong>。<br>• <strong>Shadow-Mask</strong>：用于光栅扫描，每像素含 <strong>R/G/B 三个荧光点</strong> + 荫罩板，色域极广（TV 与显示器）。</td>
+          </tr>
+          <tr>
+            <td><strong>3. LCD</strong><br>(Liquid Crystal Display)</td>
+            <td>平板显示器，液晶介于固液之间；<strong>不直接发光</strong>，通过反射板（reflector）与电流改变液晶排列控制像素开关。</td>
+            <td>需使用 <strong>AC 交流电源</strong>（非 DC）；比 LED <strong>功耗更低</strong>；广泛用于笔记本、电视与手机。</td>
+          </tr>
+          <tr>
+            <td><strong>4. LED</strong><br>(Light Emitting Diode)</td>
+            <td>硅（silicon）半导体器件，通电后<strong>直接发光</strong>；体积小巧，可阵列拼装任意尺寸显示单元。</td>
+            <td>结构坚固，能在<strong>高温环境</strong>下可靠工作；用于电视、智能手机、汽车仪表与交通信号灯。</td>
+          </tr>
+          <tr>
+            <td><strong>5. DVST ★</strong><br>(Direct View Storage Tube)</td>
+            <td>将图像存为荧光屏后的<strong>电荷分布</strong>；<strong>Primary Gun</strong> 存储信息，<strong>Flood / Secondary Gun</strong> 持续显示。</td>
+            <td>2024 Q1(c) 原题！3 大优势：<strong>Less Time Consuming、High-Resolution、Less Cost</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>6. Plasma Display</strong></td>
+            <td>利用电离带电气体（ionized gas / plasma）填充每个微像素单元发光的平板显示器。</td>
+            <td>3 大部件（Slide 1-90）：<strong>Anode</strong>（提供正电压）、<strong>Cathode</strong>（提供负电压）、<strong>Gas Plates</strong>（充当<strong>电容器 capacitors</strong>）；多用于大型电视。</td>
+          </tr>
+          <tr>
+            <td><strong>7. 3D Display</strong></td>
+            <td>又称 <strong>Stereoscope</strong>（立体显示）技术，向观者提供真实<strong>深度感知（depth perception）</strong>，可近眼或远距观看。</td>
+            <td>应用于 3D 游戏与 3D 电视；课件示例：<strong>Holographic Display（全息显示）</strong>、<strong>Retina Display</strong>。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">显示硬件考场 3 大高频扣分点</span>
+        1. <strong>千万别把 DVST 两把电子枪记反</strong>：记首字母 <strong>P</strong>rimary = <strong>P</strong>icture store（存图），<strong>F</strong>lood = <strong>F</strong>ull-screen display（泛光显示）。<br>
+        2. <strong>区分 Beam-Penetration 与 Shadow-Mask</strong>：前者只有双层荧光粉（红+绿 → 仅 4 色），后者才有 R/G/B 三色点阵（广色域、光栅扫描）。<br>
+        3. <strong>LCD 不自发光且用 AC 电源</strong>：Slide 1-87 明确强调 LCD <em>does not emit light directly</em>、<em>requires AC power instead of DC</em> 且 <em>consumes less power than LED</em>。
+      </div>
+    </section>
+
+    <!-- Block 7: Worked Exam Walkthrough Stepper -->
+    <section class="section-card">
+      <h2>6. 真题满分拆解步进器：2024 Exam Q1(a)(b)(c)（15/15 分模板）</h2>
+      <p class="transition-in">知道知识点还不等于拿到满分——点击下方步骤，按考官给分点组织英文作答结构与手绘图清单。</p>
+      <div id="examStepper"></div>
+    </section>
+
+    <!-- Block 8: Active-Recall Flashcards -->
+    <section class="section-card">
+      <h2>7. 主动回忆闪卡（Active Recall Flashcards）</h2>
+      <p class="transition-in">先遮住笔记，在脑海中完整说出每张卡的英文关键词与核心区分点，再点击卡片核对。</p>
+      <div id="day1Flashcards"></div>
+    </section>
+
+    <!-- Block 9: Anti-Clue Exam Mastery Quiz -->
+    <section class="section-card">
+      <h2>8. 掌握度检测：Day 1 真题风格防线索测验（达标线 ≥ 85%）</h2>
+      <p class="transition-in">以下 6 题采用全英文题干与等长防线索选项，覆盖 Day 1 全部核心陷阱。全答完后系统会自动把你的成绩同步回 7 天总控台。</p>
+      <div id="day1Quiz"></div>
+    </section>
+
+    <!-- Block 10: Feynman & Diagram Check -->
+    <section class="section-card">
+      <h2>9. 费曼输出与闭卷画图自检（Feynman Check）</h2>
+      <p class="transition-in">笔试不是选择题，而是全英文简答与手绘原理图。合上讲义，在下方用自己的话写出两道真题的完整骨架，再对照评分标准逐条打勾。</p>
+      <div id="day1Feynman"></div>
+
+      <div class="source-note">
+        <strong>Primary Sources（权威出处）</strong>：Dr. Srikanta Pal, <em>CS426FZ Computer Graphics — Lecture 1 (Slides 1–92)</em>; D. Hearn &amp; M. P. Baker, <em>Computer Graphics, C Version</em> (Pearson Education); <em>Maynooth University CS426FZ Semester 1 2023–2024 Past Exam Q1(a)(b)(c)</em>. 如有任何部件机制或考题采分点仍有疑问，欢迎直接提问！
+      </div>
+    </section>
+
+    <footer class="lesson-footer">
+      <a class="btn" href="../index.html">← 返回课程总控台 (Hub)</a>
+      <a class="btn" href="../reference/cs426-exam-cheatsheet.html">打开考前公式与画图速查表</a>
+      <a class="btn btn-primary" href="./day02-color-images-2d-transforms.html">下一天：Day 2 色彩与 2D 变换 →</a>
+    </footer>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* ==================== 1. Application Areas Table Filter ==================== */
+      const filterBtns = document.querySelectorAll("[data-app-filter]");
+      const appRows = document.querySelectorAll("#appTable tbody tr");
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const cat = btn.getAttribute("data-app-filter");
+          filterBtns.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          appRows.forEach(function (row) {
+            row.style.display = (cat === "all" || row.getAttribute("data-cat") === cat) ? "" : "none";
+          });
+        });
+      });
+
+      /* ==================== 2. Signature Sandbox: CRT Raster vs Random vs DVST ==================== */
+      const canvas = document.getElementById("crtDvstCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+
+      const btnRaster = document.getElementById("modeRaster");
+      const btnRandom = document.getElementById("modeRandom");
+      const btnDvst = document.getElementById("modeDvst");
+      const speedSlider = document.getElementById("beamSpeed");
+      const speedVal = document.getElementById("speedVal");
+      const playPauseBtn = document.getElementById("playPauseBtn");
+      const resetSimBtn = document.getElementById("resetSimBtn");
+
+      const roMode = document.getElementById("roMode");
+      const roStage = document.getElementById("roStage");
+      const roMem = document.getElementById("roMem");
+      const roExam = document.getElementById("roExam");
+
+      // 14 x 10 bitmap of a clean geometric house for Raster Scan Frame Buffer
+      const RASTER_COLS = 14;
+      const RASTER_ROWS = 10;
+      const FRAME_BUFFER = [
+        [0,0,0,0,0,0,1,1,0,0,0,0,0,0],
+        [0,0,0,0,0,1,0,0,1,0,0,0,0,0],
+        [0,0,0,0,1,0,0,0,0,1,0,0,0,0],
+        [0,0,0,1,1,1,1,1,1,1,1,0,0,0],
+        [0,0,0,1,0,0,0,0,0,0,1,0,0,0],
+        [0,0,0,1,0,1,1,0,0,0,1,0,0,0],
+        [0,0,0,1,0,1,1,0,0,0,1,0,0,0],
+        [0,0,0,1,0,0,0,0,1,0,1,0,0,0],
+        [0,0,0,1,1,1,1,1,1,1,1,0,0,0],
+        [0,0,0,0,0,0,0,0,0,0,0,0,0,0]
+      ];
+
+      // Vector segments (normalized 0..1 inside right screen box) for Random Scan & DVST
+      const VECTOR_SEGS = [
+        [0.24, 0.42, 0.50, 0.14], // left roof
+        [0.50, 0.14, 0.76, 0.42], // right roof
+        [0.76, 0.42, 0.24, 0.42], // roof base
+        [0.26, 0.42, 0.26, 0.84], // left wall
+        [0.26, 0.84, 0.74, 0.84], // floor
+        [0.74, 0.84, 0.74, 0.42], // right wall
+        [0.37, 0.54, 0.51, 0.54], // window top
+        [0.51, 0.54, 0.51, 0.68], // window right
+        [0.51, 0.68, 0.37, 0.68], // window bottom
+        [0.37, 0.68, 0.37, 0.54], // window left
+        [0.58, 0.84, 0.58, 0.60], // door left
+        [0.58, 0.60, 0.68, 0.60], // door top
+        [0.68, 0.60, 0.68, 0.84]  // door right
+      ];
+
+      let mode = "raster"; // "raster" | "random" | "dvst"
+      let playing = true;
+      let speed = 2.5;
+      let tick = 0;
+
+      // Mode state
+      let rasterIdx = 0;
+      let rasterGlow = [];
+      let randomProgress = 0; // 0 .. VECTOR_SEGS.length
+      let dvstProgress = 0;   // 0 .. VECTOR_SEGS.length, then holds in flood display phase
+      let dvstStored = false;
+
+      function initRasterGlow() {
+        rasterGlow = [];
+        for (let r = 0; r < RASTER_ROWS; r++) {
+          const row = [];
+          for (let c = 0; c < RASTER_COLS; c++) row.push(0);
+          rasterGlow.push(row);
+        }
+      }
+
+      function resetModeState() {
+        tick = 0;
+        rasterIdx = 0;
+        initRasterGlow();
+        randomProgress = 0;
+        dvstProgress = 0;
+        dvstStored = false;
+        updateReadout();
+      }
+
+      function setMode(newMode) {
+        mode = newMode;
+        btnRaster.classList.toggle("active", mode === "raster");
+        btnRandom.classList.toggle("active", mode === "random");
+        btnDvst.classList.toggle("active", mode === "dvst");
+        resetModeState();
+      }
+
+      function updateReadout() {
+        if (mode === "raster") {
+          const r = Math.floor(rasterIdx / RASTER_COLS) % RASTER_ROWS;
+          const c = Math.floor(rasterIdx) % RASTER_COLS;
+          roMode.textContent = "模式：CRT Raster Scan（光栅扫描）";
+          roStage.textContent = "状态：扫描行 Row " + (r + 1) + "/" + RASTER_ROWS + " · Col " + (c + 1) + "（逐行从上到下）";
+          roMem.textContent = "图像存储：Refresh / Frame Buffer（像素位图）";
+          roExam.textContent = "考场关键词：Scan lines · 帧缓冲读取 · 电视原理";
+        } else if (mode === "random") {
+          const segIdx = Math.min(VECTOR_SEGS.length, Math.floor(randomProgress) + 1);
+          roMode.textContent = "模式：CRT Random / Vector Scan（随机扫描）";
+          roStage.textContent = "状态：定向绘制直线段 #" + segIdx + "/" + VECTOR_SEGS.length + "（30–60 Hz 刷新）";
+          roMem.textContent = "图像存储：直线段矢量指令（如铅笔画线）";
+          roExam.textContent = "考场关键词：Stroke-writing · 无锯齿 · 30–60 times/sec";
+        } else {
+          roMode.textContent = "模式：DVST（Direct View Storage Tube）";
+          roStage.textContent = dvstStored
+            ? "状态：Phase 2 · Primary Gun 已关闭，Flood Gun 持续无闪烁显示！"
+            : "状态：Phase 1 · Primary Gun 正在向 Storage Grid 写入正电荷 (" + Math.round((dvstProgress / VECTOR_SEGS.length) * 100) + "%)";
+          roMem.textContent = "图像存储：Storage Grid 电荷分布（无需 Refresh Buffer）";
+          roExam.textContent = "考场关键词：Primary Gun(存) + Flood Gun(显) · 高分辨率低成本";
+        }
+      }
+
+      btnRaster.addEventListener("click", function () { setMode("raster"); });
+      btnRandom.addEventListener("click", function () { setMode("random"); });
+      btnDvst.addEventListener("click", function () { setMode("dvst"); });
+
+      speedSlider.addEventListener("input", function () {
+        speed = parseFloat(speedSlider.value);
+        speedVal.textContent = speed.toFixed(1) + "×";
+      });
+
+      playPauseBtn.addEventListener("click", function () {
+        playing = !playing;
+        playPauseBtn.textContent = playing ? "Pause 暂停" : "Play 继续";
+      });
+
+      resetSimBtn.addEventListener("click", function () {
+        speed = 2.5;
+        speedSlider.value = "2.5";
+        speedVal.textContent = "2.5×";
+        playing = true;
+        playPauseBtn.textContent = "Pause 暂停";
+        resetModeState();
+      });
+
+      function drawRoundedBox(x, y, w, h, r, fill, stroke, lw) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.5; ctx.stroke(); }
+      }
+
+      function drawScene() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+
+        // Panel dividers
+        drawRoundedBox(10, 10, 355, 340, 10, "#f8fafc", "#cbd5e1", 1.5);
+        drawRoundedBox(380, 10, 470, 340, 10, "#0f172a", "#334155", 2);
+
+        // Left Panel Header
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.textAlign = "left";
+        const leftTitle = mode === "dvst"
+          ? "内部结构：DVST 双电子枪 + 电荷存储网"
+          : (mode === "raster" ? "内部结构：CRT 光栅扫描 + 帧缓冲" : "内部结构：CRT 随机扫描（矢量偏转）");
+        ctx.fillText(leftTitle, 24, 34, 330);
+
+        // Right Panel Header
+        ctx.fillStyle = "#e2e8f0";
+        const rightTitle = mode === "dvst"
+          ? "荧光屏画面（Phosphor Screen · 无闪烁保持）"
+          : (mode === "raster" ? "荧光屏画面（Pixel Grid · 逐行扫描与余辉）" : "荧光屏画面（Vector Strokes · 30–60 Hz 矢量）");
+        ctx.fillText(rightTitle, 396, 34, 440);
+
+        // Screen viewport box inside right panel
+        const sx = 410, sy = 50, sw = 410, sh = 266;
+        drawRoundedBox(sx, sy, sw, sh, 8, "#020617", "#475569", 1.5);
+
+        let beamTargetY = 175;
+
+        /* ---------- RIGHT SCREEN RENDERING ---------- */
+        if (mode === "raster") {
+          const cellW = sw / RASTER_COLS;
+          const cellH = sh / RASTER_ROWS;
+          const curIdx = Math.floor(rasterIdx) % (RASTER_COLS * RASTER_ROWS);
+          const curR = Math.floor(curIdx / RASTER_COLS);
+          const curC = curIdx % RASTER_COLS;
+          beamTargetY = 74 + (curR / (RASTER_ROWS - 1)) * 182;
+
+          // Subtle pixel grid + phosphor glow
+          for (let r = 0; r < RASTER_ROWS; r++) {
+            for (let c = 0; c < RASTER_COLS; c++) {
+              const px = sx + c * cellW;
+              const py = sy + r * cellH;
+              ctx.strokeStyle = "rgba(148,163,184,0.18)";
+              ctx.lineWidth = 1;
+              ctx.strokeRect(px, py, cellW, cellH);
+
+              const g = rasterGlow[r][c];
+              if (g > 0.02) {
+                ctx.fillStyle = "rgba(56, 189, 248, " + (0.15 + 0.85 * g).toFixed(2) + ")";
+                ctx.fillRect(px + 2, py + 2, cellW - 4, cellH - 4);
+              }
+            }
+          }
+
+          // Active scan line horizontal guide
+          const beamX = sx + (curC + 0.5) * cellW;
+          const beamY = sy + (curR + 0.5) * cellH;
+          ctx.strokeStyle = "rgba(251, 191, 36, 0.35)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(sx, beamY);
+          ctx.lineTo(beamX, beamY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Electron beam spot
+          ctx.beginPath();
+          ctx.arc(beamX, beamY, 6, 0, Math.PI * 2);
+          ctx.fillStyle = "#fbbf24";
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(beamX, beamY, 11, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(251, 191, 36, 0.3)";
+          ctx.fill();
+
+          // Footer note on right panel
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText("按行从左到右扫描，像素随余辉衰减，靠 Frame Buffer 反复刷新", 396, 336, 440);
+        } else if (mode === "random") {
+          const total = VECTOR_SEGS.length;
+          const activeSeg = Math.floor(randomProgress) % total;
+          const frac = randomProgress - Math.floor(randomProgress);
+
+          // Draw all segments with slight phosphor persistence fade based on recency
+          for (let i = 0; i < total; i++) {
+            const seg = VECTOR_SEGS[i];
+            let age = (activeSeg - i + total) % total;
+            const alpha = Math.max(0.28, 1 - age * 0.055);
+            const x1 = sx + seg[0] * sw, y1 = sy + seg[1] * sh;
+            const x2 = sx + seg[2] * sw, y2 = sy + seg[3] * sh;
+
+            ctx.strokeStyle = "rgba(52, 211, 153, " + alpha.toFixed(2) + ")";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            if (i === activeSeg) {
+              const cx = x1 + (x2 - x1) * frac;
+              const cy = y1 + (y2 - y1) * frac;
+              ctx.lineTo(cx, cy);
+              ctx.stroke();
+
+              // Beam head
+              ctx.beginPath();
+              ctx.arc(cx, cy, 5.5, 0, Math.PI * 2);
+              ctx.fillStyle = "#fbbf24";
+              ctx.fill();
+              beamTargetY = 74 + ((cy - sy) / sh) * 182;
+            } else {
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+            }
+          }
+
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText("电子束只扫直线段（不扫空白区），平滑无锯齿，30–60 Hz 重绘", 396, 336, 440);
+        } else {
+          // DVST Mode
+          const total = VECTOR_SEGS.length;
+          const completed = Math.floor(dvstProgress);
+          const frac = dvstProgress - completed;
+
+          // Subtle background green flood glow across entire screen
+          ctx.fillStyle = "rgba(16, 185, 129, 0.08)";
+          ctx.fillRect(sx, sy, sw, sh);
+
+          for (let i = 0; i < total; i++) {
+            if (i > completed && !dvstStored) break;
+            const seg = VECTOR_SEGS[i];
+            const x1 = sx + seg[0] * sw, y1 = sy + seg[1] * sh;
+            const x2 = sx + seg[2] * sw, y2 = sy + seg[3] * sh;
+
+            // Steady zero-flicker emerald glow once stored
+            ctx.strokeStyle = dvstStored ? "#34d399" : "#60a5fa";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            if (!dvstStored && i === completed) {
+              const cx = x1 + (x2 - x1) * frac;
+              const cy = y1 + (y2 - y1) * frac;
+              ctx.lineTo(cx, cy);
+              ctx.stroke();
+
+              // Primary writing beam spark
+              ctx.beginPath();
+              ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+              ctx.fillStyle = "#93c5fd";
+              ctx.fill();
+              beamTargetY = 74 + ((cy - sy) / sh) * 182;
+            } else {
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+            }
+          }
+
+          // Status badge inside DVST screen
+          drawRoundedBox(sx + 12, sy + 12, dvstStored ? 255 : 238, 28, 6,
+            dvstStored ? "rgba(4, 120, 87, 0.88)" : "rgba(29, 78, 216, 0.88)",
+            dvstStored ? "#6ee7b7" : "#93c5fd", 1);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText(
+            dvstStored ? "STORED: Flood Gun 持续显示 (0 闪烁)" : "WRITING: Primary Gun 写入电荷网...",
+            sx + 22, sy + 30
+          );
+
+          ctx.fillStyle = "#94a3b8";
+          ctx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText(
+            dvstStored
+              ? "Storage Grid 保持电荷：Primary 停，Flood 持续显示无闪烁"
+              : "Primary Gun 将矢量轨迹写入 Storage Grid，写完无需刷新",
+            396, 336, 440
+          );
+        }
+
+        /* ---------- LEFT TUBE CROSS-SECTION SCHEMATIC ---------- */
+        // Tube outline
+        ctx.beginPath();
+        ctx.moveTo(24, 130);
+        ctx.lineTo(132, 130);
+        ctx.lineTo(240, 62);
+        ctx.lineTo(342, 62);
+        ctx.lineTo(342, 266);
+        ctx.lineTo(240, 266);
+        ctx.lineTo(132, 198);
+        ctx.lineTo(24, 198);
+        ctx.closePath();
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Phosphor screen bar on right wall of left schematic
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(338, 66);
+        ctx.lineTo(338, 262);
+        ctx.stroke();
+
+        // Deflection plates
+        drawRoundedBox(136, 134, 42, 12, 3, "#e2e8f0", "#475569", 1.2);
+        drawRoundedBox(136, 182, 42, 12, 3, "#e2e8f0", "#475569", 1.2);
+        ctx.fillStyle = "#475569";
+        ctx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.fillText("Deflection", 128, 122);
+
+        if (mode !== "dvst") {
+          // Single CRT Electron Gun
+          drawRoundedBox(30, 144, 86, 40, 6, "#eff6ff", "#1d4ed8", 2);
+          ctx.fillStyle = "#1d4ed8";
+          ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText("Electron Gun", 35, 168);
+
+          // Beam ray to screen
+          ctx.strokeStyle = mode === "raster" ? "#d97706" : "#047857";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(116, 164);
+          ctx.lineTo(160, 164);
+          ctx.lineTo(334, beamTargetY);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(336, beamTargetY, 5, 0, Math.PI * 2);
+          ctx.fillStyle = "#f59e0b";
+          ctx.fill();
+
+          // Bottom memory source box
+          drawRoundedBox(24, 282, 326, 54, 8, mode === "raster" ? "#eff6ff" : "#ecfdf5",
+            mode === "raster" ? "#93c5fd" : "#6ee7b7", 1.5);
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "700 12.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText(
+            mode === "raster" ? "Refresh / Frame Buffer（帧缓冲存储器）" : "Display List（直线段矢量表 · 30–60 Hz）",
+            36, 304
+          );
+          ctx.fillStyle = "#475569";
+          ctx.font = "500 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText(
+            mode === "raster" ? "按像素矩阵逐行送出亮度信号，驱动光栅扫描" : "直接控制偏转板电压，沿图形路径画直线段",
+            36, 324
+          );
+        } else {
+          // DVST Primary Gun
+          drawRoundedBox(30, 144, 88, 38, 6, dvstStored ? "#f1f5f9" : "#eff6ff",
+            dvstStored ? "#94a3b8" : "#1d4ed8", 2);
+          ctx.fillStyle = dvstStored ? "#64748b" : "#1d4ed8";
+          ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText("Primary Gun", 36, 167);
+
+          // DVST Flood / Secondary Gun
+          drawRoundedBox(82, 224, 114, 34, 6, "#ecfdf5", "#047857", 2);
+          ctx.fillStyle = "#047857";
+          ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText("Flood Gun (显示)", 89, 245);
+
+          // Collector bar
+          ctx.strokeStyle = "#64748b";
+          ctx.lineWidth = 3;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(270, 70);
+          ctx.lineTo(270, 258);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#475569";
+          ctx.font = "600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText("Collector", 244, 56);
+
+          // Storage Grid / Mesh
+          drawRoundedBox(302, 70, 14, 188, 2, "#fffbeb", "#b45309", 1.8);
+          ctx.fillStyle = "#b45309";
+          ctx.font = "700 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText("Mesh", 295, 56);
+          const chargeCount = Math.max(1, Math.round((dvstProgress / VECTOR_SEGS.length) * 6));
+          for (let k = 0; k < chargeCount; k++) {
+            ctx.fillText("+", 305, 94 + k * 28);
+          }
+
+          // Primary writing beam (only while writing)
+          if (!dvstStored) {
+            ctx.strokeStyle = "#1d4ed8";
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(118, 163);
+            ctx.lineTo(160, 163);
+            ctx.lineTo(302, beamTargetY);
+            ctx.stroke();
+          }
+
+          // Continuous Flood Gun electron rays (animated pulse)
+          const dashOff = -(tick * 0.9) % 14;
+          ctx.strokeStyle = "#047857";
+          ctx.lineWidth = 1.7;
+          ctx.setLineDash([6, 5]);
+          ctx.lineDashOffset = dashOff;
+          [100, 154, 208].forEach(function (ty) {
+            ctx.beginPath();
+            ctx.moveTo(196, 238);
+            ctx.lineTo(334, ty);
+            ctx.stroke();
+          });
+          ctx.setLineDash([]);
+          ctx.lineDashOffset = 0;
+
+          // Bottom DVST explanation box
+          drawRoundedBox(24, 282, 326, 54, 8, "#fffbeb", "#fcd34d", 1.5);
+          ctx.fillStyle = "#b45309";
+          ctx.font = "700 12.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText(
+            dvstStored ? "Primary Gun OFF · Flood Gun 持续维持显示" : "Primary Gun ON · 正在向 Storage Grid 写电荷",
+            36, 304
+          );
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "500 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.fillText("无需 Frame Buffer 反复扫描 → 省时、高分辨率、低成本", 36, 324);
+        }
+      }
+
+      function stepSimulation() {
+        if (playing) {
+          tick += speed;
+          if (mode === "raster") {
+            // Decay phosphor slightly each frame
+            for (let r = 0; r < RASTER_ROWS; r++) {
+              for (let c = 0; c < RASTER_COLS; c++) {
+                rasterGlow[r][c] = Math.max(0, rasterGlow[r][c] - 0.0045 * speed);
+              }
+            }
+            const prevIdx = Math.floor(rasterIdx);
+            rasterIdx += 0.24 * speed;
+            const nextIdx = Math.floor(rasterIdx);
+            for (let idx = prevIdx; idx <= nextIdx; idx++) {
+              const m = idx % (RASTER_COLS * RASTER_ROWS);
+              const rr = Math.floor(m / RASTER_COLS);
+              const cc = m % RASTER_COLS;
+              if (FRAME_BUFFER[rr][cc] === 1) {
+                rasterGlow[rr][cc] = 1.0;
+              }
+            }
+          } else if (mode === "random") {
+            randomProgress = (randomProgress + 0.03 * speed) % VECTOR_SEGS.length;
+          } else {
+            if (!dvstStored) {
+              dvstProgress += 0.025 * speed;
+              if (dvstProgress >= VECTOR_SEGS.length) {
+                dvstProgress = VECTOR_SEGS.length;
+                dvstStored = true;
+              }
+            }
+          }
+          updateReadout();
+        }
+        drawScene();
+        window.requestAnimationFrame(stepSimulation);
+      }
+
+      initRasterGlow();
+      updateReadout();
+      window.requestAnimationFrame(stepSimulation);
+
+      /* ==================== 3. Worked Exam Stepper (2024 Q1a/b/c) ==================== */
+      CourseEngine.initStepper("examStepper", [
+        {
+          label: "Q1(a) 5 分",
+          title: "2024 Q1(a): Interactive vs Passive Graphics (5 Marks)",
+          html:
+            '<p><strong>原题</strong>：Explain the interactive graphics and passive graphics systems with examples. (5 marks)</p>' +
+            '<div class="grid-2">' +
+              '<div class="mini-card"><h4>1. Interactive Graphics（2.5 分）</h4>' +
+                '<p>• <strong>Definition</strong>: The user has control over the picture and can actively modify or interact with the produced image in real time via input devices (keyboard, mouse, joystick).</p>' +
+                '<p>• <strong>Examples</strong>: Video games, CAD design workstations, flight simulators.</p>' +
+              '</div>' +
+              '<div class="mini-card"><h4>2. Passive / Non-Interactive Graphics（2.5 分）</h4>' +
+                '<p>• <strong>Definition</strong>: The picture is generated and displayed on the monitor, and the user has <em>no control</em> over the images being shown.</p>' +
+                '<p>• <strong>Examples</strong>: Television (TV) shows, pre-rendered movies/films, static display screens.</p>' +
+              '</div>' +
+            '</div>' +
+            '<p style="margin-top:10px;font-size:13.5px;color:#047857;"><strong>加分锦囊</strong>：最后补一句对比总结（Two-way user feedback loop vs One-way display output）即可确保 5/5 满分。</p>'
+        },
+        {
+          label: "Q1(b) 娱乐",
+          title: "2024 Q1(b) 上半部分: Applications in Entertainment (2.5 Marks)",
+          html:
+            '<p><strong>原题前半</strong>：Describe the applications of computer graphics in the field of entertainment... (5 marks total)</p>' +
+            '<ul class="compact-list">' +
+              '<li><strong>Core Role</strong>: Widely used in making <strong>movies, music videos, short films, and TV serials</strong>.</li>' +
+              '<li><strong>Key Techniques</strong>: Advanced 3D modeling, realistic <strong>surface rendering</strong>, and image processing techniques to combine CG objects/characters seamlessly with <strong>live actors and real scenes</strong>.</li>' +
+              '<li><strong>Concrete Lecture 1 Examples（务必写出至少 2–3 个）</strong>：' +
+                'Movie <em>Star Trek</em>; award-winning short films <em>Red\'s Dream</em> and <em>Knick-knack</em>; TV series <em>Deep Space Nine</em> and <em>Stay Tuned</em> (3D wireframe character combined with live actors).' +
+              '</li>' +
+            '</ul>'
+        },
+        {
+          label: "Q1(b) GUI",
+          title: "2024 Q1(b) 下半部分: Creation of Graphical User Interfaces (2.5 Marks)",
+          html:
+            '<p><strong>原题后半</strong>：...and in the creation of graphical user interfaces (GUI).</p>' +
+            '<p><strong>定义句</strong>：A GUI allows users to interact easily with software through visual objects—such as moving a mouse pointer to an icon and double-clicking to open, move, or delete files.</p>' +
+            '<p><strong>完整列出 7 大元素（写出全部 7 项几乎必拿满分）</strong>：</p>' +
+            '<ol class="compact-list">' +
+              '<li><strong>Button</strong>: Small clickable area on screen that triggers an action when pressed.</li>' +
+              '<li><strong>Dialog box</strong>: Small window displaying extra info and requesting user input.</li>' +
+              '<li><strong>Icon</strong>: Small symbol or image representing an application or file.</li>' +
+              '<li><strong>Menu</strong>: List of commands or choices offered via the menu bar.</li>' +
+              '<li><strong>Menu bar</strong>: Thin horizontal bar holding the labels of menus.</li>' +
+              '<li><strong>Tab</strong>: Clickable area at the top of a window switching to another page/area.</li>' +
+              '<li><strong>Window</strong>: Rectangular display section showing the active program.</li>' +
+            '</ol>'
+        },
+        {
+          label: "Q1(c) DVST 5 分",
+          title: "2024 Q1(c): Functions of Every Component in DVST (5 Marks)",
+          html:
+            '<p><strong>原题</strong>：Explain the functions of each and every component of a direct view storage tube (DVST) display device. (5 marks)</p>' +
+            '<p><strong>作答四步走（建议耗时 5–6 分钟，附带简明标注草图）</strong>：</p>' +
+            '<ol class="compact-list">' +
+              '<li><strong>Core Principle（1 分）</strong>: DVST stores picture information as a <strong>positive charge distribution</strong> behind the phosphor-coated screen, eliminating the need for a refresh buffer.</li>' +
+              '<li><strong>Two Electron Guns（2 分）</strong>: <strong>Primary Gun</strong> fires a focused high-speed beam to <em>store/write</em> the picture info onto the storage grid; <strong>Flood (Secondary) Gun</strong> emits continuous low-speed electrons to <em>display</em> the stored image on the screen.</li>' +
+              '<li><strong>Supporting Components（1.5 分）</strong>: <strong>Focusing &amp; Deflection system</strong> guides the primary writing beam; <strong>Collector</strong> smooths flood electrons and collects secondary electrons; <strong>Storage Grid/Mesh</strong> retains the charge pattern; <strong>Phosphor-Coated Screen</strong> glows where flood electrons pass through charged areas.</li>' +
+              '<li><strong>3 Advantages（0.5 分兜底）</strong>: Less time consuming, high-resolution (flicker-free), and less cost.</li>' +
+            '</ol>'
+        }
+      ]);
+
+      /* ==================== 4. Active-Recall Flashcards ==================== */
+      CourseEngine.initFlashcards("day1Flashcards", [
+        {
+          tag: "2024 Exam Q1(c)",
+          q: "DVST 中两把电子枪分别叫什么？各自负责什么任务？三大优势是什么？",
+          a: "<strong>Primary Gun</strong>：写入并存储图像信息（存为电荷分布）；<strong>Flood / Secondary Gun</strong>：持续发射低速电子流将图像显示在荧光屏上。<br>三大优势：<strong>Less Time Consuming、High-Resolution、Less Cost</strong>。"
+        },
+        {
+          tag: "Color CRT",
+          q: "Color CRT 的 Beam-Penetration 与 Shadow-Mask 在结构与色彩数量上有何本质差异？",
+          a: "<strong>Beam-Penetration</strong>：红/绿双层荧光粉，按电子束穿透深度只能产生 <strong>4 种颜色</strong>（Red, Green, Orange, Yellow）。<br><strong>Shadow-Mask</strong>：用于光栅扫描，每像素含 <strong>R/G/B 三个荧光点</strong> 与荫罩板，可呈现数百万种广色域颜色。"
+        },
+        {
+          tag: "2024 Exam Q1(b)",
+          q: "请不看笔记一口气背出 Lecture 1 规定的全部 7 个 GUI 元素名称！",
+          a: "按字母顺口溜 <strong>B-D-I-M-M-T-W</strong>：<strong>Button、Dialog box、Icon、Menu、Menu bar、Tab、Window</strong>。"
+        },
+        {
+          tag: "CRT Scanning",
+          q: "CRT 的 Raster Scan 与 Random (Vector) Scan 在扫描路径与存储方式上如何区分？",
+          a: "<strong>Raster Scan</strong>：自上而下逐行扫描整个像素网格，图像存于 <strong>Refresh / Frame Buffer</strong>（如 TV）。<br><strong>Random Scan</strong>：又称 stroke-writing，电子束仅指向要画的直线段（如铅笔），以 <strong>30–60 Hz</strong> 刷新。"
+        },
+        {
+          tag: "Input Devices",
+          q: "Lecture 1 将输入设备分为哪两类？Microphone、Light pen 和 OCR 分别属于哪一类？",
+          a: "分为 <strong>Manual Data Entry</strong>（Keyboard, Mouse, Joystick, Touch screen, <strong>Microphone, Light pen</strong>）与 <strong>Direct Data Entry</strong>（Scanner, Barcode reader, <strong>OCR</strong>, Sensor）。"
+        }
+      ]);
+
+      /* ==================== 5. Anti-Clue Exam Quiz (6 MCQs, balanced lengths) ==================== */
+      CourseEngine.initQuiz("day1Quiz", [
+        {
+          stem: "In a Direct View Storage Tube (DVST), what are the respective roles of the primary electron gun and the flood (secondary) electron gun?",
+          options: [
+            "The primary gun continuously lights the phosphor screen, while the flood gun erases old charge.",
+            "The primary gun deflects vertical scan lines, while the flood gun manages the refresh buffer.",
+            "The primary gun stores the picture as a charge pattern, while the flood gun displays the image.",
+            "The primary gun supplies positive collector voltage, while the flood gun coats phosphor layers."
+          ],
+          answer: 2,
+          explain: "DVST 中 Primary Gun 负责将图像信息以电荷分布形式写入存储网（store picture info），而 Flood / Secondary Gun 发射低速泛光电子流持续点亮荧光屏（display the image）。反置双枪职责、引入光栅帧缓冲或混淆等离子电极均为典型干扰项。"
+        },
+        {
+          stem: "Which comparison accurately distinguishes Interactive Computer Graphics from Passive (Non-Interactive) Computer Graphics?",
+          options: [
+            "Interactive systems let users modify displayed images in real time, whereas passive systems allow no user control.",
+            "Interactive systems render only mathematical vector lines, whereas passive systems render only raster bitmap grids.",
+            "Interactive systems require offline pre-rendered movie files, whereas passive systems run real-time video games.",
+            "Interactive systems operate exclusively on CRT displays, whereas passive systems operate only on LCD flat panels."
+          ],
+          answer: 0,
+          explain: "按控制方式划分（2024 Q1a）：Interactive Graphics 允许用户实时控制并修改画面（如电子游戏、CAD）；Passive Graphics 中用户对显示画面没有任何控制权（如电视节目）。Raster/Vector 属于按绘制方式分类，与是否交互无关。"
+        },
+        {
+          stem: "How does the Shadow-Mask method in a Color CRT monitor differ from the Beam-Penetration method?",
+          options: [
+            "Shadow-mask uses two layered phosphors for four colors, whereas beam-penetration uses RGB dot triads.",
+            "Shadow-mask operates only on random vector displays, whereas beam-penetration is built for raster TVs.",
+            "Shadow-mask stores images on a charge mesh grid, whereas beam-penetration relies on ionized gas cells.",
+            "Shadow-mask uses RGB phosphor dot triads for wide colors, whereas beam-penetration yields four colors."
+          ],
+          answer: 3,
+          explain: "Shadow-Mask 用于光栅扫描显示器与电视，每个像素位置由红、绿、蓝三色荧光点组成（RGB triad），色域远宽于 Beam-Penetration；后者仅有红绿双层荧光粉，只能混合出 Red、Green、Orange、Yellow 四种颜色。"
+        },
+        {
+          stem: "Which statement accurately contrasts CRT Raster Scan with CRT Random (Vector) Scan displays?",
+          options: [
+            "Raster scan draws only line segments at 30–60 Hz, while random scan sweeps every screen row from a frame buffer.",
+            "Raster scan sweeps top-to-bottom using a frame buffer, while random scan directs the beam only where lines exist.",
+            "Raster scan requires dual primary and flood guns, while random scan replaces deflection plates with liquid crystal.",
+            "Raster scan works without a phosphor screen coating, while random scan relies on capacitive ionized gas plates."
+          ],
+          answer: 1,
+          explain: "Raster Scan 从上到下逐行扫描全部扫描线，像素信息保存在 Refresh / Frame Buffer 中；Random Scan（又称 Vector / Stroke-writing display）仅把电子束导向需要绘制直线的区域，以 30–60 次/秒重绘线段。"
+        },
+        {
+          stem: "According to Lecture 1 hardware classifications, which pairing correctly matches an input or output device with its category?",
+          options: [
+            "Optical Character Recognition (OCR) is a manual input device, and a laser printer is an impact printer.",
+            "A light pen is a direct data entry device, and a daisy wheel printer is a non-impact full-page printer.",
+            "A barcode reader is a direct data entry device, and a dot matrix printer is a 9–24 pin impact printer.",
+            "A graphics microphone is a direct entry sensor, and a flatbed plotter is a bitmap impact ribbon printer."
+          ],
+          answer: 2,
+          explain: "Barcode reader（及 Scanner、OCR、Sensor）属于 Direct Data Entry；Dot Matrix Printer 通过 9–24 根针头物理击打色带成像，属于 Impact Printer。Light pen 与 Microphone 在 Lecture 1 均属 Manual 输入；Laser 为非击打式；Plotter 专绘矢量图。"
+        },
+        {
+          stem: "Which statement about LCD, LED, and Plasma flat-panel display technologies matches Lecture 1?",
+          options: [
+            "LCD emits light directly using DC power, while LED cannot operate reliably at high ambient temperatures.",
+            "LCD consumes more electrical power than LED, while Plasma displays rely on red-green beam penetration.",
+            "Plasma displays use liquid crystals as reflectors, while LCD relies on ionized gas plates as capacitors.",
+            "LCD reflects light via AC power with lower power than LED, while Plasma uses ionized gas and capacitors."
+          ],
+          answer: 3,
+          explain: "Slide 1-87 至 1-90 原文要点：LCD 不直接发光而是使用 reflector，需要 AC 电源且比 LED 更省电；LED 为硅半导体直接发光且耐高温；Plasma Display 使用带电电离气体（ionized gas），其 Gas Plates 充当电容器（capacitors）。"
+        }
+      ], "day01");
+
+      /* ==================== 6. Feynman & Exam Diagram Check ==================== */
+      CourseEngine.initFeynman("day1Feynman", [
+        {
+          prompt: "【真题 Q1(c) 闭卷演练】用英文关键词 + 简明逻辑说明 DVST 的成像原理、每个部件的功能及 3 大优势；画出结构图时必标哪 6 个标签？再思考：为什么 DVST 不适合运行 60 fps 的实时动作游戏？",
+          rubric:
+            '<strong>评分自检清单（5/5 分标准）</strong>：' +
+            '<ul class="compact-list">' +
+              '<li><strong>核心原理</strong>：Stores picture information as a <em>charge distribution</em> behind the phosphor-coated screen（无需 Refresh Buffer）。</li>' +
+              '<li><strong>必标 6 大部件及功能</strong>：① <strong>Primary Gun</strong>（写/存电荷信息）、② <strong>Flood / Secondary Gun</strong>（发射低速泛光电子流持续显示图像）、③ <strong>Focusing &amp; Deflection System</strong>（聚焦偏转主电子束）、④ <strong>Collector</strong>（平整泛光电子并收集二次电子）、⑤ <strong>Storage Grid / Mesh</strong>（存储正电荷分布）、⑥ <strong>Phosphor-Coated Screen</strong>（受泛光电子撞击持续发光）。</li>' +
+              '<li><strong>3 大优势</strong>：Less time consuming、High-resolution（flicker-free）、Less cost。</li>' +
+              '<li><strong>深度概念追问</strong>：因为电荷存储网无法单独擦除某一局部线段，任何局部变化都必须整屏放电重绘（产生整屏闪烁与延迟），因此不适合高频实时动画或动作游戏。</li>' +
+            '</ul>'
+        },
+        {
+          prompt: "【真题 Q1(a)+(b) 闭卷演练】清晰区分 Interactive 与 Passive Graphics（各举 2 例），并默写 Entertainment（至少 3 个作品实例）与 GUI（全部 7 个元素及其定义）的英文答题骨架。",
+          rubric:
+            '<strong>评分自检清单（10/10 分标准）</strong>：' +
+            '<ul class="compact-list">' +
+              '<li><strong>Q1(a) 控制差异</strong>：Interactive = user has control &amp; can change the produced image (e.g., Video game, CAD, Flight simulator); Passive / Non-Interactive = no user control over displayed images (e.g., TV show, pre-rendered film).</li>' +
+              '<li><strong>Q1(b) Entertainment</strong>：Movies, short films, music videos, TV serials; advanced modeling, surface rendering, combining CG with live actors. Examples: <em>Star Trek</em>, <em>Red\'s Dream</em>, <em>Knick-knack</em>, <em>Deep Space Nine</em>, <em>Stay Tuned</em>.</li>' +
+              '<li><strong>Q1(b) GUI 7 Elements</strong>：<strong>Button</strong> (action trigger), <strong>Dialog box</strong> (info + user input), <strong>Icon</strong> (app symbol), <strong>Menu</strong> (command list), <strong>Menu bar</strong> (horizontal menu labels), <strong>Tab</strong> (switch page/area), <strong>Window</strong> (rectangular active program area).</li>' +
+            '</ul>'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

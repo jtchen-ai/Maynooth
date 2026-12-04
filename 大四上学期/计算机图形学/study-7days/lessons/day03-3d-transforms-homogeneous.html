@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 3 · 齐次坐标与三维几何变换 | CS426FZ Computer Graphics</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .sandbox-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    @media (max-width: 780px) {
+      .sandbox-split { grid-template-columns: 1fr; }
+    }
+    .panel-box {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .panel-box h4 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      color: var(--primary);
+    }
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .mat-hi {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 700;
+      border-radius: 4px;
+    }
+    .mat-neg {
+      background: var(--danger-soft);
+      color: var(--danger);
+      font-weight: 700;
+      border-radius: 4px;
+    }
+    .eq-lines {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 10px;
+      line-height: 1.7;
+    }
+    .coord-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      font-family: var(--font-mono);
+    }
+    .coord-table th, .coord-table td {
+      border: 1px solid var(--border-light);
+      padding: 5px 8px;
+      text-align: center;
+    }
+    .coord-table th {
+      background: var(--surface-alt);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      color: var(--text);
+    }
+    .coord-new {
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .hidden-ctrl {
+      display: none !important;
+    }
+    .svg-wrap {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 12px;
+      display: flex;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS426FZ Computer Graphics</span>
+        <span class="badge">Day 3 / 7</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">7 天总控台</a>
+        <a href="../reference/cs426-exam-cheatsheet.html">考前速查表</a>
+        <a href="./day02-color-images-2d-transforms.html">← Day 2</a>
+        <a href="./day04-primitives-lines-filling.html">Day 4 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Block 1: Hero & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Lecture 2 · pp. 55–89</span>
+        <span class="badge badge-exam">2024 Exam Q2(b) + Q2(c) = 14 / 20 Marks</span>
+        <span class="badge">Concept + Procedure</span>
+      </div>
+      <h1>Day 3：齐次坐标与三维几何变换手算专训</h1>
+      <p class="hook-text">
+        2024 年真题 Q2 中有整整 <strong>14 分（7 + 7）</strong> 直接取自 Lecture 2 的三维 <code>xy</code> 平面反射与三维缩放原题。今天你将在交互式三维线框沙盒中彻底掌握 <strong>4×4 列向量齐次矩阵</strong>、攻克 <strong>R<sub>y</sub>(θ) 符号翻转陷阱</strong>，并按满分步骤闭卷演算任何三维变换题。
+      </p>
+    </section>
+
+    <!-- Block 2: Signature Interactive Sandbox -->
+    <section class="section-card">
+      <h2>1. 交互式三维线框投影与 4×4 齐次矩阵实验室</h2>
+      <p class="transition-in">先建立三维空间直觉，再记矩阵：一键加载 2024 真题几何体，旋转相机视角并实时观察 4×4 矩阵与每个顶点的对应变化。</p>
+
+      <div class="sandbox">
+        <div class="preset-bar" role="group" aria-label="3D transformation presets">
+          <button type="button" class="btn btn-primary" id="presetQ2b" aria-label="Load 2024 Exam Q2b xy-plane reflection preset">真题 Q2(b): 三角形 xy 平面反射</button>
+          <button type="button" class="btn" id="presetQ2c" aria-label="Load 2024 Exam Q2c 3D scaling preset">真题 Q2(c): 3D 缩放 (3, 4, 4)</button>
+          <button type="button" class="btn" id="presetCube" aria-label="Load Unit Cube rotation and translation preset">Unit Cube 旋转 / 平移探索</button>
+          <button type="button" class="btn btn-reset" id="resetSandboxBtn" aria-label="Reset 3D transformation sandbox">Reset</button>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group" style="min-width:210px;">
+            <label for="tfMode">变换类型（Transform）</label>
+            <select id="tfMode" aria-label="Select 3D transformation type">
+              <option value="ref_xy">Reflect xy 平面反射 (z → −z)</option>
+              <option value="ref_xz">Reflect xz 平面反射 (y → −y)</option>
+              <option value="ref_yz">Reflect yz 平面反射 (x → −x)</option>
+              <option value="scale">3D Scaling 缩放 S(Sx, Sy, Sz)</option>
+              <option value="translate">3D Translation 平移 T(Tx, Ty, Tz)</option>
+              <option value="rx">Rotate X 绕 X 轴旋转 Rx(θ)</option>
+              <option value="ry">Rotate Y 绕 Y 轴旋转 Ry(θ)</option>
+              <option value="rz">Rotate Z 绕 Z 轴旋转 Rz(θ)</option>
+            </select>
+          </div>
+
+          <div class="control-group" id="ctrlTx">
+            <label for="txRange">T<sub>x</sub> = <span id="txVal">2</span></label>
+            <input type="range" id="txRange" min="-5" max="5" step="0.5" value="2" aria-label="Translation Tx">
+          </div>
+          <div class="control-group" id="ctrlTy">
+            <label for="tyRange">T<sub>y</sub> = <span id="tyVal">3</span></label>
+            <input type="range" id="tyRange" min="-5" max="5" step="0.5" value="3" aria-label="Translation Ty">
+          </div>
+          <div class="control-group" id="ctrlTz">
+            <label for="tzRange">T<sub>z</sub> = <span id="tzVal">4</span></label>
+            <input type="range" id="tzRange" min="-5" max="5" step="0.5" value="4" aria-label="Translation Tz">
+          </div>
+
+          <div class="control-group" id="ctrlSx">
+            <label for="sxRange">S<sub>x</sub> = <span id="sxVal">3</span></label>
+            <input type="range" id="sxRange" min="0.5" max="4" step="0.5" value="3" aria-label="Scaling Sx">
+          </div>
+          <div class="control-group" id="ctrlSy">
+            <label for="syRange">S<sub>y</sub> = <span id="syVal">4</span></label>
+            <input type="range" id="syRange" min="0.5" max="4" step="0.5" value="4" aria-label="Scaling Sy">
+          </div>
+          <div class="control-group" id="ctrlSz">
+            <label for="szRange">S<sub>z</sub> = <span id="szVal">4</span></label>
+            <input type="range" id="szRange" min="0.5" max="4" step="0.5" value="4" aria-label="Scaling Sz">
+          </div>
+
+          <div class="control-group" id="ctrlTheta">
+            <label for="thetaRange">旋转角 θ = <span id="thetaVal">90</span>°</label>
+            <input type="range" id="thetaRange" min="-180" max="180" step="15" value="90" aria-label="Rotation angle theta in degrees">
+          </div>
+
+          <div class="control-group">
+            <label for="yawRange">相机水平轨道角 = <span id="yawVal">38</span>°</label>
+            <input type="range" id="yawRange" min="-180" max="180" step="5" value="38" aria-label="Camera orbit yaw angle">
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="canvas3d" width="660" height="390" aria-label="Interactive 3D right-handed wireframe transformation canvas"></canvas>
+        </div>
+
+        <div class="readout-bar" id="sandboxStatus"></div>
+
+        <div class="sandbox-split">
+          <div class="panel-box">
+            <h4>实时 4×4 齐次变换矩阵与方程（Column-Vector Convention）</h4>
+            <div id="liveMatrixBox" style="overflow-x:auto;"></div>
+            <div id="liveEqBox" class="eq-lines"></div>
+          </div>
+          <div class="panel-box">
+            <h4>顶点坐标对比表：Original (x<sub>0</sub>, y<sub>0</sub>, z<sub>0</sub>) → New (x<sub>1</sub>, y<sub>1</sub>, z<sub>1</sub>)</h4>
+            <div id="liveVertexBox" style="max-height:240px;overflow-y:auto;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Block 3: Core Theory + 4x4 Matrix Reference + Pitfall Callouts + SVG -->
+    <section class="section-card">
+      <h2>2. 核心原理：齐次坐标必要性、4×4 全矩阵速查与高频陷阱</h2>
+      <p class="transition-in">理解了三维空间里每个变换长什么样后，我们把 Dr. Srikanta Pal 课件（Lecture 2 pp. 55–89）的全部 4×4 矩阵与考试必防坑位整理到位。</p>
+
+      <h3>2.1 为什么要引入第 4 维齐次坐标（Homogeneous Coordinates, w = 1）？</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>问题：平移是加法，无法用 3×3 矩阵乘法统一</h4>
+          <p>三维缩放、旋转、反射都是<strong>线性变换</strong>，都可以写成 3×3 矩阵乘法 <span class="math">P' = M<sub>3×3</sub> · P</span>；但三维平移是向量加法 <span class="math">P' = P + T</span>（仿射变换），无法塞进 3×3 矩阵乘法里。结果导致连续变换时加法与乘法混杂，难以合并。</p>
+        </div>
+        <div class="mini-card">
+          <h4>解法：升维到 [x, y, z, 1]<sup>T</sup> + 复合右向左左乘</h4>
+          <p>给三维点补第 4 分量 <span class="math">w = 1</span>，所有仿射变换全部统一为 <strong>4×4 矩阵左乘列向量</strong>：<span class="math">[x<sub>1</sub>, y<sub>1</sub>, z<sub>1</sub>, 1]<sup>T</sup> = M · [x<sub>0</sub>, y<sub>0</sub>, z<sub>0</sub>, 1]<sup>T</sup></span>。多步连续变换（先 M<sub>1</sub> 再 M<sub>2</sub> … 最后 M<sub>n</sub>）可预先乘为一个复合矩阵：<span class="math">M<sub>total</sub> = M<sub>n</sub> · … · M<sub>2</sub> · M<sub>1</sub></span>。<strong>注意矩阵乘法不满足交换律</strong>：<span class="math">T · R ≠ R · T</span>！</p>
+        </div>
+      </div>
+
+      <h3>2.2 三维平移（Translation）与三维缩放（Scaling）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>3D Translation（Shift Vector: T<sub>x</sub>, T<sub>y</sub>, T<sub>z</sub>）</h4>
+          <p>物体沿三轴移动，<strong>形状与尺寸不变</strong>：</p>
+          <p style="margin:6px 0;"><span class="math">x<sub>1</sub> = x<sub>0</sub> + T<sub>x</sub></span>，<span class="math">y<sub>1</sub> = y<sub>0</sub> + T<sub>y</sub></span>，<span class="math">z<sub>1</sub> = z<sub>0</sub> + T<sub>z</sub></span></p>
+          <div style="margin:8px 0;">
+            <span class="matrix-wrap">
+              <strong>T</strong> =
+              <table class="matrix">
+                <tr><td>1</td><td>0</td><td>0</td><td class="mat-hi">T<sub>x</sub></td></tr>
+                <tr><td>0</td><td>1</td><td>0</td><td class="mat-hi">T<sub>y</sub></td></tr>
+                <tr><td>0</td><td>0</td><td>1</td><td class="mat-hi">T<sub>z</sub></td></tr>
+                <tr><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+              </table>
+            </span>
+          </div>
+          <p style="font-size:13px;color:var(--text-muted);">课件 p.59–60 例题：P(1, 2, 3) 平移 (2, 3, 4) → Q(1+2, 2+3, 3+4) = <strong>(3, 5, 7)</strong>。</p>
+        </div>
+
+        <div class="mini-card">
+          <h4>3D Scaling（Scaling Factors: S<sub>x</sub>, S<sub>y</sub>, S<sub>z</sub>）</h4>
+          <p>按比例放大（<strong>&gt; 1</strong>）或缩小（<strong>&lt; 1</strong>）：</p>
+          <p style="margin:6px 0;"><span class="math">x<sub>1</sub> = x<sub>0</sub>·S<sub>x</sub></span>，<span class="math">y<sub>1</sub> = y<sub>0</sub>·S<sub>y</sub></span>，<span class="math">z<sub>1</sub> = z<sub>0</sub>·S<sub>z</sub></span></p>
+          <div style="margin:8px 0;">
+            <span class="matrix-wrap">
+              <strong>S</strong> =
+              <table class="matrix">
+                <tr><td class="mat-hi">S<sub>x</sub></td><td>0</td><td>0</td><td>0</td></tr>
+                <tr><td>0</td><td class="mat-hi">S<sub>y</sub></td><td>0</td><td>0</td></tr>
+                <tr><td>0</td><td>0</td><td class="mat-hi">S<sub>z</sub></td><td>0</td></tr>
+                <tr><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+              </table>
+            </span>
+          </div>
+          <p style="font-size:13px;color:var(--text-muted);">真题 Q2(c) / 课件 p.66：S<sub>x</sub>=3, S<sub>y</sub>=4, S<sub>z</sub>=4 均大于 1，故物体沿三轴放大。</p>
+        </div>
+      </div>
+
+      <h3>2.3 三维主轴旋转（Principal-Axis Rotations：R<sub>x</sub>, R<sub>y</sub>, R<sub>z</sub>）</h3>
+      <p style="font-size:14.5px;margin:4px 0 10px;">右手坐标系约定：沿正半轴看向原点，<strong>逆时针（CCW）为正角 +θ</strong>，顺时针（CW）为负角 −θ；绕哪根主轴旋转，<strong>该轴坐标保持不变</strong>，其余两轴按右手循环序旋转。</p>
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>R<sub>x</sub>(θ) — 绕 X 轴（x 不变，y → z）</h4>
+          <p style="font-size:13px;margin-bottom:6px;">
+            <span class="math">x<sub>1</sub> = x<sub>0</sub></span><br>
+            <span class="math">y<sub>1</sub> = y<sub>0</sub>cosθ − z<sub>0</sub>sinθ</span><br>
+            <span class="math">z<sub>1</sub> = y<sub>0</sub>sinθ + z<sub>0</sub>cosθ</span>
+          </p>
+          <span class="matrix-wrap">
+            <table class="matrix">
+              <tr><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+              <tr><td>0</td><td>cosθ</td><td class="mat-neg">−sinθ</td><td>0</td></tr>
+              <tr><td>0</td><td>sinθ</td><td>cosθ</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+            </table>
+          </span>
+        </div>
+
+        <div class="mini-card" style="border-color:var(--danger-border);background:var(--danger-soft);">
+          <h4 style="color:var(--danger);">R<sub>y</sub>(θ) — 绕 Y 轴（符号翻转！）</h4>
+          <p style="font-size:13px;margin-bottom:6px;">
+            <span class="math">x<sub>1</sub> = x<sub>0</sub>cosθ + z<sub>0</sub>sinθ</span><br>
+            <span class="math">y<sub>1</sub> = y<sub>0</sub></span><br>
+            <span class="math">z<sub>1</sub> = −x<sub>0</sub>sinθ + z<sub>0</sub>cosθ</span>
+          </p>
+          <span class="matrix-wrap">
+            <table class="matrix">
+              <tr><td>cosθ</td><td>0</td><td class="mat-hi">+sinθ</td><td>0</td></tr>
+              <tr><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+              <tr><td class="mat-neg">−sinθ</td><td>0</td><td>cosθ</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+            </table>
+          </span>
+        </div>
+
+        <div class="mini-card">
+          <h4>R<sub>z</sub>(θ) — 绕 Z 轴（z 不变，x → y）</h4>
+          <p style="font-size:13px;margin-bottom:6px;">
+            <span class="math">x<sub>1</sub> = x<sub>0</sub>cosθ − y<sub>0</sub>sinθ</span><br>
+            <span class="math">y<sub>1</sub> = x<sub>0</sub>sinθ + y<sub>0</sub>cosθ</span><br>
+            <span class="math">z<sub>1</sub> = z<sub>0</sub></span>
+          </p>
+          <span class="matrix-wrap">
+            <table class="matrix">
+              <tr><td>cosθ</td><td class="mat-neg">−sinθ</td><td>0</td><td>0</td></tr>
+              <tr><td>sinθ</td><td>cosθ</td><td>0</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+            </table>
+          </span>
+        </div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">考场头号失分陷阱：为什么只有 R<sub>y</sub>(θ) 的 −sinθ 在左下角（第 3 行第 1 列）？</span>
+        右手坐标系的主轴循环顺序是 <strong>x → y → z → x</strong>：绕 Z 轴时是 <strong>x → y</strong>（按矩阵行序正好先 x 后 y），绕 X 轴时是 <strong>y → z</strong>（按行序先 y 后 z），而绕 Y 轴时是 <strong>z → x</strong>！若先写 (z, x)，方程是 <span class="math">z<sub>1</sub> = z<sub>0</sub>cosθ − x<sub>0</sub>sinθ</span>、<span class="math">x<sub>1</sub> = z<sub>0</sub>sinθ + x<sub>0</sub>cosθ</span>；排回标准 (x, y, z) 矩阵行序后，<strong>第 1 行第 3 列变成了 +sinθ，第 3 行第 1 列变成了 −sinθ</strong>。考场自检妙招：代入 θ = 90° 和点 (0, 0, 1)，右手拇指指向 +Y 时 +Z 必须转到 +X，即得 (1, 0, 0)！
+      </div>
+
+      <h3>2.4 三维坐标平面反射（3D Reflection across xy / xz / yz Planes）</h3>
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>xy 平面反射（真题 Q2b）</h4>
+          <p style="font-size:13px;margin-bottom:6px;">缺 <strong>z</strong> → <span class="math">x<sub>1</sub>=x<sub>0</sub>, y<sub>1</sub>=y<sub>0</sub>, z<sub>1</sub>=−z<sub>0</sub></span></p>
+          <span class="matrix-wrap">
+            <table class="matrix">
+              <tr><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+              <tr><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td class="mat-neg">−1</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+            </table>
+          </span>
+        </div>
+        <div class="mini-card">
+          <h4>xz 平面反射</h4>
+          <p style="font-size:13px;margin-bottom:6px;">缺 <strong>y</strong> → <span class="math">x<sub>1</sub>=x<sub>0</sub>, y<sub>1</sub>=−y<sub>0</sub>, z<sub>1</sub>=z<sub>0</sub></span></p>
+          <span class="matrix-wrap">
+            <table class="matrix">
+              <tr><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+              <tr><td>0</td><td class="mat-neg">−1</td><td>0</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+            </table>
+          </span>
+        </div>
+        <div class="mini-card">
+          <h4>yz 平面反射</h4>
+          <p style="font-size:13px;margin-bottom:6px;">缺 <strong>x</strong> → <span class="math">x<sub>1</sub>=−x<sub>0</sub>, y<sub>1</sub>=y<sub>0</sub>, z<sub>1</sub>=z<sub>0</sub></span></p>
+          <span class="matrix-wrap">
+            <table class="matrix">
+              <tr><td class="mat-neg">−1</td><td>0</td><td>0</td><td>0</td></tr>
+              <tr><td>0</td><td>1</td><td>0</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td>1</td><td>0</td></tr>
+              <tr><td>0</td><td>0</td><td>0</td><td>1</td></tr>
+            </table>
+          </span>
+        </div>
+      </div>
+
+      <div class="callout callout-tip">
+        <span class="callout-title">3D 反射零失误口诀：“缺谁取负，大小不变”</span>
+        反射生成物体的镜像（mirror image），<strong>物体尺寸完全不变</strong>（In the reflection process, the size of the object does not change）。关于哪个坐标平面反射，就把<strong>平面名字里缺的那根坐标轴取负号</strong>（<code>xy</code> 缺 <code>z</code> → <code>z</code> 取负；<code>xz</code> 缺 <code>y</code> → <code>y</code> 取负；<code>yz</code> 缺 <code>x</code> → <code>x</code> 取负）。
+      </div>
+
+      <h3>2.5 考场手绘示范图：3D 三角形关于 xy 平面反射（Q2b 满分加分图）</h3>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 660 320" width="660" height="320" role="img" aria-label="Exam-redrawable 3D reflection diagram across the xy-plane showing +z flipping to -z">
+          <rect x="0" y="0" width="660" height="320" fill="#ffffff" rx="8"/>
+          <defs>
+            <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+            </marker>
+          </defs>
+
+          <!-- xy Mirror Plane (z = 0) -->
+          <polygon points="105,195 275,130 485,155 315,220" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.6"/>
+          <text x="128" y="191" font-size="13" font-weight="700" fill="#1d4ed8">xy-Plane Mirror (z = 0)</text>
+
+          <!-- Coordinate Axes -->
+          <!-- Z axis (vertical) -->
+          <line x1="250" y1="295" x2="250" y2="26" stroke="#334155" stroke-width="2" marker-end="url(#arrDark)"/>
+          <text x="259" y="34" font-size="13" font-weight="700" fill="#0f172a">+Z (Depth)</text>
+          <text x="258" y="302" font-size="13" font-weight="700" fill="#b91c1c">−Z (Reflected)</text>
+
+          <!-- X axis (front-left) -->
+          <line x1="250" y1="168" x2="110" y2="232" stroke="#334155" stroke-width="2" marker-end="url(#arrDark)"/>
+          <text x="84" y="244" font-size="13" font-weight="700" fill="#0f172a">+X</text>
+
+          <!-- Y axis (front-right) -->
+          <line x1="250" y1="168" x2="455" y2="196" stroke="#334155" stroke-width="2" marker-end="url(#arrDark)"/>
+          <text x="462" y="201" font-size="13" font-weight="700" fill="#0f172a">+Y</text>
+
+          <!-- Origin dot -->
+          <circle cx="250" cy="168" r="3.5" fill="#0f172a"/>
+          <text x="228" y="162" font-size="12" font-weight="700" fill="#475569">O</text>
+
+          <!-- Projection vertical dashed lines from original (+z) through xy-plane to reflected (-z) -->
+          <line x1="295" y1="108" x2="295" y2="228" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5,4"/>
+          <line x1="358" y1="90"  x2="358" y2="246" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5,4"/>
+          <line x1="418" y1="74"  x2="418" y2="262" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="5,4"/>
+
+          <!-- Plane intersection dots (z = 0) -->
+          <circle cx="295" cy="168" r="3" fill="#64748b"/>
+          <circle cx="358" cy="168" r="3" fill="#64748b"/>
+          <circle cx="418" cy="168" r="3" fill="#64748b"/>
+
+          <!-- Original Triangle PQR (+z) -->
+          <polygon points="295,108 358,90 418,74" fill="rgba(29,78,216,0.14)" stroke="#1d4ed8" stroke-width="2.4"/>
+          <circle cx="295" cy="108" r="4.5" fill="#1d4ed8"/>
+          <circle cx="358" cy="90"  r="4.5" fill="#1d4ed8"/>
+          <circle cx="418" cy="74"  r="4.5" fill="#1d4ed8"/>
+          <text x="276" y="98"  font-size="12" font-weight="700" fill="#1d4ed8">P(4,5,2)</text>
+          <text x="336" y="78"  font-size="12" font-weight="700" fill="#1d4ed8">Q(7,5,3)</text>
+          <text x="404" y="62"  font-size="12" font-weight="700" fill="#1d4ed8">R(6,7,4)</text>
+
+          <!-- Reflected Triangle P'Q'R' (-z) -->
+          <polygon points="295,228 358,246 418,262" fill="rgba(4,120,87,0.14)" stroke="#047857" stroke-width="2.4" stroke-dasharray="6,3"/>
+          <circle cx="295" cy="228" r="4.5" fill="#047857"/>
+          <circle cx="358" cy="246" r="4.5" fill="#047857"/>
+          <circle cx="418" cy="262" r="4.5" fill="#047857"/>
+          <text x="266" y="246" font-size="12" font-weight="700" fill="#047857">P'(4,5,−2)</text>
+          <text x="332" y="266" font-size="12" font-weight="700" fill="#047857">Q'(7,5,−3)</text>
+          <text x="394" y="282" font-size="12" font-weight="700" fill="#047857">R'(6,7,−4)</text>
+
+          <!-- +z / -z distance annotations -->
+          <text x="424" y="126" font-size="12" font-weight="700" fill="#1d4ed8">+z₀</text>
+          <text x="424" y="220" font-size="12" font-weight="700" fill="#047857">−z₀</text>
+
+          <!-- Right-side Exam Redraw Checklist -->
+          <rect x="498" y="34" width="150" height="236" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+          <text x="510" y="58" font-size="13" font-weight="700" fill="#0f172a">考场手绘 4 步要点</text>
+          <text x="510" y="84" font-size="12" fill="#334155">1. 画 X, Y, +Z/−Z 轴</text>
+          <text x="510" y="108" font-size="12" fill="#334155">2. 斜画 xy 镜像平面</text>
+          <text x="510" y="132" font-size="12" fill="#1d4ed8">3. 上方画原 ΔPQR</text>
+          <text x="510" y="150" font-size="12" fill="#1d4ed8">   标坐标 (+z₀)</text>
+          <text x="510" y="176" font-size="12" fill="#047857">4. 沿竖直虚线等距</text>
+          <text x="510" y="194" font-size="12" fill="#047857">   翻至下方 ΔP'Q'R'</text>
+          <text x="510" y="218" font-size="12" font-weight="700" fill="#b45309">必写结论：</text>
+          <text x="510" y="238" font-size="12" fill="#0f172a">x₁=x₀, y₁=y₀</text>
+          <text x="510" y="256" font-size="12" font-weight="700" fill="#b91c1c">z₁ = −z₀</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Block 4: Worked Derivation Stepper -->
+    <section class="section-card">
+      <h2>3. 2024 真题满分推导步进器（Q2b + Q2c + R<sub>y</sub> 变式）</h2>
+      <p class="transition-in">考场解答 3D 变换计算题，切忌只丢最终数字：先写公式与 4×4 齐次矩阵，再逐顶点代入验算，每一步都能稳稳拿到步骤分。</p>
+      <div id="day03Stepper"></div>
+    </section>
+
+    <!-- Block 5: Spaced-Recall Flashcards -->
+    <section class="section-card">
+      <h2>4. 间隔回忆闪卡（Day 2 复盘 + Day 3 核心）</h2>
+      <p class="transition-in">混合提取前一天（Day 2）的 2D 旋转与色彩模型，以及今天（Day 3）的齐次矩阵规律，把短期熟悉感转化为考场长期提取能力。</p>
+      <div id="day03Flashcards"></div>
+    </section>
+
+    <!-- Block 6: Anti-Clue Exam Mastery Quiz -->
+    <section class="section-card">
+      <h2>5. 防线索真题掌握测验（Mastery Gate ≥ 85%）</h2>
+      <p class="transition-in">不看上方笔记独立作答 6 题（涵盖 3D 平移、缩放、R<sub>y</sub> 旋转、多平面反射与齐次复合顺序），全对即达到 ≥ 85% 掌握线并自动记录到总控台。</p>
+      <div id="day03Quiz"></div>
+    </section>
+
+    <!-- Block 7: Feynman & Unseen Drill Check -->
+    <section class="section-card">
+      <h2>6. 费曼原理复述与新题闭卷演练</h2>
+      <p class="transition-in">合上课件，用自己的话讲透齐次坐标与 R<sub>y</sub> 符号逻辑，并在一道未见过的新点复合变换题上完成零提示验算。</p>
+      <div id="day03Feynman"></div>
+    </section>
+
+    <!-- Primary Source & Teacher Reminder -->
+    <section class="section-card" style="background:var(--surface-alt);">
+      <h2 style="font-size:17px;">一手资料锚点与学习提醒</h2>
+      <p style="margin:0;font-size:14px;color:var(--text-muted);">
+        本课公式与例题严格对应 Dr. Srikanta Pal 课件 <code>Computer Graphics-CS426-Lectures-2.pdf</code>（pp. 55–89：3D Translation, 3D Scaling, 3D Rotation, 3D Reflection）及真题 <code>2024-CS426FZ-January.pdf</code> Question 2(b)(c)。若你对复合变换顺序、右手定则或计算器三角模式仍有疑问，随时回到聊天向导师提问，把卡点彻底消化后再进入 Day 4 直线光栅化算法。
+      </p>
+      <nav class="lesson-footer" aria-label="Bottom lesson navigation">
+        <a class="btn" href="./day02-color-images-2d-transforms.html">← 上一课：Day 2 色彩与 2D 变换</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn" href="../index.html">返回 7 天总控台</a>
+          <a class="btn" href="../reference/cs426-exam-cheatsheet.html">打开考前速查表</a>
+          <a class="btn btn-primary" href="./day04-primitives-lines-filling.html">下一课：Day 4 图元填充与画线算法 →</a>
+        </div>
+      </nav>
+    </section>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* ============================================================
+         1. INTERACTIVE 3D WIREFRAME & 4x4 HOMOGENEOUS MATRIX LAB
+      ============================================================ */
+      const PRESETS = {
+        q2b: {
+          name: "Exam Q2(b): Triangle xy-Reflection",
+          mode: "ref_xy",
+          params: { tx: 2, ty: 3, tz: 4, sx: 3, sy: 4, sz: 4, theta: 90, yaw: 38 },
+          vertices: [
+            { id: "P", x: 4, y: 5, z: 2 },
+            { id: "Q", x: 7, y: 5, z: 3 },
+            { id: "R", x: 6, y: 7, z: 4 }
+          ],
+          edges: [[0, 1], [1, 2], [2, 0]],
+          faces: [[0, 1, 2]]
+        },
+        q2c: {
+          name: "Exam Q2(c): 3D Scaling (3,4,4)",
+          mode: "scale",
+          params: { tx: 2, ty: 3, tz: 4, sx: 3, sy: 4, sz: 4, theta: 90, yaw: 35 },
+          vertices: [
+            { id: "P", x: 1, y: 4, z: 4 },
+            { id: "Q", x: 4, y: 4, z: 6 },
+            { id: "R", x: 4, y: 1, z: 2 },
+            { id: "T", x: 1, y: 1, z: 1 }
+          ],
+          edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 2], [1, 3]],
+          faces: [[0, 1, 2], [0, 2, 3]]
+        },
+        cube: {
+          name: "Unit Cube (Rotation / Translation)",
+          mode: "ry",
+          params: { tx: 2, ty: 1.5, tz: 1, sx: 2, sy: 2, sz: 2, theta: 90, yaw: 40 },
+          vertices: [
+            { id: "A", x: 0, y: 0, z: 0 },
+            { id: "B", x: 1, y: 0, z: 0 },
+            { id: "C", x: 1, y: 1, z: 0 },
+            { id: "D", x: 0, y: 1, z: 0 },
+            { id: "E", x: 0, y: 0, z: 1 },
+            { id: "F", x: 1, y: 0, z: 1 },
+            { id: "G", x: 1, y: 1, z: 1 },
+            { id: "H", x: 0, y: 1, z: 1 }
+          ],
+          edges: [
+            [0, 1], [1, 2], [2, 3], [3, 0],
+            [4, 5], [5, 6], [6, 7], [7, 4],
+            [0, 4], [1, 5], [2, 6], [3, 7]
+          ],
+          faces: [[4, 5, 6, 7]]
+        }
+      };
+
+      let activePresetKey = "q2b";
+
+      const elMode = document.getElementById("tfMode");
+      const elTx = document.getElementById("txRange");
+      const elTy = document.getElementById("tyRange");
+      const elTz = document.getElementById("tzRange");
+      const elSx = document.getElementById("sxRange");
+      const elSy = document.getElementById("syRange");
+      const elSz = document.getElementById("szRange");
+      const elTheta = document.getElementById("thetaRange");
+      const elYaw = document.getElementById("yawRange");
+      const canvas = document.getElementById("canvas3d");
+      const ctx = canvas.getContext("2d");
+
+      function fmtNum(v) {
+        if (Math.abs(v) < 1e-9) return "0";
+        const r = Math.round(v * 100) / 100;
+        return Number.isInteger(r) ? String(r) : r.toFixed(2).replace(/0$/, "");
+      }
+
+      function buildMatrix(mode) {
+        const tx = parseFloat(elTx.value);
+        const ty = parseFloat(elTy.value);
+        const tz = parseFloat(elTz.value);
+        const sx = parseFloat(elSx.value);
+        const sy = parseFloat(elSy.value);
+        const sz = parseFloat(elSz.value);
+        const deg = parseFloat(elTheta.value);
+        const rad = (deg * Math.PI) / 180;
+        const c = Math.cos(rad);
+        const s = Math.sin(rad);
+
+        let M = [
+          [1, 0, 0, 0],
+          [0, 1, 0, 0],
+          [0, 0, 1, 0],
+          [0, 0, 0, 1]
+        ];
+        let highlights = {};
+        let eqHtml = "";
+        let summary = "";
+
+        if (mode === "translate") {
+          M[0][3] = tx; M[1][3] = ty; M[2][3] = tz;
+          highlights = { "0,3": "mat-hi", "1,3": "mat-hi", "2,3": "mat-hi" };
+          eqHtml =
+            "x<sub>1</sub> = x<sub>0</sub> + (" + fmtNum(tx) + ")<br>" +
+            "y<sub>1</sub> = y<sub>0</sub> + (" + fmtNum(ty) + ")<br>" +
+            "z<sub>1</sub> = z<sub>0</sub> + (" + fmtNum(tz) + ")";
+          summary = "3D Translation T(" + fmtNum(tx) + ", " + fmtNum(ty) + ", " + fmtNum(tz) + ") · 形状大小不变";
+        } else if (mode === "scale") {
+          M[0][0] = sx; M[1][1] = sy; M[2][2] = sz;
+          highlights = { "0,0": "mat-hi", "1,1": "mat-hi", "2,2": "mat-hi" };
+          eqHtml =
+            "x<sub>1</sub> = x<sub>0</sub> · " + fmtNum(sx) + "<br>" +
+            "y<sub>1</sub> = y<sub>0</sub> · " + fmtNum(sy) + "<br>" +
+            "z<sub>1</sub> = z<sub>0</sub> · " + fmtNum(sz);
+          const scaleNote = (sx > 1 && sy > 1 && sz > 1) ? "全部因子 > 1（放大）" : ((sx < 1 && sy < 1 && sz < 1) ? "全部因子 < 1（缩小）" : "各轴独立缩放");
+          summary = "3D Scaling S(" + fmtNum(sx) + ", " + fmtNum(sy) + ", " + fmtNum(sz) + ") · " + scaleNote;
+        } else if (mode === "rx") {
+          M[1][1] = c; M[1][2] = -s;
+          M[2][1] = s; M[2][2] = c;
+          highlights = { "1,1": "mat-hi", "1,2": "mat-neg", "2,1": "mat-hi", "2,2": "mat-hi" };
+          eqHtml =
+            "x<sub>1</sub> = x<sub>0</sub>  (X 不变)<br>" +
+            "y<sub>1</sub> = y<sub>0</sub>·cos(" + deg + "°) − z<sub>0</sub>·sin(" + deg + "°)<br>" +
+            "z<sub>1</sub> = y<sub>0</sub>·sin(" + deg + "°) + z<sub>0</sub>·cos(" + deg + "°)";
+          summary = "Rotate X · Rx(" + deg + "°) · x 坐标保持不变";
+        } else if (mode === "ry") {
+          M[0][0] = c;  M[0][2] = s;
+          M[2][0] = -s; M[2][2] = c;
+          highlights = { "0,0": "mat-hi", "0,2": "mat-hi", "2,0": "mat-neg", "2,2": "mat-hi" };
+          eqHtml =
+            "x<sub>1</sub> = x<sub>0</sub>·cos(" + deg + "°) <strong>+</strong> z<sub>0</sub>·sin(" + deg + "°)<br>" +
+            "y<sub>1</sub> = y<sub>0</sub>  (Y 不变)<br>" +
+            "z<sub>1</sub> = <strong>−</strong>x<sub>0</sub>·sin(" + deg + "°) + z<sub>0</sub>·cos(" + deg + "°)";
+          summary = "Rotate Y · Ry(" + deg + "°) · 注意 +sinθ 在右上、−sinθ 在左下！";
+        } else if (mode === "rz") {
+          M[0][0] = c; M[0][1] = -s;
+          M[1][0] = s; M[1][1] = c;
+          highlights = { "0,0": "mat-hi", "0,1": "mat-neg", "1,0": "mat-hi", "1,1": "mat-hi" };
+          eqHtml =
+            "x<sub>1</sub> = x<sub>0</sub>·cos(" + deg + "°) − y<sub>0</sub>·sin(" + deg + "°)<br>" +
+            "y<sub>1</sub> = x<sub>0</sub>·sin(" + deg + "°) + y<sub>0</sub>·cos(" + deg + "°)<br>" +
+            "z<sub>1</sub> = z<sub>0</sub>  (Z 不变)";
+          summary = "Rotate Z · Rz(" + deg + "°) · z 坐标保持不变（与 2D 旋转同形）";
+        } else if (mode === "ref_xy") {
+          M[2][2] = -1;
+          highlights = { "2,2": "mat-neg" };
+          eqHtml =
+            "x<sub>1</sub> = x<sub>0</sub><br>" +
+            "y<sub>1</sub> = y<sub>0</sub><br>" +
+            "z<sub>1</sub> = <strong>−z<sub>0</sub></strong>  (xy 平面缺 z，故 z 取负)";
+          summary = "Reflect across xy-plane · z₁ = −z₀ · 物体大小不变";
+        } else if (mode === "ref_xz") {
+          M[1][1] = -1;
+          highlights = { "1,1": "mat-neg" };
+          eqHtml =
+            "x<sub>1</sub> = x<sub>0</sub><br>" +
+            "y<sub>1</sub> = <strong>−y<sub>0</sub></strong>  (xz 平面缺 y，故 y 取负)<br>" +
+            "z<sub>1</sub> = z<sub>0</sub>";
+          summary = "Reflect across xz-plane · y₁ = −y₀ · 物体大小不变";
+        } else if (mode === "ref_yz") {
+          M[0][0] = -1;
+          highlights = { "0,0": "mat-neg" };
+          eqHtml =
+            "x<sub>1</sub> = <strong>−x<sub>0</sub></strong>  (yz 平面缺 x，故 x 取负)<br>" +
+            "y<sub>1</sub> = y<sub>0</sub><br>" +
+            "z<sub>1</sub> = z<sub>0</sub>";
+          summary = "Reflect across yz-plane · x₁ = −x₀ · 物体大小不变";
+        }
+
+        return { M: M, highlights: highlights, eqHtml: eqHtml, summary: summary };
+      }
+
+      function applyMatrix(M, v) {
+        return {
+          id: v.id + "'",
+          x: M[0][0] * v.x + M[0][1] * v.y + M[0][2] * v.z + M[0][3],
+          y: M[1][0] * v.x + M[1][1] * v.y + M[1][2] * v.z + M[1][3],
+          z: M[2][0] * v.x + M[2][1] * v.y + M[2][2] * v.z + M[2][3]
+        };
+      }
+
+      function updateControlVisibility() {
+        const m = elMode.value;
+        const showT = m === "translate";
+        const showS = m === "scale";
+        const showR = m === "rx" || m === "ry" || m === "rz";
+        ["ctrlTx", "ctrlTy", "ctrlTz"].forEach(function (id) {
+          document.getElementById(id).classList.toggle("hidden-ctrl", !showT);
+        });
+        ["ctrlSx", "ctrlSy", "ctrlSz"].forEach(function (id) {
+          document.getElementById(id).classList.toggle("hidden-ctrl", !showS);
+        });
+        document.getElementById("ctrlTheta").classList.toggle("hidden-ctrl", !showR);
+      }
+
+      function renderSandbox() {
+        updateControlVisibility();
+        document.getElementById("txVal").textContent = elTx.value;
+        document.getElementById("tyVal").textContent = elTy.value;
+        document.getElementById("tzVal").textContent = elTz.value;
+        document.getElementById("sxVal").textContent = elSx.value;
+        document.getElementById("syVal").textContent = elSy.value;
+        document.getElementById("szVal").textContent = elSz.value;
+        document.getElementById("thetaVal").textContent = elTheta.value;
+        document.getElementById("yawVal").textContent = elYaw.value;
+
+        const preset = PRESETS[activePresetKey];
+        const mode = elMode.value;
+        const built = buildMatrix(mode);
+        const origVerts = preset.vertices;
+        const newVerts = origVerts.map(function (v) { return applyMatrix(built.M, v); });
+
+        // Render Matrix HTML
+        let matHtml = '<div class="matrix-wrap"><strong>M</strong> = <table class="matrix">';
+        for (let r = 0; r < 4; r++) {
+          matHtml += "<tr>";
+          for (let col = 0; col < 4; col++) {
+            const cls = built.highlights[r + "," + col] || "";
+            matHtml += '<td class="' + cls + '">' + fmtNum(built.M[r][col]) + "</td>";
+          }
+          matHtml += "</tr>";
+        }
+        matHtml += '</table> · <table class="matrix"><tr><td>x<sub>0</sub></td></tr><tr><td>y<sub>0</sub></td></tr><tr><td>z<sub>0</sub></td></tr><tr><td>1</td></tr></table></div>';
+        document.getElementById("liveMatrixBox").innerHTML = matHtml;
+        document.getElementById("liveEqBox").innerHTML = built.eqHtml;
+
+        // Render Vertex Table
+        let tbl = '<table class="coord-table"><thead><tr><th>顶点</th><th>原坐标 (x<sub>0</sub>, y<sub>0</sub>, z<sub>0</sub>)</th><th>新坐标 (x<sub>1</sub>, y<sub>1</sub>, z<sub>1</sub>)</th></tr></thead><tbody>';
+        for (let i = 0; i < origVerts.length; i++) {
+          const o = origVerts[i];
+          const n = newVerts[i];
+          tbl += "<tr><td><strong>" + o.id + " → " + n.id + "</strong></td>" +
+            "<td>(" + fmtNum(o.x) + ", " + fmtNum(o.y) + ", " + fmtNum(o.z) + ")</td>" +
+            '<td class="coord-new">(' + fmtNum(n.x) + ", " + fmtNum(n.y) + ", " + fmtNum(n.z) + ")</td></tr>";
+        }
+        tbl += "</tbody></table>";
+        document.getElementById("liveVertexBox").innerHTML = tbl;
+
+        document.getElementById("sandboxStatus").innerHTML =
+          '<span class="pill">当前预设：' + preset.name + "</span>" +
+          '<span class="pill">' + built.summary + "</span>";
+
+        // Draw 3D Right-Handed Wireframe Projection on Canvas
+        const dpr = window.devicePixelRatio || 1;
+        const W = 660;
+        const H = 390;
+        if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+          canvas.style.width = "100%";
+          canvas.style.maxWidth = W + "px";
+          canvas.style.height = "auto";
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Background
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+
+        // Determine dynamic scale so both original & transformed objects always fit nicely
+        let maxAbs = activePresetKey === "cube" ? 2.4 : 6.0;
+        origVerts.concat(newVerts).forEach(function (v) {
+          const m = Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z));
+          if (m > maxAbs) maxAbs = m;
+        });
+        const axisLen = maxAbs * 1.15;
+        const scale = 135 / axisLen;
+        const cx = W * 0.5;
+        const cy = H * 0.53;
+
+        const yawRad = (parseFloat(elYaw.value) * Math.PI) / 180;
+        const pitchRad = (24 * Math.PI) / 180;
+        const syaw = Math.sin(yawRad), cyaw = Math.cos(yawRad);
+        const sp = Math.sin(pitchRad), cp = Math.cos(pitchRad);
+
+        // Right-handed Z-up orthographic projection (X x Y = Z)
+        function proj(x, y, z) {
+          const u = -syaw * x + cyaw * y;
+          const v = -sp * cyaw * x - sp * syaw * y + cp * z;
+          return { x: cx + u * scale, y: cy - v * scale };
+        }
+
+        // Draw Reflection Mirror Plane if in reflection mode
+        if (mode === "ref_xy" || mode === "ref_xz" || mode === "ref_yz") {
+          const pSize = axisLen * 0.88;
+          let corners = [];
+          let planeLabel = "";
+          if (mode === "ref_xy") {
+            corners = [[-pSize, -pSize, 0], [pSize, -pSize, 0], [pSize, pSize, 0], [-pSize, pSize, 0]];
+            planeLabel = "xy Mirror Plane (z = 0)";
+          } else if (mode === "ref_xz") {
+            corners = [[-pSize, 0, -pSize], [pSize, 0, -pSize], [pSize, 0, pSize], [-pSize, 0, pSize]];
+            planeLabel = "xz Mirror Plane (y = 0)";
+          } else {
+            corners = [[0, -pSize, -pSize], [0, pSize, -pSize], [0, pSize, pSize], [0, -pSize, pSize]];
+            planeLabel = "yz Mirror Plane (x = 0)";
+          }
+          ctx.beginPath();
+          corners.forEach(function (c3, idx) {
+            const pt = proj(c3[0], c3[1], c3[2]);
+            if (idx === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.closePath();
+          ctx.fillStyle = "rgba(16, 185, 129, 0.11)";
+          ctx.fill();
+          ctx.strokeStyle = "#047857";
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash([4, 4]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          const lblPt = proj(corners[1][0] * 0.8, corners[1][1] * 0.8, corners[1][2] * 0.8);
+          ctx.fillStyle = "#047857";
+          ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.fillText(planeLabel, Math.max(12, Math.min(W - 155, lblPt.x - 45)), Math.max(24, Math.min(H - 14, lblPt.y + 14)));
+        }
+
+        // Draw Coordinate Axes (positive solid + negative faint dashed)
+        function drawAxis(dx, dy, dz, label, color) {
+          const pNeg = proj(-dx * axisLen * 0.75, -dy * axisLen * 0.75, -dz * axisLen * 0.75);
+          const pZero = proj(0, 0, 0);
+          const pPos = proj(dx * axisLen, dy * axisLen, dz * axisLen);
+
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pNeg.x, pNeg.y);
+          ctx.lineTo(pZero.x, pZero.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(pZero.x, pZero.y);
+          ctx.lineTo(pPos.x, pPos.y);
+          ctx.stroke();
+
+          // Arrowhead
+          const ang = Math.atan2(pPos.y - pZero.y, pPos.x - pZero.x);
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(pPos.x, pPos.y);
+          ctx.lineTo(pPos.x - 8 * Math.cos(ang - 0.35), pPos.y - 8 * Math.sin(ang - 0.35));
+          ctx.lineTo(pPos.x - 8 * Math.cos(ang + 0.35), pPos.y - 8 * Math.sin(ang + 0.35));
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.fillText(label, pPos.x + 6, pPos.y + 4);
+        }
+
+        drawAxis(1, 0, 0, "+X", "#475569");
+        drawAxis(0, 1, 0, "+Y", "#475569");
+        drawAxis(0, 0, 1, "+Z", "#0f172a");
+
+        // Origin marker
+        const pOrigin = proj(0, 0, 0);
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(pOrigin.x, pOrigin.y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        const origProj = origVerts.map(function (v) { return proj(v.x, v.y, v.z); });
+        const newProj = newVerts.map(function (v) { return proj(v.x, v.y, v.z); });
+
+        // Draw correspondence dashed lines for Q2b/Q2c (<= 4 vertices)
+        if (origVerts.length <= 4) {
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([3, 4]);
+          for (let i = 0; i < origVerts.length; i++) {
+            ctx.beginPath();
+            ctx.moveTo(origProj[i].x, origProj[i].y);
+            ctx.lineTo(newProj[i].x, newProj[i].y);
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+        }
+
+        // Draw Original Object (dashed slate)
+        preset.faces.forEach(function (face) {
+          ctx.beginPath();
+          face.forEach(function (vi, idx) {
+            if (idx === 0) ctx.moveTo(origProj[vi].x, origProj[vi].y);
+            else ctx.lineTo(origProj[vi].x, origProj[vi].y);
+          });
+          ctx.closePath();
+          ctx.fillStyle = "rgba(100, 116, 139, 0.12)";
+          ctx.fill();
+        });
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        preset.edges.forEach(function (e) {
+          ctx.beginPath();
+          ctx.moveTo(origProj[e[0]].x, origProj[e[0]].y);
+          ctx.lineTo(origProj[e[1]].x, origProj[e[1]].y);
+          ctx.stroke();
+        });
+        ctx.setLineDash([]);
+
+        // Draw Transformed Object (solid primary blue)
+        preset.faces.forEach(function (face) {
+          ctx.beginPath();
+          face.forEach(function (vi, idx) {
+            if (idx === 0) ctx.moveTo(newProj[vi].x, newProj[vi].y);
+            else ctx.lineTo(newProj[vi].x, newProj[vi].y);
+          });
+          ctx.closePath();
+          ctx.fillStyle = "rgba(29, 78, 216, 0.16)";
+          ctx.fill();
+        });
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 2.6;
+        preset.edges.forEach(function (e) {
+          ctx.beginPath();
+          ctx.moveTo(newProj[e[0]].x, newProj[e[0]].y);
+          ctx.lineTo(newProj[e[1]].x, newProj[e[1]].y);
+          ctx.stroke();
+        });
+
+        // Draw Vertices & Labels (>= 12px)
+        ctx.font = "bold 12px ui-monospace, Menlo, Consolas, monospace";
+        origProj.forEach(function (pt, i) {
+          ctx.fillStyle = "#475569";
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+          if (origVerts.length <= 4 || i === 0 || i === 6) {
+            ctx.fillText(origVerts[i].id, pt.x - 14, pt.y - 6);
+          }
+        });
+        newProj.forEach(function (pt, i) {
+          ctx.fillStyle = "#1d4ed8";
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          if (newVerts.length <= 4 || i === 0 || i === 6) {
+            ctx.fillText(newVerts[i].id, pt.x + 7, pt.y - 5);
+          }
+        });
+
+        // Legend box (top-left, explicit background + contrast)
+        ctx.fillStyle = "rgba(248, 250, 252, 0.94)";
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1;
+        ctx.fillRect(12, 12, 232, 54);
+        ctx.strokeRect(12, 12, 232, 54);
+
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath(); ctx.moveTo(22, 28); ctx.lineTo(48, 28); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#334155";
+        ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText("原物体 Original (x₀,y₀,z₀)", 56, 32);
+
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(22, 50); ctx.lineTo(48, 50); ctx.stroke();
+        ctx.fillStyle = "#1d4ed8";
+        ctx.fillText("变换后 New (x₁,y₁,z₁)", 56, 54);
+      }
+
+      function applyPreset(key) {
+        activePresetKey = key;
+        const p = PRESETS[key];
+        elMode.value = p.mode;
+        elTx.value = p.params.tx;
+        elTy.value = p.params.ty;
+        elTz.value = p.params.tz;
+        elSx.value = p.params.sx;
+        elSy.value = p.params.sy;
+        elSz.value = p.params.sz;
+        elTheta.value = p.params.theta;
+        elYaw.value = p.params.yaw;
+
+        document.getElementById("presetQ2b").classList.toggle("btn-primary", key === "q2b");
+        document.getElementById("presetQ2c").classList.toggle("btn-primary", key === "q2c");
+        document.getElementById("presetCube").classList.toggle("btn-primary", key === "cube");
+        renderSandbox();
+      }
+
+      document.getElementById("presetQ2b").addEventListener("click", function () { applyPreset("q2b"); });
+      document.getElementById("presetQ2c").addEventListener("click", function () { applyPreset("q2c"); });
+      document.getElementById("presetCube").addEventListener("click", function () { applyPreset("cube"); });
+      document.getElementById("resetSandboxBtn").addEventListener("click", function () { applyPreset(activePresetKey); });
+
+      [elMode, elTx, elTy, elTz, elSx, elSy, elSz, elTheta, elYaw].forEach(function (el) {
+        el.addEventListener("input", renderSandbox);
+        el.addEventListener("change", renderSandbox);
+      });
+      applyPreset("q2b");
+
+      /* ============================================================
+         2. WORKED DERIVATION STEPPER (Q2b + Q2c + Ry Bonus)
+      ============================================================ */
+      CourseEngine.initStepper("day03Stepper", [
+        {
+          label: "Q2b 审题",
+          title: "2024 真题 Q2(b)（7 分）— 建立 xy 平面反射方程与 4×4 矩阵",
+          html:
+            "<p><strong>真题原文：</strong>A 3D triangle with coordinate points is given by <code>P(4, 5, 2)</code>, <code>Q(7, 5, 3)</code>, <code>R(6, 7, 4)</code>. Apply reflection on the <strong>xy plane</strong> and find the new coordinate points of triangle.</p>" +
+            "<p><strong>Step 1（写明规则与矩阵拿基础分）：</strong>关于 <strong>xy 平面</strong> 反射时，“缺 z 则 z 取负”，坐标变换方程与 4×4 齐次矩阵如下：</p>" +
+            '<div class="formula-box">' +
+              '<span class="math">x<sub>1</sub> = x<sub>0</sub></span>，&nbsp;<span class="math">y<sub>1</sub> = y<sub>0</sub></span>，&nbsp;<span class="math">z<sub>1</sub> = −z<sub>0</sub></span>' +
+              '&nbsp;&nbsp;&nbsp;' +
+              '<span class="matrix-wrap"><table class="matrix"><tr><td>x<sub>1</sub></td></tr><tr><td>y<sub>1</sub></td></tr><tr><td>z<sub>1</sub></td></tr><tr><td>1</td></tr></table> = ' +
+              '<table class="matrix"><tr><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td class="mat-neg">−1</td><td>0</td></tr><tr><td>0</td><td>0</td><td>0</td><td>1</td></tr></table> · ' +
+              '<table class="matrix"><tr><td>x<sub>0</sub></td></tr><tr><td>y<sub>0</sub></td></tr><tr><td>z<sub>0</sub></td></tr><tr><td>1</td></tr></table></span>' +
+            "</div>"
+        },
+        {
+          label: "Q2b 逐点解",
+          title: "2024 真题 Q2(b)（7 分）— 逐顶点矩阵乘法与满分汇总",
+          html:
+            "<p><strong>Step 2（逐顶点代入并写明完整过程）：</strong></p>" +
+            '<table class="data-table"><thead><tr><th>顶点</th><th>齐次列向量计算</th><th>新坐标 (x<sub>1</sub>, y<sub>1</sub>, z<sub>1</sub>)</th></tr></thead><tbody>' +
+              "<tr><td><strong>P(4, 5, 2)</strong></td><td>x<sub>1</sub> = 4，y<sub>1</sub> = 5，z<sub>1</sub> = −(2) = −2</td><td><strong>P'(4, 5, −2)</strong></td></tr>" +
+              "<tr><td><strong>Q(7, 5, 3)</strong></td><td>x<sub>1</sub> = 7，y<sub>1</sub> = 5，z<sub>1</sub> = −(3) = −3</td><td><strong>Q'(7, 5, −3)</strong></td></tr>" +
+              "<tr><td><strong>R(6, 7, 4)</strong></td><td>x<sub>1</sub> = 6，y<sub>1</sub> = 7，z<sub>1</sub> = −(4) = −4</td><td><strong>R'(6, 7, −4)</strong></td></tr>" +
+            "</tbody></table>" +
+            '<div class="callout callout-exam"><span class="callout-title">满分收尾模板</span>最终写一行汇总句：<em>Thus, the new coordinates of the reflected triangle are P\'(4, 5, −2), Q\'(7, 5, −3), and R\'(6, 7, −4).</em>（可附草图展示 +z 翻转至 −z，稳拿 7/7！）</div>'
+        },
+        {
+          label: "Q2c 审题",
+          title: "2024 真题 Q2(c)（7 分）— 建立 3D 缩放矩阵与放大判据",
+          html:
+            "<p><strong>真题原文：</strong>A 3D object has coordinates <code>P(1, 4, 4)</code>, <code>Q(4, 4, 6)</code>, <code>R(4, 1, 2)</code>, <code>T(1, 1, 1)</code> and scaling parameters <strong>3 along x-axis, 4 along y-axis, and 4 along z-axis</strong>. Apply scaling to find the new coordinates.</p>" +
+            "<p><strong>Step 1（列参数、判放缩、写矩阵）：</strong>已知 <span class=" + '"math"' + ">S<sub>x</sub> = 3, S<sub>y</sub> = 4, S<sub>z</sub> = 4</span>（均 &gt; 1，物体尺寸放大）。</p>" +
+            '<div class="formula-box">' +
+              '<span class="math">x<sub>1</sub> = x<sub>0</sub>·S<sub>x</sub></span>，&nbsp;<span class="math">y<sub>1</sub> = y<sub>0</sub>·S<sub>y</sub></span>，&nbsp;<span class="math">z<sub>1</sub> = z<sub>0</sub>·S<sub>z</sub></span>' +
+              '&nbsp;&nbsp;&nbsp;' +
+              '<span class="matrix-wrap"><strong>S</strong> = <table class="matrix"><tr><td class="mat-hi">3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td class="mat-hi">4</td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td class="mat-hi">4</td><td>0</td></tr><tr><td>0</td><td>0</td><td>0</td><td>1</td></tr></table></span>' +
+            "</div>"
+        },
+        {
+          label: "Q2c 逐点解",
+          title: "2024 真题 Q2(c)（7 分）— 四顶点逐一相乘（严防抄错轴因子）",
+          html:
+            "<p><strong>Step 2（逐点代入 S<sub>x</sub>=3, S<sub>y</sub>=4, S<sub>z</sub>=4）：</strong></p>" +
+            '<table class="data-table"><thead><tr><th>顶点</th><th>x<sub>1</sub> = x<sub>0</sub> × 3</th><th>y<sub>1</sub> = y<sub>0</sub> × 4</th><th>z<sub>1</sub> = z<sub>0</sub> × 4</th><th>新坐标</th></tr></thead><tbody>' +
+              "<tr><td><strong>P(1, 4, 4)</strong></td><td>1 × 3 = 3</td><td>4 × 4 = 16</td><td>4 × 4 = 16</td><td><strong>P'(3, 16, 16)</strong></td></tr>" +
+              "<tr><td><strong>Q(4, 4, 6)</strong></td><td>4 × 3 = 12</td><td>4 × 4 = 16</td><td>6 × 4 = 24</td><td><strong>Q'(12, 16, 24)</strong></td></tr>" +
+              "<tr><td><strong>R(4, 1, 2)</strong></td><td>4 × 3 = 12</td><td>1 × 4 = 4</td><td>2 × 4 = 8</td><td><strong>R'(12, 4, 8)</strong></td></tr>" +
+              "<tr><td><strong>T(1, 1, 1)</strong></td><td>1 × 3 = 3</td><td>1 × 4 = 4</td><td>1 × 4 = 4</td><td><strong>T'(3, 4, 4)</strong></td></tr>" +
+            "</tbody></table>" +
+            '<p style="margin:6px 0 0;"><strong>结论：</strong>缩放后新顶点为 <strong>P\'(3, 16, 16), Q\'(12, 16, 24), R\'(12, 4, 8), T\'(3, 4, 4)</strong>（与课件 p.69 完全一致）。</p>'
+        },
+        {
+          label: "变式 Ry 90°",
+          title: "高概率新变式 — 点 P(2, 5, 4) 绕 Y 轴逆时针旋转 θ = 90°",
+          html:
+            "<p><strong>题干：</strong>若明年 Q2 把反射/缩放换成 3D 旋转，最容易拉分的考点就是 <strong>Y 轴旋转 R<sub>y</sub>(θ)</strong>！现对点 <code>P(2, 5, 4)</code> 绕 Y 轴逆时针旋转 <code>θ = 90°</code>。</p>" +
+            "<p><strong>Step 1：</strong>写出 R<sub>y</sub>(90°)，记住 <strong>+sinθ 在第 1 行第 3 列，−sinθ 在第 3 行第 1 列</strong>，且 cos90° = 0，sin90° = 1：</p>" +
+            '<div class="formula-box"><span class="matrix-wrap">' +
+              '<table class="matrix"><tr><td>0</td><td>0</td><td class="mat-hi">1</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td><td>0</td></tr><tr><td class="mat-neg">−1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td>0</td><td>1</td></tr></table> · ' +
+              '<table class="matrix"><tr><td>2</td></tr><tr><td>5</td></tr><tr><td>4</td></tr><tr><td>1</td></tr></table> = ' +
+              '<table class="matrix"><tr><td>2·0 + 4·1</td></tr><tr><td>5</td></tr><tr><td>−2·1 + 4·0</td></tr><tr><td>1</td></tr></table> = ' +
+              '<table class="matrix"><tr><td class="mat-hi">4</td></tr><tr><td>5</td></tr><tr><td class="mat-neg">−2</td></tr><tr><td>1</td></tr></table>' +
+            "</span></div>" +
+            '<div class="callout callout-pitfall"><span class="callout-title">对比常见错误</span>若误套 R<sub>z</sub> 符号写成 x<sub>1</sub>=x<sub>0</sub>cosθ−z<sub>0</sub>sinθ，会算出 (−4, 5, 2)——完全反向！正确结果为 <strong>P\'(4, 5, −2)</strong>。</div>'
+        },
+        {
+          label: "变式 Ry 30°",
+          title: "科学计算器实战 — 点 P(4, 3, 2) 绕 Y 轴逆时针旋转 θ = 30°",
+          html:
+            "<p><strong>题干：</strong>考场允许使用科学计算器。若求 <code>P(4, 3, 2)</code> 绕 Y 轴逆时针旋转 <code>30°</code> 的新坐标：</p>" +
+            "<ol style='margin:6px 0;padding-left:20px;'>" +
+              "<li><strong>先确认计算器处于 <code>DEG</code>（角度）模式</strong>，而非 <code>RAD</code>（弧度）！查得 <span class='math'>cos30° = 0.866</span>，<span class='math'>sin30° = 0.5</span>。</li>" +
+              "<li>代入 R<sub>y</sub>(30°) 方程：<br>" +
+                "<span class='math'>x<sub>1</sub> = 4 × 0.866 + 2 × 0.5 = 3.464 + 1 = 4.464</span><br>" +
+                "<span class='math'>y<sub>1</sub> = y<sub>0</sub> = 3</span><br>" +
+                "<span class='math'>z<sub>1</sub> = −4 × 0.5 + 2 × 0.866 = −2 + 1.732 = −0.268</span>" +
+              "</li>" +
+              "<li><strong>长度不变量自检：</strong>旋转前后到 Y 轴的半径平方不变：<span class='math'>4² + 2² = 20</span>；验算 <span class='math'>4.464² + (−0.268)² = 19.927 + 0.072 ≈ 20.00</span> ✓！</li>" +
+            "</ol>"
+        }
+      ]);
+
+      /* ============================================================
+         3. SPACED-RECALL FLASHCARDS (2 from Day 2 + 3 from Day 3)
+      ============================================================ */
+      CourseEngine.initFlashcards("day03Flashcards", [
+        {
+          tag: "Day 2 Recall · 2D Rotation",
+          q: "写出 2D 逆时针（CCW）旋转公式，并心算/核对课件例题：端点 (5, 5) 逆时针旋转 30° 的新坐标。",
+          a: "公式：<code>x₁ = x₀cosβ − y₀sinβ</code>，<code>y₁ = x₀sinβ + y₀cosβ</code>。<br>代入 (5, 5) 与 30°（cos30°=0.866, sin30°=0.5）：<code>x₁ = 4.33 − 2.5 = 1.83</code>，<code>y₁ = 2.5 + 4.33 = 6.83</code> → <strong>(1.83, 6.83)</strong>（Lecture 2 p.42）。"
+        },
+        {
+          tag: "Day 2 Recall · Color Models",
+          q: "RGB 与 CMYK 的核心区别是什么？两者各自的三基色向量与白色/黑色怎么表示？",
+          a: "<strong>RGB（加色 Additive，屏幕发光）</strong>：R=[1,0,0], G=[0,1,0], B=[0,0,1]，三色全加得白色 W=[1,1,1]，全零为黑。<br><strong>CMYK（减色 Subtractive，纸张印刷）</strong>：C=[1,0,0], M=[0,1,0], Y=[0,0,1]，三油墨叠加理论得黑，实际引入 <strong>K（Key/Black）</strong> 获得纯黑并节省彩墨。"
+        },
+        {
+          tag: "Day 3 Core · Homogeneous w=1",
+          q: "为什么 3D 变换要把 (x, y, z) 扩展为 4 维齐次坐标 [x, y, z, 1]ᵀ？复合变换相乘的顺序是怎样的？",
+          a: "因为 3D 平移 <code>P' = P + T</code> 是向量加法而非 3×3 线性乘法。增加 <code>w = 1</code> 后，平移也能写成 4×4 矩阵乘法，从而把任意连续仿射变换合并为 <strong>M<sub>total</sub> = M<sub>n</sub> · … · M<sub>2</sub> · M<sub>1</sub></strong>（列向量<strong>由右向左</strong>依次作用，且不满足交换律）。"
+        },
+        {
+          tag: "Day 3 Core · Ry(θ) Sign Trap",
+          q: "写出 3D 绕 Y 轴逆时针旋转矩阵 R<sub>y</sub>(θ) 的方程，并说明为什么符号与 R<sub>x</sub>、R<sub>z</sub> 相反。",
+          a: "<code>x₁ = x₀cosθ + z₀sinθ</code>，<code>y₁ = y₀</code>，<code>z₁ = −x₀sinθ + z₀cosθ</code>（<code>+sinθ</code> 在第 1 行第 3 列，<code>−sinθ</code> 在第 3 行第 1 列）。因为右手坐标循环序为 <strong>x→y→z→x</strong>，绕 Y 轴时是 <strong>z→x</strong>。"
+        },
+        {
+          tag: "Day 3 Core · 3D Reflections",
+          q: "默写 3D 关于 xy、xz、yz 三个坐标平面反射的对角 4×4 矩阵，反射是否改变物体大小？",
+          a: "口诀<strong>“缺谁取负”</strong>：<code>xy</code> 平面 → <code>diag(1, 1, −1, 1)</code>；<code>xz</code> 平面 → <code>diag(1, −1, 1, 1)</code>；<code>yz</code> 平面 → <code>diag(−1, 1, 1, 1)</code>。反射只产生镜像，<strong>不改变物体尺寸</strong>。"
+        }
+      ]);
+
+      /* ============================================================
+         4. ANTI-CLUE EXAM MASTERY QUIZ (6 MCQs, Balanced Lengths)
+      ============================================================ */
+      CourseEngine.initQuiz("day03Quiz", [
+        {
+          stem: "点 P(1, 2, 3) 按平移向量 (T<sub>x</sub>, T<sub>y</sub>, T<sub>z</sub>) = (2, 3, 4) 进行 3D 平移（Lecture 2 p.59），新坐标 Q 为？",
+          options: [
+            "Q(2, 6, 12)，将各轴坐标与平移分量逐一相乘",
+            "Q(3, 5, 7)，将各轴坐标与平移分量逐一相加",
+            "Q(−1, −1, −1)，用原坐标减去平移向量分量",
+            "Q(3, 5, 3)，仅在 xy 平面内加上平移向量分量"
+          ],
+          answer: 1,
+          explain: "3D 平移方程为 x₁ = x₀ + Tₓ、y₁ = y₀ + Tᵧ、z₁ = z₀ + T_z，代入得 (1+2, 2+3, 3+4) = (3, 5, 7)。逐轴相乘属于缩放而非平移，相减对应逆平移。"
+        },
+        {
+          stem: "对顶点 Q(4, 4, 6) 施加缩放因子 S<sub>x</sub> = 3, S<sub>y</sub> = 4, S<sub>z</sub> = 4（2024 真题 Q2c），变换结果与尺寸变化为？",
+          options: [
+            "Q'(7, 8, 10)，物体各轴坐标相加后尺寸放大",
+            "Q'(12, 16, 18)，物体沿 z 轴按三倍比例放大",
+            "Q'(16, 12, 24)，物体将 x 与 y 轴因子互换",
+            "Q'(12, 16, 24)，因三轴因子均大于 1 而放大"
+          ],
+          answer: 3,
+          explain: "3D 缩放按分量相乘：x₁ = 4×3 = 12，y₁ = 4×4 = 16，z₁ = 6×4 = 24，且所有缩放因子 Sₓ, Sᵧ, S_z > 1，故物体尺寸放大。注意不要误用加法或错把 S_z 当成 3。"
+        },
+        {
+          stem: "在右手坐标系列向量约定下，绕 Y 轴逆时针旋转角 θ（R<sub>y</sub>(θ)）的坐标方程正确的是？",
+          options: [
+            "x₁ = x₀cosθ + z₀sinθ，y₁ = y₀，z₁ = −x₀sinθ + z₀cosθ",
+            "x₁ = x₀cosθ − z₀sinθ，y₁ = y₀，z₁ = +x₀sinθ + z₀cosθ",
+            "x₁ = x₀sinθ + z₀cosθ，y₁ = y₀，z₁ = −x₀cosθ + z₀sinθ",
+            "x₁ = x₀，y₁ = y₀cosθ − z₀sinθ，z₁ = +y₀sinθ + z₀cosθ"
+          ],
+          answer: 0,
+          explain: "右手循环序为 x→y→z→x，绕 Y 轴是 z→x 旋转，因此 x₁ 含 +z₀sinθ 而 z₁ 含 −x₀sinθ。第二项把 Rₓ/R_z 符号直接套到 Rᵧ（头号考场陷阱），第三项混淆 sin/cos，第四项是绕 X 轴旋转 Rₓ(θ)。"
+        },
+        {
+          stem: "将三维顶点 R(6, 7, 4) 分别关于 xy 平面与 xz 平面作 3D 反射，所得两个镜像点依次为？",
+          options: [
+            "(−6, −7, 4) 与 (−6, 7, −4)",
+            "(6, −7, 4) 与 (6, 7, −4)",
+            "(6, 7, −4) 与 (6, −7, 4)",
+            "(−6, 7, 4) 与 (6, 7, −4)"
+          ],
+          answer: 2,
+          explain: "按“缺谁取负”口诀：xy 平面缺 z，故 z 取负得 (6, 7, −4)（2024 真题 Q2b）；xz 平面缺 y，故 y 取负得 (6, −7, 4)。不要把平面内的两轴取负，也不要把 xy 与 xz 顺序写反。"
+        },
+        {
+          stem: "将点 P(2, 5, 4) 绕 Y 轴逆时针旋转 90°（cos90° = 0, sin90° = 1），旋转后的新坐标 P' 为？",
+          options: [
+            "P'(−4, 5, 2)（按 Rz 旋转符号顺序直接套用）",
+            "P'(4, 5, −2)（按 Ry 循环顺序 z→x 正确计算）",
+            "P'(2, −4, 5)（误绕 X 轴旋转并保持 x 轴不变）",
+            "P'(−5, 2, 4)（误绕 Z 轴旋转并保持 z 轴不变）"
+          ],
+          answer: 1,
+          explain: "代入 Rᵧ(90°)：x₁ = 2·0 + 4·1 = 4，y₁ = 5，z₁ = −2·1 + 4·0 = −2，得 P'(4, 5, −2)。(−4, 5, 2) 是忘了 Rᵧ 符号翻转的典型错解，(2, −4, 5) 与 (−5, 2, 4) 分别是绕 X 轴和 Z 轴的结果。"
+        },
+        {
+          stem: "在列向量齐次坐标下，对点 P 先执行 3D 旋转 R、再执行 3D 平移 T，复合表达式与性质正确的是？",
+          options: [
+            "P' = (R · T) · P，因为矩阵按从左到右顺序先后作用",
+            "P' = (R + T) · P，因为齐次平移仍需用矩阵加法合并",
+            "P' = (T · R) · P，且平移与旋转可交换结果完全相同",
+            "P' = (T · R) · P，因为列向量由右向左先乘 R 再乘 T"
+          ],
+          answer: 3,
+          explain: "列向量左乘约定下，先作用 R 得到 R·P，再左乘 T 得到 T·(R·P) = (T·R)·P（由右向左）。矩阵乘法不满足交换律，T·R 与 R·T 通常得到完全不同的位置；而引入齐次坐标正是为了用矩阵乘法替代加法。"
+        }
+      ], "day03");
+
+      /* ============================================================
+         5. FEYNMAN & UNSEEN EXAM DRILL CHECK
+      ============================================================ */
+      CourseEngine.initFeynman("day03Feynman", [
+        {
+          prompt: "【概念费曼核查】闭合笔记，用你自己的话解释：(1) 为什么 3D 变换需要 4×4 齐次坐标（w = 1）而不是停留在 3×3？(2) 为什么只有 R<sub>y</sub>(θ) 的 sinθ 正负号与 R<sub>x</sub>、R<sub>z</sub> 相反？",
+          rubric:
+            "<strong>满分自检要点：</strong>" +
+            "<ul style='margin:6px 0 0;padding-left:18px;'>" +
+              "<li><strong>齐次坐标必要性</strong>：缩放、旋转、反射都是 3×3 线性乘法，但平移是向量加法 <code>P + T</code>；补第 4 维 <code>w = 1</code> 后，平移变为 4×4 矩阵第 4 列乘法，从而可将多步变换合并为一个 <code>M<sub>total</sub> = M<sub>n</sub> · … · M<sub>1</sub></code>（且须强调矩阵乘法不满足交换律）。</li>" +
+              "<li><strong>R<sub>y</sub>(θ) 符号翻转因果</strong>：右手坐标循环序是 <code>x → y → z → x</code>。绕 X 轴是 <code>y → z</code>、绕 Z 轴是 <code>x → y</code>，都顺着矩阵行序；唯有绕 Y 轴是 <code>z → x</code>，排回 <code>(x, y, z)</code> 行序后第 1 行第 3 列变成 <code>+sinθ</code>、第 3 行第 1 列变成 <code>−sinθ</code>（可用 θ=90° 时 +Z 转到 +X 检验）。</li>" +
+            "</ul>"
+        },
+        {
+          prompt: "【新题闭卷演练】对未见过的三维点 A(2, 3, 5) 依次执行：① 关于 xz 平面 3D 反射，② 绕 Z 轴逆时针旋转 90°（R<sub>z</sub>(90°)）。请写出两步中间坐标、复合矩阵 M<sub>total</sub> = R<sub>z</sub>(90°) · Ref<sub>xz</sub>，并验证如果调换顺序（先转再反射）结果是否相同？",
+          rubric:
+            "<strong>标准答案与步骤核对：</strong>" +
+            "<ol style='margin:6px 0 0;padding-left:18px;'>" +
+              "<li><strong>Step 1（xz 平面反射，缺 y 则 y 取负）</strong>：<code>Ref<sub>xz</sub> = diag(1, −1, 1, 1)</code>，得 <strong>A<sub>1</sub> = (2, −3, 5)</strong>。</li>" +
+              "<li><strong>Step 2（R<sub>z</sub>(90°)，cos90°=0, sin90°=1）</strong>：<code>x₂ = 2·0 − (−3)·1 = 3</code>，<code>y₂ = 2·1 + (−3)·0 = 2</code>，<code>z₂ = 5</code> → <strong>A<sub>2</sub> = (3, 2, 5)</strong>。</li>" +
+              "<li><strong>复合矩阵验证（右向左）</strong>：<code>M<sub>total</sub> = R<sub>z</sub>(90°) · Ref<sub>xz</sub></code> 的左上 3×3 为 <code>[[0, 1, 0], [1, 0, 0], [0, 0, 1]]</code>，左乘 <code>[2, 3, 5, 1]ᵀ</code> 直接得 <strong>[3, 2, 5, 1]ᵀ</strong> ✓。</li>" +
+              "<li><strong>反序验证（非交换性）</strong>：若先 R<sub>z</sub>(90°) 得 <code>(−3, 2, 5)</code>，再做 xz 平面反射得 <strong>(−3, −2, 5) ≠ (3, 2, 5)</strong>，直观印证复合顺序不可互换！</li>" +
+            "</ol>"
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

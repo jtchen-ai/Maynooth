@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS426 Day 1 全18页彩色漫画《大雄的视觉革命》· 离线漫画阅读器</title>
+  <style>
+    :root {
+      --bg-paper: #f7f1e3;
+      --bg-card: #fffdf8;
+      --bg-soft: #f2e8d5;
+      --ink: #1e293b;
+      --ink-muted: #556275;
+      --border: #d8ccb8;
+      --border-strong: #273244;
+      --dora-blue: #0284c7;
+      --dora-blue-soft: #e0f2fe;
+      --bell-gold: #d97706;
+      --bell-soft: #fef3c7;
+      --exam-red: #dc2626;
+      --exam-soft: #fee2e2;
+      --ok-green: #059669;
+      --ok-soft: #d1fae5;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --shadow-page: 0 14px 34px rgba(30, 41, 59, 0.14), 0 3px 10px rgba(30, 41, 59, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.09), transparent 34%),
+        var(--bg-paper);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Sticky Top Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 248, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border);
+      box-shadow: 0 2px 12px rgba(30, 41, 59, 0.06);
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: var(--dora-blue);
+      border: 1px solid #bae6fd;
+    }
+
+    .pill-progress {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 9px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--dora-blue-soft);
+      border-color: var(--dora-blue);
+      color: #0369a1;
+      transform: translateY(-1px);
+    }
+
+    .nav-link-accent {
+      background: var(--dora-blue);
+      color: #ffffff;
+      border-color: var(--dora-blue);
+    }
+
+    .nav-link-accent:hover {
+      background: #0369a1;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    /* Progress Bar under Topbar */
+    .progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(216, 204, 184, 0.45);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 5.56%;
+      background: linear-gradient(90deg, var(--dora-blue), #38bdf8, var(--bell-gold));
+      transition: width 0.2s ease;
+    }
+
+    /* Reader Control Bar */
+    .controls-wrap {
+      max-width: 880px;
+      margin: 18px auto 10px;
+      padding: 0 16px;
+    }
+
+    .hero-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .hero-card h1 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .group-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--dora-blue);
+      color: var(--dora-blue);
+    }
+
+    .ctrl-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Chapter Tabs & Grouped Jump Grid */
+    .chapter-nav {
+      margin-top: 13px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chapter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .chap-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chap-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .chap-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .chapter-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .jump-group {
+      background: #fbf6eb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .jump-group-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .jump-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .jump-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .jump-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .jump-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .jump-btn.exam-star {
+      border-color: #fca5a5;
+      background: #fff5f5;
+      color: #b91c1c;
+    }
+
+    .jump-btn.exam-star.active {
+      background: var(--exam-red);
+      border-color: var(--exam-red);
+      color: #ffffff;
+    }
+
+    /* Main Manga Stage */
+    .reader-stage {
+      max-width: 880px;
+      margin: 14px auto 52px;
+      padding: 0 16px;
+    }
+
+    /* Chapter Banner inside Strip Mode */
+    .chapter-banner {
+      max-width: 760px;
+      margin: 26px auto 14px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f172a, #1e3a5f);
+      color: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+
+    .chapter-banner h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .chapter-banner span {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+    }
+
+    body.mode-flip .chapter-banner {
+      display: none;
+    }
+
+    /* Flip Navigation Bar */
+    .flip-nav {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 12px auto;
+      max-width: 760px;
+    }
+
+    body.mode-flip .flip-nav {
+      display: flex;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      display: block;
+    }
+
+    /* Individual Comic Page Card */
+    .manga-page {
+      margin: 0 auto 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 72px;
+    }
+
+    body.mode-flip .manga-page {
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    body.mode-flip .manga-page.is-current {
+      display: flex;
+    }
+
+    .page-meta-bar {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .page-badge {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .slide-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .exam-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--exam-soft);
+      color: var(--exam-red);
+      border: 1px solid #fecaca;
+    }
+
+    .topic-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .comic-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .comic-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-page);
+      background: #fffdf7;
+      transition: max-width 0.2s ease, max-height 0.2s ease;
+    }
+
+    body.zoom-fit .comic-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 155px);
+      object-fit: contain;
+    }
+
+    /* Collapsible Exam Reference Card below each comic page */
+    .exam-details {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fbf6eb;
+      user-select: none;
+    }
+
+    .exam-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .exam-details summary::after {
+      content: "展开 ▾";
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--dora-blue);
+      flex-shrink: 0;
+    }
+
+    .exam-details[open] summary::after {
+      content: "收起 ▴";
+    }
+
+    .exam-details[open] summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .exam-body {
+      padding: 12px 15px 14px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .exam-body ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .exam-body li {
+      margin-bottom: 5px;
+    }
+
+    .exam-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    .exam-tip {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--ok-soft);
+      border-left: 3.5px solid var(--ok-green);
+      font-size: 13px;
+      color: #065f46;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 760px;
+      margin: 26px auto 0;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 720px) {
+      .chapter-groups {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero-card h1 {
+        font-size: 18px;
+      }
+      .topbar-inner {
+        padding: 8px 12px;
+      }
+      .controls-wrap,
+      .reader-stage {
+        padding: 0 10px;
+      }
+      .comic-img {
+        border-radius: 9px;
+      }
+    }
+  </style>
+</head>
+<body class="mode-strip zoom-width">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <span class="brand-title">CS426 计算机图形学 · 哆啦A梦全彩漫画</span>
+        <span class="pill-tag">Day 1 · 18页完整精讲版</span>
+        <span class="pill-progress" id="topProgressBadge">当前：P.1 / 18</span>
+      </div>
+      <nav class="nav-links" aria-label="课程导航">
+        <a class="nav-link" href="../../index.html">← CS426 7天总览</a>
+        <a class="nav-link" href="../index.html">📚 漫画总书架</a>
+        <a class="nav-link nav-link-accent" href="../../lessons/day01-foundations-devices.html">进入 Day 1 交互实验室 →</a>
+        <a class="nav-link" href="../day02/index.html">下一卷 Day 2 →</a>
+      </nav>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <section class="controls-wrap" aria-label="阅读器控制区">
+    <div class="hero-card">
+      <div class="hero-top">
+        <div>
+          <h1>《大雄的视觉革命》— Day 1 全92页课件 · 18页深度全彩漫画</h1>
+          <p class="hero-sub">严格对照 Dr. Srikanta Pal Lecture 1 (Slides 1–92) 逐层展开，每页三段式剧情（古代/早期困境 → 哆啦A梦掏法宝讲透底层原理 → 生活方式巨变），从容吃透 2024 真题 Q1(a)(b)(c) 必答 15 分！</p>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="btn-group" role="group" aria-label="阅读模式切换">
+          <span class="group-label">阅读模式：</span>
+          <button type="button" class="ctrl-btn active" id="btnModeStrip">条漫连读（滚屏）</button>
+          <button type="button" class="ctrl-btn" id="btnModeFlip">单页翻页（←/→）</button>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="画面缩放与考点卡控制">
+          <span class="group-label">缩放：</span>
+          <button type="button" class="ctrl-btn active" id="btnZoomWidth">舒适宽度</button>
+          <button type="button" class="ctrl-btn" id="btnZoomFit">适应屏高</button>
+          <button type="button" class="ctrl-btn" id="btnToggleCards">展开全部考点卡</button>
+        </div>
+      </div>
+
+      <div class="chapter-nav" aria-label="四章节快速导航">
+        <div class="chapter-tabs" role="tablist" aria-label="章节跳转">
+          <span class="group-label">章节速跳：</span>
+          <button type="button" class="chap-btn active" data-chapter="1" data-first-page="1">一、基础与分类（P1–P4）</button>
+          <button type="button" class="chap-btn" data-chapter="2" data-first-page="5">二、八大应用（P5–P8）</button>
+          <button type="button" class="chap-btn" data-chapter="3" data-first-page="9">三、I/O 外设（P9–P11）</button>
+          <button type="button" class="chap-btn" data-chapter="4" data-first-page="12">四、显示硬件（P12–P18）</button>
+        </div>
+
+        <div class="chapter-groups">
+          <div class="jump-group">
+            <div class="jump-group-title"><span>一、基础与分类</span><span>L1 P11–20</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn active" data-page="1">P.1 CG与硬件</button>
+              <button type="button" class="jump-btn" data-page="2">P.2 框架简史</button>
+              <button type="button" class="jump-btn exam-star" data-page="3">P.3 光栅/矢量★</button>
+              <button type="button" class="jump-btn exam-star" data-page="4">P.4 交互/被动★</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>二、八大应用</span><span>L1 P21–58</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn" data-page="5">P.5 CAD全流程</button>
+              <button type="button" class="jump-btn" data-page="6">P.6 图表与艺术</button>
+              <button type="button" class="jump-btn exam-star" data-page="7">P.7 娱乐/仿真★</button>
+              <button type="button" class="jump-btn exam-star" data-page="8">P.8 图像/GUI★</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>三、I/O 外设</span><span>L1 P59–76</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn" data-page="9">P.9 输入分类</button>
+              <button type="button" class="jump-btn" data-page="10">P.10 击打打印</button>
+              <button type="button" class="jump-btn" data-page="11">P.11 非击打/绘图仪</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>四、显示硬件</span><span>L1 P77–92</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn" data-page="12">P.12 CRT结构</button>
+              <button type="button" class="jump-btn" data-page="13">P.13 光栅扫描</button>
+              <button type="button" class="jump-btn" data-page="14">P.14 随机+对比</button>
+              <button type="button" class="jump-btn" data-page="15">P.15 彩色CRT</button>
+              <button type="button" class="jump-btn exam-star" data-page="16">P.16 DVST原理★</button>
+              <button type="button" class="jump-btn exam-star" data-page="17">P.17 DVST手绘★</button>
+              <button type="button" class="jump-btn" data-page="18">P.18 平板+显存</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="reader-stage">
+    <div class="flip-nav" id="flipNavTop" aria-label="翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterTop">第 1 / 18 页</span>
+        <span class="flip-hint" id="flipChapterHint">一、基础与分类 · 支持键盘 ← / → 快速翻页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextTop">下一页 →</button>
+    </div>
+
+    <!-- ==================== CHAPTER 1 ==================== -->
+    <div class="chapter-banner" id="chapter-1">
+      <h2>第一章 · 基础定义、系统框架与两大分类（P1–P4）</h2>
+      <span>Lecture 1 Slides 11–20 · 2024 Q1(a)</span>
+    </div>
+
+    <!-- Page 1 -->
+    <article class="manga-page is-current" id="page-1" data-page="1" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.1</span>
+          <span>封面 · 什么是计算机图形学 &amp; 图形系统四大硬件支柱</span>
+          <span class="slide-chip">L1 P11–14</span>
+        </div>
+        <span class="topic-chip">基础定义与架构</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-01.png" alt="CS426 Day 1 第1页：什么是计算机图形学与图形系统四大硬件支柱">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P11–14）· 展开查看精确定义与四大硬件</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Definition of Computer Graphics (Slide 1-12)</strong>：The art of drawing pictures on computer screens with the help of programming; comprises software techniques to <strong>create, store, modify, and represent</strong> pictures for proper visualization.</li>
+            <li><strong>Why CG? (Slide 1-11)</strong>：更高效地可视化复杂对象、艺术化呈现图表、简化任意尺寸图像的屏幕显示、助力设计师快速构建 2D/3D 造型。</li>
+            <li><strong>Graphics System Architecture (Slide 1-14)</strong>：核心为 <code>Host Computer</code>（<code>Fast Processor</code> + <code>Large Memory</code>），外加 4 大关键外设组：
+              1. <code>Display devices</code>（Color monitor）；
+              2. <code>Input devices</code>（Mouse, keyboard, touch screen）；
+              3. <code>Output devices</code>（Laser/color printer, plotters, LCD panels）；
+              4. <code>Interfacing devices</code>（Video I/O or interface to a Television）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 2 -->
+    <article class="manga-page" id="page-2" data-page="2" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.2</span>
+          <span>交互式图形系统 4 步概念框架 + CG 诞生简史</span>
+          <span class="slide-chip">L1 P15–16</span>
+        </div>
+        <span class="topic-chip">系统框架与历史</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-02.png" alt="CS426 Day 1 第2页：交互式图形系统4步概念框架与CG诞生简史">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P15–16）· 展开查看闭环流程与 4 大历史里程碑</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Conceptual Framework Flowchart (Slide 1-15)</strong>：<code>Designer / Software Engineer</code> 构建 <code>Application Model</code>（待显示对象模型）→ 程序员编写 <code>Application Program</code> → 在 <code>Graphics System</code> 上运行 → 输出至 <code>Display Screen</code>，同时通过 <code>Keyboard / Mouse</code> 接收用户交互输入形成闭环。</li>
+            <li><strong>History Milestones (Slide 1-16)</strong>：
+              • <strong>1950</strong>：在 <code>Bell Labs</code> 和 <code>Boeing</code> 面向政府与企业科研工程师引入；<br>
+              • <strong>1963</strong>：<code>Ivan Sutherland</code>（课件拼作 Evan Sutherland）于 <code>MIT</code> 博士论文开发出首个交互式图形设计系统；<br>
+              • <strong>1960s–1970s</strong>：Ohio State University、MIT、University of Utah、NYIT 开发核心图形工具；<br>
+              • <strong>1970</strong>：著名施乐帕洛阿尔托研究中心 <code>Xerox PARC</code> 奠定早期交互式界面基础。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 3 -->
+    <article class="manga-page" id="page-3" data-page="3" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.3</span>
+          <span>按绘制方式分类：Raster（光栅/点阵）vs Vector（矢量）深度解剖</span>
+          <span class="slide-chip">L1 P17–18</span>
+        </div>
+        <span class="exam-chip">核心必考分类</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-03.png" alt="CS426 Day 1 第3页：光栅图 Raster 与 矢量图 Vector 深度对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P17–18）· 展开查看 Raster vs Vector 全部得分点</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Raster Graphics（光栅图 / Bitmap 位图 · Slide 1-17）</strong>：由大量离散 <strong>Pixels（像素网格）</strong> 组成，擅长表现照片级丰富连续色彩；但<strong>依赖分辨率（resolution-dependent）</strong>，放大后会出现模糊与锯齿（jaggies）。常见格式：<code>JPEG</code>、<code>PNG</code>、<code>APNG</code>、<code>GIF</code>。</li>
+            <li><strong>Vector Graphics（矢量图 · Slide 1-18）</strong>：使用 <strong>Mathematical formulas（数学公式）</strong> 描述直线、曲线与几何对象；<strong>与分辨率无关（resolution-independent）</strong>，无限放大不失真且文件小巧，广泛用于 Logo 与 CAD 制图。常见格式：<code>SVG</code>、<code>EPS</code>、<code>PDF</code>、<code>AI</code>。</li>
+          </ul>
+          <div class="exam-tip">防混淆提醒：<code>Raster vs Vector</code> 是按<strong>绘制方式（In respect to draw）</strong>分类；下一页 <code>Interactive vs Passive</code> 才是按<strong>控制方式（In respect to control）</strong>分类！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 4 -->
+    <article class="manga-page" id="page-4" data-page="4" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.4</span>
+          <span>按控制方式分类：Interactive（交互式）vs Passive（被动式）深度对比</span>
+          <span class="slide-chip">L1 P19–20</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q1(a) · 5 分</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-04.png" alt="CS426 Day 1 第4页：Interactive 交互式与 Passive 被动式图形系统对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P19–20）· 展开查看 2024 真题 Q1(a) 满分模板</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Interactive Graphics（交互式图形 · Slide 1-19）</strong>：Two-way real-time communication! The user has <strong>control over the picture</strong> and can actively make changes in the produced image via input devices. Examples: <code>Video Games</code>, <code>CAD</code>, <code>Flight Simulators</code>.</li>
+            <li><strong>Passive / Non-Interactive Graphics（被动式图形 · Slide 1-20）</strong>：One-way output! The picture is produced on the monitor, and the user <strong>does not have any control</strong> over the displayed images. Examples: <code>TV Show</code>, pre-rendered movies, static slides.</li>
+          </ul>
+          <div class="exam-tip">2024 Q1(a) 满分技巧：分条写清“用户控制权定义 + 双向/单向通信 + 各举 2 个标准英文案例”，稳拿 5/5 分！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 2 ==================== -->
+    <div class="chapter-banner" id="chapter-2">
+      <h2>第二章 · 计算机图形学八大应用领域（P5–P8）</h2>
+      <span>Lecture 1 Slides 21–58 · 2024 Q1(b)</span>
+    </div>
+
+    <!-- Page 5 -->
+    <article class="manga-page" id="page-5" data-page="5" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.5</span>
+          <span>八大应用①：CAD 计算机辅助设计全流程深度拆解</span>
+          <span class="slide-chip">L1 P21–31</span>
+        </div>
+        <span class="topic-chip">应用① · CAD</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-05.png" alt="CS426 Day 1 第5页：CAD 计算机辅助设计五大核心阶段">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P21–31）· 展开查看 CAD 五大阶段与课件实例</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>CAD 覆盖行业 (Slide 1-22)</strong>：Buildings, automobiles, aircraft, watercraft, spacecraft, computers, textiles 等几乎所有工程与建筑产品。</li>
+            <li><strong>Slides P23–31 五大阶段</strong>：
+              1. <code>Wireframe Outline</code>（展示汽车车轮组件/车身/飞机机身外形与内部结构）；<br>
+              2. <code>Multi-Window Environment</code>（多视图与局部放大窗口）；<br>
+              3. <code>Real-Time Wireframe Animation</code>（测试车辆变道与内部零件动态性能）；<br>
+              4. <code>Lighting Models &amp; Surface Rendering</code>（生成逼真成品外观与汽车广告，注意 Slide 1-28 定义：Surface rendering = creating a picture from a template）；<br>
+              5. <code>Architecture Floor Plan &amp; Textiles</code>（建筑平面图排布房间/门窗/楼梯 + 东方地毯 Oriental rug 图案）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 6 -->
+    <article class="manga-page" id="page-6" data-page="6" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.6</span>
+          <span>八大应用② &amp; ③：Presentation Graphics（报告图表）+ Computer Art（电脑艺术）</span>
+          <span class="slide-chip">L1 P32–41</span>
+        </div>
+        <span class="topic-chip">应用② &amp; ③</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-06.png" alt="CS426 Day 1 第6页：报告图表 Presentation Graphics 与 电脑艺术 Computer Art">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P32–41）· 展开查看 6 类报告、4 种图表与双艺术分类</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>② Presentation Graphics (Slides 1-32 to 37)</strong>：汇总 6 类报告（<code>Financial, Statistical, Mathematical, Scientific, Economic, Managerial</code>）；4 大标准图表：<code>Bar Chart</code>（柱状图）、<code>Pie Chart</code>（饼图看占比）、<code>Line Graph</code>（折线图）、<code>Surface Graph</code>（3D 曲面对比两组数据）。</li>
+            <li><strong>③ Computer Art (Slides 1-38 to 41)</strong>：分两大分支——<strong>Fine Art 纯艺术</strong>（电子绘画、水彩/油画笔刷特效、摄影）与 <strong>Commercial Art 商业艺术</strong>（广告、平面设计、Logo、卡通角色）。常借助 <code>Graphics Tablet (Digitizer)</code> 与软件（Lumena, PixelPaint, SuperPaint, Mathematica, Blender, Unity）创作。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 7 -->
+    <article class="manga-page" id="page-7" data-page="7" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.7</span>
+          <span>八大应用④ &amp; ⑤：Entertainment（娱乐影视）+ Education &amp; Training（仿真教学）</span>
+          <span class="slide-chip">L1 P42–49</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q1(b) 重点</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-07.png" alt="CS426 Day 1 第7页：Entertainment 娱乐影视与 Education Training 仿真教学">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P42–49）· 展开查看 Q1(b) Entertainment 满分作品清单</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>④ Entertainment ★ (2024 Q1b · Slides 1-42 to 46)</strong>：广泛用于 Movies、Music videos、Short films、TV serials；运用 <code>Advanced Modeling</code>、<code>Surface Rendering</code> 和实景合成，将 CG 物体/3D 线框人物与真人演员融为一体。课件必背原例：<em>Star Trek</em>（电影）、<em>Red's Dream</em> &amp; <em>Knick-knack</em>（获奖短片）、<em>Deep Space Nine</em> &amp; <em>Stay Tuned</em>（电视剧，3D 线框人物与真人合成）。</li>
+            <li><strong>⑤ Education &amp; Training (Slides 1-47 to 49)</strong>：用交互教学模型提升兴趣；专用仿真模拟器用于高风险/高成本训练：<strong>Military Tank Simulators</strong>（含内部视景系统）、<strong>Flight &amp; Spacecraft Simulators</strong>（含教官控制台与 <code>pen plotter</code> 航迹绘制）、船长与空管训练。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 8 -->
+    <article class="manga-page" id="page-8" data-page="8" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.8</span>
+          <span>八大应用⑥⑦⑧：Image Processing + GUI 七大组件 + Visualization</span>
+          <span class="slide-chip">L1 P50–58</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q1(b) 核心</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-08.png" alt="CS426 Day 1 第8页：图像处理、GUI 七大组件与数据可视化">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P50–58）· 展开查看 GUI 七要素精确英文定义</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>⑥ Image Processing (Slides 1-50 to 51)</strong>：对<strong>已有图像/照片</strong>进行编辑、修改与画质增强（与 CG “从零创建图像”互补）；核心医学应用：<code>MRI</code>、<code>CT scans</code> 等体内医学扫描成像。</li>
+            <li><strong>⑦ GUI 必背 7 大组件 ★ (2024 Q1b · Slides 1-52 to 54 · 口诀 B-D-I-M-M-T-W)</strong>：
+              1. <code>Button</code>（点击执行动作的小区域）；
+              2. <code>Dialog box</code>（显示附加信息并请求输入的小窗口）；
+              3. <code>Icon</code>（代表应用/文件的小符号）；
+              4. <code>Menu</code>（菜单栏下提供的命令选项列表）；
+              5. <code>Menu bar</code>（包含菜单标签的细长水平条）；
+              6. <code>Tab</code>（窗口顶部切换页面的可点击标签）；
+              7. <code>Window</code>（显示当前程序的矩形区域）。</li>
+            <li><strong>⑧ Visualization (Slides 1-56 to 58)</strong>：将海量数据转为图形以迅速洞察模式与趋势，分 <code>Scientific Visualization</code>（科学/工程/医学）和 <code>Business / Non-scientific Visualization</code>（商业/工业），常用 <code>Color coding</code>、<code>Contour plots</code>、<code>Surface renderings</code>。</li>
+          </ul>
+          <div class="exam-tip">2024 Q1(b) 满分攻略：完整写出 Entertainment（技术 + 3 个课件片名）与 GUI（全部 7 个元素名 + 一句话解释），直接满格 5/5！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 3 ==================== -->
+    <div class="chapter-banner" id="chapter-3">
+      <h2>第三章 · 图形系统输入与硬拷贝输出外设（P9–P11）</h2>
+      <span>Lecture 1 Slides 59–76 · 分类陷阱全扫雷</span>
+    </div>
+
+    <!-- Page 9 -->
+    <article class="manga-page" id="page-9" data-page="9" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.9</span>
+          <span>输入设备深度分类：Manual Data Entry vs Direct Data Entry</span>
+          <span class="slide-chip">L1 P59–63</span>
+        </div>
+        <span class="topic-chip">严守课件原表</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-09.png" alt="CS426 Day 1 第9页：Manual Data Entry 与 Direct Data Entry 输入设备分类">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P59–63）· 展开查看必避分类陷阱</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>a. Manual Data Entry Devices（手动输入 · Slide 1-61/62）</strong>：用户在处理过程中人工手动输入数据。课件完整 6 项：<code>Keyboard</code>、<code>Mouse</code>、<code>Joystick</code>、<code>Touch screen</code>、<strong><code>Microphone</code></strong>、<strong><code>Light pen</code></strong>。</li>
+            <li><strong>b. Direct Data Entry Devices（直接输入 · Slide 1-61/63）</strong>：数据直接从物理源头自动送入计算机系统。课件完整 4 项：<code>Scanner</code>、<code>Barcode reader</code>、<code>OCR</code>、<code>Sensor</code>。</li>
+          </ul>
+          <div class="exam-tip">高危避坑：在本课 Lecture 1 中，<strong>Microphone（麦克风）</strong>与 <strong>Light pen（光笔）</strong>明确划归 <strong>Manual Data Entry</strong>，切勿误判为 Direct！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 10 -->
+    <article class="manga-page" id="page-10" data-page="10" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.10</span>
+          <span>输出设备①：Impact Printers（击打式打印机三大原理深剖）</span>
+          <span class="slide-chip">L1 P64–69</span>
+        </div>
+        <span class="topic-chip">击打式三机型</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-10.png" alt="CS426 Day 1 第10页：Impact Printers 击打式打印机三大机型">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P64–69）· 展开查看击打原理与三大机型参数</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Impact Principle (Slide 1-66)</strong>：金属/塑料打印头（Print head）与色带（Ink-filled ribbon）及纸张发生<strong>物理接触（physical contact）</strong>撞击成像，类似打字机（typewriter）。</li>
+            <li><strong>a. Daisy Wheel Printer (Slide 1-67)</strong>：花瓣状字模轮盘，每次仅印 <strong>1 字符</strong>，速度约 <strong>90 cps</strong>（characters/sec），字质好但慢、不能印图。</li>
+            <li><strong>b. Drum Printer (Slide 1-68)</strong>：带字符浮雕的滚筒，表面通常分 <strong>132 tracks（轨道）</strong>，整行击打，速度高达 <strong>150–2500 lpm</strong>（lines/min）。</li>
+            <li><strong>c. Dot Matrix Printer (Slide 1-69)</strong>：打印头含 <strong>9–24 根针（pins）</strong>，每次印 1 字符，靠针阵压印复写纸且可打特殊字符、图表与图形——但因撞击色带，<strong>仍属 Impact Printer</strong>！</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 11 -->
+    <article class="manga-page" id="page-11" data-page="11" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.11</span>
+          <span>输出设备②：Non-Impact Printers（喷墨/激光）+ Plotters（平板/滚筒绘图仪）</span>
+          <span class="slide-chip">L1 P70–76</span>
+        </div>
+        <span class="topic-chip">非击打与绘图仪</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-11.png" alt="CS426 Day 1 第11页：Non-Impact 非击打打印机与 Plotters 矢量绘图仪">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P70–76）· 展开查看喷墨/激光与绘图仪双分类</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Non-Impact Printers (Slides 1-70 to 73)</strong>：打印头与纸张<strong>无物理接触</strong>、无色带（no ribbon）、<strong>整页输出</strong>、静音高质：
+              • <strong>Inkjet / Deskjet Printer</strong>：喷嘴雾化喷墨，彩色机型含 <strong>4 个墨水喷嘴</strong>（课件列为 sapphire/cyan, red/magenta, yellow, black），彩色图形清晰；<br>
+              • <strong>Laser / Page Printer</strong>：先处理并缓存<strong>整页信息</strong>，激光静电成像+碳粉定影，高速高质量大批量输出。</li>
+            <li><strong>Plotters（矢量绘图仪 · Slides 1-74 to 76）</strong>：专用于大幅面 <strong>Vector Graphics</strong>（建筑平面图、施工地图、工程图纸）：
+              • <strong>Flatbed Plotter（平板）</strong>：纸张<strong>固定静止</strong>在平板上，电机驱动多支绘图笔上下左右移动作画；<br>
+              • <strong>Drum / Roller Plotter（滚筒）</strong>：纸张贴于滚筒<strong>前后滚动</strong> + 绘图笔左右移动，可绘高达 <strong>A0</strong> 超大幅面图纸。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 4 ==================== -->
+    <div class="chapter-banner" id="chapter-4">
+      <h2>第四章 · 显示硬件架构、CRT 双扫描、DVST 与现代平板（P12–P18）</h2>
+      <span>Lecture 1 Slides 77–92 · 2024 Q1(c) 必画图</span>
+    </div>
+
+    <!-- Page 12 -->
+    <article class="manga-page" id="page-12" data-page="12" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.12</span>
+          <span>显示设备基石：CRT（阴极射线管）内部四大结构与物理工作流全剖解</span>
+          <span class="slide-chip">L1 P77–81</span>
+        </div>
+        <span class="topic-chip">CRT 物理核心</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-12.png" alt="CS426 Day 1 第12页：CRT 阴极射线管内部四大核心结构剖解">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P77–81）· 展开查看 VDU 与 CRT 四大部件英文定义</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Display Device / VDU (Slide 1-78)</strong>：以视觉形式呈现信息的输出设备，亦称 Video Monitor 或 <code>VDU (Video Display Unit)</code>；Slide 1-79 列出 7 大显示设备：CRT、Color CRT、LCD、LED、DVST、Plasma、3D Display。</li>
+            <li><strong>CRT (Cathode-Ray Tube · Slides 1-80 to 81) 四大必背部件</strong>：
+              1. <code>Electron Gun</code>：核心含加热灯丝（Heating filament）发射电子束，控制栅调节亮度；<br>
+              2. <code>Focusing &amp; Accelerating Anodes</code>：将电子聚集成细锐高能束并高压加速；<br>
+              3. <code>Horizontal &amp; Vertical Deflection Plates</code>：利用电磁场引导偏转电子束指向屏幕任意坐标；<br>
+              4. <code>Phosphor-Coated Screen</code>：高速电子撞击荧光粉发出亮光，关断后发光维持时间称 <code>Persistence</code>（余辉）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 13 -->
+    <article class="manga-page" id="page-13" data-page="13" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.13</span>
+          <span>CRT 扫描模式①：Raster Scan（光栅扫描）逐行机制全解</span>
+          <span class="slide-chip">L1 P82</span>
+        </div>
+        <span class="topic-chip">Raster Scan 机制</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-13.png" alt="CS426 Day 1 第13页：Raster Scan 光栅扫描逐行机制与回扫">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P82）· 展开查看帧缓冲、回扫消隐与刷新率</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Raster Scan（光栅扫描 · Slide 1-82）</strong>：电子束从左到右、自上而下逐行（<code>Scan lines</code>）扫过整个矩形像素网格（Raster）。</li>
+            <li><strong>双回扫消隐</strong>：扫完一行回到下一行左端叫 <code>Horizontal Retrace</code>（水平回扫，期间关闭电子束）；扫完底行斜向返回左上角起点叫 <code>Vertical Retrace</code>（垂直回扫）。</li>
+            <li><strong>Refresh / Frame Buffer（帧缓冲）</strong>：专门存储整屏像素强度的显存区域——黑白 1-bit 系统称 <code>Bitmap</code>，多位彩色系统称 <code>Pixmap</code>。</li>
+            <li><strong>刷新与隔行</strong>：常规刷新率 <code>60–80 Hz</code> 消除人眼闪烁，部分电视采用 <code>Interlaced</code>（隔行扫描：先扫奇数行再扫偶数行）。典型案例：<code>Television</code>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 14 -->
+    <article class="manga-page" id="page-14" data-page="14" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.14</span>
+          <span>CRT 扫描模式②：Random Scan（随机/矢量扫描）+ Raster vs Random 六维对比</span>
+          <span class="slide-chip">L1 P82–83</span>
+        </div>
+        <span class="topic-chip">六维对比必背</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-14.png" alt="CS426 Day 1 第14页：Random Scan 随机扫描与 Raster vs Random 六维终极对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P83）· 展开查看 Random Scan 原理与六维速记</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Random / Vector Scan（随机/矢量扫描 · Slide 1-83）</strong>：又称 <code>Vector Display / Stroke-writing Display</code>；电子束像铅笔一样<strong>只指向需要绘制直线段的区域</strong>，按 <code>Refresh Display File</code> 绘图指令每秒重绘 <code>30–60</code> 次。</li>
+            <li><strong>六维终极对比</strong>：
+              1. 绘制方式：逐行扫像素 vs 仅沿直线段绘；<br>
+              2. 分辨率：受像素网格限制 vs 极高且平滑；<br>
+              3. 锯齿：斜线易锯齿 vs 无锯齿锐利；<br>
+              4. 真实阴影：支持照片级连续阴影 vs 难表现复杂阴影填充；<br>
+              5. 成本与存储：需帧缓冲/较低价 vs 需显示文件/专用硬件贵；<br>
+              6. 场景：电视/照片/游戏 vs CAD 线框/示波器。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 15 -->
+    <article class="manga-page" id="page-15" data-page="15" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.15</span>
+          <span>彩色 CRT 双雄深度剖析：Beam-Penetration（穿透法）vs Shadow-Mask（荫罩法）</span>
+          <span class="slide-chip">L1 P84–86</span>
+        </div>
+        <span class="topic-chip">色彩显像双绝招</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-15.png" alt="CS426 Day 1 第15页：Beam-Penetration 穿透法与 Shadow-Mask 荫罩法彩色CRT对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P84–86）· 展开查看两种彩色 CRT 显像机制差异</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>A. Beam-Penetration Method（穿透法 · Slide 1-85）</strong>：荧光屏内涂有 <strong>Red + Green 两层荧光粉</strong>；通过控制电子束速度决定穿透深度：低速仅激发红层→<strong>Red</strong>，高速穿透至绿层→<strong>Green</strong>，中速混合激发→<strong>Orange / Yellow</strong>（<strong>仅 4 种颜色</strong>）。结构简单低成本，用于 <code>Random Scan</code>。</li>
+            <li><strong>B. Shadow-Mask Method（荫罩法 · Slide 1-86）</strong>：配备 <strong>3 支 R/G/B 电子枪</strong> + 紧贴荧光屏后方的多孔金属 <code>Shadow Mask</code>（荫罩板），每像素由 <strong>RGB 三个荧光点（Triad）</strong> 组成。通过独立调节三枪强度可混合出数百万真彩色，广泛用于 <code>Raster Scan</code> 彩电与显示器。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 16 -->
+    <article class="manga-page" id="page-16" data-page="16" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.16</span>
+          <span>2024 Q1(c) 必考专篇（上）：DVST 直视存储管内部工作原理精剖</span>
+          <span class="slide-chip">L1 P89</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q1(c) · 必画图</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-16.png" alt="CS426 Day 1 第16页：DVST 直视存储管六大内部部件工作原理剖解">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P89）· 展开查看 DVST 六大必标部件与分工口诀</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>核心思想 (Slide 1-89)</strong>：<code>DVST (Direct View Storage Tube)</code> 将图像信息以<strong>正电荷分布（charge distribution）</strong>形式直接存储在荧光屏后方的存储栅极上，彻底省去昂贵的 <code>Frame Buffer</code> 反复刷新！</li>
+            <li><strong>考场 6 大必标部件与功能</strong>：
+              1. <code>Primary Gun</code>（主电子枪）：发射高速细束将图像信息<strong>写入并存储</strong>为电荷；<br>
+              2. <code>Focusing &amp; Deflection</code>：聚焦并偏转主电子枪写入路径；<br>
+              3. <code>Flood / Secondary Gun</code>（泛光枪）：持续发射大面积低速电子流负责<strong>显示图像</strong>；<br>
+              4. <code>Collector</code>（收集极）：平缓泛光电子流并收集二次电子；<br>
+              5. <code>Storage Grid / Mesh</code>（存储栅极）：维持正电荷图案（<code>+ + +</code>）；<br>
+              6. <code>Phosphor-Coated Screen</code>（荧光屏）：穿过带正电网孔的低速电子持续撞击荧光粉无闪烁发光。</li>
+          </ul>
+          <div class="exam-tip">绝对防反口诀：<strong>P</strong>rimary Gun = <strong>P</strong>icture Store（主枪存图）；<strong>F</strong>lood Gun = <strong>F</strong>ull-screen Display（泛光显图）！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 17 -->
+    <article class="manga-page" id="page-17" data-page="17" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.17</span>
+          <span>2024 Q1(c) 必考专篇（下）：DVST 考场手绘 4 步指南 + 优缺点深度剖析</span>
+          <span class="slide-chip">L1 P89</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q1(c) · 5 分满分</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-17.png" alt="CS426 Day 1 第17页：DVST 考场手绘4步指南与优缺点深度剖析">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P89）· 展开查看 4 步手绘清单与优缺点对照</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>考场手绘 4 步满分清单</strong>：① 画真空管轮廓并在左端画上下双枪（上 <code>Primary Gun</code> / 下 <code>Flood Gun</code>）；② 主枪前方加 <code>Focusing &amp; Deflection</code>；③ 屏前竖画两网（左 <code>Collector</code> / 右 <code>Storage Grid</code> 并标正电荷 <code>+</code>）；④ 最右画 <code>Phosphor Screen</code> 并补齐“高速写束 + 低速泛光束”箭头与分工说明。</li>
+            <li><strong>三大必背优点 (Slide 1-89 原词)</strong>：<code>Less Time Consuming</code>（无需反复刷新，零闪烁）、<code>High-Resolution</code>（高分辨率呈现极复杂静态图）、<code>Less Cost</code>（省去帧缓冲内存）。</li>
+            <li><strong>三大核心局限</strong>：① 通常仅单色无真彩；② <strong>无法局部擦除（no selective erase）</strong>——修改哪怕一根线也必须全屏闪绿清空后重绘；③ 不适合实时动画与动作游戏。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 18 -->
+    <article class="manga-page" id="page-18" data-page="18" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.18</span>
+          <span>现代平板显示器全家族（LCD / LED / Plasma / 3D）+ 显存速算收官</span>
+          <span class="slide-chip">L1 P87–88, 90–92</span>
+        </div>
+        <span class="topic-chip">Day 1 通关收官</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-18.png" alt="CS426 Day 1 第18页：LCD、LED、Plasma、3D 现代平板显示器家族与显存速算公式">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L1 P87–92）· 展开查看 4 类现代显示与显存计算公式</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>3. LCD (Liquid Crystal Display · Slide 1-87)</strong>：非自发光（<code>does not emit light directly</code>，靠反射板/背光与固液中间态液晶开关像素）；课件必背 2 细节：<strong>使用 AC 交流电源（非 DC）</strong>、且<strong>比 LED 功耗更低</strong>。</li>
+            <li><strong>4. LED (Light Emitting Diode · Slide 1-88)</strong>：硅（silicon）半导体器件，通电<strong>直接自发光</strong>；小巧易拼接、结构坚固，且可在<strong>高温环境</strong>下可靠运行。</li>
+            <li><strong>6. Plasma Display (Slides 1-90 to 91)</strong>：微像素腔内填充<strong>电离带电气体（ionized gas）</strong>发光；3 大部件：<code>Anode</code>（正电压）、<code>Cathode</code>（负电压）、<code>Gas Plates</code>（充当 <strong>capacitors 电容器</strong>），适合大屏广视角彩电。</li>
+            <li><strong>7. 3D Display (Slide 1-92)</strong>：又称 <code>Stereoscope</code> 立体显示，带来真实深度感知（depth perception），例：<code>Holographic Display</code>、<code>Retina Display</code>、VR/3D 游戏与医疗工程。</li>
+            <li><strong>Frame Buffer 显存速算公式</strong>：<code>显存 (Bytes) = Width × Height × Bit-Depth ÷ 8</code>。例如 1080p 真彩（24-bit）：<code>1920 × 1080 × 24 ÷ 8 = 6,220,800 Bytes ≈ 6.22 MB</code>（<code>5.93 MiB</code>）。</li>
+          </ul>
+          <div class="exam-tip">Day 1 全 18 页大通关！点击右上角进入 Day 1 交互实验室，亲自操控 CRT/DVST 电子束模拟器并挑战 6 道真题风格防线索测验！</div>
+        </div>
+      </details>
+    </article>
+
+    <div class="flip-nav" id="flipNavBottom" aria-label="底部翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterBottom">第 1 / 18 页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div class="footer-note">
+        <strong>CS426FZ Day 1 完整精讲版全 18 页完结</strong> · 100% 离线阅读 · 完整覆盖 Dr. Srikanta Pal Lecture 1 (Slides 1–92) &amp; 2024 Past Exam Q1(a)(b)(c)
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="../index.html">📚 漫画总书架</a>
+        <a class="nav-link" href="../../index.html">← 返回 7 天总览</a>
+        <a class="nav-link" href="../../lessons/day01-foundations-devices.html">去做 Day 1 交互测验</a>
+        <a class="nav-link nav-link-accent" href="../day02/index.html">下一卷 Day 2 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var TOTAL_PAGES = 18;
+      var CHAPTER_NAMES = {
+        1: "一、基础与分类（P1–P4）",
+        2: "二、八大应用（P5–P8）",
+        3: "三、I/O 外设（P9–P11）",
+        4: "四、显示硬件（P12–P18）"
+      };
+
+      var currentPage = 1;
+      var currentMode = "strip";
+      var cardsExpanded = false;
+
+      var body = document.body;
+      var pages = Array.prototype.slice.call(document.querySelectorAll(".manga-page"));
+      var jumpBtns = Array.prototype.slice.call(document.querySelectorAll(".jump-btn"));
+      var chapBtns = Array.prototype.slice.call(document.querySelectorAll(".chap-btn"));
+      var detailCards = Array.prototype.slice.call(document.querySelectorAll(".exam-details"));
+
+      var btnModeStrip = document.getElementById("btnModeStrip");
+      var btnModeFlip = document.getElementById("btnModeFlip");
+      var btnZoomWidth = document.getElementById("btnZoomWidth");
+      var btnZoomFit = document.getElementById("btnZoomFit");
+      var btnToggleCards = document.getElementById("btnToggleCards");
+
+      var prevTop = document.getElementById("prevTop");
+      var nextTop = document.getElementById("nextTop");
+      var prevBottom = document.getElementById("prevBottom");
+      var nextBottom = document.getElementById("nextBottom");
+      var flipCounterTop = document.getElementById("flipCounterTop");
+      var flipCounterBottom = document.getElementById("flipCounterBottom");
+      var flipChapterHint = document.getElementById("flipChapterHint");
+      var topProgressBadge = document.getElementById("topProgressBadge");
+      var progressFill = document.getElementById("progressFill");
+
+      function getChapterForPage(pageNum) {
+        if (pageNum <= 4) {
+          return 1;
+        }
+        if (pageNum <= 8) {
+          return 2;
+        }
+        if (pageNum <= 11) {
+          return 3;
+        }
+        return 4;
+      }
+
+      function updateNavigationIndicators(pageNum) {
+        var chap = getChapterForPage(pageNum);
+        jumpBtns.forEach(function (btn) {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          btn.classList.toggle("active", p === pageNum);
+        });
+        chapBtns.forEach(function (btn) {
+          var c = parseInt(btn.getAttribute("data-chapter"), 10);
+          btn.classList.toggle("active", c === chap);
+        });
+        if (topProgressBadge) {
+          topProgressBadge.textContent = "当前：P." + pageNum + " / " + TOTAL_PAGES;
+        }
+        if (progressFill) {
+          progressFill.style.width = ((pageNum / TOTAL_PAGES) * 100).toFixed(2) + "%";
+        }
+        if (flipChapterHint) {
+          flipChapterHint.textContent = CHAPTER_NAMES[chap] + " · 支持键盘 ← / → 快速翻页";
+        }
+      }
+
+      function renderFlipState() {
+        pages.forEach(function (el) {
+          var p = parseInt(el.getAttribute("data-page"), 10);
+          el.classList.toggle("is-current", p === currentPage);
+        });
+        var label = "第 " + currentPage + " / " + TOTAL_PAGES + " 页";
+        flipCounterTop.textContent = label;
+        flipCounterBottom.textContent = label;
+        prevTop.disabled = currentPage <= 1;
+        prevBottom.disabled = currentPage <= 1;
+        nextTop.disabled = currentPage >= TOTAL_PAGES;
+        nextBottom.disabled = currentPage >= TOTAL_PAGES;
+        updateNavigationIndicators(currentPage);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        body.classList.toggle("mode-strip", mode === "strip");
+        body.classList.toggle("mode-flip", mode === "flip");
+        btnModeStrip.classList.toggle("active", mode === "strip");
+        btnModeFlip.classList.toggle("active", mode === "flip");
+        renderFlipState();
+      }
+
+      function setZoom(zoom) {
+        body.classList.toggle("zoom-width", zoom === "width");
+        body.classList.toggle("zoom-fit", zoom === "fit");
+        btnZoomWidth.classList.toggle("active", zoom === "width");
+        btnZoomFit.classList.toggle("active", zoom === "fit");
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        if (pageNum < 1) {
+          pageNum = 1;
+        }
+        if (pageNum > TOTAL_PAGES) {
+          pageNum = TOTAL_PAGES;
+        }
+        currentPage = pageNum;
+        renderFlipState();
+
+        if (currentMode === "strip") {
+          var target = document.getElementById("page-" + currentPage);
+          if (target && shouldScroll) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else if (shouldScroll) {
+          var flipNav = document.getElementById("flipNavTop");
+          if (flipNav) {
+            flipNav.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+
+      btnModeStrip.addEventListener("click", function () {
+        setMode("strip");
+      });
+      btnModeFlip.addEventListener("click", function () {
+        setMode("flip");
+      });
+      btnZoomWidth.addEventListener("click", function () {
+        setZoom("width");
+      });
+      btnZoomFit.addEventListener("click", function () {
+        setZoom("fit");
+      });
+      btnToggleCards.addEventListener("click", function () {
+        cardsExpanded = !cardsExpanded;
+        detailCards.forEach(function (card) {
+          card.open = cardsExpanded;
+        });
+        btnToggleCards.classList.toggle("active", cardsExpanded);
+        btnToggleCards.textContent = cardsExpanded ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      prevTop.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextTop.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+      prevBottom.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextBottom.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+
+      jumpBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          goToPage(p, true);
+        });
+      });
+
+      chapBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var firstPage = parseInt(btn.getAttribute("data-first-page"), 10);
+          var chapNum = parseInt(btn.getAttribute("data-chapter"), 10);
+          if (currentMode === "strip") {
+            var banner = document.getElementById("chapter-" + chapNum);
+            currentPage = firstPage;
+            renderFlipState();
+            if (banner) {
+              banner.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else {
+            goToPage(firstPage, true);
+          }
+        });
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (currentMode !== "flip") {
+          return;
+        }
+        var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") {
+          return;
+        }
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goToPage(currentPage - 1, true);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          goToPage(currentPage + 1, true);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(TOTAL_PAGES, true);
+        }
+      });
+
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(
+          function (entries) {
+            if (currentMode !== "strip") {
+              return;
+            }
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                var p = parseInt(entry.target.getAttribute("data-page"), 10);
+                if (!isNaN(p)) {
+                  currentPage = p;
+                  updateNavigationIndicators(p);
+                }
+              }
+            });
+          },
+          { rootMargin: "-22% 0px -58% 0px", threshold: 0.05 }
+        );
+        pages.forEach(function (el) {
+          observer.observe(el);
+        });
+      }
+
+      renderFlipState();
+    })();
+  </script>
+</body>
+</html>

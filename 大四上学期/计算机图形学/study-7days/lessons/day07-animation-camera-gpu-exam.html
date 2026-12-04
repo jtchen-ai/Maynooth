@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 7 · 动画、相机、GPU/OpenGL 与 2024 真题全真冲刺 | CS426FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .exam-timer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+    }
+    .timer-display {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: 1px;
+    }
+    .timer-display.urgent {
+      color: var(--danger);
+    }
+    .exam-picker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .exam-pick-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .exam-pick-chip.selected {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+    .exam-pick-chip.locked {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+      cursor: default;
+    }
+    .exam-q-card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-left: 4px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 12px;
+      transition: border-color 0.15s, opacity 0.15s;
+    }
+    .exam-q-card.active-choice {
+      border-left-color: var(--primary);
+    }
+    .exam-q-card.compulsory {
+      border-left-color: var(--warn);
+    }
+    .exam-q-card.unselected {
+      opacity: 0.72;
+    }
+    .exam-q-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .subpart-list {
+      list-style: none;
+      padding: 0;
+      margin: 8px 0 10px;
+    }
+    .subpart-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 5px 0;
+      font-size: 14px;
+      border-bottom: 1px dashed var(--border-light);
+    }
+    .subpart-list li:last-child {
+      border-bottom: none;
+    }
+    .subpart-list input[type="checkbox"] {
+      margin-top: 4px;
+      accent-color: var(--success);
+      cursor: pointer;
+    }
+    .rubric-box {
+      display: none;
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: var(--success-soft);
+      border: 1px solid var(--success-border);
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+    .rubric-box.show {
+      display: block;
+    }
+    .rubric-box ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+    .rubric-box li {
+      margin-bottom: 5px;
+    }
+    code.inline {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-light);
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS426FZ Computer Graphics</span>
+        <span class="badge">Day 7 / 7 · Final Capstone</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">← 总控台 Hub</a>
+        <a href="../reference/cs426-exam-cheatsheet.html">考前速查表</a>
+        <a href="./day06-rendering-lighting-shading.html">← Day 6</a>
+        <a href="../index.html">收官返回总控台 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Hero & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Lecture 5 (pp. 21–41) &amp; Lecture 6 (pp. 1–56)</span>
+        <span class="badge badge-exam">2024 Past Exam Full Capstone · 2 Hours</span>
+        <span class="badge badge-done">Final Readiness Gate</span>
+      </div>
+      <h1>Day 7：计算机动画、相机与 GPU/OpenGL + 2024 真题全真冲刺</h1>
+      <p class="hook-text">
+        收官 CS426FZ 全部 6 讲内容！本课将一次打通计算机动画 4 大函数（Morphing、Panning 反向运动、Zooming、Fractals）、薄透镜与针孔相机及 6 大硬件部件、显卡接口与 GPU 并行标准（CUDA/OpenCL/OpenACC/OpenMP）、OpenGL 三库与 Blender/Unity 生态，并直接进入 <strong>2024 真题 2 小时计时全真模拟与全周综合通关检验</strong>。
+      </p>
+    </section>
+
+    <!-- 2. Signature Interactive Sandbox #1: Canvas Animation & Camera Lab -->
+    <section class="section-card">
+      <h2>1. 交互式直觉沙盒：动画 4 大函数 &amp; 相机光学对比</h2>
+      <p class="transition-in">先通过可拖拽实验看懂视觉机制，再记住考点定义：切换下方 5 个模式，重点观察 Panning 反向运动与针孔/薄透镜光路差异。</p>
+
+      <div class="sandbox">
+        <div class="mode-tabs" role="tablist" aria-label="Animation and camera sandbox modes">
+          <button type="button" class="btn active" data-mode="morph" role="tab" aria-selected="true" aria-label="Morphing 3-Step mode">1. Morphing (3-Step)</button>
+          <button type="button" class="btn" data-mode="pan" role="tab" aria-selected="false" aria-label="Panning opposite motion mode">2. Panning (反向运动)</button>
+          <button type="button" class="btn" data-mode="zoom" role="tab" aria-selected="false" aria-label="Zooming in and out mode">3. Zooming (In / Out)</button>
+          <button type="button" class="btn" data-mode="fractal" role="tab" aria-selected="false" aria-label="Fractal tree iteration mode">4. Fractals (递归迭代)</button>
+          <button type="button" class="btn" data-mode="camera" role="tab" aria-selected="false" aria-label="Pinhole vs Thin-Lens camera mode">5. Pinhole vs Thin-Lens</button>
+        </div>
+
+        <div class="controls-bar" id="sandboxControls">
+          <!-- Dynamic mode controls injected cleanly with labels -->
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="animCamCanvas" width="860" height="350" aria-label="Interactive animation and camera optics diagram"></canvas>
+        </div>
+
+        <div class="readout-bar" id="sandboxReadout"></div>
+      </div>
+    </section>
+
+    <!-- 3. Core Knowledge Part A: Computer Animation & Camera Models -->
+    <section class="section-card">
+      <h2>2. 核心精讲（上）：计算机动画与相机成像模型</h2>
+      <p class="transition-in">实验已经呈现了直观现象，下面把 Lecture 5（pp. 21–41）与 Lecture 6（pp. 2–18）的高频考点压缩为考场得分要点。</p>
+
+      <h3>2.1 Computer Animation 基础、5 种视觉变化与 7 大应用（Lecture 5 pp. 21–31）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>定义与词源 + 5 种屏幕视觉变化</h4>
+          <ul>
+            <li><strong>词源</strong>：源自拉丁语 <em>Anima</em>，意为 <strong>“Soul（灵魂）”</strong>；赋予静态物体“行走、对话与运动”的计算机图形学分支。</li>
+            <li><strong>本质</strong>：画面上随时间顺序发生的视觉变化序列（<em>time sequence of visual changes in a picture</em>）。</li>
+            <li><strong>5 种视觉变化</strong>：<strong>Size（尺寸）</strong>、<strong>Shape（形状）</strong>、<strong>Color（颜色）</strong>、<strong>Structure（结构）</strong>、<strong>Angle（角度）</strong>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>7 大应用领域（Application Areas）</h4>
+          <ul>
+            <li><strong>Education</strong>：动画教程提升注意力，<strong>飞行模拟器（Flight simulators）</strong>亦基于动画。</li>
+            <li><strong>Entertainment</strong>：TV、电影、卡通、网络与智能手机多媒体内容。</li>
+            <li><strong>Advertisement</strong>：创意吸睛、占用空间小、高效传递产品卖点。</li>
+            <li><strong>Medical / Retail / Gaming / Presentation</strong>：人体解剖与患者科普；3D 零售商品展示；3D 游戏；动态柱状/饼图演示。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>2.2 4 大动画函数（Animation Functions，Lecture 5 pp. 32–41）</h3>
+      <div class="grid-4">
+        <div class="mini-card">
+          <h4>1. Morphing（变形）</h4>
+          <p>将物体从一种形状平滑变换为另一种（最复杂的变换之一）。</p>
+          <ul>
+            <li><strong>Step 1</strong>：载入首帧与尾帧（Key frames）。</li>
+            <li><strong>Step 2</strong>：在两图上选取对应关键点（Key points）。</li>
+            <li><strong>Step 3</strong>：图 1 关键点平滑映射至图 2 对应点。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>2. Panning（水平平移）</h4>
+          <p>相机在水平面旋转，或在场景中移动<strong>固定大小（fixed-size）</strong>的窗口。</p>
+          <ul>
+            <li>窗口向前/右移 → 物体显得<strong>向后/左移</strong>。</li>
+            <li>窗口向后/左移 → 物体显得<strong>向前/右移</strong>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>3. Zooming（缩放）</h4>
+          <p>窗口固定在物体上并改变其尺寸，改变观察视角大小。</p>
+          <ul>
+            <li><strong>Zoom In</strong>：物体在窗口中显得<strong>更大（enlarged）</strong>。</li>
+            <li><strong>Zoom Out</strong>：物体在窗口中显得<strong>更小（decreased）</strong>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>4. Fractals（分形）</h4>
+          <p>通过<strong>迭代（Iteration）</strong>生成复杂自相似图形。</p>
+          <ul>
+            <li>反复执行<strong>同一公式</strong>。</li>
+            <li>每次输入基于<strong>前一次迭代的输出结果</strong>微调。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">易错陷阱：Panning 方向反直觉 &amp; Morphing 必须写全 3 步</span>
+        简答题若问 Panning 运动方向，切记 <strong>“窗口动向与物体表观动向相反（Opposite Direction）”</strong>；若考 Morphing 流程，必须按顺序答出 <strong>① 添加首尾关键帧 → ② 选取两图对应关键点 → ③ 关键点平滑变换</strong> 三步，缺一扣分。
+      </div>
+
+      <h3>2.3 相机 2 大模型与 6 大核心部件（Lecture 6 pp. 2–18）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Thin-Lens Model（薄透镜相机模型）</h4>
+          <ul>
+            <li>现代相机主流模型，利用<strong>透镜（Lens）</strong>将大量光线快速汇聚到像平面（View plane）。</li>
+            <li>优势：在极短曝光时间内收集足够光量，成像<strong>明亮清晰</strong>，具备宽广的亮度动态范围与高对比度细节。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>Pinhole Camera Model（针孔相机模型）</h4>
+          <ul>
+            <li>早期相机模型，前端仅有一个极小针孔（Tiny pinhole），<strong>不使用任何透镜</strong>。</li>
+            <li>坐标约定：<strong>y 轴</strong>沿相机正面垂直向上，<strong>z 轴</strong>指向外部场景；外界光线直线穿过小孔投射到后方像平面形成<strong>倒立实像</strong>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>相机部件 (Component)</th>
+            <th>核心功能与结构</th>
+            <th>必背分类与对比（Lecture 6 原文要点）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Aperture（光圈）</strong></td>
+            <td>镜头上的通光孔径，由重叠叶片构成的 <strong>Aperture ring（光圈环）</strong> 调节开合，控制打在传感器/胶片上的进光量。</td>
+            <td>可手动旋转镜头环或拨盘扩大/缩小进光孔径。</td>
+          </tr>
+          <tr>
+            <td><strong>2. Shutter（快门）</strong></td>
+            <td>决定感光表面接受光线曝光的<strong>持续时间（Duration）</strong>（打开 → 进光曝光 → 关闭）。</td>
+            <td><strong>Leaf-type shutter（叶片快门）</strong>：位于传感器前，重叠金属叶片，开合<strong>迅速</strong>。<br><strong>Focal-plane shutter（焦平面快门）</strong>：两片金属/塑料帘幕（有时单帘幕）留出缝隙曝光，课件指出速度相对<strong>较慢</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>3. Flash Button（闪光灯键）</strong></td>
+            <td>内置弹出式闪光灯的强制开启按键。</td>
+            <td>部分机型长按闪光灯按钮可直接调节闪光强度（Intensity）。</td>
+          </tr>
+          <tr>
+            <td><strong>4. Focusing Screen（对焦屏）</strong></td>
+            <td>接收相机反光镜投影图像的玻璃表面。</td>
+            <td>提供清晰的被摄物视角，辅助实现<strong>锐度（Sharpness）与高对比度</strong>对焦效果。</td>
+          </tr>
+          <tr>
+            <td><strong>5. Lens（镜头）</strong></td>
+            <td>采集物体光线并将其汇聚至固定焦点与传感器；设计与制造极其关键。</td>
+            <td><strong>Prime lens（定焦）</strong>：焦距固定、灵活性低，但<strong>轻便易携带</strong>。<br><strong>Zoom lens（变焦）</strong>：由一组透镜构成、焦距<strong>灵活可变</strong>，但体积更大更重。</td>
+          </tr>
+          <tr>
+            <td><strong>6. Viewfinder（取景器）</strong></td>
+            <td>相机背面矩形观察窗，用于构图取景。</td>
+            <td>全数字取景器可在拍摄前实时显示快门速度、光圈等关键参数。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4. Core Knowledge Part B: Graphics Cards, GPU Computing & Software Stack -->
+    <section class="section-card">
+      <h2>3. 核心精讲（下）：显卡、GPU 并行计算与 OpenGL / Blender / Unity</h2>
+      <p class="transition-in">从虚拟相机进入现代渲染硬件与开发生态：掌握显卡接口差异、4 大 GPU 计算标准以及 OpenGL 三层库分工（Lecture 6 pp. 19–56）。</p>
+
+      <h3>3.1 显卡分类与 3 大视频显示接口（Lecture 6 pp. 19–32）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Integrated（集成显卡）vs Discrete（独立显卡）</h4>
+          <ul>
+            <li><strong>Integrated</strong>：直接集成在主板中，广泛用于笔记本电脑，缺点是<strong>升级困难</strong>。</li>
+            <li><strong>Discrete</strong>：作为额外独立硬件插在主板扩展槽上；日常办公/看电影非必需，但对<strong>高分辨率 3D 游戏、高端视频剪辑和大幅缩短渲染时间</strong>不可或缺（如 GTX 1050 4GB / GTX 1070 8GB）。</li>
+            <li><strong>核心特性</strong>：自带独立显存（Video RAM，决定分辨率/色深/特效）+ <strong>多屏支持（Multiple Screen）</strong>（双屏拼合大桌面或双独立桌面）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>显示接口对比：VGA vs HDMI vs DVI</h4>
+          <table class="data-table" style="margin:4px 0 0;">
+            <thead>
+              <tr><th>接口</th><th>信号类型</th><th>分辨率与特性</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>VGA</strong></td>
+                <td><strong>模拟 (Analog)</strong></td>
+                <td>IBM 1987 推出；640×480 彩色标准，因模拟信号导致画质与分辨率较低。</td>
+              </tr>
+              <tr>
+                <td><strong>HDMI</strong></td>
+                <td><strong>数字 (Digital)</strong></td>
+                <td>高带宽同步传输<strong>高清音频 + 视频</strong>（HDTV、投影仪、DVD）。</td>
+              </tr>
+              <tr>
+                <td><strong>DVI</strong></td>
+                <td><strong>数字 (Digital)</strong></td>
+                <td>面向 PC 行业，最高支持 <strong>2560×1600</strong> 视频传输（部分 TV 线缆也传音频）。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h3>3.2 GPU 并行计算标准对比（Lecture 6 pp. 33–38）</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>标准 / 平台</th>
+            <th>定位与支持硬件</th>
+            <th>语言生态</th>
+            <th>优势与局限（高频考法）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>NVIDIA CUDA</strong></td>
+            <td>并行计算平台与编程模型；<strong>仅限 NVIDIA GPU</strong></td>
+            <td>C/C++, Fortran, Python, Matlab, Julia 等</td>
+            <td><strong>最先进</strong>的 GPU 计算生态，库极其丰富；<strong>致命缺点：强依赖 NVIDIA 专有驱动，锁定 NVIDIA 硬件</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>OpenCL</strong></td>
+            <td>跨厂商<strong>异构计算框架</strong>：CPU / GPU / DSP / FPGA 及其他加速器</td>
+            <td>类 C 内核语言（跨平台 API）</td>
+            <td>硬件可移植性极强，与 CUDA 思想类似；但<strong>编程使用更复杂</strong>，在 HPC 领域普及度低于 CUDA。</td>
+          </tr>
+          <tr>
+            <td><strong>OpenACC</strong></td>
+            <td>CAPS / NVIDIA / PGI 制定的异构 CPU/GPU 并行标准</td>
+            <td>C, C++, Fortran</td>
+            <td>通过编译指令简化异构系统并行开发，广泛用于 <strong>HPC（高性能计算中心）</strong>。</td>
+          </tr>
+          <tr>
+            <td><strong>OpenMP</strong></td>
+            <td>最初面向 <strong>CPU 多线程</strong>并行应用的编译指令标准</td>
+            <td>C, C++, Fortran</td>
+            <td>通过简洁编译器指令将源代码片段并行化执行，入门门槛最低。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>3.3 OpenGL 三大库、命名规则与数据类型（Lecture 6 pp. 39–47）</h3>
+      <p style="font-size:14.5px;margin:6px 0 10px;">
+        <strong>OpenGL (Open Graphics Library)</strong> 是跨语言、跨平台、主要面向硬件加速的 2D/3D 矢量图形工业标准 API（应用发出的绘图指令直接交由专用 GPU 执行；Ubuntu 安装命令：<code class="inline">sudo apt-get install freeglut3-dev</code>）。
+      </p>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>A. Core OpenGL (<code class="inline">gl</code>)</h4>
+          <p>数百条核心底层绘图指令，使用<strong>点、线、多边形等几何图元</strong>建模与基础变换。</p>
+          <ul>
+            <li>示例：<code class="inline">glColor</code>、<code class="inline">glVertex</code>、<code class="inline">glTranslate</code>、<code class="inline">glRotate</code></li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>B. Utility Library (<code class="inline">glu</code>)</h4>
+          <p>构建在 Core GL 之上的高级实用库，负责<strong>相机视角、投影设置</strong>与二次曲面建模。</p>
+          <ul>
+            <li>示例：<code class="inline">gluLookAt</code>、<code class="inline">gluPerspective</code></li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>C. Utilities Toolkit (<code class="inline">glut</code>)</h4>
+          <p>因 OpenGL 与操作系统无关，由 GLUT 负责与 <strong>OS 交互（窗口/键鼠事件）</strong>及球体等高级模型。</p>
+          <ul>
+            <li>示例：<code class="inline">glutCreateWindow</code>、<code class="inline">glutMouseFunc</code></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="formula-box" style="font-family:var(--font-sans);font-size:14px;">
+        <strong>OpenGL 函数命名规范</strong>：<code class="inline">小写库前缀 (gl / glu / glut)</code> + <code class="inline">大驼峰功能名 (Color / Vertex)</code> + <code class="inline">参数个数与类型后缀</code><br>
+        示例：<code class="inline">glColor3f</code>（核心库 · 设颜色 · 3 个 float 参数）、<code class="inline">glVertex2i</code>（核心库 · 定顶点 · 2 个 int 参数）。<br>
+        <strong>OpenGL 专属数据类型</strong>：有符号整数 <code class="inline">GLbyte</code>(8b) / <code class="inline">GLshort</code>(16b) / <code class="inline">GLint</code>(32b)；无符号整数 <code class="inline">GLubyte</code> / <code class="inline">GLushort</code> / <code class="inline">GLuint</code>；浮点 <code class="inline">GLfloat</code>(32b) / <code class="inline">GLdouble</code>(64b)；布尔 <code class="inline">GLboolean</code>（unsigned char，0=false，非 0=true）。
+      </div>
+
+      <h3>3.4 3D 创作与游戏引擎：Blender vs Unity（Lecture 6 pp. 48–56）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Blender（3D 建模与动画开源套件）</h4>
+          <ul>
+            <li><strong>起源</strong>：Blender Foundation 于 <strong>1994</strong> 年首次发布，免费开源，使用 C / C++ / Python 编写。</li>
+            <li><strong>架构特点</strong>：跨平台（Linux / macOS / Windows），界面采用统一 <strong>OpenGL GUI</strong>，内存与磁盘占用相对轻量；支持 Python 脚本扩展。</li>
+            <li><strong>全链路工具</strong>：Modeling、Rendering、Animation、Rigging（骨骼绑定）、Video Editing、VFX、Compositing、Texturing 及物理仿真。</li>
+            <li><strong>双下载通道</strong>：<strong>Stable Release</strong>（更稳定）vs <strong>Regular Build</strong>（包含最新特性）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>Unity（跨平台 2D / 3D 游戏引擎）</h4>
+          <ul>
+            <li><strong>起源</strong>：Unity Technologies 于 <strong>2005</strong> 年发布，专注 2D/3D 游戏与交互式内容开发。</li>
+            <li><strong>目标平台</strong>：广泛支持 <strong>Android、PC、iOS</strong> 等主流平台，安装配置简洁直观。</li>
+            <li><strong>三档版本</strong>：<strong>Unity Personal（完全免费，个人足够）</strong>、Unity Plus（付费）、Unity Pro（付费）。</li>
+            <li><strong>两大高效优势</strong>：① <strong>极易调试（Runtime Debugging）</strong>，支持运行时实时查错；② <strong>高画质图形与音频跨设备自适应</strong>，在不同屏幕上无质量失真。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">考场高频辨析：CUDA vs OpenCL &amp; OpenGL 三库职责</span>
+        若题目问“为何 HPC 偏好 CUDA 但跨硬件必须用 OpenCL”，紧扣 <strong>CUDA = 最成熟生态但锁死 NVIDIA 硬件驱动</strong>、<strong>OpenCL = 支持 CPU/GPU/DSP/FPGA 异构但开发更复杂</strong>；若问 OpenGL 为何需要 GLUT，核心回答是 <strong>“OpenGL 本身与操作系统无关（OS-independent），需借助 GLUT 创建窗口与处理鼠标/键盘等系统事件”</strong>。
+      </div>
+    </section>
+
+    <!-- 5. Interactive 2024 Past Exam Timed Capstone & Strategy Stepper -->
+    <section class="section-card">
+      <h2>4. 2024 真题全真冲刺：2 小时考试策略步进器 &amp; 计时模拟面板</h2>
+      <p class="transition-in">知识已全部归位！先走一遍 2 小时考场时间分配步进器，再使用下方真实的 2024-CS426FZ-January 真题计时器与满分评分细则逐题演练。</p>
+
+      <h3>4.1 2 小时考场时间分配步进器（60 分拿 85%+ 的黄金节奏）</h3>
+      <div id="examStrategyStepper"></div>
+
+      <h3 style="margin-top:22px;">4.2 2024-CS426FZ-January 全卷计时模拟与满分评分核查</h3>
+      <div class="sandbox">
+        <div class="exam-timer-bar">
+          <div>
+            <div style="font-size:12.5px;color:var(--text-muted);font-weight:600;">EXAM COUNTDOWN TIMER（闭卷 · 仅限科学计算器 · 无公式表）</div>
+            <div id="timerDisplay" class="timer-display" aria-live="polite">02:00:00</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <label for="timerPreset" style="font-size:13px;font-weight:600;color:var(--text-muted);">模式：</label>
+            <select id="timerPreset" aria-label="Select exam timer duration">
+              <option value="7200">真实考场 2:00:00</option>
+              <option value="1800">单题冲刺 0:30:00</option>
+              <option value="600">速写提纲 0:10:00</option>
+            </select>
+            <button type="button" class="btn btn-primary" id="timerStartBtn" aria-label="Start or pause exam countdown">开始计时</button>
+            <button type="button" class="btn btn-reset" id="timerResetBtn" aria-label="Reset exam panel and timer">Reset 模拟面板</button>
+          </div>
+        </div>
+
+        <div class="exam-picker" role="group" aria-label="Select two elective questions from Q2 to Q5">
+          <span style="font-size:13.5px;font-weight:700;color:var(--text);">选题组合（Q1 必答 + 任选 2 题）：</span>
+          <label class="exam-pick-chip locked">
+            <input type="checkbox" checked disabled aria-label="Question 1 compulsory"> Q1 必答 (20m)
+          </label>
+          <label class="exam-pick-chip selected" id="chip-Q2">
+            <input type="checkbox" class="elective-chk" value="Q2" checked aria-label="Select Question 2"> Q2 2D/3D 变换 (20m)
+          </label>
+          <label class="exam-pick-chip selected" id="chip-Q3">
+            <input type="checkbox" class="elective-chk" value="Q3" checked aria-label="Select Question 3"> Q3 填充与画线 (20m)
+          </label>
+          <label class="exam-pick-chip" id="chip-Q4">
+            <input type="checkbox" class="elective-chk" value="Q4" aria-label="Select Question 4"> Q4 裁剪与反射 (20m)
+          </label>
+          <label class="exam-pick-chip" id="chip-Q5">
+            <input type="checkbox" class="elective-chk" value="Q5" aria-label="Select Question 5"> Q5 光源/光追/Z-Buf (20m)
+          </label>
+          <button type="button" class="btn" id="toggleAllRubricsBtn" aria-label="Toggle all model rubrics">全部展开 / 收起评分要点</button>
+        </div>
+
+        <div class="readout-bar" id="examStatusBar" style="margin-bottom:14px;"></div>
+
+        <div id="examQuestionsContainer"></div>
+      </div>
+    </section>
+
+    <!-- 6. Spaced-Recall Flashcards (Full-Week Interleaved Review Days 1-7) -->
+    <section class="section-card">
+      <h2>5. 全周交叉间隔回忆闪卡（Days 1–7 Spaced Recall）</h2>
+      <p class="transition-in">在进入最终测验前，先合上笔记、逐张口述 7 天最容易遗忘的 6 个核心公式与结构要点。</p>
+      <div id="day07Flashcards"></div>
+    </section>
+
+    <!-- 7. Final Capstone Anti-Clue Mastery Quiz -->
+    <section class="section-card">
+      <h2>6. 收官综合掌握度测验（Day 7 + 全周联动 · 目标 ≥ 85%）</h2>
+      <p class="transition-in">完成以下 6 道防线索真题级选择题（覆盖动画、相机、显卡/GPU、OpenGL 及跨天真题综合）；全部作答后自动写入总控台 Day 7 掌握状态。</p>
+      <div id="day07Quiz"></div>
+    </section>
+
+    <!-- 8. Final Feynman Readiness Check -->
+    <section class="section-card">
+      <h2>7. 终极费曼闭卷核查（考前最后一关）</h2>
+      <p class="transition-in">能用自己的话讲透原理并默画出核心示意图，才算真正拥有考场拿 85%+ 的确定性。</p>
+      <div id="day07Feynman"></div>
+
+      <div class="callout callout-tip" style="margin-top:16px;">
+        <span class="callout-title">恭喜完成 CS426FZ 7 天交互式冲刺课程！</span>
+        考前 24 小时建议直接打印或浏览 <a href="../reference/cs426-exam-cheatsheet.html">考前公式与画图速查表</a>，再把 2024 真题中自己勾选的 3 道大题在白纸上完整手写 + 配图演练 1 遍。如果对任何步骤、矩阵推导或光路图仍有疑问，随时提出追问！
+      </div>
+    </section>
+
+    <footer class="lesson-footer">
+      <a class="btn" href="./day06-rendering-lighting-shading.html">← 上一课：Day 6 渲染、光照与着色</a>
+      <a class="btn" href="../reference/cs426-exam-cheatsheet.html">打开考前速查表</a>
+      <a class="btn btn-primary" href="../index.html">完成全部 7 天 · 返回总控台 →</a>
+    </footer>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* =========================================================================
+         1. Signature Interactive Sandbox: Animation 4 Functions + Camera Optics
+         ========================================================================= */
+      const canvas = document.getElementById("animCamCanvas");
+      const ctx = canvas.getContext("2d");
+      const controlsEl = document.getElementById("sandboxControls");
+      const readoutEl = document.getElementById("sandboxReadout");
+      const modeBtns = Array.from(document.querySelectorAll(".mode-tabs [data-mode]"));
+
+      const state = {
+        mode: "morph",
+        morphT: 0.45,
+        morphPlaying: false,
+        panX: 0,        // -100 to +100
+        zoomFactor: 1.4,// 0.5 to 2.4
+        fractalDepth: 5,
+        fractalAngle: 26,
+        camType: "thinlens", // "pinhole" | "thinlens"
+        camAperture: 68,     // 8 to 100
+        camObjDist: 165      // 110 to 230
+      };
+
+      let animFrameId = null;
+
+      function stopMorphPlay() {
+        state.morphPlaying = false;
+        if (animFrameId) {
+          cancelAnimationFrame(animFrameId);
+          animFrameId = null;
+        }
+      }
+
+      function tickMorph() {
+        if (!state.morphPlaying || state.mode !== "morph") return;
+        state.morphT += 0.008;
+        if (state.morphT > 1) state.morphT = 0;
+        const slider = document.getElementById("morphSlider");
+        if (slider) slider.value = Math.round(state.morphT * 100);
+        drawSandbox();
+        animFrameId = requestAnimationFrame(tickMorph);
+      }
+
+      function renderControls() {
+        stopMorphPlay();
+        let html = "";
+        if (state.mode === "morph") {
+          html =
+            '<div class="control-group" style="min-width:210px;">' +
+              '<label for="morphSlider">关键点插值进度 t (0 → 1)</label>' +
+              '<input id="morphSlider" type="range" min="0" max="100" value="' + Math.round(state.morphT * 100) + '" aria-label="Morphing interpolation parameter t">' +
+            '</div>' +
+            '<button type="button" class="btn btn-primary" id="morphPlayBtn" aria-label="Play or pause morph animation">▶ 自动演示</button>';
+        } else if (state.mode === "pan") {
+          html =
+            '<div class="control-group" style="min-width:240px;">' +
+              '<label for="panSlider">移动固定尺寸窗口 Window X (−100 左 ← 0 → +100 右)</label>' +
+              '<input id="panSlider" type="range" min="-100" max="100" value="' + state.panX + '" aria-label="Horizontal pan window offset">' +
+            '</div>';
+        } else if (state.mode === "zoom") {
+          html =
+            '<div class="control-group" style="min-width:240px;">' +
+              '<label for="zoomSlider">缩放倍率 Zoom Factor (0.5x Out ← 1.0x → 2.4x In)</label>' +
+              '<input id="zoomSlider" type="range" min="50" max="240" value="' + Math.round(state.zoomFactor * 100) + '" aria-label="Zoom factor">' +
+            '</div>';
+        } else if (state.mode === "fractal") {
+          html =
+            '<div class="control-group" style="min-width:170px;">' +
+              '<label for="fracDepthSlider">迭代深度 Iteration Depth (1–7)</label>' +
+              '<input id="fracDepthSlider" type="range" min="1" max="7" value="' + state.fractalDepth + '" aria-label="Fractal iteration depth">' +
+            '</div>' +
+            '<div class="control-group" style="min-width:170px;">' +
+              '<label for="fracAngleSlider">分叉夹角 Branch Angle (15°–45°)</label>' +
+              '<input id="fracAngleSlider" type="range" min="15" max="45" value="' + state.fractalAngle + '" aria-label="Fractal branch angle">' +
+            '</div>';
+        } else if (state.mode === "camera") {
+          html =
+            '<div class="control-group">' +
+              '<label for="camModelSelect">相机光学模型 Camera Model</label>' +
+              '<select id="camModelSelect" aria-label="Select camera model">' +
+                '<option value="thinlens"' + (state.camType === "thinlens" ? " selected" : "") + '>Thin-Lens Model（薄透镜）</option>' +
+                '<option value="pinhole"' + (state.camType === "pinhole" ? " selected" : "") + '>Pinhole Model（无透镜针孔）</option>' +
+              '</select>' +
+            '</div>' +
+            '<div class="control-group" style="min-width:180px;">' +
+              '<label for="camApertureSlider">孔径 / 透镜有效口径 Aperture</label>' +
+              '<input id="camApertureSlider" type="range" min="10" max="100" value="' + state.camAperture + '" aria-label="Camera aperture size">' +
+            '</div>' +
+            '<div class="control-group" style="min-width:170px;">' +
+              '<label for="camDistSlider">物距 Object Distance (+z)</label>' +
+              '<input id="camDistSlider" type="range" min="110" max="230" value="' + state.camObjDist + '" aria-label="Object distance along z axis">' +
+            '</div>';
+        }
+
+        html += '<button type="button" class="btn btn-reset" id="sandboxResetBtn" aria-label="Reset sandbox controls">Reset</button>';
+        controlsEl.innerHTML = html;
+
+        if (state.mode === "morph") {
+          document.getElementById("morphSlider").addEventListener("input", function (e) {
+            stopMorphPlay();
+            document.getElementById("morphPlayBtn").textContent = "▶ 自动演示";
+            state.morphT = Number(e.target.value) / 100;
+            drawSandbox();
+          });
+          document.getElementById("morphPlayBtn").addEventListener("click", function (e) {
+            if (state.morphPlaying) {
+              stopMorphPlay();
+              e.target.textContent = "▶ 自动演示";
+            } else {
+              state.morphPlaying = true;
+              e.target.textContent = "⏸ 暂停演示";
+              tickMorph();
+            }
+          });
+        } else if (state.mode === "pan") {
+          document.getElementById("panSlider").addEventListener("input", function (e) {
+            state.panX = Number(e.target.value);
+            drawSandbox();
+          });
+        } else if (state.mode === "zoom") {
+          document.getElementById("zoomSlider").addEventListener("input", function (e) {
+            state.zoomFactor = Number(e.target.value) / 100;
+            drawSandbox();
+          });
+        } else if (state.mode === "fractal") {
+          document.getElementById("fracDepthSlider").addEventListener("input", function (e) {
+            state.fractalDepth = Number(e.target.value);
+            drawSandbox();
+          });
+          document.getElementById("fracAngleSlider").addEventListener("input", function (e) {
+            state.fractalAngle = Number(e.target.value);
+            drawSandbox();
+          });
+        } else if (state.mode === "camera") {
+          document.getElementById("camModelSelect").addEventListener("change", function (e) {
+            state.camType = e.target.value;
+            if (state.camType === "pinhole") {
+              state.camAperture = 14;
+              document.getElementById("camApertureSlider").value = 14;
+            } else {
+              state.camAperture = 72;
+              document.getElementById("camApertureSlider").value = 72;
+            }
+            drawSandbox();
+          });
+          document.getElementById("camApertureSlider").addEventListener("input", function (e) {
+            state.camAperture = Number(e.target.value);
+            drawSandbox();
+          });
+          document.getElementById("camDistSlider").addEventListener("input", function (e) {
+            state.camObjDist = Number(e.target.value);
+            drawSandbox();
+          });
+        }
+
+        document.getElementById("sandboxResetBtn").addEventListener("click", function () {
+          stopMorphPlay();
+          state.morphT = 0.45;
+          state.panX = 0;
+          state.zoomFactor = 1.4;
+          state.fractalDepth = 5;
+          state.fractalAngle = 26;
+          state.camType = "thinlens";
+          state.camAperture = 68;
+          state.camObjDist = 165;
+          renderControls();
+          drawSandbox();
+        });
+      }
+
+      function drawPolygon(pts, fillStyle, strokeStyle, lineWidth) {
+        ctx.beginPath();
+        pts.forEach(function (p, i) {
+          if (i === 0) ctx.moveTo(p[0], p[1]);
+          else ctx.lineTo(p[0], p[1]);
+        });
+        ctx.closePath();
+        if (fillStyle) {
+          ctx.fillStyle = fillStyle;
+          ctx.fill();
+        }
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth || 2.5;
+        ctx.stroke();
+      }
+
+      function drawMorph() {
+        const t = state.morphT;
+        // 8 corresponding key points: square -> 4-point star
+        const srcBase = [
+          [-56, -56], [0, -56], [56, -56], [56, 0],
+          [56, 56], [0, 56], [-56, 56], [-56, 0]
+        ];
+        const dstBase = [
+          [-22, -22], [0, -76], [22, -22], [76, 0],
+          [22, 22], [0, 76], [-22, 22], [-76, 0]
+        ];
+
+        const cx1 = 145, cxM = 430, cx2 = 715, cy = 190;
+        const p1 = srcBase.map(function (p) { return [cx1 + p[0], cy + p[1]]; });
+        const p2 = dstBase.map(function (p) { return [cx2 + p[0], cy + p[1]]; });
+        const pM = srcBase.map(function (p, i) {
+          const x = p[0] * (1 - t) + dstBase[i][0] * t;
+          const y = p[1] * (1 - t) + dstBase[i][1] * t;
+          return [cxM + x, cy + y];
+        });
+
+        // Header badges for 3 steps
+        const stepActive = t === 0 || t === 1 ? 1 : (t < 0.25 ? 2 : 3);
+        const stepLabels = [
+          { x: 145, txt: "Step 1: Initial Key Frame", active: stepActive === 1 },
+          { x: 430, txt: "Step 2 & 3: Key Points Transform (t=" + t.toFixed(2) + ")", active: stepActive >= 2 },
+          { x: 715, txt: "Step 1: Final Key Frame", active: stepActive === 1 }
+        ];
+        stepLabels.forEach(function (s) {
+          ctx.fillStyle = s.active ? "#eff6ff" : "#f1f5f9";
+          ctx.strokeStyle = s.active ? "#1d4ed8" : "#cbd5e1";
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(s.x - 120, 22, 240, 32);
+          ctx.strokeRect(s.x - 120, 22, 240, 32);
+          ctx.fillStyle = s.active ? "#1d4ed8" : "#334155";
+          ctx.font = "bold 13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(s.txt, s.x, 43);
+        });
+
+        // Guide dashed correspondence lines
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < p1.length; i += 2) {
+          ctx.beginPath();
+          ctx.moveTo(p1[i][0], p1[i][1]);
+          ctx.lineTo(pM[i][0], pM[i][1]);
+          ctx.lineTo(p2[i][0], p2[i][1]);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        drawPolygon(p1, "rgba(29,78,216,0.12)", "#1d4ed8", 2.5);
+        drawPolygon(pM, "rgba(4,120,87,0.18)", "#047857", 3);
+        drawPolygon(p2, "rgba(180,83,9,0.12)", "#b45309", 2.5);
+
+        // Draw key points with indices
+        [
+          { pts: p1, color: "#1d4ed8" },
+          { pts: pM, color: "#047857" },
+          { pts: p2, color: "#b45309" }
+        ].forEach(function (grp) {
+          grp.pts.forEach(function (pt, idx) {
+            ctx.beginPath();
+            ctx.arc(pt[0], pt[1], 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = grp.color;
+            ctx.fill();
+            if (idx === 0 || idx === 1 || idx === 3) {
+              ctx.fillStyle = "#0f172a";
+              ctx.font = "bold 12px monospace";
+              ctx.textAlign = "left";
+              ctx.fillText("K" + (idx + 1), pt[0] + 6, pt[1] - 4);
+            }
+          });
+        });
+
+        // Bottom caption
+        ctx.fillStyle = "#475569";
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("公式插值：P(t) = (1 − t)·P_initial + t·P_final（每个关键点 K1..K8 同步过渡）", 430, 326);
+
+        readoutEl.innerHTML =
+          '<span class="pill">Mode: Morphing (3 Steps)</span>' +
+          '<span class="pill">Key Points: 8 对对应点 (K1–K8)</span>' +
+          '<span class="pill">进度 t = ' + t.toFixed(2) + ' (' + Math.round(t * 100) + '%)</span>' +
+          '<span class="pill">阶段：' + (t === 0 ? "初始关键帧" : (t === 1 ? "终止关键帧" : "Step 3 关键点平滑变换中")) + '</span>';
+      }
+
+      function drawHouseObject(cx, cy, scale) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        // Body
+        ctx.fillStyle = "#eff6ff";
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(-30, -10, 60, 48);
+        ctx.strokeRect(-30, -10, 60, 48);
+        // Roof
+        ctx.beginPath();
+        ctx.moveTo(-40, -10);
+        ctx.lineTo(0, -48);
+        ctx.lineTo(40, -10);
+        ctx.closePath();
+        ctx.fillStyle = "#fef2f2";
+        ctx.strokeStyle = "#b91c1c";
+        ctx.fill();
+        ctx.stroke();
+        // Door
+        ctx.fillStyle = "#047857";
+        ctx.fillRect(-10, 12, 20, 26);
+        ctx.restore();
+      }
+
+      function drawPan() {
+        const pan = state.panX; // -100..100
+        // Left panel: World Scene + Moving Fixed-Size Window
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(24, 48, 430, 246);
+        ctx.strokeRect(24, 48, 430, 246);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("世界场景 (World Scene)：固定尺寸窗口水平移动", 24, 34);
+
+        // Ground line & trees
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(34, 232);
+        ctx.lineTo(444, 232);
+        ctx.stroke();
+
+        // Stationary object in world at x=239
+        drawHouseObject(239, 194, 0.95);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("静止物体 (World Fixed)", 239, 255);
+
+        // Fixed-size window rectangle moving with pan
+        const winW = 160, winH = 140;
+        const winCenterX = 239 + pan * 0.9;
+        const winX = winCenterX - winW / 2;
+        const winY = 112;
+        ctx.strokeStyle = "#b91c1c";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([7, 4]);
+        ctx.strokeRect(winX, winY, winW, winH);
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#b91c1c";
+        ctx.font = "bold 13px sans-serif";
+        ctx.fillText("Fixed Window (ΔX=" + (pan >= 0 ? "+" : "") + pan + ")", winCenterX, winY - 8);
+
+        // Right panel: Screen View showing opposite apparent movement
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(496, 48, 340, 246);
+        ctx.strokeRect(496, 48, 340, 246);
+
+        ctx.fillStyle = "#1d4ed8";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("屏幕视图 (Screen View)：物体向反方向移动！", 496, 34);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(498, 50, 336, 242);
+        ctx.clip();
+        ctx.strokeStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.moveTo(498, 232);
+        ctx.lineTo(834, 232);
+        ctx.stroke();
+
+        // Apparent object position shifts OPPOSITE to window movement
+        const viewObjX = 666 - pan * 1.15;
+        drawHouseObject(viewObjX, 194, 1.05);
+        ctx.fillStyle = "#047857";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("物体表观位置", viewObjX, 255);
+        ctx.restore();
+
+        // Bottom direction summary banner
+        const dirText = pan > 5
+          ? "Window 向右/前移动 (+X)  ══▶  物体在屏幕中显得向左/后移动 (−X)！"
+          : (pan < -5
+            ? "Window 向左/后移动 (−X)  ══▶  物体在屏幕中显得向右/前移动 (+X)！"
+            : "拖动滑块移动固定尺寸窗口，观察物体表观移动方向！");
+        ctx.fillStyle = "#b45309";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(dirText, 430, 326);
+
+        readoutEl.innerHTML =
+          '<span class="pill">Window 偏移：' + (pan >= 0 ? "+" : "") + pan + ' px</span>' +
+          '<span class="pill">窗口方向：' + (pan > 5 ? "向右 / Forward" : (pan < -5 ? "向左 / Backward" : "居中 Stationary")) + '</span>' +
+          '<span class="pill">物体表观方向：' + (pan > 5 ? "向左 / Backward (反向!)" : (pan < -5 ? "向右 / Forward (反向!)" : "居中")) + '</span>';
+      }
+
+      function drawZoom() {
+        const z = state.zoomFactor; // 0.5 .. 2.4
+        // Left: Scene with resizing window fixed around object
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(24, 48, 390, 246);
+        ctx.strokeRect(24, 48, 390, 246);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("场景取景窗：窗口固定在物体中心并改变尺寸", 24, 34);
+
+        const sceneCX = 219, sceneCY = 178;
+        drawHouseObject(sceneCX, sceneCY, 0.9);
+
+        // Smaller capture window -> Zoom In (enlarged on screen); larger capture window -> Zoom Out
+        const boxW = Math.min(350, Math.max(70, 180 / z));
+        const boxH = Math.min(220, Math.max(60, 130 / z));
+        ctx.strokeStyle = z >= 1 ? "#047857" : "#b45309";
+        ctx.lineWidth = 2.8;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(sceneCX - boxW / 2, sceneCY - boxH / 2, boxW, boxH);
+        ctx.setLineDash([]);
+        ctx.fillStyle = z >= 1 ? "#047857" : "#b45309";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Window 尺寸：" + Math.round(boxW) + "×" + Math.round(boxH), sceneCX, sceneCY - boxH / 2 - 8);
+
+        // Right: Screen View showing enlarged or decreased object
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 2.5;
+        ctx.fillRect(454, 48, 382, 246);
+        ctx.strokeRect(454, 48, 382, 246);
+
+        ctx.fillStyle = "#1d4ed8";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "left";
+        const modeName = z > 1.05 ? "Zooming In（画面放大）" : (z < 0.95 ? "Zooming Out（画面缩小）" : "1.0x 原始视图");
+        ctx.fillText("屏幕呈现结果：" + modeName, 454, 34);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(456, 50, 378, 242);
+        ctx.clip();
+        drawHouseObject(645, 178, 0.9 * z);
+        ctx.restore();
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Zooming：窗口固定锁定物体，通过调整窗口尺寸使物体视图按倍率放大 (Zoom In) 或缩小 (Zoom Out)", 430, 326);
+
+        readoutEl.innerHTML =
+          '<span class="pill">Zoom Factor: ' + z.toFixed(2) + 'x</span>' +
+          '<span class="pill">状态：' + (z > 1.05 ? "Zooming In (Enlarged)" : (z < 0.95 ? "Zooming Out (Decreased)" : "Original 1.0x")) + '</span>' +
+          '<span class="pill">特点：物体中心锁定，无 Panning 位移</span>';
+      }
+
+      function drawFractalBranch(x, y, len, angleDeg, depth, maxDepth) {
+        if (depth === 0) return;
+        const rad = (angleDeg * Math.PI) / 180;
+        const x2 = x + Math.cos(rad) * len;
+        const y2 = y + Math.sin(rad) * len;
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x2, y2);
+        ctx.strokeStyle = depth <= 2 ? "#047857" : (depth <= 4 ? "#1d4ed8" : "#334155");
+        ctx.lineWidth = Math.max(1.2, depth * 1.15);
+        ctx.stroke();
+
+        const spread = state.fractalAngle;
+        drawFractalBranch(x2, y2, len * 0.72, angleDeg - spread, depth - 1, maxDepth);
+        drawFractalBranch(x2, y2, len * 0.72, angleDeg + spread, depth - 1, maxDepth);
+      }
+
+      function drawFractal() {
+        const d = state.fractalDepth;
+        const totalSegs = Math.pow(2, d) - 1;
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("分形树迭代演示（Self-Similar Fractal Iteration）", 26, 32);
+
+        drawFractalBranch(290, 318, 78, -90, d, d);
+
+        // Right explanation box inside canvas
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(515, 50, 320, 240);
+        ctx.strokeRect(515, 50, 320, 240);
+
+        ctx.fillStyle = "#1d4ed8";
+        ctx.font = "bold 14px sans-serif";
+        ctx.fillText("单公式重复迭代机制：", 532, 80);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "13px monospace";
+        ctx.fillText("L(k+1) = 0.72 × L(k)", 532, 112);
+        ctx.fillText("θ_left  = θ(k) − " + state.fractalAngle + "°", 532, 138);
+        ctx.fillText("θ_right = θ(k) + " + state.fractalAngle + "°", 532, 164);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "13px sans-serif";
+        ctx.fillText("• 每次迭代输入 = 上一轮迭代输出", 532, 202);
+        ctx.fillText("• 当前迭代深度：Depth = " + d, 532, 228);
+        ctx.fillText("• 已生成自相似线段：2^" + d + " − 1 = " + totalSegs, 532, 254);
+
+        readoutEl.innerHTML =
+          '<span class="pill">Iteration Depth: ' + d + '</span>' +
+          '<span class="pill">Branch Angle: ±' + state.fractalAngle + '°</span>' +
+          '<span class="pill">总分形线段数：' + totalSegs + '</span>' +
+          '<span class="pill">核心定义：单一公式以先前结果为输入反复迭代</span>';
+      }
+
+      function drawCamera() {
+        const isLens = state.camType === "thinlens";
+        const ap = state.camAperture; // 10..100
+        const objDist = state.camObjDist; // 110..230
+        const camX = 430;
+        const axisY = 185;
+        const planeX = 210; // Image plane inside camera back
+        const objX = camX + objDist;
+        const objH = 82;
+
+        // Camera dark body box on the left (back to front)
+        ctx.fillStyle = "#f1f5f9";
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2;
+        ctx.fillRect(planeX - 24, 58, camX - planeX + 24, 254);
+        ctx.strokeRect(planeX - 24, 58, camX - planeX + 24, 254);
+
+        // Coordinate axes (Lecture 6 p.7: y goes straight up at camera front, z points into scene)
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([5, 4]);
+        // z-axis into scene (right)
+        ctx.beginPath();
+        ctx.moveTo(planeX - 10, axisY);
+        ctx.lineTo(815, axisY);
+        ctx.stroke();
+        // y-axis up at camera front
+        ctx.beginPath();
+        ctx.moveTo(camX, 315);
+        ctx.lineTo(camX, 34);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("+y 轴 (Straight Up)", camX + 8, 46);
+        ctx.fillText("+z 轴 (Into Scene →)", 680, axisY + 18);
+
+        // Image plane at back of camera
+        ctx.strokeStyle = "#1d4ed8";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(planeX, 76);
+        ctx.lineTo(planeX, 294);
+        ctx.stroke();
+        ctx.fillStyle = "#1d4ed8";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("像平面", planeX - 50, 96);
+        ctx.fillText("Image Plane", planeX - 50, 114);
+
+        // Front aperture / lens barrier
+        const halfOpen = isLens ? Math.max(22, ap * 0.65) : Math.max(5, Math.min(20, ap * 0.2));
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(camX, 58);
+        ctx.lineTo(camX, axisY - halfOpen);
+        ctx.moveTo(camX, axisY + halfOpen);
+        ctx.lineTo(camX, 312);
+        ctx.stroke();
+
+        if (isLens) {
+          // Draw convex thin lens
+          ctx.beginPath();
+          ctx.ellipse(camX, axisY, 12, halfOpen, 0, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(59,130,246,0.22)";
+          ctx.fill();
+          ctx.strokeStyle = "#1d4ed8";
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        // Upright object in scene (+z)
+        ctx.strokeStyle = "#047857";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(objX, axisY);
+        ctx.lineTo(objX, axisY - objH);
+        ctx.stroke();
+        // Arrowhead
+        ctx.beginPath();
+        ctx.moveTo(objX - 9, axisY - objH + 14);
+        ctx.lineTo(objX, axisY - objH);
+        ctx.lineTo(objX + 9, axisY - objH + 14);
+        ctx.stroke();
+        ctx.fillStyle = "#047857";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("外部物体 (Object)", objX, axisY - objH - 12);
+
+        // Compute inverted image height by similar triangles
+        const focalDist = camX - planeX; // 220
+        const imgH = Math.min(96, (objH * focalDist) / objDist);
+        const imgTipY = axisY + imgH;
+
+        // Draw light rays
+        ctx.strokeStyle = isLens ? "rgba(180,83,9,0.85)" : "rgba(185,28,28,0.85)";
+        ctx.lineWidth = 1.8;
+        if (isLens) {
+          // Multiple rays from object tip bent by thin lens to focus sharply at (planeX, imgTipY)
+          const lensHits = [-halfOpen * 0.78, -halfOpen * 0.38, 0, halfOpen * 0.38, halfOpen * 0.78];
+          lensHits.forEach(function (dy) {
+            ctx.beginPath();
+            ctx.moveTo(objX, axisY - objH);
+            ctx.lineTo(camX, axisY + dy);
+            ctx.lineTo(planeX, imgTipY);
+            ctx.stroke();
+          });
+        } else {
+          // Straight rays through pinhole (wider pinhole -> blur spread!)
+          const spread = halfOpen * 0.85;
+          [-spread, 0, spread].forEach(function (dy) {
+            const slope = ((axisY + dy) - (axisY - objH)) / (camX - objX);
+            const hitY = (axisY + dy) + slope * (planeX - camX);
+            ctx.beginPath();
+            ctx.moveTo(objX, axisY - objH);
+            ctx.lineTo(camX, axisY + dy);
+            ctx.lineTo(planeX, hitY);
+            ctx.stroke();
+          });
+        }
+
+        // Inverted image on back plane
+        ctx.strokeStyle = isLens ? "#047857" : "#b91c1c";
+        ctx.lineWidth = isLens ? 4 : Math.min(9, 2 + halfOpen * 0.35);
+        ctx.beginPath();
+        ctx.moveTo(planeX + 3, axisY);
+        ctx.lineTo(planeX + 3, imgTipY);
+        ctx.stroke();
+        ctx.fillStyle = isLens ? "#047857" : "#b91c1c";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText("倒立实像 (Inverted)", planeX + 12, Math.min(300, imgTipY + 4));
+
+        // Title inside canvas
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 14px sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillText(isLens ? "Thin-Lens Model：透镜汇聚多束光线 → 短时间明亮清晰成像" : "Pinhole Model：无透镜直线穿孔 → 进光少（孔大则模糊）", 26, 26);
+
+        const lightScore = isLens ? Math.min(100, Math.round(45 + ap * 0.55)) : Math.min(38, Math.round(6 + ap * 0.32));
+        const sharpness = isLens ? "高锐度聚集焦点 (Sharp)" : (ap <= 20 ? "清晰但较暗 (Dim & Sharp)" : "孔径偏大导致散焦模糊 (Blurry)");
+        readoutEl.innerHTML =
+          '<span class="pill">Model: ' + (isLens ? "Thin-Lens (现代主流)" : "Pinhole (早期无透镜)") + '</span>' +
+          '<span class="pill">相对进光量：' + lightScore + '%</span>' +
+          '<span class="pill">成像状态：' + sharpness + '</span>' +
+          '<span class="pill">坐标轴：y↑ 向上 · z→ 指向场景</span>';
+      }
+
+      function drawSandbox() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        if (state.mode === "morph") drawMorph();
+        else if (state.mode === "pan") drawPan();
+        else if (state.mode === "zoom") drawZoom();
+        else if (state.mode === "fractal") drawFractal();
+        else if (state.mode === "camera") drawCamera();
+      }
+
+      modeBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.mode = btn.getAttribute("data-mode");
+          modeBtns.forEach(function (b) {
+            const active = b === btn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-selected", active ? "true" : "false");
+          });
+          renderControls();
+          drawSandbox();
+        });
+      });
+
+      renderControls();
+      drawSandbox();
+
+      /* =========================================================================
+         2. 2-Hour Exam Strategy Stepper (CourseEngine.initStepper)
+         ========================================================================= */
+      CourseEngine.initStepper("examStrategyStepper", [
+        {
+          label: "0–10m 选题",
+          title: "前 10 分钟：通览全卷，锁定“Q1 + 2 道最高把握题”",
+          html: "<p><strong>行动动作</strong>：拿到试卷先读完 Q1–Q5 全部小问与配分（每题 20 分，满分 60 分），在草稿纸标记每道选做题的“公式确定度 + 画图把握度”。</p>" +
+                "<ul><li><strong>稳妥第一梯队</strong>：<strong>Q2</strong>（纯 2D/3D 变换矩阵，计算结果唯一、零语言扣分风险）。</li>" +
+                "<li><strong>第二选做建议</strong>：手算稳选 <strong>Q3</strong>（DDA + Bresenham 表格清晰）；概念画图强选 <strong>Q5</strong>（光源/光追/Z-Buffer/纹理均为高辨识度模块）。</li></ul>"
+        },
+        {
+          label: "10–45m Q1 必答",
+          title: "10–45 分钟（35m）：稳拿必答题 Q1（20 分）",
+          html: "<p>Q1 含 4 小题，每题 5 分，控制每小题 <strong>8–9 分钟</strong>，绝不拖延到选做题时间。</p>" +
+                "<ul><li><strong>Q1(a)(b)</strong>：先给定义，再给 2–3 个具体例子（Video game / TV；Movies / GUI 的 Window/Icon/Menu/Button）。</li>" +
+                "<li><strong>Q1(c) DVST</strong>：必须写出 <strong>Primary Gun（存储电荷图案）</strong>与 <strong>Flood/Secondary Gun（持续发光显示）</strong>及存储栅网。</li>" +
+                "<li><strong>Q1(d) 2D vs 3D</strong>：列表对比维度 + <strong>必画 2D (X,Y) 与 3D (X,Y,Z) 坐标对比图</strong>！</li></ul>"
+        },
+        {
+          label: "45–80m 选做 #1",
+          title: "45–80 分钟（35m）：高效拿下选做题 #1（推荐 Q2）",
+          html: "<p>以 2024 Q2 为例，计算题切忌只写最终坐标——<strong>必须写出通用矩阵公式，再逐点写出矩阵乘法过程</strong>，既拿满步骤分又避免心算错位。</p>" +
+                "<ul><li><strong>Q2(a) 2D 平移 (6m)</strong>：写 <span class=\"math\">x<sub>1</sub>=x<sub>0</sub>+T<sub>x</sub>, y<sub>1</sub>=y<sub>0</sub>+T<sub>y</sub></span>、3×3 齐次矩阵，并画平移向量示意图。</li>" +
+                "<li><strong>Q2(b) xy 平面反射 (7m)</strong>：牢记“缺 z 轴 → z 取反”，写 4×4 矩阵 <code class=\"inline\">diag(1,1,−1,1)</code>。</li>" +
+                "<li><strong>Q2(c) 3D 缩放 (7m)</strong>：用科学计算器逐项复核 <code class=\"inline\">S(3,4,4)</code> 乘 P/Q/R/T 四顶点。</li></ul>"
+        },
+        {
+          label: "80–115m 选做 #2",
+          title: "80–115 分钟（35m）：攻克选做题 #2（Q3 / Q4 / Q5 三选一）",
+          html: "<p>严格控制节奏，避免在某一小问卡壳超过 10 分钟。</p>" +
+                "<ul><li><strong>若选 Q3</strong>：Seed Fill 与 Scan-Line Fill 各画一幅简图；Bresenham 用 4 列表格写出 <code class=\"inline\">k | pk | 下一点 | pk+1</code>，验证终点正好落在 <strong>(14, 22)</strong>！</li>" +
+                "<li><strong>若选 Q4</strong>：注意真题编号跳过了 (c) 直接到 (d)；文本裁剪画串/字包围盒对比，漫反射/镜面反射画法线 N、入射 L、反射 R、视角 V。</li>" +
+                "<li><strong>若选 Q5</strong>：4 小题均 5 分，Q5(b) 光追图和 Q5(d) UV 纹理映射图必须标明光线与映射箭头。</li></ul>"
+        },
+        {
+          label: "115–120m 终检",
+          title: "最后 5 分钟：防丢分 3 项硬核终检",
+          html: "<ol><li><strong>题数核查</strong>：确认答题册清晰标明 <strong>Q1 + 恰好 2 道选做题</strong>（多做不加分反而浪费时间）。</li>" +
+                "<li><strong>符号与终点复算</strong>：复查 3D 反射负号、缩放乘法与 Bresenham 步数是否精确匹配目标终点。</li>" +
+                "<li><strong>配图扫雷</strong>：回看所有含 <em>\"diagram\"</em> 字样的题干，补齐坐标轴标签（X/Y/Z）、光线箭头与关键点名称。</li></ol>"
+        }
+      ]);
+
+      /* =========================================================================
+         3. Interactive 2024-CS426FZ-January Full Past Exam Panel + 2-Hour Timer
+         ========================================================================= */
+      const EXAM_DATA = [
+        {
+          id: "Q1",
+          compulsory: true,
+          title: "QUESTION 1（必答题 Compulsory · 20 marks）",
+          days: "Day 1 & Day 2",
+          parts: [
+            { code: "(a)", marks: 5, text: "Explain the interactive graphics and passive graphics systems with examples." },
+            { code: "(b)", marks: 5, text: "Describe the applications of computer graphics in the field of entertainment and in the creation of graphical user interfaces." },
+            { code: "(c)", marks: 5, text: "Explain the functions of each and every component of a direct view storage tube (DVST) display device." },
+            { code: "(d)", marks: 5, text: "Distinguish between 2-dimensional and 3-dimensional representations in computer graphics. Include diagrams for each type with your answer." }
+          ],
+          rubric:
+            "<strong>Q1 满分要点（20 marks）：</strong><ul>" +
+            "<li><strong>(a) 5m</strong>：<strong>Interactive</strong>（双向实时交互，用户通过输入设备控制画面，如 3D 视频游戏、CAD、飞行模拟器）vs <strong>Passive</strong>（单向展示、用户无法干预内容，如传统电视节目、录播影片）。</li>" +
+            "<li><strong>(b) 5m</strong>：<strong>Entertainment</strong>（电影特效/VFX、动画片、TV 制作、游戏、音乐视频）+ <strong>GUI</strong>（用图形元素替代纯命令行，必须列举组件：Windows、Icons、Menus、Buttons、Dialog boxes、Tabs、Scrollbars）。</li>" +
+            "<li><strong>(c) 5m</strong>：<strong>Primary Gun（主写入枪）</strong>将图像以正电荷形式写入荧光屏后方存储栅网；<strong>Flood / Secondary Gun（泛光/辅助枪）</strong>持续发射低速电子流穿过正电荷区照亮荧光屏；外加 <strong>Storage Grid/Mesh</strong>、<strong>Focusing/Deflection 系统</strong>与 <strong>Phosphor Screen</strong>（特点：高分辨率无闪烁，无需帧缓冲，但难以局部擦除）。</li>" +
+            "<li><strong>(d) 5m</strong>：<strong>2D</strong> 仅含宽/高两轴 (X, Y)，平面无深度（如圆、矩形、平面图纸）；<strong>3D</strong> 含宽/高/深三轴 (X, Y, Z)，具透视、遮挡与明暗立体感（如立方体、球体）。<strong>【必画图】</strong>分别画出标注 X/Y 的平面正方形与标注 X/Y/Z 的立体立方体。</li></ul>"
+        },
+        {
+          id: "Q2",
+          compulsory: false,
+          title: "QUESTION 2（选做推荐 #1 · 2D/3D 变换矩阵手算 · 20 marks）",
+          days: "Day 2 & Day 3",
+          parts: [
+            { code: "(a)", marks: 6, text: "Explain the 2D translation technique with appropriate diagrams." },
+            { code: "(b)", marks: 7, text: "A 3D triangle with coordinate points is given by P(4, 5, 2), Q(7, 5, 3), R(6, 7, 4). Apply reflection on the xy plane and find the new coordinate points of triangle." },
+            { code: "(c)", marks: 7, text: "A 3D object has coordinates P(1, 4, 4), Q(4, 4, 6), R(4, 1, 2), T(1, 1, 1) and scaling parameters 3 along x, 4 along y, 4 along z. Apply scaling to find the new coordinates." }
+          ],
+          rubric:
+            "<strong>Q2 满分要点与精确算解（20 marks）：</strong><ul>" +
+            "<li><strong>(a) 6m</strong>：刚体沿直线位移不改变大小与朝向；方程 <span class=\"math\">x<sub>1</sub> = x<sub>0</sub> + T<sub>x</sub>, y<sub>1</sub> = y<sub>0</sub> + T<sub>y</sub></span>；列向量形式 <span class=\"math\">P' = P + T</span> 及 3×3 齐次矩阵 <code class=\"inline\">[[1,0,Tx],[0,1,Ty],[0,0,1]]</code>。<strong>【必画图】</strong>2D 坐标轴中画出原图形与平移矢量 <code class=\"inline\">(Tx, Ty)</code> 后的新位置。</li>" +
+            "<li><strong>(b) 7m</strong>：关于 <strong>xy 平面反射</strong>→ 缺 z 轴故 z 取负，4×4 矩阵为 <code class=\"inline\">diag(1, 1, −1, 1)</code>。逐点左乘结果：<strong>P'(4, 5, −2)</strong>、<strong>Q'(7, 5, −3)</strong>、<strong>R'(6, 7, −4)</strong>。</li>" +
+            "<li><strong>(c) 7m</strong>：3D 缩放矩阵 <code class=\"inline\">S(3, 4, 4) = diag(3, 4, 4, 1)</code>。逐点左乘得：<strong>P'(3, 16, 16)</strong>、<strong>Q'(12, 16, 24)</strong>、<strong>R'(12, 4, 8)</strong>、<strong>T'(3, 4, 4)</strong>。</li></ul>"
+        },
+        {
+          id: "Q3",
+          compulsory: false,
+          title: "QUESTION 3（选做推荐 #2 · 区域填充与直线算法 · 20 marks）",
+          days: "Day 4",
+          parts: [
+            { code: "(a)", marks: 6, text: "Explain the characteristics of seed fill and scan line methods in filled region processing, use diagrams to support your explanation." },
+            { code: "(b)", marks: 7, text: "State the digital differential analyzer (DDA) line drawing algorithm." },
+            { code: "(c)", marks: 7, text: "A line has a starting point (9, 18) and ending point (14, 22). Apply the Bresenham's Line Drawing algorithm to plot a line." }
+          ],
+          rubric:
+            "<strong>Q3 满分要点与精确算解（20 marks）：</strong><ul>" +
+            "<li><strong>(a) 6m</strong>：<strong>Seed Fill</strong> 从内部种子像素向 4/8 邻域递归填充（含 Boundary Fill 遇边界色停止、Flood Fill 替换旧色，适合不规则区域但栈开销大）；<strong>Scan-Line Fill</strong> 用水平扫描线求与多边形各边交点、按 x 排序并成对填充区间（高效规范）。<strong>【必画图】</strong>两幅示意图分别画出种子扩散与水平扫描线成对交点。</li>" +
+            "<li><strong>(b) 7m</strong>：计算 <span class=\"math\">Δx = x<sub>2</sub>−x<sub>1</sub>, Δy = y<sub>2</sub>−y<sub>1</sub>, m = Δy/Δx</span>；分 3 情况：<code class=\"inline\">m &lt; 1</code> 时 <code class=\"inline\">(x+1, y+m)</code>；<code class=\"inline\">m &gt; 1</code> 时 <code class=\"inline\">(x+1/m, y+1)</code>；<code class=\"inline\">m = 1</code> 时 <code class=\"inline\">(x+1, y+1)</code>；每步四舍五入取整绘点直至终点（说明浮点累积误差）。</li>" +
+            "<li><strong>(c) 7m</strong>：<span class=\"math\">Δx = 14−9 = 5</span>, <span class=\"math\">Δy = 22−18 = 4</span> (<span class=\"math\">0 ≤ m = 0.8 ≤ 1</span>)；<span class=\"math\">2Δy = 8</span>, <span class=\"math\">2Δy−2Δx = −2</span>, <span class=\"math\">p<sub>0</sub> = 2Δy−Δx = 3</span>。<br>" +
+            "起点 <strong>(9,18)</strong> → k=0: p<sub>0</sub>=3≥0 → <strong>(10,19)</strong>, p<sub>1</sub>=1 → k=1: p<sub>1</sub>=1≥0 → <strong>(11,20)</strong>, p<sub>2</sub>=−1 → k=2: p<sub>2</sub>=−1&lt;0 → <strong>(12,20)</strong>, p<sub>3</sub>=7 → k=3: p<sub>3</sub>=7≥0 → <strong>(13,21)</strong>, p<sub>4</sub>=5 → k=4: p<sub>4</sub>=5≥0 → <strong>(14,22)</strong>！</li></ul>"
+        },
+        {
+          id: "Q4",
+          compulsory: false,
+          title: "QUESTION 4（裁剪算法与光照反射 · 20 marks · 注：原卷编号为 a/b/d）",
+          days: "Day 5 & Day 6",
+          parts: [
+            { code: "(a)", marks: 6, text: "Describe the characteristics of all-or-none string-clipping and all-or-none character-clipping in the text clipping technique. Include suitable diagrams." },
+            { code: "(b)", marks: 7, text: "What is point clipping, explain the point clipping algorithm." },
+            { code: "(d)", marks: 7, text: "Describe the diffuse reflection and specular reflection technique of light. Include a diagram with your answer." }
+          ],
+          rubric:
+            "<strong>Q4 满分要点（20 marks）：</strong><ul>" +
+            "<li><strong>(a) 6m</strong>：<strong>All-or-none string clipping</strong>（最快最简：检测整个字符串包围盒，只要任一角越界就整串丢弃）；<strong>All-or-none character clipping</strong>（逐字符检测包围盒：完全在窗内的字符保留，越界字符丢弃）。<strong>【必画图】</strong>画裁剪窗截断字符串（如 \"GRAPHICS\"）在两种模式下的保留对比。</li>" +
+            "<li><strong>(b) 7m</strong>：判断点 <span class=\"math\">P(p, q)</span> 是否位于矩形裁剪窗口 <span class=\"math\">[x<sub>wmin</sub>, x<sub>wmax</sub>] × [y<sub>wmin</sub>, y<sub>wmax</sub>]</span> 内；算法检验四不等式 <span class=\"math\">x<sub>wmin</sub> ≤ p ≤ x<sub>wmax</sub></span> 且 <span class=\"math\">y<sub>wmin</sub> ≤ q ≤ y<sub>wmax</sub></span>，全满足则显示，任一不满足则剔除（常用于粒子/星空）。</li>" +
+            "<li><strong>(d) 7m</strong>：<strong>Diffuse（漫反射/Lambertian）</strong>：粗糙表面各向均匀散射，与观察者无关，<span class=\"math\">I<sub>d</sub> = I<sub>p</sub> K<sub>d</sub> cosθ = I<sub>p</sub> K<sub>d</sub> (N̂·L̂)</span>；<strong>Specular（镜面反射/Phong）</strong>：光滑表面集中沿反射方向产生高光，依赖视角夹角 α 与高光指数 n，<span class=\"math\">I<sub>s</sub> = I<sub>p</sub> cos<sup>n</sup>(α) W(θ)</span>。<strong>【必画图】</strong>分别画出粗糙面均匀放射箭头与光滑面含 N/L/R/V/α 的高光波瓣图。</li></ul>"
+        },
+        {
+          id: "Q5",
+          compulsory: false,
+          title: "QUESTION 5（选做推荐 #3 · 光源、光追、Z-Buffer 与纹理映射 · 20 marks）",
+          days: "Day 6",
+          parts: [
+            { code: "(a)", marks: 5, text: "Discuss different types of light sources which can be used to light a scene." },
+            { code: "(b)", marks: 5, text: "Explain the ray tracing rendering technique with appropriate diagram." },
+            { code: "(c)", marks: 5, text: "Describe the functions of z-buffer." },
+            { code: "(d)", marks: 5, text: "Explain the texture-mapping technique in rendering. Include a suitable diagram with your answer." }
+          ],
+          rubric:
+            "<strong>Q5 满分要点（20 marks）：</strong><ul>" +
+            "<li><strong>(a) 5m</strong>：3 类光源：① <strong>Point Source（点光源）</strong>向四周发散且随距离衰减（如灯泡）；② <strong>Parallel Source（平行光源）</strong>无限远发射平行等强光线（如太阳）；③ <strong>Distributed / Area Source（分布/面光源）</strong>由有限发光面发射柔和阴影（如日光灯管）。</li>" +
+            "<li><strong>(b) 5m</strong>：<strong>Ray Tracing</strong> 源于笛卡尔玻璃球彩虹实验，从相机/眼睛穿过像平面像素反向追踪光线到 3D 场景，计算主交点、阴影射线及递归反射/折射，实现照片级真实感。<strong>【必画图】</strong>Eye → Image Plane → 3D 球体 → Light 阴影线 + 反射/折射光线。</li>" +
+            "<li><strong>(c) 5m</strong>：<strong>Z-Buffer（深度缓冲）</strong>是帧缓冲扩展的图像空间消隐算法，维护与屏幕同尺寸的双二维数组 <code class=\"inline\">Intensity(x,y)</code> 与 <code class=\"inline\">Depth z(x,y)</code>（初始化为最大背景深度）；逐像素比较深度，保留离观察者更近表面的颜色并更新深度，支持任意多边形绘制顺序。</li>" +
+            "<li><strong>(d) 5m</strong>：<strong>Texture Mapping</strong> 将二维纹理图像坐标 <code class=\"inline\">(u, v)</code> 映射到三维几何表面 <code class=\"inline\">(x, y, z)</code>，无需增加大量多边形即可赋予木纹/砖墙/皮肤等丰富细节。<strong>【必画图】</strong>左侧 2D 纹理网格 (u,v) 通过映射箭头包裹到右侧 3D 球体或立方体表面。</li></ul>"
+        }
+      ];
+
+      let timerSeconds = 7200;
+      let timerInterval = null;
+      let selectedElectives = ["Q2", "Q3"];
+      let checkedParts = {};
+      let openRubrics = {};
+
+      function formatTime(sec) {
+        const h = Math.floor(sec / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        return [h, m, s].map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+      }
+
+      function updateTimerUI() {
+        const el = document.getElementById("timerDisplay");
+        el.textContent = formatTime(timerSeconds);
+        el.classList.toggle("urgent", timerSeconds <= 600);
+      }
+
+      function stopTimer() {
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        document.getElementById("timerStartBtn").textContent = "开始计时";
+      }
+
+      document.getElementById("timerPreset").addEventListener("change", function (e) {
+        stopTimer();
+        timerSeconds = Number(e.target.value);
+        updateTimerUI();
+      });
+
+      document.getElementById("timerStartBtn").addEventListener("click", function () {
+        if (timerInterval) {
+          stopTimer();
+        } else {
+          if (timerSeconds <= 0) timerSeconds = Number(document.getElementById("timerPreset").value);
+          document.getElementById("timerStartBtn").textContent = "⏸ 暂停计时";
+          timerInterval = setInterval(function () {
+            if (timerSeconds > 0) {
+              timerSeconds--;
+              updateTimerUI();
+            } else {
+              stopTimer();
+            }
+          }, 1000);
+        }
+      });
+
+      function renderExamPanel() {
+        // Sync elective chip styles
+        ["Q2", "Q3", "Q4", "Q5"].forEach(function (qid) {
+          const chip = document.getElementById("chip-" + qid);
+          const input = chip.querySelector("input");
+          const isSel = selectedElectives.indexOf(qid) !== -1;
+          input.checked = isSel;
+          chip.classList.toggle("selected", isSel);
+        });
+
+        const validCombo = selectedElectives.length === 2;
+        const activeIds = ["Q1"].concat(selectedElectives);
+        let activeTotalParts = 0;
+        let activeDoneParts = 0;
+        EXAM_DATA.forEach(function (q) {
+          if (activeIds.indexOf(q.id) !== -1) {
+            q.parts.forEach(function (pt) {
+              activeTotalParts++;
+              if (checkedParts[q.id + pt.code]) activeDoneParts++;
+            });
+          }
+        });
+
+        document.getElementById("examStatusBar").innerHTML =
+          '<span class="pill" style="border-color:' + (validCombo ? '#6ee7b7' : '#fca5a5') + ';color:' + (validCombo ? '#047857' : '#b91c1c') + ';">' +
+            (validCombo ? '✓ 合法考场组合：Q1 + ' + selectedElectives.join(' + ') + '（满分 60 分）' : '⚠ 请恰好勾选 2 道选做题（当前已选 ' + selectedElectives.length + ' 道）') +
+          '</span>' +
+          '<span class="pill">所选组合子题完成度：' + activeDoneParts + ' / ' + activeTotalParts + '</span>';
+
+        const container = document.getElementById("examQuestionsContainer");
+        container.innerHTML = EXAM_DATA.map(function (q) {
+          const isActive = q.compulsory || selectedElectives.indexOf(q.id) !== -1;
+          const cardCls = "exam-q-card " + (q.compulsory ? "compulsory" : (isActive ? "active-choice" : "unselected"));
+          const isOpen = !!openRubrics[q.id];
+          return '<article class="' + cardCls + '">' +
+            '<div class="exam-q-header">' +
+              '<div>' +
+                '<strong style="font-size:15.5px;color:#0f172a;">' + q.title + '</strong> ' +
+                '<span class="badge">' + q.days + '</span>' +
+              '</div>' +
+              '<button type="button" class="btn" data-rubric="' + q.id + '" aria-label="Toggle model rubric for ' + q.id + '">' +
+                (isOpen ? '收起满分要点 ▲' : '对照满分评分要点 ▼') +
+              '</button>' +
+            '</div>' +
+            '<ul class="subpart-list">' +
+              q.parts.map(function (pt) {
+                const key = q.id + pt.code;
+                const chk = !!checkedParts[key];
+                return '<li>' +
+                  '<input type="checkbox" id="chk-' + key + '" data-part="' + key + '" ' + (chk ? 'checked' : '') + ' aria-label="Mark ' + q.id + ' ' + pt.code + ' completed">' +
+                  '<label for="chk-' + key + '" style="cursor:pointer;"><strong>' + pt.code + ' (' + pt.marks + 'm)</strong> ' + pt.text + '</label>' +
+                '</li>';
+              }).join("") +
+            '</ul>' +
+            '<div class="rubric-box' + (isOpen ? ' show' : '') + '">' + q.rubric + '</div>' +
+          '</article>';
+        }).join("");
+
+        container.querySelectorAll("[data-rubric]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const qid = btn.getAttribute("data-rubric");
+            openRubrics[qid] = !openRubrics[qid];
+            renderExamPanel();
+          });
+        });
+
+        container.querySelectorAll("[data-part]").forEach(function (chk) {
+          chk.addEventListener("change", function () {
+            checkedParts[chk.getAttribute("data-part")] = chk.checked;
+            renderExamPanel();
+          });
+        });
+      }
+
+      document.querySelectorAll(".elective-chk").forEach(function (inp) {
+        inp.addEventListener("change", function () {
+          const val = inp.value;
+          if (inp.checked) {
+            if (selectedElectives.indexOf(val) === -1) selectedElectives.push(val);
+            if (selectedElectives.length > 2) selectedElectives.shift();
+          } else {
+            selectedElectives = selectedElectives.filter(function (x) { return x !== val; });
+          }
+          renderExamPanel();
+        });
+      });
+
+      document.getElementById("toggleAllRubricsBtn").addEventListener("click", function () {
+        const allOpen = EXAM_DATA.every(function (q) { return !!openRubrics[q.id]; });
+        EXAM_DATA.forEach(function (q) { openRubrics[q.id] = !allOpen; });
+        renderExamPanel();
+      });
+
+      document.getElementById("timerResetBtn").addEventListener("click", function () {
+        stopTimer();
+        document.getElementById("timerPreset").value = "7200";
+        timerSeconds = 7200;
+        selectedElectives = ["Q2", "Q3"];
+        checkedParts = {};
+        openRubrics = {};
+        updateTimerUI();
+        renderExamPanel();
+      });
+
+      updateTimerUI();
+      renderExamPanel();
+
+      /* =========================================================================
+         4. Full-Week Interleaved Spaced-Recall Flashcards (Days 1-7)
+         ========================================================================= */
+      CourseEngine.initFlashcards("day07Flashcards", [
+        {
+          tag: "Day 1 · Hardware",
+          q: "DVST（直视存储管）的两支电子枪分别叫什么？各自核心作用是什么？",
+          a: "<strong>Primary Gun（主写入枪）</strong>：将图形以正电荷分布存储到屏幕后方的存储栅网；<strong>Flood / Secondary Gun（泛光辅助枪）</strong>：持续发射低速电子束维持屏幕高亮无闪烁显示。"
+        },
+        {
+          tag: "Day 3 · 3D Matrix",
+          q: "3D 绕 Y 轴逆时针旋转 R<sub>y</sub>(θ) 矩阵中，sinθ 与 −sinθ 在哪一位置？为何与 R<sub>x</sub>/R<sub>z</sub> 符号相反？",
+          a: "第 1 行第 3 列为 <strong>+sinθ</strong>，第 3 行第 1 列为 <strong>−sinθ</strong>（与 R<sub>x</sub>/R<sub>z</sub> 相反）。因右手坐标系中绕 Y 轴正方向旋转是从 <strong>Z 轴转往 X 轴</strong>，而非 X 转往 Z。"
+        },
+        {
+          tag: "Day 4 · Bresenham",
+          q: "Bresenham 画线算法（0 ≤ m ≤ 1）的初始决策参数 p<sub>0</sub> 及两个递推更新式是什么？",
+          a: "<span class=\"math\">p<sub>0</sub> = 2Δy − Δx</span>；当 <span class=\"math\">p<sub>k</sub> &lt; 0</span> 时选 (x+1, y) 且 <span class=\"math\">p<sub>k+1</sub> = p<sub>k</sub> + 2Δy</span>；当 <span class=\"math\">p<sub>k</sub> ≥ 0</span> 时选 (x+1, y+1) 且 <span class=\"math\">p<sub>k+1</sub> = p<sub>k</sub> + 2Δy − 2Δx</span>。"
+        },
+        {
+          tag: "Day 5 · Clipping",
+          q: "Cohen-Sutherland 区域码的 4 位顺序（TBRL）及按位 OR / AND 判定规则是什么？",
+          a: "位序 <strong>Top(1000) · Bottom(0100) · Right(0010) · Left(0001)</strong>，窗内 0000。<strong>OR == 0000</strong> 全可见；<strong>AND ≠ 0000</strong> 全不可见剔除；<strong>AND == 0000</strong> 需计算边界交点裁剪。"
+        },
+        {
+          tag: "Day 6 · Lighting & Shading",
+          q: "Diffuse 漫反射与 Specular 镜面反射的核心差异是什么？Flat / Gouraud / Phong 着色各插值什么？",
+          a: "Diffuse (<span class=\"math\">I<sub>p</sub>K<sub>d</sub>cosθ</span>) 粗糙面各向同性、<strong>与观察者无关</strong>；Specular (<span class=\"math\">I<sub>p</sub>cos<sup>n</sup>α·W(θ)</span>) 光滑面高光、<strong>强依赖视角</strong>。Flat 每面单色；Gouraud 插值<strong>顶点颜色/强度</strong>；Phong 逐像素插值<strong>法向量</strong>。"
+        },
+        {
+          tag: "Day 7 · OpenGL & GPU",
+          q: "OpenGL 的 gl / glu / glut 三套库如何分工？CUDA 与 OpenCL 的核心取舍是什么？",
+          a: "<strong>gl</strong> 核心图元与变换（glVertex/glColor）；<strong>glu</strong> 相机投影与二次曲面（gluLookAt）；<strong>glut</strong> 跨 OS 窗口与键鼠事件（glutCreateWindow）。<strong>CUDA</strong> 生态最强但锁定 NVIDIA 硬件；<strong>OpenCL</strong> 跨 CPU/GPU/DSP/FPGA 异构但更复杂。"
+        }
+      ]);
+
+      /* =========================================================================
+         5. Final Capstone Anti-Clue Mastery Quiz (6 Balanced MCQs, day07)
+         ========================================================================= */
+      CourseEngine.initQuiz("day07Quiz", [
+        {
+          stem: "在计算机动画的 Panning（水平平移）操作中，如果将固定尺寸的取景窗口沿场景向右（Forward）移动，屏幕中的静止物体会呈现怎样的运动，且 Morphing 的规范流程共有几步？",
+          options: [
+            "物体显得同步向右加速移动；Morphing 共分 2 步完成颜色渐变与插值。",
+            "物体保持静止仅尺寸放大；Morphing 共分 4 步先建立骨骼再渲染关键帧。",
+            "物体显得向相反方向向左移动；Morphing 共分 3 步先定首尾帧再选点变换。",
+            "物体围绕窗口中心逆时针旋转；Morphing 共分 3 步依赖单一公式重复迭代。"
+          ],
+          answer: 2,
+          explain: "Panning 移动固定尺寸窗口时，物体表观移动方向与窗口<strong>完全相反</strong>（窗口向右/前，物体向左/后）；Morphing 严格包含 3 步：添加首尾关键帧 → 选取两图对应关键点 → 关键点平滑变换（单一公式迭代属于 Fractals）。"
+        },
+        {
+          stem: "关于 Lecture 6 的相机模型与机械部件对比，下列哪一项陈述完全符合课程原文？",
+          options: [
+            "Leaf-type 快门由传感器前重叠金属叶片快速开合，而 Prime 镜头焦距固定但更轻便。",
+            "Focal-plane 快门由重叠金属叶片快速开合，而 Zoom 镜头焦距固定但成像亮度更高。",
+            "Pinhole 相机利用凸透镜短时间汇聚强光，而 Thin-Lens 相机不用透镜仅靠微小针孔。",
+            "Viewfinder 是接收反光镜投影的对焦玻璃，而 Focusing Screen 是机身背面数字取景窗。"
+          ],
+          answer: 0,
+          explain: "Leaf-type shutter 位于传感器前、靠重叠金属叶片快速开合（Focal-plane 为双帘幕且课件指出速度较慢）；Prime lens 焦距固定但轻便易携带（Zoom lens 由透镜组构成、焦距灵活但更重）。Pinhole 无透镜、Thin-Lens 用透镜；Focusing Screen 接收反光镜投影，Viewfinder 是背面取景窗。"
+        },
+        {
+          stem: "比较显卡连接显示器的 3 种常见物理接口（VGA、HDMI、DVI），以下哪项规格对应完全准确？",
+          options: [
+            "VGA 为数字接口最高支持 2560×1600，HDMI 仅传输音频，DVI 为模拟低清接口。",
+            "VGA 为高带宽音视频同步数字接口，HDMI 由 IBM 于 1987 年发布，DVI 限 640×480。",
+            "VGA 与 DVI 均采用模拟信号仅支持 640×480，HDMI 是唯一支持数字视频的接口。",
+            "VGA 为 IBM 模拟接口（640×480 较低画质），DVI 数字高达 2560×1600，HDMI 传高清音视频。"
+          ],
+          answer: 3,
+          explain: "VGA（IBM 1987）使用<strong>模拟信号</strong>，标准分辨率 640×480、画质较低；DVI 为 PC 行业数字视频接口，最高可达 <strong>2560×1600</strong>；HDMI 为高带宽数字多媒体接口，可同步传输高清视频与音频。"
+        },
+        {
+          stem: "某团队需要编写可在不同厂商的 CPU、GPU、DSP 与 FPGA 异构加速器上运行的并行计算程序，应选择哪种标准？它与 NVIDIA CUDA 的核心权衡是什么？",
+          options: [
+            "选择 OpenMP，它专为跨厂商 FPGA 硬件设计，但仅支持 Python 与 Matlab 语言。",
+            "选择 OpenCL，它支持跨厂商异构硬件，但相比生态最成熟的 CUDA 使用更复杂。",
+            "选择 NVIDIA CUDA，它原生支持全品牌 GPU 与 DSP，只是缺乏成熟并行计算库。",
+            "选择 OpenACC，它只运行在单核 CPU 平台，且完全锁定于特定显示器接口驱动。"
+          ],
+          answer: 1,
+          explain: "<strong>OpenCL</strong> 是跨 CPU/GPU/DSP/FPGA 的异构计算框架，避免了 CUDA <strong>锁定 NVIDIA 硬件与专有驱动</strong>的缺点，但编程使用更复杂且在 HPC 领域不如 CUDA 普及。OpenMP 最初面向 CPU 多线程；OpenACC 面向异构 CPU/GPU 指令式并行。"
+        },
+        {
+          stem: "在 OpenGL 应用开发中，调用 gluLookAt、glutCreateWindow 与 glColor3f 时，以下关于三套库分工及命名规范的解释哪项正确？",
+          options: [
+            "gl 负责操作系统窗口创建，glu 负责底层点线绘制，glColor3f 表示接受 3 个整数参数。",
+            "glut 负责核心矩阵旋转变换，gl 负责相机透视投影，glColor3f 表示绘制 3 个浮点顶点。",
+            "gl 为核心图元库、glu 设相机与投影、glut 处理 OS 窗口输入，glColor3f 含 3 个 float 参数。",
+            "三套库均依赖特定操作系统内核，且 OpenGL 直接复用原生 C 类型不定义独立数据类型。"
+          ],
+          answer: 2,
+          explain: "Core GL (<code class=\"inline\">gl</code>) 提供基础图元与变换，GLU (<code class=\"inline\">glu</code>) 处理相机视角/投影与二次曲面，GLUT (<code class=\"inline\">glut</code>) 桥接操作系统窗口与键鼠输入；<code class=\"inline\">glColor3f</code> 中 <code class=\"inline\">3f</code> 表示 3 个 <code class=\"inline\">GLfloat</code> 浮点参数。OpenGL 定义了自己独立的 <code class=\"inline\">GLint/GLfloat/GLboolean</code> 等数据类型。"
+        },
+        {
+          stem: "【全周真题综合】在 2024 真题中，若对 3D 点 P(4, 5, 2) 做 xy 平面反射并用 Z-Buffer 做消隐，同时采用 Blender 进行 3D 制作，下列结论哪项全部正确？",
+          options: [
+            "反射后得 P'(4, 5, −2)；Z-Buffer 需颜色与深度两数组；Blender 开源跨平台且用 OpenGL GUI。",
+            "反射后得 P'(−4, −5, 2)；Z-Buffer 仅需单深度数组；Blender 属付费商业引擎仅支持 Windows。",
+            "反射后得 P'(4, −5, 2)；Z-Buffer 须按从远到近严格排序；Blender 仅提供稳定版无常规构建版。",
+            "反射后得 P'(−4, 5, −2)；Z-Buffer 属物体空间消隐法；Blender 用 DirectX 界面不支持 Python。"
+          ],
+          answer: 0,
+          explain: "关于 xy 平面反射只将缺失的 z 轴取负，故 P(4,5,2) → <strong>P'(4, 5, −2)</strong>；Z-Buffer 属于图像空间算法，依赖 <strong>Intensity(x,y) 与 Depth z(x,y) 两个二维数组</strong>，不要求多边形按深度排序；Blender 由 Blender Foundation 于 1994 年发布，免费开源跨平台、统一 <strong>OpenGL GUI</strong>、支持 Python 脚本并提供 Stable Release 与 Regular Build。"
+        }
+      ], "day07");
+
+      /* =========================================================================
+         6. Final Feynman Readiness Check (2 Prompts)
+         ========================================================================= */
+      CourseEngine.initFeynman("day07Feynman", [
+        {
+          prompt: "闭卷口述/默写三组高频对比：① Pinhole vs Thin-Lens 相机模型（含 y/z 轴方向）；② Leaf-type vs Focal-Plane 机械快门；③ NVIDIA CUDA vs OpenCL 的优缺点权衡。",
+          rubric:
+            "<strong>自检满分要点：</strong><br>" +
+            "① <strong>Pinhole vs Thin-Lens</strong>：Pinhole 为早期无透镜小孔模型，y 轴沿相机正面向上、z 轴指向场景，光线直线穿孔成倒立像但进光弱；Thin-Lens 用透镜在短时间内汇聚足够光线到像平面，图像明亮清晰、对比度与细节丰富。<br>" +
+            "② <strong>Leaf-type vs Focal-Plane</strong>：Leaf-type 位于传感器前，靠重叠金属叶片<strong>快速</strong>开合曝光；Focal-plane 由两片（或一片）金属/塑料帘幕留缝隙扫过整个传感器，课件指出其速度相对<strong>较慢</strong>。<br>" +
+            "③ <strong>CUDA vs OpenCL</strong>：CUDA 是最先进、库最丰富的 GPU 并行平台，但<strong>强依赖 NVIDIA 驱动且锁定 NVIDIA 硬件</strong>；OpenCL 支持 CPU/GPU/DSP/FPGA 跨厂商异构计算，但编程更复杂、HPC 普及度低于 CUDA。"
+        },
+        {
+          prompt: "2024 真题 2 小时考场作战规划：写出你的选题组合（Q1 + 哪 2 道选做题）、每题时间预算，并列出这 3 题中所有必须手绘的示意图及其必标要素。",
+          rubric:
+            "<strong>高分作战范本核查：</strong><br>" +
+            "• <strong>推荐组合</strong>：Q1（必答 35m）+ Q2（2D/3D 变换手算 35m）+ Q3（填充/DDA/Bresenham 35m）或 Q5（光源/光追/Z-Buffer/纹理 35m），外加开场 10m 选题 + 尾声 5m 终检。<br>" +
+            "• <strong>必画图与标注清单</strong>：Q1(d) 画 2D (X,Y) 平面图 + 3D (X,Y,Z) 立体图；Q2(a) 画 2D 坐标轴与平移向量 (Tx,Ty)；若选 Q3 则 Q3(a) 画 Seed Fill 种子扩散图 + Scan-Line 水平扫描线成对交点图；若选 Q4 则 Q4(a) 画串/字包围盒裁剪图 + Q4(d) 画漫反射均匀散射与镜面反射 N/L/R/V/α 波瓣图；若选 Q5 则 Q5(b) 画 Eye→像平面→物体→光源/反射射线图 + Q5(d) 画 2D (u,v) 映射到 3D 表面图。"
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

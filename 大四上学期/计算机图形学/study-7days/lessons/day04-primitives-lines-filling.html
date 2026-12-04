@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 4 · 输出图元、区域填充与直线光栅化算法 | CS426FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .svg-compare-box {
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .svg-caption {
+      margin: 8px 0 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+    .trace-scroll {
+      overflow-x: auto;
+      margin-top: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .trace-scroll table.data-table {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+    .trace-row-active {
+      background: var(--success-soft) !important;
+      font-weight: 700;
+    }
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .preset-bar .btn {
+      font-size: 12.5px;
+      padding: 5px 10px;
+    }
+    .coord-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: flex-end;
+    }
+    .coord-inputs .control-group {
+      min-width: 72px;
+      width: 78px;
+    }
+    .coord-inputs input[type="number"] {
+      width: 100%;
+    }
+    .tag-case1 {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      border: 1px solid var(--warn-border);
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .tag-case2 {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .tag-case3 {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 6px;
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid var(--success-border);
+      font-weight: 600;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS426FZ Computer Graphics</span>
+        <span class="badge">Day 4 / 7</span>
+        <span class="badge badge-exam">2024 Exam Q3 · 20 Marks</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">← 总控台 Hub</a>
+        <a href="../reference/cs426-exam-cheatsheet.html">考前速查表</a>
+        <a href="./day03-3d-transforms-homogeneous.html">← Day 3</a>
+        <a href="./day05-clipping-algorithms.html">Day 5 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Block 1: Hero & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Lecture 3 (pp. 1–59)</span>
+        <span class="badge">Assignments 3–4</span>
+        <span class="badge badge-exam">2024 真题 Q3(a)(b)(c) 整题 20 分</span>
+      </div>
+      <h1>Day 4：输出图元、区域填充与直线光栅化算法</h1>
+      <p class="hook-text">
+        2024 真题 <strong>Question 3 整题 20 分</strong>完全出自本讲：Q3(a) 考 Seed Fill 与 Scan-Line Fill 画图对比（6 分），Q3(b) 考 DDA 算法三斜率分支（7 分），Q3(c) 考 Bresenham 手算绘制 <span class="math">(9, 18) → (14, 22)</span>（7 分）。学完本页，你将通过像素网格沙盒建立直觉，并零失误手算 DDA、Bresenham 与 Mid-Point 全部步骤。
+      </p>
+    </section>
+
+    <!-- Block 2: Output Primitives & Filled Region Processing + Sandbox #2 -->
+    <section class="section-card">
+      <h2>1. 输出图元与区域填充算法（Exam Q3a · 6 Marks）</h2>
+      <p class="transition-in">在屏幕上绘制任何复杂图形之前，图形系统都要先将其拆解为最基本的几何图元（Output Primitives），并决定如何把封闭区域填满像素。</p>
+
+      <div class="grid-4">
+        <div class="mini-card">
+          <h4>Point &amp; Line（点与直线）</h4>
+          <p><strong>Point</strong> 是图形表示的基本单元与直线的最小组成（符号 <code>.</code>），记为坐标偶 <span class="math">(x, y)</span>。<strong>Line</strong> 连接两个端点 <span class="math">P<sub>1</sub>(x<sub>1</sub>, y<sub>1</sub>)</span> 与 <span class="math">P<sub>2</sub>(x<sub>2</sub>, y<sub>2</sub>)</span>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Polyline（折线 · 开放）</h4>
+          <p>由 <strong>N 个顶点</strong>通过 <strong>N − 1 条边（Edge）</strong>依次相连而成；相邻两边交于顶点（Vertex）。<strong>首尾顶点不相连</strong>，无需封闭；放大光滑曲线常表现为短折线段。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Polygon（多边形 · 封闭）</h4>
+          <p>由 <strong>N 个顶点</strong>通过 <strong>N 条边</strong>相连而成的<strong>封闭</strong>图元（Closed primitive），其第一个顶点与最后一个顶点由一条边直接相连。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Filled Region（填充区域）</h4>
+          <p>用指定颜色或图案填满封闭图形（如多边形）内部的过程，核心分为两大类：<strong>Seed Fill（种子填充）</strong>与 <strong>Scan-Line Fill（扫描线填充）</strong>。</p>
+        </div>
+      </div>
+
+      <h3>1.1 Seed Fill vs Scan-Line Fill 考场必画示意图（2024 Exam Q3a）</h3>
+      <p style="font-size:14.5px;color:#334155;">Q3(a) 明确要求 <em>"use diagrams to support your explanation"</em>。考场只需手绘下面两张简明标注图，即可稳拿画图分：</p>
+
+      <div class="grid-2">
+        <div class="svg-compare-box">
+          <svg viewBox="0 0 380 225" width="380" height="225" role="img" aria-label="Seed Fill Algorithm diagram showing interior seed spreading outward to polygon boundary">
+            <rect x="0" y="0" width="380" height="225" fill="#ffffff"/>
+            <text x="190" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Seed Fill Algorithm（种子填充）</text>
+            <!-- Polygon filled softly -->
+            <polygon points="85,55 290,48 320,135 235,180 65,155" fill="#eff6ff" stroke="#0f172a" stroke-width="3"/>
+            <!-- Boundary label -->
+            <text x="278" y="42" font-size="12" font-weight="600" fill="#0f172a">Polygon Boundary</text>
+            <!-- Concentric spread dashed rings -->
+            <circle cx="185" cy="115" r="28" fill="none" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <circle cx="185" cy="115" r="52" fill="none" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <!-- 4-way arrows from seed -->
+            <line x1="185" y1="103" x2="185" y2="70" stroke="#1d4ed8" stroke-width="2"/>
+            <polygon points="185,64 180,74 190,74" fill="#1d4ed8"/>
+            <line x1="185" y1="127" x2="185" y2="156" stroke="#1d4ed8" stroke-width="2"/>
+            <polygon points="185,162 180,152 190,152" fill="#1d4ed8"/>
+            <line x1="173" y1="115" x2="128" y2="115" stroke="#1d4ed8" stroke-width="2"/>
+            <polygon points="122,115 132,110 132,120" fill="#1d4ed8"/>
+            <line x1="197" y1="115" x2="245" y2="115" stroke="#1d4ed8" stroke-width="2"/>
+            <polygon points="251,115 241,110 241,120" fill="#1d4ed8"/>
+            <!-- Seed pixel -->
+            <circle cx="185" cy="115" r="9" fill="#b45309" stroke="#ffffff" stroke-width="2"/>
+            <text x="200" y="102" font-size="12" font-weight="700" fill="#b45309">Seed (xs, ys)</text>
+            <!-- Legend footer -->
+            <rect x="14" y="192" width="352" height="26" rx="6" fill="#f8fafc" stroke="#cbd5e1"/>
+            <text x="190" y="209" text-anchor="middle" font-size="12" fill="#334155">Flood Fill: 替换相连旧内部色 | Boundary Fill: 遇边界色停止</text>
+          </svg>
+          <p class="svg-caption"><strong>图 1a：Seed Fill</strong> —— 从多边形内部选定起点 <code>Seed</code> 向四邻域/八邻域扩散，含 <strong>Flood Fill</strong>（油漆桶）与 <strong>Boundary Fill（Edge Fill）</strong>两类。</p>
+        </div>
+
+        <div class="svg-compare-box">
+          <svg viewBox="0 0 380 225" width="380" height="225" role="img" aria-label="Scan-Line Fill Algorithm diagram showing horizontal scan lines intersecting polygon edges in pairs">
+            <rect x="0" y="0" width="380" height="225" fill="#ffffff"/>
+            <text x="190" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">Scan-Line Fill Algorithm（扫描线填充）</text>
+            <!-- Concave M/U polygon -->
+            <polygon points="65,50 140,50 185,112 230,50 305,50 285,172 85,172" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>
+            <!-- Scan line y1 (4 intersections -> 2 filled spans) -->
+            <line x1="30" y1="78" x2="350" y2="78" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <line x1="70" y1="78" x2="160" y2="78" stroke="#047857" stroke-width="6"/>
+            <line x1="210" y1="78" x2="300" y2="78" stroke="#047857" stroke-width="6"/>
+            <circle cx="70" cy="78" r="5" fill="#b45309"/>
+            <circle cx="160" cy="78" r="5" fill="#b45309"/>
+            <circle cx="210" cy="78" r="5" fill="#b45309"/>
+            <circle cx="300" cy="78" r="5" fill="#b45309"/>
+            <text x="14" y="82" font-size="12" font-weight="700" fill="#475569">y1</text>
+            <text x="64" y="68" font-size="12" font-weight="700" fill="#b45309">x1</text>
+            <text x="155" y="68" font-size="12" font-weight="700" fill="#b45309">x2</text>
+            <text x="206" y="68" font-size="12" font-weight="700" fill="#b45309">x3</text>
+            <text x="295" y="68" font-size="12" font-weight="700" fill="#b45309">x4</text>
+            <!-- Scan line y2 (2 intersections -> 1 filled span) -->
+            <line x1="30" y1="138" x2="350" y2="138" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 4"/>
+            <line x1="79" y1="138" x2="291" y2="138" stroke="#047857" stroke-width="6"/>
+            <circle cx="79" cy="138" r="5" fill="#b45309"/>
+            <circle cx="291" cy="138" r="5" fill="#b45309"/>
+            <text x="14" y="142" font-size="12" font-weight="700" fill="#475569">y2</text>
+            <text x="185" y="156" text-anchor="middle" font-size="12" font-weight="700" fill="#047857">Fill span [x1, x2]</text>
+            <!-- Legend footer -->
+            <rect x="14" y="192" width="352" height="26" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/>
+            <text x="190" y="209" text-anchor="middle" font-size="12" fill="#047857">水平扫描线求交 → 排序交点 → 成对区间 [x1,x2], [x3,x4] 着色</text>
+          </svg>
+          <p class="svg-caption"><strong>图 1b：Scan-Line Fill</strong> —— 逐条扫描水平线求与多边形边的交点，按 x 排序后成对填充中间像素（凹多边形自动分多段）。</p>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>方法（Algorithm）</th>
+            <th>所属大类</th>
+            <th>起始与停止条件</th>
+            <th>核心特征与考场得分关键词（Lecture 3 pp. 8–12）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Flood Fill</strong></td>
+            <td>Seed Fill</td>
+            <td>从内部种子点出发；遇<strong>非旧内部色</strong>像素停止</td>
+            <td>通过连通像素将整片区域统一替换为新颜色，类似画图软件的 <strong>Paint bucket tool（油漆桶工具）</strong>；适合多色边界区域。</td>
+          </tr>
+          <tr>
+            <td><strong>Boundary Fill</strong><br>（又称 Edge Fill）</td>
+            <td>Seed Fill</td>
+            <td>从内部种子点出发；遇<strong>指定边界颜色</strong>停止</td>
+            <td>直接依赖封闭多边形边界（Polygon boundaries），向外扩展直至碰到统一边界颜色。</td>
+          </tr>
+          <tr>
+            <td><strong>Scan-Line Fill</strong></td>
+            <td>Scan-Line</td>
+            <td>逐行扫描水平线；按<strong>排序交点对</strong>起止</td>
+            <td>无需内部种子点和深层递归，求水平线与多边形边的交点并在交点对之间填充颜色，天然支持凹多边形。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Signature Interactive Sandbox #2: Seed Fill vs Scan-Line Fill Simulator -->
+      <h3>1.2 交互式沙盒：Seed Fill vs Scan-Line Fill 像素级动态演示</h3>
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="fillModeSelect">填充算法（Algorithm）</label>
+            <select id="fillModeSelect" aria-label="Select fill algorithm">
+              <option value="seed-flood">Seed Fill — Flood Fill（连通旧色扩散）</option>
+              <option value="seed-boundary">Seed Fill — Boundary Fill（遇边界色停止）</option>
+              <option value="scanline">Scan-Line Fill（水平扫描线交点对）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="fillShapeSelect">多边形形状（Polygon）</label>
+            <select id="fillShapeSelect" aria-label="Select polygon shape">
+              <option value="concave">凹 U 形多边形（展示 2 对交点 / 绕弯扩散）</option>
+              <option value="pentagon">五边形（展示斜边非整数交点）</option>
+            </select>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+            <button type="button" class="btn btn-primary" id="fillStepBtn" aria-label="Advance fill simulation by one step">Step 单步</button>
+            <button type="button" class="btn" id="fillPlayBtn" aria-label="Auto play fill simulation">Play 自动播放</button>
+            <button type="button" class="btn btn-reset" id="fillResetBtn" aria-label="Reset fill simulation">Reset 重置</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="fillCanvas" width="640" height="350" aria-label="Interactive Seed Fill and Scan-Line Fill pixel grid canvas"></canvas>
+        </div>
+        <div class="readout-bar" id="fillReadout"></div>
+        <p style="margin:8px 0 0;font-size:13px;color:#475569;">提示：在 <strong>Seed Fill</strong> 模式下，你可以直接<strong>点击多边形内任意网格单元</strong>重新放置种子点 <code>S</code>，观察 4-邻域波前如何绕过凹槽填满内部。</p>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">高频易错点：别混淆 Flood Fill 与 Boundary Fill！</span>
+        两者都属于 <strong>Seed Fill</strong>（都从内部种子点出发），核心差异在于<strong>停止判断</strong>：
+        <strong>Flood Fill</strong> 看当前像素是否等于<em>旧的内部颜色</em>（不等于就停，允许外框由多种颜色拼成）；
+        <strong>Boundary Fill（Edge Fill）</strong> 看当前像素是否等于<em>指定的边界颜色</em>（遇到边界色就停，要求边界闭合且同色）。
+      </div>
+    </section>
+
+    <!-- Block 3: Signature Interactive Sandbox #1 (Pixel-Grid Line Rasterizer) -->
+    <section class="section-card">
+      <h2>2. 直线光栅化交互沙盒：DDA vs Bresenham vs Mid-Point</h2>
+      <p class="transition-in">在纸上用尺子连线轻而易举（Assignment 3），但像素屏幕只能点亮离散整数网格——先亲手操控三个算法，看清“直尺理想线”如何离散化为一个个像素方块。</p>
+
+      <div class="sandbox">
+        <div class="preset-bar" role="group" aria-label="Line algorithm exam presets">
+          <button type="button" class="btn active" id="presetExamQ3c" aria-label="Load 2024 Exam Q3c Bresenham preset">2024 真题 Q3(c): (9,18)→(14,22)</button>
+          <button type="button" class="btn" id="presetDdaSteep" aria-label="Load DDA steep slope preset">DDA 陡斜率 (m&gt;1): (2,2)→(6,10)</button>
+          <button type="button" class="btn" id="presetMidpoint" aria-label="Load Lecture 3 Mid-Point preset">课件 Mid-Point: (6,10)→(13,17)</button>
+          <button type="button" class="btn" id="presetDdaUnit" aria-label="Load Lecture 3 DDA m=1 preset">课件 DDA (m=1): (1,7)→(11,17)</button>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group" style="min-width:210px;">
+            <label for="lineAlgoSelect">直线绘制算法（Algorithm）</label>
+            <select id="lineAlgoSelect" aria-label="Select line drawing algorithm">
+              <option value="bresenham">Bresenham's Line Algorithm</option>
+              <option value="dda">DDA (Digital Differential Analyzer)</option>
+              <option value="midpoint">Mid-Point (Pitteway &amp; Van Aken)</option>
+            </select>
+          </div>
+          <div class="coord-inputs">
+            <div class="control-group">
+              <label for="inX1">x<sub>1</sub></label>
+              <input type="number" id="inX1" value="9" min="0" max="30" aria-label="Start x1 coordinate">
+            </div>
+            <div class="control-group">
+              <label for="inY1">y<sub>1</sub></label>
+              <input type="number" id="inY1" value="18" min="0" max="30" aria-label="Start y1 coordinate">
+            </div>
+            <div class="control-group">
+              <label for="inX2">x<sub>2</sub></label>
+              <input type="number" id="inX2" value="14" min="0" max="30" aria-label="End x2 coordinate">
+            </div>
+            <div class="control-group">
+              <label for="inY2">y<sub>2</sub></label>
+              <input type="number" id="inY2" value="22" min="0" max="30" aria-label="End y2 coordinate">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+            <button type="button" class="btn btn-primary" id="lineStepBtn" aria-label="Step next pixel">Step Next 下一步</button>
+            <button type="button" class="btn" id="lineRunBtn" aria-label="Run all line steps">Run All 全部画出</button>
+            <button type="button" class="btn btn-reset" id="lineResetBtn" aria-label="Reset line rasterizer to step 0">Reset 重置</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="lineCanvas" width="680" height="360" aria-label="Interactive pixel grid canvas comparing ideal line and rasterized pixels"></canvas>
+        </div>
+
+        <div class="readout-bar" id="lineReadout"></div>
+
+        <div class="trace-scroll" id="lineTableWrap" aria-live="polite"></div>
+      </div>
+
+      <div class="callout callout-tip">
+        <span class="callout-title">沙盒观察任务（直觉锁死公式）</span>
+        在默认真题 <span class="math">(9, 18) → (14, 22)</span> 下，切换 <strong>Bresenham</strong> 与 <strong>Mid-Point</strong>：你会发现两者的决策值序列 <code>3 → 1 → −1 → 7 → 5 → 3</code> 与点亮像素<strong>完全一致</strong>！再看网格中琥珀色的菱形中点 <code>M = (x<sub>k</sub>+1, y<sub>k</sub>+0.5)</code>：每当理想直尺线落在中点<strong>下方</strong>，决策参数为负，下一点保持水平（East）；落在中点<strong>上方或重合</strong>，决策参数非负，下一点右上斜移（North-East）。
+      </div>
+    </section>
+
+    <!-- Block 4: Tight Core Rules, Formulas & Pitfalls -->
+    <section class="section-card">
+      <h2>3. 三大直线算法核心公式、对比与考场避坑（Exam Q3b &amp; Q3c）</h2>
+      <p class="transition-in">有了像素中点的几何直觉后，我们把 Lecture 3 与 Assignments 3–4 的标准闭卷步骤压缩成三套零歧义的答题模板。</p>
+
+      <h3>3.1 DDA（Digital Differential Analyzer）算法 —— 2024 真题 Q3(b) 7 分标准模板</h3>
+      <p style="font-size:14.5px;">从直线斜截式 <span class="math">y = mx + c</span> 出发，已知两端点 <span class="math">(x<sub>1</sub>, y<sub>1</sub>)</span> 与 <span class="math">(x<sub>2</sub>, y<sub>2</sub>)</span>，先算 <span class="math">Δx = x<sub>2</sub> − x<sub>1</sub></span>、<span class="math">Δy = y<sub>2</sub> − y<sub>1</sub></span> 与斜率 <span class="math">m = Δy / Δx</span>。根据 Lecture 3（pp. 20–28），分三种斜率情形递增：</p>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>Case 1：m &lt; 1（平缓）</h4>
+          <p><span class="math">x</span> 按单位步长递增，<span class="math">y</span> 按斜率递增：</p>
+          <div class="formula-box" style="margin:8px 0 0;padding:8px 10px;font-size:14.5px;">
+            x<sub>k+1</sub> = x<sub>k</sub> + 1<br>
+            y<sub>k+1</sub> = y<sub>k</sub> + m
+          </div>
+        </div>
+        <div class="mini-card">
+          <h4>Case 2：m &gt; 1（陡峭）</h4>
+          <p><span class="math">y</span> 按单位步长递增，<span class="math">x</span> 按倒数斜率递增：</p>
+          <div class="formula-box" style="margin:8px 0 0;padding:8px 10px;font-size:14.5px;">
+            y<sub>k+1</sub> = y<sub>k</sub> + 1<br>
+            x<sub>k+1</sub> = x<sub>k</sub> + 1 / m
+          </div>
+        </div>
+        <div class="mini-card">
+          <h4>Case 3：m = 1（45° 对角）</h4>
+          <p><span class="math">x</span> 与 <span class="math">y</span> 同步按单位步长递增：</p>
+          <div class="formula-box" style="margin:8px 0 0;padding:8px 10px;font-size:14.5px;">
+            x<sub>k+1</sub> = x<sub>k</sub> + 1<br>
+            y<sub>k+1</sub> = y<sub>k</sub> + 1
+          </div>
+        </div>
+      </div>
+
+      <p style="font-size:14px;color:#334155;margin-top:10px;">
+        <strong>完整 6 步考场作答结构（Q3b）</strong>：Step 1 Start → Step 2 输入起点 <span class="math">(x<sub>1</sub>, y<sub>1</sub>)</span> 与终点 <span class="math">(x<sub>2</sub>, y<sub>2</sub>)</span> → Step 3 计算 <span class="math">Δx, Δy, m = Δy/Δx</span> → Step 4 写出上述 Case 1 / Case 2 / Case 3 更新式（并对浮点坐标四舍五入取整绘图）→ Step 5 重复 Step 4 直到抵达终点 → Step 6 Stop。<br>
+        <strong>课件例题（pp. 30–34）</strong>：<span class="math">(1, 7) → (11, 17)</span> 中 <span class="math">Δx = 10, Δy = 10, m = 1</span>（Case 3，共 10 步），依次绘制 <span class="math">(2,8), (3,9), …, (11,17)</span>。<br>
+        <strong>性能瓶颈（Assign 3 p. 7）</strong>：相比直接套用 <span class="math">y = mx + c</span>，DDA 消除了乘法，但每一步仍需<strong>浮点加法与四舍五入（floating-point arithmetic &amp; rounding）</strong>，在成千上万条线段动画渲染时开销高且存在累积舍入漂移。
+      </p>
+
+      <h3>3.2 Bresenham 与 Mid-Point（Pitteway &amp; Van Aken）整数算法</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Bresenham's Algorithm（0 ≤ m ≤ 1）</h4>
+          <p><strong>1.</strong> 计算 <span class="math">Δx = x<sub>2</sub> − x<sub>1</sub></span>, <span class="math">Δy = y<sub>2</sub> − y<sub>1</sub></span>（与两个常量 <span class="math">2Δy</span>、<span class="math">2Δy − 2Δx</span>）。</p>
+          <p style="margin-top:6px;"><strong>2.</strong> 初始决策参数：<span class="math">p<sub>0</sub> = 2Δy − Δx</span>。</p>
+          <p style="margin-top:6px;"><strong>3.</strong> 重复迭代 <span class="math">Δx</span> 次（课件记索引 <span class="math">k = 0 … Δx − 1</span>）：</p>
+          <ul>
+            <li><strong>Case 1 (<span class="math">p<sub>k</sub> &lt; 0</span>)</strong>：<span class="math">x<sub>k+1</sub> = x<sub>k</sub> + 1</span>, <span class="math">y<sub>k+1</sub> = y<sub>k</sub></span>（水平东移 E），<span class="math">p<sub>k+1</sub> = p<sub>k</sub> + 2Δy</span>。</li>
+            <li><strong>Case 2 (<span class="math">p<sub>k</sub> ≥ 0</span>)</strong>：<span class="math">x<sub>k+1</sub> = x<sub>k</sub> + 1</span>, <span class="math">y<sub>k+1</sub> = y<sub>k</sub> + 1</span>（右上东北移 NE），<span class="math">p<sub>k+1</sub> = p<sub>k</sub> + 2Δy − 2Δx</span>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>Mid-Point Algorithm（Lecture 3 pp. 49–59）</h4>
+          <p>由 <strong>Pitteway &amp; Van Aken</strong>（课件记作 Pitway and Van Aken）提出的增量中点算法：</p>
+          <p style="margin-top:6px;"><strong>1.</strong> 计算 <span class="math">Δx, Δy</span> 与 Case-2 增量 <span class="math">Δd = 2(Δy − Δx)</span>。</p>
+          <p style="margin-top:6px;"><strong>2.</strong> 初始决策参数：<span class="math">d<sub>i</sub> = 2Δy − Δx</span>。</p>
+          <ul>
+            <li><strong>Case 1 (<span class="math">d<sub>i</sub> &lt; 0</span>)</strong>：<span class="math">(x<sub>k</sub>+1, y<sub>k</sub>)</span>，<span class="math">d<sub>n</sub> = d<sub>i</sub> + 2Δy</span>。</li>
+            <li><strong>Case 2 (<span class="math">d<sub>i</sub> ≥ 0</span>)</strong>：<span class="math">(x<sub>k</sub>+1, y<sub>k</sub>+1)</span>，<span class="math">d<sub>n</sub> = d<sub>i</sub> + Δd</span>。</li>
+          </ul>
+          <p style="margin-top:6px;color:#047857;"><strong>代数等价性</strong>：<span class="math">Δd = 2(Δy − Δx) = 2Δy − 2Δx</span> 且 <span class="math">d<sub>i</sub> = p<sub>0</sub></span>，因此与 Bresenham 产生完全相同的像素序列！课件例 <span class="math">(6,10)→(13,17)</span> 中 <span class="math">Δd = 0, d<sub>i</sub> = 7</span>，每步均走 Case 2。</p>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>DDA 算法</th>
+            <th>Bresenham 算法</th>
+            <th>Mid-Point 算法</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>算术类型</strong></td>
+            <td>浮点加法 + 四舍五入</td>
+            <td>纯整数加减法（可位移算 ×2）</td>
+            <td>纯整数加减法（增量式）</td>
+          </tr>
+          <tr>
+            <td><strong>核心决策量</strong></td>
+            <td>斜率 <span class="math">m = Δy / Δx</span>（3 分支）</td>
+            <td>决策参数 <span class="math">p<sub>0</sub> = 2Δy − Δx</span>（2 分支）</td>
+            <td><span class="math">d<sub>i</sub> = 2Δy − Δx</span> 与 <span class="math">Δd = 2(Δy − Δx)</span></td>
+          </tr>
+          <tr>
+            <td><strong>速度与精度</strong></td>
+            <td>较慢，长线段存在浮点舍入误差</td>
+            <td>极快、无浮点误差，硬件友好</td>
+            <td>与 Bresenham 同速且像素完全等价</td>
+          </tr>
+          <tr>
+            <td><strong>2024 真题锚点</strong></td>
+            <td><strong>Q3(b)</strong>：完整默写算法（7 分）</td>
+            <td><strong>Q3(c)</strong>：手算 <span class="math">(9,18)→(14,22)</span>（7 分）</td>
+            <td>Lecture 3 pp. 49–59 备考延伸题</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">2024 真题 Q3 满分格式清单（20 / 20 Marks）</span>
+        写 <strong>Q3(b) DDA</strong> 时务必按 6 步结构列出 <span class="math">Δx, Δy, m</span> 及全部 3 种斜率分支；写 <strong>Q3(c) Bresenham</strong> 时务必先写常量 <span class="math">Δx, Δy, 2Δy, 2Δy−2Δx, p<sub>0</sub></span>，再画 4 列表格 <code>p<sub>k</sub> | p<sub>k+1</sub> | x<sub>k+1</sub> | y<sub>k+1</sub></code>，最后单独列出 <code>P1 = (9,18) ... P6 = (14,22)</code> 并确认终点恰好对齐 <span class="math">(x<sub>2</sub>, y<sub>2</sub>)</span>！
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">考场四大手算致命陷阱（务必逐条排查）</span>
+        <ul style="margin:6px 0 0;padding-left:20px;">
+          <li><strong>陷阱 1（符号反写）</strong>：当 <span class="math">0 ≤ m &lt; 1</span> 时 <span class="math">Δy &lt; Δx</span>，故 <span class="math">2Δy − 2Δx</span>（即 <span class="math">Δd</span>）必然是<strong>负数</strong>！例如 <span class="math">Δx=5, Δy=4 ⇒ 2Δy − 2Δx = −2</span>，误算成 <code>+2</code> 会导致后面全错。</li>
+          <li><strong>陷阱 2（用错判定值）</strong>：决定当前步走 Case 1 还是 Case 2 时，必须看<strong>当前的 <span class="math">p<sub>k</sub></span></strong>，绝不能用刚算出来的 <span class="math">p<sub>k+1</sub></span> 来决定当前步的 <span class="math">y<sub>k+1</sub></span>！</li>
+          <li><strong>陷阱 3（提前少算一步）</strong>：课件写“<code>iterations = Δx − 1</code>”是指索引 <span class="math">k</span> 从 0 跑到 <span class="math">Δx − 1</span>，实际要填满 <strong><span class="math">Δx</span> 行表格</strong>，直到输出 <span class="math">(x<sub>2</sub>, y<sub>2</sub>)</span> 为止（总计 <span class="math">Δx + 1</span> 个点）。</li>
+          <li><strong>陷阱 4（DDA Case 2 写反增量）</strong>：当 <span class="math">m &gt; 1</span> 时，<span class="math">y</span> 加 1 而 <span class="math">x</span> 加 <strong><span class="math">1 / m</span></strong>，不要误写成 <span class="math">x<sub>k</sub> + m</span>。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Block 5: Worked 2024 Exam Q3(c) Stepper -->
+    <section class="section-card">
+      <h2>4. 2024 真题 Q3(c) 手算步进精讲：(9, 18) → (14, 22)</h2>
+      <p class="transition-in">这道题同时是 Lecture 3 pp. 40–48 课堂原题与 2024 期末真题 Q3(c)（7 分）。点击下方步进器，逐行核对每一步的符号判断与加减运算。</p>
+      <div id="q3cStepper"></div>
+    </section>
+
+    <!-- Block 6: Spaced-Recall Flashcards (2 from Days 2-3 + 3 from Day 4) -->
+    <section class="section-card">
+      <h2>5. 间隔回忆闪卡（Spaced Recall · Days 2–4 串联）</h2>
+      <p class="transition-in">先闭眼回想 Day 3 的 3D 变换易错符号与今天的图元/填充/Bresenham 规则，再点击翻卡检验，把短期记忆压实为长期提取强度。</p>
+      <div id="day04Flashcards"></div>
+    </section>
+
+    <!-- Block 7: Anti-Clue Exam Quiz (6 MCQs, balanced lengths, varied keys) -->
+    <section class="section-card">
+      <h2>6. 真题变式防线索测验（达标线 ≥ 85% 即 5/6）</h2>
+      <p class="transition-in">所有选项长度均衡、每个干扰项都对应真实考场错误。请独立草稿计算后再作答，完成后系统将自动写入 Day 4 掌握进度。</p>
+      <div id="day04Quiz"></div>
+    </section>
+
+    <!-- Block 8: Feynman & Exam Drill Check -->
+    <section class="section-card">
+      <h2>7. 费曼解释与未见新题独立手算（Mastery Gate）</h2>
+      <p class="transition-in">看懂例题不等于掌握——合上上方公式区，完成 1 道 Q3(a) 风格的画图口述题与 1 道全新端点的 Bresenham 完整手算表。</p>
+      <div id="day04Feynman"></div>
+    </section>
+
+    <!-- Block 9: Primary Source Anchor + Teacher Reminder -->
+    <section class="section-card">
+      <h2>8. 一手课件溯源与下一步建议</h2>
+      <ul style="margin:6px 0 10px;padding-left:20px;font-size:14.5px;">
+        <li><strong>核心课件</strong>：Dr. Srikanta Pal, <em>Computer Graphics-CS426-Lectures-3.pdf</em>（pp. 1–12 Output Primitives &amp; Filled Region；pp. 13–34 DDA；pp. 35–48 Bresenham；pp. 49–59 Mid-Point）。</li>
+        <li><strong>配套实验</strong>：<em>CS426FZ-Assignment-3.pdf</em>（像素网格与直尺对比、<code>y=mx+c</code> 速度瓶颈）与 <em>CS426FZ-Assignment-4.pdf</em>（DDA &amp; Bresenham 编程实现）。</li>
+        <li><strong>真题映射</strong>：<em>2024-CS426FZ-January.pdf</em> Question 3 (a)(b)(c) 全部 20 分。</li>
+      </ul>
+      <p style="margin:0;font-size:14px;color:#475569;">如果你对<strong>陡斜率（m &gt; 1）的 Bresenham 轴互换推导</strong>、<strong>扫描线遇到多边形顶点时的奇偶处理</strong>或任一步算术仍有疑问，随时提出，我们会切换反例或分步推导帮你彻底打通。</p>
+    </section>
+
+    <footer class="lesson-footer">
+      <a class="btn" href="./day03-3d-transforms-homogeneous.html">← 上一天：Day 3 齐次坐标与 3D 变换</a>
+      <a class="btn" href="../reference/cs426-exam-cheatsheet.html">查看考前公式速查表</a>
+      <a class="btn btn-primary" href="./day05-clipping-algorithms.html">下一天：Day 5 窗口视口与裁剪算法 →</a>
+    </footer>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* =====================================================================
+       * SANDBOX #2: SEED FILL vs SCAN-LINE FILL SIMULATOR
+       * ===================================================================== */
+      var fillCanvas = document.getElementById("fillCanvas");
+      var fCtx = fillCanvas.getContext("2d");
+      var COLS = 16;
+      var ROWS = 10;
+      var FPAD_L = 44;
+      var FPAD_T = 26;
+      var FPAD_R = 20;
+      var FPAD_B = 34;
+      var CELL_W = (fillCanvas.width - FPAD_L - FPAD_R) / COLS;
+      var CELL_H = (fillCanvas.height - FPAD_T - FPAD_B) / ROWS;
+
+      var SHAPES = {
+        concave: {
+          name: "凹 U 形多边形",
+          verts: [
+            { x: 2, y: 1 }, { x: 6, y: 1 }, { x: 6, y: 5 }, { x: 10, y: 5 },
+            { x: 10, y: 1 }, { x: 14, y: 1 }, { x: 14, y: 8 }, { x: 2, y: 8 }
+          ],
+          defaultSeed: { c: 3, r: 2 }
+        },
+        pentagon: {
+          name: "凸五边形",
+          verts: [
+            { x: 8, y: 1 }, { x: 14, y: 4 }, { x: 12, y: 8 },
+            { x: 4, y: 8 }, { x: 2, y: 4 }
+          ],
+          defaultSeed: { c: 8, r: 4 }
+        }
+      };
+
+      var fillState = {
+        mode: "seed-flood",
+        shapeKey: "concave",
+        seed: { c: 3, r: 2 },
+        insideMap: {},
+        borderMap: {},
+        totalInside: 0,
+        waves: [],
+        scanRows: [],
+        stepIdx: 0,
+        timer: null
+      };
+
+      function keyOf(c, r) {
+        return c + "," + r;
+      }
+
+      function computeIntersections(verts, scanY) {
+        var xs = [];
+        var n = verts.length;
+        for (var i = 0; i < n; i++) {
+          var a = verts[i];
+          var b = verts[(i + 1) % n];
+          if (a.y === b.y) continue;
+          var yMin = Math.min(a.y, b.y);
+          var yMax = Math.max(a.y, b.y);
+          if (scanY >= yMin && scanY < yMax) {
+            var xInt = a.x + ((scanY - a.y) * (b.x - a.x)) / (b.y - a.y);
+            xs.push(xInt);
+          }
+        }
+        xs.sort(function (u, v) { return u - v; });
+        return xs;
+      }
+
+      function rebuildFillData() {
+        var shape = SHAPES[fillState.shapeKey];
+        var insideMap = {};
+        var borderMap = {};
+        var totalInside = 0;
+        var scanRows = [];
+
+        for (var r = 0; r < ROWS; r++) {
+          var scanY = r + 0.5;
+          var xs = computeIntersections(shape.verts, scanY);
+          var rowCells = [];
+          for (var i = 0; i + 1 < xs.length; i += 2) {
+            var xStart = xs[i];
+            var xEnd = xs[i + 1];
+            for (var c = 0; c < COLS; c++) {
+              var cx = c + 0.5;
+              if (cx > xStart && cx < xEnd) {
+                insideMap[keyOf(c, r)] = true;
+                rowCells.push({ c: c, r: r });
+                totalInside++;
+              }
+            }
+          }
+          if (xs.length > 0) {
+            scanRows.push({ r: r, scanY: scanY, xs: xs, cells: rowCells });
+          }
+        }
+
+        // Compute 8-connected outer boundary ring for Seed Fill visual
+        var dirs8 = [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+        Object.keys(insideMap).forEach(function (k) {
+          var parts = k.split(",");
+          var cc = Number(parts[0]);
+          var rr = Number(parts[1]);
+          for (var d = 0; d < dirs8.length; d++) {
+            var nc = cc + dirs8[d][0];
+            var nr = rr + dirs8[d][1];
+            if (nc >= 0 && nc < COLS && nr >= 0 && nr < ROWS) {
+              var nk = keyOf(nc, nr);
+              if (!insideMap[nk]) {
+                borderMap[nk] = true;
+              }
+            }
+          }
+        });
+
+        fillState.insideMap = insideMap;
+        fillState.borderMap = borderMap;
+        fillState.totalInside = totalInside;
+        fillState.scanRows = scanRows;
+
+        if (!insideMap[keyOf(fillState.seed.c, fillState.seed.r)]) {
+          fillState.seed = { c: shape.defaultSeed.c, r: shape.defaultSeed.r };
+        }
+
+        // Precompute 4-connected BFS waves from seed
+        var waves = [];
+        var visited = {};
+        var startKey = keyOf(fillState.seed.c, fillState.seed.r);
+        visited[startKey] = true;
+        var currentWave = [{ c: fillState.seed.c, r: fillState.seed.r }];
+        var dirs4 = [[1,0],[-1,0],[0,1],[0,-1]];
+
+        while (currentWave.length > 0) {
+          waves.push(currentWave);
+          var nextWave = [];
+          for (var w = 0; w < currentWave.length; w++) {
+            var cell = currentWave[w];
+            for (var d4 = 0; d4 < dirs4.length; d4++) {
+              var nc4 = cell.c + dirs4[d4][0];
+              var nr4 = cell.r + dirs4[d4][1];
+              var nk4 = keyOf(nc4, nr4);
+              if (insideMap[nk4] && !visited[nk4]) {
+                visited[nk4] = true;
+                nextWave.push({ c: nc4, r: nr4 });
+              }
+            }
+          }
+          currentWave = nextWave;
+        }
+        fillState.waves = waves;
+      }
+
+      function stopFillTimer() {
+        if (fillState.timer) {
+          clearInterval(fillState.timer);
+          fillState.timer = null;
+          document.getElementById("fillPlayBtn").textContent = "Play 自动播放";
+        }
+      }
+
+      function drawFillCanvas() {
+        var shape = SHAPES[fillState.shapeKey];
+        var isScan = fillState.mode === "scanline";
+        var isBoundary = fillState.mode === "seed-boundary";
+
+        fCtx.clearRect(0, 0, fillCanvas.width, fillCanvas.height);
+        fCtx.fillStyle = "#ffffff";
+        fCtx.fillRect(0, 0, fillCanvas.width, fillCanvas.height);
+
+        // Draw grid cells
+        for (var r = 0; r < ROWS; r++) {
+          for (var c = 0; c < COLS; c++) {
+            var x = FPAD_L + c * CELL_W;
+            var y = FPAD_T + r * CELL_H;
+            var k = keyOf(c, r);
+
+            if (!isScan && fillState.borderMap[k]) {
+              // In Flood Fill show multi-colored boundary segments to emphasize matching old interior color
+              if (isBoundary) {
+                fCtx.fillStyle = "#0f172a";
+              } else {
+                fCtx.fillStyle = (c < 8) ? "#334155" : "#475569";
+              }
+            } else if (fillState.insideMap[k]) {
+              fCtx.fillStyle = "#f8fafc";
+            } else {
+              fCtx.fillStyle = "#ffffff";
+            }
+            fCtx.fillRect(x, y, CELL_W, CELL_H);
+            fCtx.strokeStyle = "#e2e8f0";
+            fCtx.lineWidth = 1;
+            fCtx.strokeRect(x, y, CELL_W, CELL_H);
+          }
+        }
+
+        var filledCount = 0;
+        var detailText = "";
+
+        if (!isScan) {
+          // Seed Fill mode
+          var maxWave = Math.min(fillState.stepIdx, fillState.waves.length);
+          for (var wi = 0; wi < maxWave; wi++) {
+            var isFrontier = (wi === maxWave - 1 && fillState.stepIdx > 0 && fillState.stepIdx < fillState.waves.length);
+            var wave = fillState.waves[wi];
+            for (var j = 0; j < wave.length; j++) {
+              var cell = wave[j];
+              var cx = FPAD_L + cell.c * CELL_W;
+              var cy = FPAD_T + cell.r * CELL_H;
+              fCtx.fillStyle = isFrontier ? "#fcd34d" : "#93c5fd";
+              fCtx.fillRect(cx + 1, cy + 1, CELL_W - 2, CELL_H - 2);
+              filledCount++;
+            }
+          }
+
+          // Mark seed cell prominently
+          var sx = FPAD_L + fillState.seed.c * CELL_W;
+          var sy = FPAD_T + fillState.seed.r * CELL_H;
+          fCtx.fillStyle = "#b45309";
+          fCtx.fillRect(sx + 2, sy + 2, CELL_W - 4, CELL_H - 4);
+          fCtx.fillStyle = "#ffffff";
+          fCtx.font = "700 13px sans-serif";
+          fCtx.textAlign = "center";
+          fCtx.textBaseline = "middle";
+          fCtx.fillText("S", sx + CELL_W / 2, sy + CELL_H / 2);
+
+          var ruleNote = isBoundary
+            ? "停止条件：pixel == boundaryColor (深色边框)"
+            : "扩散条件：pixel == oldInteriorColor (白灰内部)";
+          detailText = "波前层数 Wave: " + maxWave + " / " + fillState.waves.length + " · " + ruleNote;
+        } else {
+          // Scan-Line Fill mode
+          var maxRows = Math.min(fillState.stepIdx, fillState.scanRows.length);
+          for (var ri = 0; ri < maxRows; ri++) {
+            var rowObj = fillState.scanRows[ri];
+            var isCurrentRow = (ri === maxRows - 1);
+            for (var ci = 0; ci < rowObj.cells.length; ci++) {
+              var sc = rowObj.cells[ci];
+              fCtx.fillStyle = isCurrentRow ? "#6ee7b7" : "#93c5fd";
+              fCtx.fillRect(FPAD_L + sc.c * CELL_W + 1, FPAD_T + sc.r * CELL_H + 1, CELL_W - 2, CELL_H - 2);
+              filledCount++;
+            }
+          }
+
+          // Overlay crisp polygon outline
+          fCtx.beginPath();
+          for (var vi = 0; vi < shape.verts.length; vi++) {
+            var vx = FPAD_L + shape.verts[vi].x * CELL_W;
+            var vy = FPAD_T + shape.verts[vi].y * CELL_H;
+            if (vi === 0) fCtx.moveTo(vx, vy);
+            else fCtx.lineTo(vx, vy);
+          }
+          fCtx.closePath();
+          fCtx.strokeStyle = "#0f172a";
+          fCtx.lineWidth = 2.5;
+          fCtx.stroke();
+
+          // Highlight active scan line and exact edge intersections
+          if (maxRows > 0) {
+            var activeRow = fillState.scanRows[maxRows - 1];
+            var lineY = FPAD_T + activeRow.scanY * CELL_H;
+            fCtx.save();
+            fCtx.setLineDash([6, 4]);
+            fCtx.strokeStyle = "#b45309";
+            fCtx.lineWidth = 2;
+            fCtx.beginPath();
+            fCtx.moveTo(FPAD_L - 6, lineY);
+            fCtx.lineTo(fillCanvas.width - FPAD_R + 6, lineY);
+            fCtx.stroke();
+            fCtx.restore();
+
+            var pairs = [];
+            for (var xi = 0; xi < activeRow.xs.length; xi++) {
+              var px = FPAD_L + activeRow.xs[xi] * CELL_W;
+              fCtx.beginPath();
+              fCtx.arc(px, lineY, 5.5, 0, Math.PI * 2);
+              fCtx.fillStyle = "#b45309";
+              fCtx.fill();
+              fCtx.strokeStyle = "#ffffff";
+              fCtx.lineWidth = 1.5;
+              fCtx.stroke();
+            }
+            for (var pi = 0; pi + 1 < activeRow.xs.length; pi += 2) {
+              pairs.push("[" + activeRow.xs[pi].toFixed(2).replace(/\.00$/, "") + ", " + activeRow.xs[pi + 1].toFixed(2).replace(/\.00$/, "") + "]");
+            }
+            detailText = "当前扫描线 y = " + activeRow.scanY.toFixed(1) + " · 成对交点区间：" + pairs.join(" & ");
+          } else {
+            detailText = "点击 Step 或 Play，自上而下逐行求交点对并填充区间";
+          }
+        }
+
+        // Draw coordinate axes labels (>= 12px)
+        fCtx.fillStyle = "#475569";
+        fCtx.font = "12px monospace";
+        fCtx.textAlign = "center";
+        fCtx.textBaseline = "top";
+        for (var cxLbl = 0; cxLbl < COLS; cxLbl += 2) {
+          fCtx.fillText(String(cxLbl), FPAD_L + cxLbl * CELL_W + CELL_W / 2, FPAD_T + ROWS * CELL_H + 8);
+        }
+        fCtx.textAlign = "right";
+        fCtx.textBaseline = "middle";
+        for (var ryLbl = 0; ryLbl < ROWS; ryLbl++) {
+          fCtx.fillText("y=" + ryLbl, FPAD_L - 8, FPAD_T + ryLbl * CELL_H + CELL_H / 2);
+        }
+
+        // Top legend text (>= 12px)
+        fCtx.textAlign = "left";
+        fCtx.textBaseline = "top";
+        fCtx.fillStyle = "#0f172a";
+        fCtx.font = "600 12px sans-serif";
+        fCtx.fillText(
+          (isScan ? "Scan-Line Fill 模式：" : "Seed Fill 模式：") + shape.name +
+          (isScan ? "（琥珀圆点 = 扫描线与边交点）" : "（橙色 S = 起点，黄色 = 当前 4-邻域扩展波前）"),
+          FPAD_L,
+          6
+        );
+
+        document.getElementById("fillReadout").innerHTML =
+          '<span class="pill">已填充像素：' + filledCount + ' / ' + fillState.totalInside + '</span>' +
+          '<span class="pill">' + detailText + '</span>';
+      }
+
+      function stepFillOnce() {
+        var maxSteps = (fillState.mode === "scanline") ? fillState.scanRows.length : fillState.waves.length;
+        if (fillState.stepIdx >= maxSteps) {
+          fillState.stepIdx = 1;
+        } else {
+          fillState.stepIdx++;
+        }
+        drawFillCanvas();
+        if (fillState.stepIdx >= maxSteps) {
+          stopFillTimer();
+        }
+      }
+
+      document.getElementById("fillModeSelect").addEventListener("change", function (e) {
+        stopFillTimer();
+        fillState.mode = e.target.value;
+        fillState.stepIdx = (fillState.mode === "scanline") ? 1 : 2;
+        drawFillCanvas();
+      });
+
+      document.getElementById("fillShapeSelect").addEventListener("change", function (e) {
+        stopFillTimer();
+        fillState.shapeKey = e.target.value;
+        fillState.seed = { c: SHAPES[fillState.shapeKey].defaultSeed.c, r: SHAPES[fillState.shapeKey].defaultSeed.r };
+        rebuildFillData();
+        fillState.stepIdx = (fillState.mode === "scanline") ? 1 : 2;
+        drawFillCanvas();
+      });
+
+      document.getElementById("fillStepBtn").addEventListener("click", function () {
+        stopFillTimer();
+        stepFillOnce();
+      });
+
+      document.getElementById("fillPlayBtn").addEventListener("click", function () {
+        if (fillState.timer) {
+          stopFillTimer();
+          return;
+        }
+        var maxSteps = (fillState.mode === "scanline") ? fillState.scanRows.length : fillState.waves.length;
+        if (fillState.stepIdx >= maxSteps) fillState.stepIdx = 0;
+        document.getElementById("fillPlayBtn").textContent = "Pause 暂停";
+        fillState.timer = setInterval(stepFillOnce, 360);
+      });
+
+      document.getElementById("fillResetBtn").addEventListener("click", function () {
+        stopFillTimer();
+        fillState.stepIdx = 0;
+        drawFillCanvas();
+      });
+
+      fillCanvas.addEventListener("click", function (evt) {
+        if (fillState.mode === "scanline") return;
+        var rect = fillCanvas.getBoundingClientRect();
+        var scaleX = fillCanvas.width / rect.width;
+        var scaleY = fillCanvas.height / rect.height;
+        var mx = (evt.clientX - rect.left) * scaleX;
+        var my = (evt.clientY - rect.top) * scaleY;
+        var c = Math.floor((mx - FPAD_L) / CELL_W);
+        var r = Math.floor((my - FPAD_T) / CELL_H);
+        if (fillState.insideMap[keyOf(c, r)]) {
+          stopFillTimer();
+          fillState.seed = { c: c, r: r };
+          rebuildFillData();
+          fillState.stepIdx = 1;
+          drawFillCanvas();
+        }
+      });
+
+      rebuildFillData();
+      fillState.stepIdx = 3;
+      drawFillCanvas();
+
+      /* =====================================================================
+       * SANDBOX #1: PIXEL-GRID LINE RASTERIZER (DDA vs BRESENHAM vs MID-POINT)
+       * ===================================================================== */
+      var lineCanvas = document.getElementById("lineCanvas");
+      var lCtx = lineCanvas.getContext("2d");
+
+      var lineState = {
+        algo: "bresenham",
+        x1: 9,
+        y1: 18,
+        x2: 14,
+        y2: 22,
+        steps: [],
+        meta: {},
+        shown: 6
+      };
+
+      function clampInt(val, minV, maxV) {
+        var n = Math.round(Number(val));
+        if (isNaN(n)) return minV;
+        return Math.max(minV, Math.min(maxV, n));
+      }
+
+      function computeLineSteps(algo, x1, y1, x2, y2) {
+        var dx = x2 - x1;
+        var dy = y2 - y1;
+        var adx = Math.abs(dx);
+        var ady = Math.abs(dy);
+        var sx = dx >= 0 ? 1 : -1;
+        var sy = dy >= 0 ? 1 : -1;
+        var slopeStr = (dx === 0) ? "∞" : (dy / dx).toFixed(2).replace(/\.00$/, "");
+        var steps = [{
+          isInit: true,
+          k: -1,
+          x: x1,
+          y: y1,
+          fx: x1,
+          fy: y1,
+          caseLabel: "Initial Point",
+          caseType: 3
+        }];
+        var meta = {
+          dx: dx,
+          dy: dy,
+          adx: adx,
+          ady: ady,
+          slopeStr: slopeStr,
+          swapped: false,
+          p0: null,
+          deltaD: null,
+          ddaCase: ""
+        };
+
+        if (adx === 0 && ady === 0) {
+          return { steps: steps, meta: meta };
+        }
+
+        if (algo === "dda") {
+          var total = Math.max(adx, ady);
+          var xInc = dx / total;
+          var yInc = dy / total;
+          var ddaCaseLabel = "";
+          var ddaType = 3;
+          if (dx === 0) {
+            ddaCaseLabel = "Vertical (|m| = ∞)";
+            ddaType = 2;
+          } else if (ady < adx) {
+            ddaCaseLabel = "Case 1 (|m| < 1): x±1, y+m";
+            ddaType = 1;
+          } else if (ady > adx) {
+            ddaCaseLabel = "Case 2 (|m| > 1): y±1, x+1/m";
+            ddaType = 2;
+          } else {
+            ddaCaseLabel = "Case 3 (|m| = 1): x±1, y±1";
+            ddaType = 3;
+          }
+          meta.ddaCase = ddaCaseLabel;
+
+          var fx = x1;
+          var fy = y1;
+          for (var k = 0; k < total; k++) {
+            var fxPrev = fx;
+            var fyPrev = fy;
+            fx += xInc;
+            fy += yInc;
+            steps.push({
+              isInit: false,
+              k: k,
+              fxBefore: fxPrev,
+              fyBefore: fyPrev,
+              fx: fx,
+              fy: fy,
+              x: Math.round(fx),
+              y: Math.round(fy),
+              caseLabel: ddaCaseLabel,
+              caseType: ddaType
+            });
+          }
+        } else {
+          // Bresenham & Mid-Point (exact algebraic equivalence, exact Lecture 3 variable naming)
+          var swapped = ady > adx;
+          meta.swapped = swapped;
+          var major = swapped ? ady : adx;
+          var minor = swapped ? adx : ady;
+          var p = 2 * minor - major;
+          var incNeg = 2 * minor;
+          var incPos = 2 * minor - 2 * major;
+          meta.p0 = p;
+          meta.deltaD = incPos;
+          meta.incNeg = incNeg;
+
+          var cx = x1;
+          var cy = y1;
+          for (var stepK = 0; stepK < major; stepK++) {
+            var pBefore = p;
+            var xBefore = cx;
+            var yBefore = cy;
+            var pNext;
+            var cLabel;
+            var cType;
+            var midX;
+            var midY;
+
+            if (!swapped) {
+              midX = cx + sx;
+              midY = cy + 0.5 * sy;
+            } else {
+              midX = cx + 0.5 * sx;
+              midY = cy + sy;
+            }
+
+            if (p < 0) {
+              cType = 1;
+              cLabel = (algo === "midpoint") ? "Case 1 (di < 0)" : "Case 1 (pk < 0)";
+              if (!swapped) {
+                cx += sx;
+              } else {
+                cy += sy;
+              }
+              pNext = p + incNeg;
+            } else {
+              cType = 2;
+              cLabel = (algo === "midpoint") ? "Case 2 (di ≥ 0)" : "Case 2 (pk ≥ 0)";
+              cx += sx;
+              cy += sy;
+              pNext = p + incPos;
+            }
+
+            steps.push({
+              isInit: false,
+              k: stepK,
+              xBefore: xBefore,
+              yBefore: yBefore,
+              pBefore: pBefore,
+              pNext: pNext,
+              x: cx,
+              y: cy,
+              midX: midX,
+              midY: midY,
+              caseLabel: cLabel,
+              caseType: cType
+            });
+            p = pNext;
+          }
+        }
+
+        return { steps: steps, meta: meta };
+      }
+
+      function drawLineCanvas() {
+        var steps = lineState.steps;
+        var shown = Math.max(1, Math.min(lineState.shown, steps.length));
+        var x1 = lineState.x1;
+        var y1 = lineState.y1;
+        var x2 = lineState.x2;
+        var y2 = lineState.y2;
+
+        var minX = Math.min(x1, x2) - 1;
+        var maxX = Math.max(x1, x2) + 1;
+        var minY = Math.min(y1, y2) - 1;
+        var maxY = Math.max(y1, y2) + 1;
+
+        var gridCols = Math.max(4, maxX - minX + 1);
+        var gridRows = Math.max(4, maxY - minY + 1);
+
+        var padL = 54;
+        var padR = 26;
+        var padT = 30;
+        var padB = 40;
+        var availW = lineCanvas.width - padL - padR;
+        var availH = lineCanvas.height - padT - padB;
+        var cellSize = Math.floor(Math.min(availW / gridCols, availH / gridRows));
+        cellSize = Math.max(18, Math.min(48, cellSize));
+
+        var drawW = gridCols * cellSize;
+        var drawH = gridRows * cellSize;
+        var originX = Math.round(padL + (availW - drawW) / 2);
+        var originY = Math.round(padT + (availH - drawH) / 2);
+
+        function toScreenX(gx) {
+          return originX + (gx - minX + 0.5) * cellSize;
+        }
+        function toScreenY(gy) {
+          return originY + (maxY - gy + 0.5) * cellSize;
+        }
+
+        lCtx.clearRect(0, 0, lineCanvas.width, lineCanvas.height);
+        lCtx.fillStyle = "#ffffff";
+        lCtx.fillRect(0, 0, lineCanvas.width, lineCanvas.height);
+
+        // Draw background pixel grid
+        for (var gy = minY; gy <= maxY; gy++) {
+          for (var gx = minX; gx <= maxX; gx++) {
+            var rx = originX + (gx - minX) * cellSize;
+            var ry = originY + (maxY - gy) * cellSize;
+            lCtx.fillStyle = "#f8fafc";
+            lCtx.fillRect(rx, ry, cellSize, cellSize);
+            lCtx.strokeStyle = "#cbd5e1";
+            lCtx.lineWidth = 1;
+            lCtx.strokeRect(rx, ry, cellSize, cellSize);
+          }
+        }
+
+        // Draw plotted pixels up to `shown`
+        for (var i = 0; i < shown; i++) {
+          var st = steps[i];
+          var px = originX + (st.x - minX) * cellSize;
+          var py = originY + (maxY - st.y) * cellSize;
+          var isLatest = (i === shown - 1);
+
+          lCtx.fillStyle = isLatest ? "#047857" : "#1d4ed8";
+          lCtx.fillRect(px + 2, py + 2, cellSize - 4, cellSize - 4);
+
+          if (cellSize >= 26) {
+            lCtx.fillStyle = "#ffffff";
+            lCtx.font = "700 12px monospace";
+            lCtx.textAlign = "center";
+            lCtx.textBaseline = "middle";
+            lCtx.fillText("P" + (i + 1), px + cellSize / 2, py + cellSize / 2);
+          }
+        }
+
+        // Overlay ideal continuous ruler line
+        lCtx.save();
+        lCtx.strokeStyle = "#b45309";
+        lCtx.lineWidth = 2.5;
+        lCtx.setLineDash([7, 4]);
+        lCtx.beginPath();
+        lCtx.moveTo(toScreenX(x1), toScreenY(y1));
+        lCtx.lineTo(toScreenX(x2), toScreenY(y2));
+        lCtx.stroke();
+        lCtx.restore();
+
+        // Draw start & end center dots
+        var pts = [{ x: x1, y: y1 }, { x: x2, y: y2 }];
+        for (var pIdx = 0; pIdx < pts.length; pIdx++) {
+          lCtx.beginPath();
+          lCtx.arc(toScreenX(pts[pIdx].x), toScreenY(pts[pIdx].y), 4.5, 0, Math.PI * 2);
+          lCtx.fillStyle = "#ffffff";
+          lCtx.fill();
+          lCtx.strokeStyle = "#b45309";
+          lCtx.lineWidth = 2;
+          lCtx.stroke();
+        }
+
+        // For Bresenham / Mid-Point, show candidate midpoint diamond for latest step
+        var latest = steps[shown - 1];
+        if (latest && !latest.isInit && (lineState.algo === "bresenham" || lineState.algo === "midpoint")) {
+          var mx = toScreenX(latest.midX);
+          var my = toScreenY(latest.midY);
+          lCtx.save();
+          lCtx.fillStyle = "#f59e0b";
+          lCtx.strokeStyle = "#0f172a";
+          lCtx.lineWidth = 1.5;
+          lCtx.beginPath();
+          lCtx.moveTo(mx, my - 6);
+          lCtx.lineTo(mx + 6, my);
+          lCtx.lineTo(mx, my + 6);
+          lCtx.lineTo(mx - 6, my);
+          lCtx.closePath();
+          lCtx.fill();
+          lCtx.stroke();
+          lCtx.restore();
+        }
+
+        // Draw Cartesian integer axis labels (>= 12px)
+        var xStride = (gridCols > 14) ? 2 : 1;
+        var yStride = (gridRows > 10) ? 2 : 1;
+        lCtx.fillStyle = "#334155";
+        lCtx.font = "12px monospace";
+        lCtx.textAlign = "center";
+        lCtx.textBaseline = "top";
+        for (var ax = minX; ax <= maxX; ax += xStride) {
+          lCtx.fillText(String(ax), toScreenX(ax), originY + drawH + 8);
+        }
+        lCtx.textAlign = "right";
+        lCtx.textBaseline = "middle";
+        for (var ay = minY; ay <= maxY; ay += yStride) {
+          lCtx.fillText(String(ay), originX - 8, toScreenY(ay));
+        }
+
+        // Top legend (>= 12px)
+        lCtx.textAlign = "left";
+        lCtx.textBaseline = "top";
+        lCtx.fillStyle = "#0f172a";
+        lCtx.font = "600 12px sans-serif";
+        lCtx.fillText(
+          "蓝块 = 已绘像素 · 绿块 = 当前步像素 · 虚线 = 理想直尺线" +
+          (lineState.algo !== "dda" ? " · 琥珀菱形 = 判别中点 M" : ""),
+          16,
+          7
+        );
+
+        renderLineReadoutAndTable();
+      }
+
+      function renderLineReadoutAndTable() {
+        var meta = lineState.meta;
+        var steps = lineState.steps;
+        var shown = Math.max(1, Math.min(lineState.shown, steps.length));
+        var plottedList = steps.slice(0, shown).map(function (s) {
+          return "(" + s.x + "," + s.y + ")";
+        }).join(", ");
+
+        var pills = [
+          '<span class="pill">Δx = ' + meta.dx + ', Δy = ' + meta.dy + ', m = ' + meta.slopeStr + '</span>',
+          '<span class="pill">进度：' + (shown - 1) + ' / ' + (steps.length - 1) + ' 步</span>'
+        ];
+
+        if (lineState.algo === "dda") {
+          pills.push('<span class="pill">DDA 分支：' + (meta.ddaCase || "Single Point") + '</span>');
+        } else if (lineState.algo === "bresenham") {
+          pills.push('<span class="pill">p<sub>0</sub> = ' + meta.p0 + ' · 2Δy = ' + meta.incNeg + ' · 2Δy−2Δx = ' + meta.deltaD + (meta.swapped ? ' (陡斜率轴互换)' : '') + '</span>');
+        } else {
+          pills.push('<span class="pill">d<sub>i</sub> = ' + meta.p0 + ' · Δd = 2(Δy−Δx) = ' + meta.deltaD + (meta.swapped ? ' (陡斜率轴互换)' : '') + '</span>');
+        }
+        pills.push('<span class="pill">已点亮像素：' + plottedList + '</span>');
+        document.getElementById("lineReadout").innerHTML = pills.join("");
+
+        // Live step trace table
+        var html = '<table class="data-table"><thead><tr>';
+        if (lineState.algo === "dda") {
+          html += '<th>Step k</th><th>当前浮点 (x<sub>k</sub>, y<sub>k</sub>)</th><th>斜率分支</th><th>新浮点 (x<sub>k+1</sub>, y<sub>k+1</sub>)</th><th>取整像素 Plot</th>';
+        } else if (lineState.algo === "bresenham") {
+          html += '<th>Step k</th><th>当前像素</th><th>p<sub>k</sub></th><th>分支判断</th><th>p<sub>k+1</sub></th><th>新像素 (x<sub>k+1</sub>, y<sub>k+1</sub>)</th>';
+        } else {
+          html += '<th>Step k</th><th>当前像素</th><th>d<sub>i</sub></th><th>分支判断</th><th>d<sub>n</sub></th><th>新像素 (x<sub>k+1</sub>, y<sub>k+1</sub>)</th>';
+        }
+        html += '</tr></thead><tbody>';
+
+        for (var i = 0; i < shown; i++) {
+          var s = steps[i];
+          var cls = (i === shown - 1) ? ' class="trace-row-active"' : '';
+          var tagCls = s.caseType === 1 ? "tag-case1" : (s.caseType === 2 ? "tag-case2" : "tag-case3");
+          if (s.isInit) {
+            if (lineState.algo === "dda") {
+              html += '<tr' + cls + '><td>Init</td><td>(' + s.x + ', ' + s.y + ')</td><td><span class="tag-case3">Start</span></td><td>(' + s.x + ', ' + s.y + ')</td><td>P1 = (' + s.x + ', ' + s.y + ')</td></tr>';
+            } else {
+              html += '<tr' + cls + '><td>Init</td><td>—</td><td>' + (meta.p0 !== null ? meta.p0 : "—") + '</td><td><span class="tag-case3">Start</span></td><td>—</td><td>P1 = (' + s.x + ', ' + s.y + ')</td></tr>';
+            }
+          } else if (lineState.algo === "dda") {
+            html += '<tr' + cls + '><td>' + s.k + '</td><td>(' + s.fxBefore.toFixed(2) + ', ' + s.fyBefore.toFixed(2) + ')</td><td><span class="' + tagCls + '">' + s.caseLabel + '</span></td><td>(' + s.fx.toFixed(2) + ', ' + s.fy.toFixed(2) + ')</td><td>P' + (i + 1) + ' = (' + s.x + ', ' + s.y + ')</td></tr>';
+          } else {
+            html += '<tr' + cls + '><td>' + s.k + '</td><td>(' + s.xBefore + ', ' + s.yBefore + ')</td><td>' + s.pBefore + '</td><td><span class="' + tagCls + '">' + s.caseLabel + '</span></td><td>' + s.pNext + '</td><td>P' + (i + 1) + ' = (' + s.x + ', ' + s.y + ')</td></tr>';
+          }
+        }
+        html += '</tbody></table>';
+        document.getElementById("lineTableWrap").innerHTML = html;
+      }
+
+      function syncLineAndDraw(showAll) {
+        lineState.algo = document.getElementById("lineAlgoSelect").value;
+        lineState.x1 = clampInt(document.getElementById("inX1").value, 0, 30);
+        lineState.y1 = clampInt(document.getElementById("inY1").value, 0, 30);
+        lineState.x2 = clampInt(document.getElementById("inX2").value, 0, 30);
+        lineState.y2 = clampInt(document.getElementById("inY2").value, 0, 30);
+        var res = computeLineSteps(lineState.algo, lineState.x1, lineState.y1, lineState.x2, lineState.y2);
+        lineState.steps = res.steps;
+        lineState.meta = res.meta;
+        lineState.shown = showAll ? res.steps.length : 1;
+        drawLineCanvas();
+      }
+
+      function setActivePreset(btnId) {
+        ["presetExamQ3c", "presetDdaSteep", "presetMidpoint", "presetDdaUnit"].forEach(function (id) {
+          document.getElementById(id).classList.toggle("active", id === btnId);
+        });
+      }
+
+      function applyPreset(btnId, algo, x1, y1, x2, y2) {
+        setActivePreset(btnId);
+        document.getElementById("lineAlgoSelect").value = algo;
+        document.getElementById("inX1").value = x1;
+        document.getElementById("inY1").value = y1;
+        document.getElementById("inX2").value = x2;
+        document.getElementById("inY2").value = y2;
+        syncLineAndDraw(true);
+      }
+
+      document.getElementById("presetExamQ3c").addEventListener("click", function () {
+        applyPreset("presetExamQ3c", "bresenham", 9, 18, 14, 22);
+      });
+      document.getElementById("presetDdaSteep").addEventListener("click", function () {
+        applyPreset("presetDdaSteep", "dda", 2, 2, 6, 10);
+      });
+      document.getElementById("presetMidpoint").addEventListener("click", function () {
+        applyPreset("presetMidpoint", "midpoint", 6, 10, 13, 17);
+      });
+      document.getElementById("presetDdaUnit").addEventListener("click", function () {
+        applyPreset("presetDdaUnit", "dda", 1, 7, 11, 17);
+      });
+
+      ["lineAlgoSelect", "inX1", "inY1", "inX2", "inY2"].forEach(function (id) {
+        document.getElementById(id).addEventListener("change", function () {
+          setActivePreset("");
+          syncLineAndDraw(true);
+        });
+      });
+
+      document.getElementById("lineStepBtn").addEventListener("click", function () {
+        if (lineState.shown >= lineState.steps.length) {
+          lineState.shown = 1;
+        } else {
+          lineState.shown++;
+        }
+        drawLineCanvas();
+      });
+
+      document.getElementById("lineRunBtn").addEventListener("click", function () {
+        lineState.shown = lineState.steps.length;
+        drawLineCanvas();
+      });
+
+      document.getElementById("lineResetBtn").addEventListener("click", function () {
+        lineState.shown = 1;
+        drawLineCanvas();
+      });
+
+      syncLineAndDraw(true);
+
+      /* =====================================================================
+       * WORKED EXAM Q3(c) STEPPER: (9,18) -> (14,22)
+       * ===================================================================== */
+      CourseEngine.initStepper("q3cStepper", [
+        {
+          label: "常量与 p0",
+          title: "提取端点并计算 Δx, Δy, 2Δy, 2Δy−2Δx 与 p0",
+          html:
+            '<p>已知起点 <span class="math">(x<sub>1</sub>, y<sub>1</sub>) = (9, 18)</span>，终点 <span class="math">(x<sub>2</sub>, y<sub>2</sub>) = (14, 22)</span>。</p>' +
+            '<div class="formula-box">' +
+              'Δx = 14 − 9 = <strong>5</strong> &nbsp;|&nbsp; Δy = 22 − 18 = <strong>4</strong> &nbsp;|&nbsp; m = 4/5 = 0.8 (满足 0 ≤ m ≤ 1)<br>' +
+              '2Δy = 2 × 4 = <strong>8</strong> &nbsp;|&nbsp; 2Δy − 2Δx = 8 − 10 = <strong>−2</strong><br>' +
+              '初始决策参数：p<sub>0</sub> = 2Δy − Δx = 2(4) − 5 = <strong>3</strong>' +
+            '</div>' +
+            '<p>先标出初始像素点 <strong>P1 = (9, 18)</strong>，随后循环 <span class="math">Δx = 5</span> 步（<span class="math">k = 0, 1, 2, 3, 4</span>）。</p>'
+        },
+        {
+          label: "k=0 (p0=3)",
+          title: "第 1 步（k = 0）：p0 = 3 ≥ 0 → Case 2（右上斜移）",
+          html:
+            '<p>当前像素 <span class="math">(9, 18)</span>，决策参数 <span class="math">p<sub>0</sub> = 3 ≥ 0</span>，进入 <strong>Case 2</strong>：</p>' +
+            '<div class="formula-box">' +
+              'p<sub>1</sub> = p<sub>0</sub> + 2Δy − 2Δx = 3 + (−2) = <strong>1</strong><br>' +
+              'x<sub>1</sub> = 9 + 1 = <strong>10</strong>, &nbsp; y<sub>1</sub> = 18 + 1 = <strong>19</strong>' +
+            '</div>' +
+            '<p>绘制像素 <strong>P2 = (10, 19)</strong>；下一步将用 <span class="math">p<sub>1</sub> = 1</span> 做判断。</p>'
+        },
+        {
+          label: "k=1 (p1=1)",
+          title: "第 2 步（k = 1）：p1 = 1 ≥ 0 → Case 2（右上斜移）",
+          html:
+            '<p>当前像素 <span class="math">(10, 19)</span>，决策参数 <span class="math">p<sub>1</sub> = 1 ≥ 0</span>，继续走 <strong>Case 2</strong>：</p>' +
+            '<div class="formula-box">' +
+              'p<sub>2</sub> = p<sub>1</sub> + 2Δy − 2Δx = 1 + (−2) = <strong>−1</strong><br>' +
+              'x<sub>2</sub> = 10 + 1 = <strong>11</strong>, &nbsp; y<sub>2</sub> = 19 + 1 = <strong>20</strong>' +
+            '</div>' +
+            '<p>绘制像素 <strong>P3 = (11, 20)</strong>。<strong>注意防坑</strong>：尽管新算出的 <span class="math">p<sub>2</sub> = −1</span> 是负数，但本步仍按 <span class="math">p<sub>1</sub> = 1 ≥ 0</span> 让 y 加 1！</p>'
+        },
+        {
+          label: "k=2 (p2=−1)",
+          title: "第 3 步（k = 2）：p2 = −1 < 0 → Case 1（水平右移！）",
+          html:
+            '<p>当前像素 <span class="math">(11, 20)</span>，决策参数 <span class="math">p<sub>2</sub> = −1 &lt; 0</span>，触发 <strong>Case 1</strong>：</p>' +
+            '<div class="formula-box">' +
+              'p<sub>3</sub> = p<sub>2</sub> + 2Δy = −1 + 8 = <strong>7</strong><br>' +
+              'x<sub>3</sub> = 11 + 1 = <strong>12</strong>, &nbsp; y<sub>3</sub> = y<sub>2</sub> = <strong>20</strong>（y 保持不变！）' +
+            '</div>' +
+            '<p>绘制像素 <strong>P4 = (12, 20)</strong>。这是全题唯一的水平阶梯步，也是阅卷老师重点核查的一行！</p>'
+        },
+        {
+          label: "k=3 (p3=7)",
+          title: "第 4 步（k = 3）：p3 = 7 ≥ 0 → Case 2（右上斜移）",
+          html:
+            '<p>当前像素 <span class="math">(12, 20)</span>，决策参数 <span class="math">p<sub>3</sub> = 7 ≥ 0</span>，回到 <strong>Case 2</strong>：</p>' +
+            '<div class="formula-box">' +
+              'p<sub>4</sub> = p<sub>3</sub> + 2Δy − 2Δx = 7 + (−2) = <strong>5</strong><br>' +
+              'x<sub>4</sub> = 12 + 1 = <strong>13</strong>, &nbsp; y<sub>4</sub> = 20 + 1 = <strong>21</strong>' +
+            '</div>' +
+            '<p>绘制像素 <strong>P5 = (13, 21)</strong>。</p>'
+        },
+        {
+          label: "k=4 (p4=5)",
+          title: "第 5 步（k = 4）：p4 = 5 ≥ 0 → Case 2（抵达终点）",
+          html:
+            '<p>当前像素 <span class="math">(13, 21)</span>，决策参数 <span class="math">p<sub>4</sub> = 5 ≥ 0</span>，继续走 <strong>Case 2</strong>：</p>' +
+            '<div class="formula-box">' +
+              'p<sub>5</sub> = p<sub>4</sub> + 2Δy − 2Δx = 5 + (−2) = <strong>3</strong><br>' +
+              'x<sub>5</sub> = 13 + 1 = <strong>14</strong>, &nbsp; y<sub>5</sub> = 21 + 1 = <strong>22</strong>' +
+            '</div>' +
+            '<p>绘制像素 <strong>P6 = (14, 22)</strong> —— 精确命中终点，手算自检通过！</p>'
+        },
+        {
+          label: "完整答卷表",
+          title: "考场 7 分标准汇总表与最终像素列表",
+          html:
+            '<table class="data-table">' +
+              '<thead><tr><th>p<sub>k</sub></th><th>分支</th><th>p<sub>k+1</sub></th><th>x<sub>k+1</sub></th><th>y<sub>k+1</sub></th></tr></thead>' +
+              '<tbody>' +
+                '<tr><td>— (Init)</td><td>Start</td><td>—</td><td>9</td><td>18</td></tr>' +
+                '<tr><td>3</td><td>p<sub>k</sub> ≥ 0 (Case 2)</td><td>1</td><td>10</td><td>19</td></tr>' +
+                '<tr><td>1</td><td>p<sub>k</sub> ≥ 0 (Case 2)</td><td>−1</td><td>11</td><td>20</td></tr>' +
+                '<tr class="trace-row-active"><td>−1</td><td>p<sub>k</sub> &lt; 0 (Case 1)</td><td>7</td><td>12</td><td>20</td></tr>' +
+                '<tr><td>7</td><td>p<sub>k</sub> ≥ 0 (Case 2)</td><td>5</td><td>13</td><td>21</td></tr>' +
+                '<tr><td>5</td><td>p<sub>k</sub> ≥ 0 (Case 2)</td><td>3</td><td>14</td><td>22</td></tr>' +
+              '</tbody>' +
+            '</table>' +
+            '<p style="margin-top:10px;"><strong>最终绘制像素序列（Lecture 3 p. 48）</strong>：<code>P1=(9,18), P2=(10,19), P3=(11,20), P4=(12,20), P5=(13,21), P6=(14,22)</code>。</p>'
+        }
+      ]);
+
+      /* =====================================================================
+       * SPACED-RECALL FLASHCARDS (2 from Days 2-3 + 3 from Day 4)
+       * ===================================================================== */
+      CourseEngine.initFlashcards("day04Flashcards", [
+        {
+          tag: "Spaced Recall · Day 3 (Exam Q2b)",
+          q: "3D 点 P(x, y, z) 关于 xy 平面反射的变换规则与 4×4 齐次矩阵对角元是什么？",
+          a: "口诀：<strong>缺哪个轴就取负</strong>。关于 <code>xy</code> 平面反射把 <code>z</code> 取负，得 <strong>P'(x, y, −z)</strong>；4×4 反射矩阵主对角线为 <code>[1, 1, −1, 1]</code>。"
+        },
+        {
+          tag: "Spaced Recall · Day 3 (Ry Sign Trap)",
+          q: "3D 绕 Y 轴逆时针旋转矩阵 R<sub>y</sub>(θ) 中，+sinθ 与 −sinθ 分别位于第几行第几列？",
+          a: "<strong>R<sub>y</sub>(θ) 符号与 R<sub>x</sub>、R<sub>z</sub> 相反</strong>：第 1 行第 3 列是 <strong>+sinθ</strong>（x' = x·cosθ + z·sinθ），第 3 行第 1 列是 <strong>−sinθ</strong>（z' = −x·sinθ + z·cosθ）。"
+        },
+        {
+          tag: "Day 4 · Primitives",
+          q: "Polyline（折线）与 Polygon（多边形）在边数与封闭性上有何核心区别？",
+          a: "<strong>Polyline</strong> 连接 N 个顶点仅用 <strong>N − 1 条边</strong>，首尾不相连（开放）；<strong>Polygon</strong> 连接 N 个顶点用 <strong>N 条边</strong>，首尾相连（封闭）。"
+        },
+        {
+          tag: "Day 4 · Filled Region (Exam Q3a)",
+          q: "Seed Fill（含 Flood Fill 与 Boundary Fill）与 Scan-Line Fill 的本质区别是什么？",
+          a: "<strong>Seed Fill</strong> 从多边形内部种子点向外扩散（Flood Fill 替换相连旧内部色，Boundary Fill 遇边界色停止）；<strong>Scan-Line Fill</strong> 扫描水平线与多边形求交点并按成对区间着色。"
+        },
+        {
+          tag: "Day 4 · Bresenham (Exam Q3c)",
+          q: "写出 0 ≤ m ≤ 1 时 Bresenham 的初始 p<sub>0</sub>，以及 p<sub>k</sub> &lt; 0 与 p<sub>k</sub> ≥ 0 两条更新公式。",
+          a: "<strong>p<sub>0</sub> = 2Δy − Δx</strong>。<br>• 若 <strong>p<sub>k</sub> &lt; 0</strong>：<code>(x+1, y)</code>，<code>p<sub>k+1</sub> = p<sub>k</sub> + 2Δy</code>。<br>• 若 <strong>p<sub>k</sub> ≥ 0</strong>：<code>(x+1, y+1)</code>，<code>p<sub>k+1</sub> = p<sub>k</sub> + 2Δy − 2Δx</code>。"
+        }
+      ]);
+
+      /* =====================================================================
+       * ANTI-CLUE EXAM QUIZ (6 MCQs, balanced option lengths, varied keys)
+       * Keys: 2 (C), 0 (A), 3 (D), 1 (B), 0 (A), 2 (C)
+       * ===================================================================== */
+      CourseEngine.initQuiz("day04Quiz", [
+        {
+          stem: "Applying Bresenham's line algorithm from (3, 5) to (10, 9), what are the initial decision parameter p<sub>0</sub>, the next pixel (x<sub>1</sub>, y<sub>1</sub>), and p<sub>1</sub>?",
+          options: [
+            "p0 = −1, next pixel (4, 5), and p1 = 7",
+            "p0 = 1, next pixel (4, 5), and p1 = −5",
+            "p0 = 1, next pixel (4, 6), and p1 = −5",
+            "p0 = 3, next pixel (4, 6), and p1 = −3"
+          ],
+          answer: 2,
+          explain: "先算 Δx = 10 − 3 = 7，Δy = 9 − 5 = 4，因此 p0 = 2Δy − Δx = 8 − 7 = 1。由于 p0 = 1 ≥ 0（走 Case 2），下一点为 (3+1, 5+1) = (4, 6)，且 p1 = 1 + 2(4) − 2(7) = 1 − 6 = −5。选 (4,5) 是误用新算出的 p1 = −5 来决定当前步的典型陷阱。"
+        },
+        {
+          stem: "In the DDA algorithm for endpoints (2, 1) to (5, 10), slope m = 3 > 1. Starting from (2, 1), what is the exact next unrounded point (x<sub>1</sub>, y<sub>1</sub>)?",
+          options: [
+            "(2.33, 2) using xk+1 = xk + 1/m, y+1",
+            "(3.00, 4) using xk+1 = xk + 1, y + m",
+            "(5.00, 2) using xk+1 = xk + m, y + 1",
+            "(3.00, 2) using xk+1 = xk + 1, y + 1"
+          ],
+          answer: 0,
+          explain: "因 Δx = 3, Δy = 9, m = 3 > 1，触发 DDA Case 2：y 按单位步长递增（y1 = 1 + 1 = 2），x 递增 1/m（x1 = 2 + 1/3 ≈ 2.33）。其他选项分别混用了 Case 1（m<1）、误加 m 而非 1/m 以及 Case 3（m=1）。"
+        },
+        {
+          stem: "Which statement accurately distinguishes Flood Fill from Boundary Fill inside the Seed Fill family?（关于 Seed Fill 中两类子算法的区分，哪项准确？）",
+          options: [
+            "Flood Fill sweeps horizontal lines; Boundary Fill spreads from seeds.",
+            "Flood Fill halts at one border color; Boundary Fill checks old color.",
+            "Flood Fill sorts edge intersections; Boundary Fill rounds line slope.",
+            "Flood Fill replaces old interior color; Boundary Fill halts at border."
+          ],
+          answer: 3,
+          explain: "Flood Fill 与 Boundary Fill 都属于 Seed Fill：前者（类似油漆桶）持续替换连通的旧内部色像素，后者（又称 Edge Fill）向外扩散直到碰到指定的多边形边界颜色。水平扫描线与排序交点属于 Scan-Line Fill。"
+        },
+        {
+          stem: "In Pitteway & Van Aken's Mid-Point line drawing algorithm from (4, 6) to (12, 11), what are the Case-2 parameter Δd and initial decision parameter d<sub>i</sub>?",
+          options: [
+            "Δd = +6 and initial di = +2 (Case 2)",
+            "Δd = −6 and initial di = +2 (Case 2)",
+            "Δd = −6 and initial di = −2 (Case 1)",
+            "Δd = +3 and initial di = +6 (Case 2)"
+          ],
+          answer: 1,
+          explain: "先算 Δx = 12 − 4 = 8，Δy = 11 − 6 = 5。由 Lecture 3 pp. 51–55：Δd = 2(Δy − Δx) = 2(5 − 8) = −6（注意是负值！），d_i = 2Δy − Δx = 10 − 8 = +2 ≥ 0（满足 Case 2）。算成 +6 是把 Δy − Δx 写反的常见错误。"
+        },
+        {
+          stem: "During a Bresenham trace with Δx = 6 and Δy = 4, the current pixel is (4, 4) and p<sub>k</sub> = −2. What are the next pixel and updated p<sub>k+1</sub>?",
+          options: [
+            "Next pixel (5, 4) with pk+1 = +6 (Case 1)",
+            "Next pixel (5, 5) with pk+1 = +6 (Case 1)",
+            "Next pixel (5, 4) with pk+1 = −6 (Case 2)",
+            "Next pixel (5, 5) with pk+1 = −6 (Case 2)"
+          ],
+          answer: 0,
+          explain: "因 pk = −2 < 0，触发 Case 1：x 加 1 得 5，y 保持不变仍为 4（不加 1！），同时 pk+1 = pk + 2Δy = −2 + 2(4) = +6。若误走 Case 2 则会错误减去 2Δx 并使 y 变为 5。"
+        },
+        {
+          stem: "Which pair of facts correctly summarizes Polyline vs Polygon (Lecture 3) and why Bresenham outperforms DDA?",
+          options: [
+            "Polyline has N edges (closed); Bresenham uses floating-point division.",
+            "Polyline has N−1 edges (open); Bresenham still needs float rounding.",
+            "Polyline has N−1 edges (open); Bresenham uses pure integer additions.",
+            "Polygon has N−1 edges (closed); Bresenham removes all decision tests."
+          ],
+          answer: 2,
+          explain: "Polyline 连接 N 个点仅有 N − 1 条边且首尾开放（Polygon 才有 N 条边且封闭）；Bresenham 通过纯整数加减法完全消除了 DDA 的浮点加法与四舍五入开销，因此速度更快且无舍入漂移。"
+        }
+      ], "day04");
+
+      /* =====================================================================
+       * FEYNMAN & EXAM DRILL CHECK
+       * ===================================================================== */
+      CourseEngine.initFeynman("day04Feynman", [
+        {
+          prompt: "【真题 Q3(a) 闭卷演练 · 6 Marks】Explain the characteristics of Seed Fill (including Flood Fill and Boundary Fill) and Scan-Line Fill in filled region processing, and describe the key labels you must include on both exam diagrams.",
+          rubric:
+            '<strong>参考评分要点（6 Marks）：</strong>' +
+            '<ul style="margin:6px 0 0;padding-left:20px;">' +
+              '<li><strong>Seed Fill 概念（1 分）</strong>：在多边形边界内部选取一个起始像素（Seed pixel），向邻接像素逐步扩散填充。</li>' +
+              '<li><strong>Flood Fill vs Boundary Fill 区分（2 分）</strong>：<em>Flood Fill</em> 将相连的同一旧内部色像素全部替换为新颜色（类似画图软件的 Paint bucket tool）；<em>Boundary Fill（Edge Fill）</em> 向外扩散直到遇到指定的封闭多边形边界色为止。</li>' +
+              '<li><strong>Scan-Line Fill 机制（1.5 分）</strong>：用水平扫描线逐行扫过多边形，计算扫描线与多边形各边的交点、按 x 排序，并在成对交点区间之间着色（无需内部种子点，天然支持凹多边形）。</li>' +
+              '<li><strong>两张必画示意图（1.5 分）</strong>：图 1 画封闭多边形 + 内部 <code>Seed (xs, ys)</code> + 向外扩散箭头 + 标注 <code>Boundary</code>；图 2 画（凹）多边形 + 水平虚线 <code>Scan Line y1, y2</code> + 标出交点 <code>x1, x2, x3, x4</code> 及成对阴影填充段。</li>' +
+            '</ul>'
+        },
+        {
+          prompt: "【未见新题独立手算 · 7 Marks】A line has starting point (2, 3) and ending point (8, 7). Apply Bresenham's Line Drawing algorithm by hand: state Δx, Δy, p0, complete the step table (pk, pk+1, xk+1, yk+1), and list all 7 plotted pixels.",
+          rubric:
+            '<strong>完整数值核对表（7 Marks）：</strong>' +
+            '<p style="margin:6px 0;"><strong>1. 常量与初始值（2 分）</strong>：<span class="math">Δx = 8 − 2 = 6</span>，<span class="math">Δy = 7 − 3 = 4</span>（<span class="math">m = 4/6 = 0.67 ≤ 1</span>），<span class="math">2Δy = 8</span>，<span class="math">2Δy − 2Δx = 8 − 12 = −4</span>，<span class="math">p<sub>0</sub> = 2(4) − 6 = 2</span>。</p>' +
+            '<table class="data-table">' +
+              '<thead><tr><th>Step k</th><th>p<sub>k</sub></th><th>分支</th><th>p<sub>k+1</sub></th><th>新像素 (x<sub>k+1</sub>, y<sub>k+1</sub>)</th></tr></thead>' +
+              '<tbody>' +
+                '<tr><td>Init</td><td>—</td><td>Start</td><td>—</td><td>P1 = (2, 3)</td></tr>' +
+                '<tr><td>0</td><td>2</td><td>Case 2 (≥ 0)</td><td>2 − 4 = −2</td><td>P2 = (3, 4)</td></tr>' +
+                '<tr><td>1</td><td>−2</td><td>Case 1 (&lt; 0)</td><td>−2 + 8 = 6</td><td>P3 = (4, 4)</td></tr>' +
+                '<tr><td>2</td><td>6</td><td>Case 2 (≥ 0)</td><td>6 − 4 = 2</td><td>P4 = (5, 5)</td></tr>' +
+                '<tr><td>3</td><td>2</td><td>Case 2 (≥ 0)</td><td>2 − 4 = −2</td><td>P5 = (6, 6)</td></tr>' +
+                '<tr><td>4</td><td>−2</td><td>Case 1 (&lt; 0)</td><td>−2 + 8 = 6</td><td>P6 = (7, 6)</td></tr>' +
+                '<tr><td>5</td><td>6</td><td>Case 2 (≥ 0)</td><td>6 − 4 = 2</td><td>P7 = (8, 7)</td></tr>' +
+              '</tbody>' +
+            '</table>' +
+            '<p style="margin:8px 0 0;"><strong>最终绘制像素（1 分）</strong>：<code>(2,3), (3,4), (4,4), (5,5), (6,6), (7,6), (8,7)</code> —— 恰好落到终点 (8, 7) 且全部 7 个点与理想直线 <code>y = 3 + (2/3)(x−2)</code> 四舍五入完全一致！</p>'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

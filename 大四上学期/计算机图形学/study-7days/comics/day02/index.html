@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS426 Day 2 全18页彩色漫画《大雄的色彩与几何魔法》· 离线漫画阅读器</title>
+  <style>
+    :root {
+      --bg-paper: #f7f1e3;
+      --bg-card: #fffdf8;
+      --bg-soft: #f2e8d5;
+      --ink: #1e293b;
+      --ink-muted: #556275;
+      --border: #d8ccb8;
+      --border-strong: #273244;
+      --dora-blue: #0284c7;
+      --dora-blue-soft: #e0f2fe;
+      --bell-gold: #d97706;
+      --bell-soft: #fef3c7;
+      --exam-red: #dc2626;
+      --exam-soft: #fee2e2;
+      --ok-green: #059669;
+      --ok-soft: #d1fae5;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --shadow-page: 0 14px 34px rgba(30, 41, 59, 0.14), 0 3px 10px rgba(30, 41, 59, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.09), transparent 34%),
+        var(--bg-paper);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Sticky Top Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 248, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border);
+      box-shadow: 0 2px 12px rgba(30, 41, 59, 0.06);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: var(--dora-blue);
+      border: 1px solid #bae6fd;
+    }
+
+    .pill-progress {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 9px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--dora-blue-soft);
+      border-color: var(--dora-blue);
+      color: #0369a1;
+      transform: translateY(-1px);
+    }
+
+    .nav-link-accent {
+      background: var(--dora-blue);
+      color: #ffffff;
+      border-color: var(--dora-blue);
+    }
+
+    .nav-link-accent:hover {
+      background: #0369a1;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    /* Progress Bar under Topbar */
+    .progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(216, 204, 184, 0.45);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 5.56%;
+      background: linear-gradient(90deg, var(--dora-blue), #38bdf8, var(--bell-gold));
+      transition: width 0.2s ease;
+    }
+
+    /* Reader Control Bar */
+    .controls-wrap {
+      max-width: 880px;
+      margin: 18px auto 10px;
+      padding: 0 16px;
+    }
+
+    .hero-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .hero-card h1 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .group-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--dora-blue);
+      color: var(--dora-blue);
+    }
+
+    .ctrl-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Chapter Tabs & Grouped Jump Grid */
+    .chapter-nav {
+      margin-top: 13px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chapter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .chap-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chap-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .chap-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .chapter-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .jump-group {
+      background: #fbf6eb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .jump-group-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .jump-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .jump-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .jump-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .jump-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .jump-btn.exam-star {
+      border-color: #fca5a5;
+      background: #fff5f5;
+      color: #b91c1c;
+    }
+
+    .jump-btn.exam-star.active {
+      background: var(--exam-red);
+      border-color: var(--exam-red);
+      color: #ffffff;
+    }
+
+    /* Main Manga Stage */
+    .reader-stage {
+      max-width: 880px;
+      margin: 14px auto 52px;
+      padding: 0 16px;
+    }
+
+    /* Chapter Banner inside Strip Mode */
+    .chapter-banner {
+      max-width: 760px;
+      margin: 26px auto 14px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f172a, #1e3a5f);
+      color: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+      scroll-margin-top: 72px;
+    }
+
+    .chapter-banner h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .chapter-banner span {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+    }
+
+    body.mode-flip .chapter-banner {
+      display: none;
+    }
+
+    /* Flip Navigation Bar */
+    .flip-nav {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 12px auto;
+      max-width: 760px;
+    }
+
+    body.mode-flip .flip-nav {
+      display: flex;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      display: block;
+    }
+
+    /* Individual Comic Page Card */
+    .manga-page {
+      margin: 0 auto 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 72px;
+    }
+
+    body.mode-flip .manga-page {
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    body.mode-flip .manga-page.is-current {
+      display: flex;
+    }
+
+    .page-meta-bar {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .page-badge {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .slide-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .exam-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--exam-soft);
+      color: var(--exam-red);
+      border: 1px solid #fecaca;
+    }
+
+    .topic-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .comic-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .comic-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-page);
+      background: #fffdf7;
+      transition: max-width 0.2s ease, max-height 0.2s ease;
+    }
+
+    body.zoom-fit .comic-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 155px);
+      object-fit: contain;
+    }
+
+    /* Collapsible Exam Reference Card below each comic page */
+    .exam-details {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fbf6eb;
+      user-select: none;
+    }
+
+    .exam-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .exam-details summary::after {
+      content: "展开 ▾";
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--dora-blue);
+      flex-shrink: 0;
+    }
+
+    .exam-details[open] summary::after {
+      content: "收起 ▴";
+    }
+
+    .exam-details[open] summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .exam-body {
+      padding: 12px 15px 14px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .exam-body ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .exam-body li {
+      margin-bottom: 5px;
+    }
+
+    .exam-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    .exam-tip {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--ok-soft);
+      border-left: 3.5px solid var(--ok-green);
+      font-size: 13px;
+      color: #065f46;
+    }
+
+    .exam-warn {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--exam-soft);
+      border-left: 3.5px solid var(--exam-red);
+      font-size: 13px;
+      color: #991b1b;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 760px;
+      margin: 26px auto 0;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 720px) {
+      .chapter-groups {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero-card h1 {
+        font-size: 18px;
+      }
+      .topbar-inner {
+        padding: 8px 12px;
+      }
+      .controls-wrap,
+      .reader-stage {
+        padding: 0 10px;
+      }
+      .comic-img {
+        border-radius: 9px;
+      }
+    }
+  </style>
+</head>
+<body class="mode-strip zoom-width">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <span class="brand-title">CS426 计算机图形学 · 哆啦A梦全彩漫画</span>
+        <span class="pill-tag">Day 2 · 18页完整精讲版</span>
+        <span class="pill-progress" id="topProgressBadge">当前：P.1 / 18</span>
+      </div>
+      <nav class="nav-links" aria-label="课程导航">
+        <a class="nav-link" href="../day01/index.html">← Day 1 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总览</a>
+        <a class="nav-link" href="../day03/index.html">Day 3 漫画 →</a>
+        <a class="nav-link" href="../../index.html">7天总控台</a>
+        <a class="nav-link nav-link-accent" href="../../lessons/day02-color-images-2d-transforms.html">Day 2 交互实验室 →</a>
+      </nav>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <section class="controls-wrap" aria-label="阅读器控制区">
+    <div class="hero-card">
+      <div class="hero-top">
+        <div>
+          <h1>《大雄的色彩与几何魔法》— Day 2 Lecture 2 (pp. 1–54) · 18页深度全彩漫画</h1>
+          <p class="hero-sub">严格对照 Dr. Srikanta Pal Lecture 2 (Slides 1–54) 列向量左乘体系，覆盖 RGB/CMYK 对偶向量、数字图像与 5 大格式、2024 真题 Q1(d) (5分) 与 Q2(a) (6分)、2D 平移/缩放/旋转三角推导、任意定点复合变换及全部 4 类 2D 反射矩阵！</p>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="btn-group" role="group" aria-label="阅读模式切换">
+          <span class="group-label">阅读模式：</span>
+          <button type="button" class="ctrl-btn active" id="btnModeStrip">条漫连读（滚屏）</button>
+          <button type="button" class="ctrl-btn" id="btnModeFlip">单页翻页（←/→）</button>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="画面缩放与考点卡控制">
+          <span class="group-label">缩放：</span>
+          <button type="button" class="ctrl-btn active" id="btnZoomWidth">舒适宽度</button>
+          <button type="button" class="ctrl-btn" id="btnZoomFit">适应屏高</button>
+          <button type="button" class="ctrl-btn" id="btnToggleCards">展开全部考点卡</button>
+        </div>
+      </div>
+
+      <div class="chapter-nav" aria-label="四章节快速导航">
+        <div class="chapter-tabs" role="tablist" aria-label="章节跳转">
+          <span class="group-label">章节速跳：</span>
+          <button type="button" class="chap-btn active" data-chapter="1" data-first-page="1">一、色彩与数字图像（P1–P5）</button>
+          <button type="button" class="chap-btn" data-chapter="2" data-first-page="6">二、2D vs 3D 与变换总纲（P6–P8）</button>
+          <button type="button" class="chap-btn" data-chapter="3" data-first-page="9">三、平移缩放旋转与复合（P9–P14）</button>
+          <button type="button" class="chap-btn" data-chapter="4" data-first-page="15">四、四大反射与终极速查（P15–P18）</button>
+        </div>
+
+        <div class="chapter-groups">
+          <div class="jump-group">
+            <div class="jump-group-title"><span>一、色彩与数字图像</span><span>L2 P1–14</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn active" data-page="1">P.1 RGB加色</button>
+              <button type="button" class="jump-btn" data-page="2">P.2 CMYK减色</button>
+              <button type="button" class="jump-btn" data-page="3">P.3 像素位深</button>
+              <button type="button" class="jump-btn" data-page="4">P.4 图像处理</button>
+              <button type="button" class="jump-btn" data-page="5">P.5 五大格式</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>二、2D vs 3D 与总纲</span><span>L2 P15–22 · Q1(d)</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn exam-star" data-page="6">P.6 2D/3D双图★</button>
+              <button type="button" class="jump-btn exam-star" data-page="7">P.7 五维对比★</button>
+              <button type="button" class="jump-btn" data-page="8">P.8 变换总纲</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>三、平移缩放旋转与复合</span><span>L2 P23–43 · Q2(a)</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn exam-star" data-page="9">P.9 平移原理★</button>
+              <button type="button" class="jump-btn exam-star" data-page="10">P.10 平移实战★</button>
+              <button type="button" class="jump-btn" data-page="11">P.11 2D缩放</button>
+              <button type="button" class="jump-btn" data-page="12">P.12 旋转证明</button>
+              <button type="button" class="jump-btn" data-page="13">P.13 旋转实战</button>
+              <button type="button" class="jump-btn" data-page="14">P.14 复合定点</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>四、四大反射与终极速查</span><span>L2 P44–54</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn" data-page="15">P.15 四象限</button>
+              <button type="button" class="jump-btn" data-page="16">P.16 X/Y轴反射</button>
+              <button type="button" class="jump-btn" data-page="17">P.17 原点/X=Y</button>
+              <button type="button" class="jump-btn" data-page="18">P.18 终极速查</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="reader-stage">
+    <div class="flip-nav" id="flipNavTop" aria-label="翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterTop">第 1 / 18 页</span>
+        <span class="flip-hint" id="flipChapterHint">一、色彩与数字图像（P1–P5） · 支持键盘 ← / → 快速翻页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextTop">下一页 →</button>
+    </div>
+
+    <!-- ==================== CHAPTER 1 ==================== -->
+    <div class="chapter-banner" id="chapter-1">
+      <h2>第一章 · 色彩模型、数字图像与文件格式（P1–P5）</h2>
+      <span>Lecture 2 Slides 1–14</span>
+    </div>
+
+    <!-- Page 1 -->
+    <article class="manga-page is-current" id="page-1" data-page="1" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.1</span>
+          <span>加色模型 RGB：屏幕发光的秘密</span>
+          <span class="slide-chip">L2 P2–3, P5</span>
+        </div>
+        <span class="topic-chip">Additive Color Model</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-01.png" alt="CS426 Day 2 第1页：加色模型 RGB 原理、韦恩图与向量表">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与向量核对卡（L2 P2–3, P5 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Additive Color Model（加色模型 · RGB）</strong>：基色为 <code>Red</code>、<code>Green</code>、<code>Blue</code>，用于数字屏幕显示（电脑显示器、手机屏幕、电子游戏画面）。</li>
+            <li><strong>通道取值</strong>：每个原色分量取值范围 <code>0–255</code>（8-bit/通道，共 <code>256³ = 16,777,216</code> 种真彩色）。</li>
+            <li><strong>标准颜色向量（Slide 1-5）</strong>：基色 <code>R = [1, 0, 0]</code>、<code>G = [0, 1, 0]</code>、<code>B = [0, 0, 1]</code>；二次色 <code>Y = [1, 1, 0]</code>（R+G）、<code>C = [0, 1, 1]</code>（G+B）、<code>M = [1, 0, 1]</code>（R+B）；三光全满 <strong><code>White W = [1, 1, 1]</code></strong>。</li>
+          </ul>
+          <div class="exam-tip">记忆规律：色光直接叠加“越加越亮”，三光叠满得到纯白 <code>[1, 1, 1]</code>，零光 <code>[0, 0, 0]</code> 为纯黑。</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 2 -->
+    <article class="manga-page" id="page-2" data-page="2" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.2</span>
+          <span>减色模型 CMYK：印刷油墨的奥秘（含 RGB 对偶与 HSV 小贴士）</span>
+          <span class="slide-chip">L2 P4, P6</span>
+        </div>
+        <span class="topic-chip">Subtractive Color Model</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-02.png" alt="CS426 Day 2 第2页：减色模型 CMYK 原理、印刷油墨向量与 RGB 对偶">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与对偶陷阱核对卡（L2 P4, P6 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Subtractive Color Model（减色模型 · CMYK）</strong>：基色油墨为 <code>Cyan</code>、<code>Magenta</code>、<code>Yellow</code>，外加黑色 Key <code>K</code>，按油墨<strong>百分比（0%–100%）</strong>描述，主要用于印刷品（如杂志、海报）。</li>
+            <li><strong>标准颜色向量（Slide 1-6）</strong>：基色 <code>C = [1, 0, 0]</code>、<code>M = [0, 1, 0]</code>、<code>Y = [0, 0, 1]</code>；反射合成色 <code>R = [0, 1, 1]</code>（M+Y）、<code>G = [1, 0, 1]</code>（C+Y）、<code>B = [1, 1, 0]</code>（C+M）；三墨全满 <strong><code>Black K = [1, 1, 1]</code></strong>。</li>
+            <li><strong>设计师直观模型补充（HSV / HSL）</strong>：面向人类直觉选色，用 <code>Hue 色相</code>、<code>Saturation 饱和度</code>、<code>Value/Lightness 明度</code> 描述颜色，与 RGB 硬件模型可互转。</li>
+          </ul>
+          <div class="exam-warn">高频考场陷阱：切勿混淆 RGB 与 CMYK 三元组！RGB 中 <code>[1, 1, 1] = White</code>、<code>[0, 1, 1] = Cyan</code>；而 CMYK 中 <code>[1, 1, 1] = Black (K)</code>、<code>[0, 1, 1] = Red</code>。</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 3 -->
+    <article class="manga-page" id="page-3" data-page="3" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.3</span>
+          <span>数字图像密码：像素网格、尺寸、宽高比、分辨率与位深阶梯</span>
+          <span class="slide-chip">L2 P7–8, P10–11</span>
+        </div>
+        <span class="topic-chip">Image Representation</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-03.png" alt="CS426 Day 2 第3页：数字图像二维数组、像素 Img(x,y)、尺寸宽高比分辨率与位深阶梯">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准定义与位深公式核对卡（L2 P7–8, P10–11 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Digital Image（数字图像）</strong>：按行与列排布的二维像素数组（<code>2D array</code>），记录颜色编码与文件存储结构信息。</li>
+            <li><strong>Pixel（像素）</strong>：屏幕显示的最小可寻址图元（<code>basic building block / most basic addressable element</code>），含强度值与地址 <code>Img(x, y)</code>。</li>
+            <li><strong>Image Size（尺寸）</strong>：水平像素数 × 垂直像素数，例如 <code>1024 × 768 = 786,432</code> 像素。</li>
+            <li><strong>Aspect Ratio（宽高比）</strong>：宽度与高度之比 <code>W : H</code>，例如 <code>1024 : 768 = 4 : 3</code>。</li>
+            <li><strong>Resolution（分辨率）</strong>：单位长度内包含的像素数（<code>number of pixels per unit</code>）。</li>
+            <li><strong>位深阶梯（Bit Depth）</strong>：<code>1-bit</code> 二值黑白（2 色）→ <code>8-bit</code> 灰度 Grayscale（<code>2⁸ = 256</code> 级，0–255）→ <code>24-bit</code> RGB 真彩（<code>2²⁴ = 16,777,216</code> 色）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 4 -->
+    <article class="manga-page" id="page-4" data-page="4" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.4</span>
+          <span>图像处理（Image Processing）：核心流程与六大现实应用</span>
+          <span class="slide-chip">L2 P9, P12</span>
+        </div>
+        <span class="topic-chip">6 Applications</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-04.png" alt="CS426 Day 2 第4页：图像处理定义、二值化滤波与六大应用领域">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L2 P9, P12 · 展开查看完整 6 大应用）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Image Processing 定义（Slide 1-9）</strong>：对二维图像（如照片、视频帧）执行二值化（<code>binarization</code>）、滤波（<code>filtering</code>）等运算；输入是图像，输出是增强图像或提取出的关联特征信息。</li>
+            <li><strong>6 大经典应用（Slide 1-12）</strong>：
+              ① <code>Computerized Photography</code>（计算摄影：数字采集与计算增强）；
+              ② <code>Medical / Biological Image Processing</code>（医学影像：图像分割 <code>segmentation</code> 与疾病检测）；
+              ③ <code>Automatic Character Recognition (OCR)</code>（数字与字母自动识别）；
+              ④ <code>Fingerprint / Face / Iris Recognition</code>（生物特征认证与门禁控制）；
+              ⑤ <code>Remote Sensing</code>（卫星遥感远距离目标捕获）；
+              ⑥ <code>Industrial Application</code>（工业质量控制与缺陷检测）。
+            </li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 5 -->
+    <article class="manga-page" id="page-5" data-page="5" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.5</span>
+          <span>图像文件格式：JPEG / PNG / GIF / TIFF (+ BMP) 五大格式对照</span>
+          <span class="slide-chip">L2 P13–14</span>
+        </div>
+        <span class="topic-chip">Image Formats</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-05.png" alt="CS426 Day 2 第5页：JPEG、PNG、GIF、TIFF 与 BMP 五大图像文件格式对照">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准格式对照核对卡（L2 P13–14 · 展开查看全称与考点特征）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>JPEG</strong> (<code>Joint Photographic Experts Group</code>, <code>.jpeg</code>)：有损压缩（Lossy），文件体积小，适合连续色调自然照片与<strong>数码摄影（digital photography）</strong>。</li>
+            <li><strong>PNG</strong> (<code>Portable Network Graphics</code>, <code>.png</code>)：无损压缩（Lossless），边缘锐利且支持<strong>透明通道（Transparency）</strong>，常用于<strong>网页图形（web graphics）</strong>。</li>
+            <li><strong>GIF</strong> (<code>Graphics Interchange Format</code>, <code>.gif</code>)：索引色表，<strong>最多支持 256 种颜色（up to 256 colors）</strong>，适合简单图形、图标与轻量动图。</li>
+            <li><strong>TIFF / TIF</strong> (<code>Tagged Image File</code>, <code>.tif</code>)：支持多种压缩形式，<strong>保持图像完整性与高清晰度（integrity and clarity）</strong>，常用于<strong>专业摄影与出版</strong>。</li>
+            <li><strong>BMP</strong> (<code>Bitmap</code>, <code>.bmp</code>，拓展对比)：无压缩原始位图，文件体积大但读取结构极简、无画质损耗。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 2 ==================== -->
+    <div class="chapter-banner" id="chapter-2">
+      <h2>第二章 · 2D vs 3D 表示（2024 Q1d 必考）与 2D 变换总纲（P6–P8）</h2>
+      <span>Lecture 2 Slides 15–22 · 2024 Exam Q1(d)</span>
+    </div>
+
+    <!-- Page 6 -->
+    <article class="manga-page" id="page-6" data-page="6" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.6</span>
+          <span>2D vs 3D 图形表示（上）：坐标轴与考场必画双图</span>
+          <span class="slide-chip">L2 P15–17</span>
+          <span class="exam-chip">2024真题 Q1(d) 必画</span>
+        </div>
+        <span class="topic-chip">5 Marks 必答题</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-06.png" alt="CS426 Day 2 第6页：2D 与 3D 图形表示坐标轴与 2024 真题 Q1(d) 必画双图">
+      </div>
+      <details class="exam-details">
+        <summary>本页 2024 真题 Q1(d) 画图评分标准卡（L2 P15–17 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>2024 Exam Q1(d) 原题（5 marks）</strong>：<em>"Distinguish between 2-dimensional and 3-dimensional representations in computer graphics. Include diagrams for each type with your answer."</em></li>
+            <li><strong>必画图 A（2D Representation）</strong>：画出互相垂直的 <code>X-axis (Length)</code> 与 <code>Y-axis (Width)</code> 及原点 <code>O(0, 0)</code>，在第一象限内画出 <code>Rectangle</code> / <code>Circle</code> / <code>Triangle</code>，注明<strong>平面无厚度（no thickness）</strong>。</li>
+            <li><strong>必画图 B（3D Representation）</strong>：画出 <code>X-axis (Length)</code>、<code>Y-axis (Height)</code> 与斜向左下的 <code>Z-axis (Depth)</code> 及原点 <code>O(0, 0, 0)</code>，画出带<strong>虚线背棱</strong>的 <code>3D Cube</code> 与 <code>Cylinder</code>，注明可生成 <code>Front View / Side View</code>。</li>
+          </ul>
+          <div class="exam-tip">考场画图提分细节：画 3D 立方体时务必用虚线标出背面隐藏棱，并清楚标出 x, y, z 三轴箭头与名称！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 7 -->
+    <article class="manga-page" id="page-7" data-page="7" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.7</span>
+          <span>2D vs 3D 五维对比：2024 真题 Q1(d) 满分模板</span>
+          <span class="slide-chip">L2 P18</span>
+          <span class="exam-chip">2024真题 Q1(d) 5分</span>
+        </div>
+        <span class="topic-chip">Slide 1-18 原表</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-07.png" alt="CS426 Day 2 第7页：2D vs 3D 五维对比满分表（Slide 1-18）">
+      </div>
+      <details class="exam-details">
+        <summary>本页 Slide 1-18 五维对比完整背诵卡（L2 P18 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>A. 构成维度（Dimensions）</strong>：2D 仅含 <code>length &amp; width</code>（无厚度）；3D 含 <code>length, width &amp; height / depth</code>。</li>
+            <li><strong>B. 数学坐标轴（Axes）</strong>：2D 用 <code>x-axis, y-axis</code>，点 <code>(x, y)</code>；3D 用 <code>x-axis, y-axis, z-axis</code>，点 <code>(x, y, z)</code>。</li>
+            <li><strong>C. 典型几何体（Geometry）</strong>：2D 如 <code>Circle, Triangle, Square, Rectangle, Pentagon, Polygon</code>；3D 如 <code>Cube, Cone, Cylinder, Sphere</code>。</li>
+            <li><strong>D. 概念绘图适用性（Conceptual Drawing）</strong>：2D <strong>不适合（not suitable）</strong>复杂立体概念绘图；3D <strong>非常适合（suitable）</strong>，可存储几何数据并生成正视图/侧视图。</li>
+            <li><strong>E. 创建方式与典型应用</strong>：2D 常用于传统绘图、印刷（printing）与排版（typography）；3D 由计算机软件创建，广泛用于 CAD、动画、游戏与仿真。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 8 -->
+    <article class="manga-page" id="page-8" data-page="8" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.8</span>
+          <span>2D 变换总纲：四大几何操作与 3×3 齐次矩阵统一</span>
+          <span class="slide-chip">L2 P19–22</span>
+        </div>
+        <span class="topic-chip">Homogeneous 3×3</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-08.png" alt="CS426 Day 2 第8页：二维几何变换总纲与 3×3 齐次矩阵列向量左乘约定">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准概念与矩阵约定卡（L2 P19–22 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Transformation 定义（Slide 1-20）</strong>：按数学规则或算法将一幅图形转换为另一幅新图形，涵盖四大基本动作：改变位置（平移）、放大缩小（缩放）、改变角度（旋转）、绕轴转 180°（反射）。</li>
+            <li><strong>4 类基本 2D 变换（Slide 1-22）</strong>：<code>Translation</code>（平移）、<code>Scaling</code>（缩放）、<code>Rotation</code>（旋转）、<code>Reflection</code>（反射）。</li>
+            <li><strong>Dr. Pal 统一列向量左乘约定</strong>：引入齐次坐标第 3 维 <code>1</code>，将平移加法与线性乘法全部统一为 <code>3×3</code> 矩阵左乘列向量：<code>[x₁, y₁, 1]ᵀ = M · [x₀, y₀, 1]ᵀ</code>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 3 ==================== -->
+    <div class="chapter-banner" id="chapter-3">
+      <h2>第三章 · 2D 平移、缩放、旋转证明与复合变换（P9–P14）</h2>
+      <span>Lecture 2 Slides 23–43 · 2024 Exam Q2(a)</span>
+    </div>
+
+    <!-- Page 9 -->
+    <article class="manga-page" id="page-9" data-page="9" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.9</span>
+          <span>2D 平移 Translation：原理、3×3 齐次矩阵与必画图</span>
+          <span class="slide-chip">L2 P23–24</span>
+          <span class="exam-chip">2024真题 Q2(a) 6分</span>
+        </div>
+        <span class="topic-chip">Rigid Motion</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-09.png" alt="CS426 Day 2 第9页：2D 平移 Translation 方程、3×3 齐次矩阵与 Q2(a) 必画位移图">
+      </div>
+      <details class="exam-details">
+        <summary>本页 2024 真题 Q2(a) 理论与矩阵核对卡（L2 P23–24 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>2024 Exam Q2(a) 原题（6 marks）</strong>：<em>"Explain the 2D translation technique with appropriate diagrams."</em></li>
+            <li><strong>核心特性</strong>：将物体从屏幕一处移动到另一处的刚体变换，<strong>形状、大小与半径均不改变</strong>。位移对 <code>(Tₓ, Tᵧ)</code> 称为 <code>Translation Vector / Shift Vector</code>。</li>
+            <li><strong>坐标方程与向量形式</strong>：<code>x₁ = x₀ + Tₓ</code>，<code>y₁ = y₀ + Tᵧ</code>，即 <code>Q = P + T</code>。</li>
+            <li><strong>列向量 3×3 齐次矩阵</strong>：行 1 为 <code>[1, 0, Tₓ]</code>，行 2 为 <code>[0, 1, Tᵧ]</code>，行 3 为 <code>[0, 0, 1]</code>，左乘 <code>[x₀, y₀, 1]ᵀ</code> 得 <code>[x₀+Tₓ, y₀+Tᵧ, 1]ᵀ</code>。</li>
+            <li><strong>必画图要点</strong>：在 <code>X-Y</code> 平面标出原点 <code>O</code>、起点 <code>P(x₀, y₀)</code>、终点 <code>Q(x₁, y₁)</code>、直连箭头 <code>T=(Tₓ, Tᵧ)</code> 以及水平虚线 <code>Tₓ</code> 和竖直虚线 <code>Tᵧ</code>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 10 -->
+    <article class="manga-page" id="page-10" data-page="10" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.10</span>
+          <span>2D 平移实战：课件单点原题 + 多顶点三角形搬家</span>
+          <span class="slide-chip">L2 P25</span>
+          <span class="exam-chip">2024真题 Q2(a) 实战</span>
+        </div>
+        <span class="topic-chip">Python 校验手算</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-10.png" alt="CS426 Day 2 第10页：2D 平移课件单点原题 P(2,4)+(4,2)=Q(6,6) 与三角形多顶点平移演练">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准手算步骤核对卡（L2 P25 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>例 1 · 课件原题（Slide 1-25）</strong>：点 <code>P(2, 4)</code>，平移向量 <code>(Tₓ, Tᵧ) = (4, 2)</code> → <code>x₁ = 2 + 4 = 6</code>，<code>y₁ = 4 + 2 = 6</code> ⇒ <strong><code>Q(6, 6)</code></strong>（形状与半径保持不变）。</li>
+            <li><strong>例 2 · 多顶点三角形平移</strong>：<code>△ABC</code> 顶点 <code>A(1, 1)</code>、<code>B(5, 1)</code>、<code>C(2, 4)</code>，同加 <code>T(4, 2)</code>：
+              <code>A'(5, 3)</code>、<code>B'(9, 3)</code>、<code>C'(6, 6)</code>。</li>
+          </ul>
+          <div class="exam-tip">Q2(a) 满分技巧：即使题目未给数字，写完定义、方程、3×3 矩阵与位移图后顺手附上例 1 <code>P(2,4)+(4,2)=(6,6)</code>，稳拿 6/6 满分！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 11 -->
+    <article class="manga-page" id="page-11" data-page="11" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.11</span>
+          <span>2D 缩放 Scaling：等比/非等比缩放与正方形 PQRS 原题</span>
+          <span class="slide-chip">L2 P26–31</span>
+        </div>
+        <span class="topic-chip">Uniform vs Non-Uniform</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-11.png" alt="CS426 Day 2 第11页：2D 缩放矩阵、等比非等比区别与正方形 PQRS 手算原题">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准公式与正方形原题核对卡（L2 P26–31 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>缩放方程与 3×3 齐次矩阵</strong>：<code>P₁ = P₀ · Sₓ</code>，<code>Q₁ = Q₀ · Sᵧ</code>；矩阵为对角阵 <code>diag(Sₓ, Sᵧ, 1)</code>。</li>
+            <li><strong>缩放分类</strong>：<code>S &gt; 1</code> 放大，<code>0 &lt; S &lt; 1</code> 压缩；<code>Sₓ = Sᵧ</code> 为<strong>等比缩放（Uniform Scaling）</strong>，<code>Sₓ ≠ Sᵧ</code> 为<strong>非等比缩放（Non-Uniform Scaling，产生拉伸）</strong>。</li>
+            <li><strong>课件原题（Slides 1-29 to 1-31）</strong>：正方形 <code>P(1,4), Q(4,4), R(4,1), S(1,1)</code>，取 <code>Sₓ = 3, Sᵧ = 4</code>：
+              <code>P'(3, 16)</code>、<code>Q'(12, 16)</code>、<code>R'(12, 4)</code>、<code>S'(3, 4)</code>（原 <code>3×3</code> 面积 9 变为 <code>9×12</code> 面积 108 = 12 倍）。</li>
+          </ul>
+          <div class="exam-tip">注意：绕原点缩放不仅改变图形尺寸，也会按比例拉大图形到原点的距离；若要“原地缩放”，需借助 P.14 任意定点复合变换！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 12 -->
+    <article class="manga-page" id="page-12" data-page="12" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.12</span>
+          <span>2D 旋转推导（上）：极坐标与三角和角公式一步证明</span>
+          <span class="slide-chip">L2 P32–39</span>
+        </div>
+        <span class="topic-chip">Trigonometric Proof</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-12.png" alt="CS426 Day 2 第12页：2D 旋转极坐标与三角和角公式完整推导及 3×3 矩阵">
+      </div>
+      <details class="exam-details">
+        <summary>本页 3 步三角证明与符号铁律卡（L2 P32–39 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Step 1 · 极坐标表示（Slide 1-35）</strong>：点 <code>A(P₀, Q₀)</code> 到原点半径为 <code>r</code>、初始角为 <code>θ</code>，故 <code>P₀ = r cosθ</code>、<code>Q₀ = r sinθ</code>。</li>
+            <li><strong>Step 2 · 逆时针转 +β 展开（Slides 1-36 to 1-37）</strong>：
+              <code>P₁ = r cos(θ+β) = (r cosθ)cosβ − (r sinθ)sinβ</code>；
+              <code>Q₁ = r sin(θ+β) = (r sinθ)cosβ + (r cosθ)sinβ</code>。</li>
+            <li><strong>Step 3 · 代回消去 r 与 θ（Slides 1-38 to 1-39）</strong>：
+              <strong><code>P₁ = P₀ cosβ − Q₀ sinβ</code></strong>，<strong><code>Q₁ = P₀ sinβ + Q₀ cosβ</code></strong>。</li>
+            <li><strong>3×3 列向量旋转矩阵 <code>R_CCW(β)</code></strong>：行 1 为 <code>[cosβ, −sinβ, 0]</code>，行 2 为 <code>[sinβ, cosβ, 0]</code>，行 3 为 <code>[0, 0, 1]</code>。</li>
+          </ul>
+          <div class="exam-warn">防反铁律：在 Dr. Pal 列向量左乘体系中，逆时针旋转的 <code>−sinβ</code> 严格位于<strong>第 1 行第 2 列（右上角）</strong>！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 13 -->
+    <article class="manga-page" id="page-13" data-page="13" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.13</span>
+          <span>2D 旋转实战（下）：逆时针 +30° 原题 vs 顺时针 −30° 避坑</span>
+          <span class="slide-chip">L2 P40–43</span>
+        </div>
+        <span class="topic-chip">CCW vs CW</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-13.png" alt="CS426 Day 2 第13页：线段 (0,0)到(5,5) 逆时针+30度与顺时针-30度旋转对比手算">
+      </div>
+      <details class="exam-details">
+        <summary>本页旋转手算与防双重取负卡（L2 P40–43 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>方向规定（Slide 1-33, 1-43）</strong>：<strong>Anti-Clockwise（逆时针）</strong>为正角 <code>+β</code>；<strong>Clockwise（顺时针）</strong>为负角 <code>−β</code>。</li>
+            <li><strong>课件原题 · 逆时针 +30°（Slides 1-40 to 1-42）</strong>：线段 <code>(0,0)→(5,5)</code>，<code>cos30° = √3/2 ≈ 0.866</code>，<code>sin30° = 0.5</code>：
+              <code>P₁ = 5×0.866 − 5×0.5 = 4.33 − 2.50 = 1.83</code>；
+              <code>Q₁ = 5×0.5 + 5×0.866 = 2.50 + 4.33 = 6.83</code> ⇒ 新终点 <strong><code>(1.83, 6.83)</code></strong>（由 45° 转至 75°）。</li>
+            <li><strong>顺时针 −30° 对比（Slide 1-43）</strong>：矩阵 <code>R_CW(β)</code> 行 1 <code>[cosβ, +sinβ, 0]</code>、行 2 <code>[−sinβ, cosβ, 0]</code>：
+              <code>P₁ = 4.33 + 2.50 = 6.83</code>，<code>Q₁ = −2.50 + 4.33 = 1.83</code> ⇒ <strong><code>(6.83, 1.83)</code></strong>（由 45° 转至 15°）。</li>
+            <li><strong>考场自检</strong>：长度守恒 <code>√(1.83² + 6.83²) ≈ 7.07 = √(5² + 5²)</code>！</li>
+          </ul>
+          <div class="exam-warn">高频雷区：求顺时针转 30° 时，要么在 CCW 公式里代 <code>β = −30°</code>，要么在 CW 公式里代 <code>+30°</code>，严禁双重取负！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 14 -->
+    <article class="manga-page" id="page-14" data-page="14" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.14</span>
+          <span>复合 2D 变换：任意定点旋转/缩放三部曲与不可交换陷阱</span>
+          <span class="slide-chip">Composite 2D</span>
+        </div>
+        <span class="topic-chip">Pivot &amp; Order</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-14.png" alt="CS426 Day 2 第14页：绕任意定点旋转缩放三步复合矩阵与乘法不可交换陷阱">
+      </div>
+      <details class="exam-details">
+        <summary>本页复合变换公式与手算验证卡（Composite 2D · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>绕任意定点 <code>(x_f, y_f)</code> 旋转三部曲（列向量右到左依次作用）</strong>：
+              <code>M = T(x_f, y_f) · R(θ) · T(−x_f, −y_f)</code>
+              （① 先平移把定点移至原点 → ② 绕原点旋转 <code>θ</code> → ③ 再平移回原定点；定点缩放同理：<code>T(x_f, y_f) · S(Sₓ, Sᵧ) · T(−x_f, −y_f)</code>）。</li>
+            <li><strong>Python 验证算例</strong>：绕定点 <code>(2, 1)</code> 将 <code>P(5, 1)</code> 逆时针转 <code>+90°</code>：
+              ① <code>T(−2, −1)</code> → <code>(3, 0)</code>；② <code>R(+90°)</code> → <code>(0, 3)</code>；③ <code>T(+2, +1)</code> → <strong><code>P'(2, 4)</code></strong>（距定点距离恒为 3）。</li>
+            <li><strong>矩阵不可交换陷阱（<code>A · B ≠ B · A</code>）</strong>：对 <code>P(3, 2)</code> 执行 <code>T(4, 1)</code> 与 <code>S(2, 3)</code>：
+              先平移再缩放 <code>S · T · P = (7×2, 3×3) = (14, 9)</code>；
+              先缩放再平移 <code>T · S · P = (6+4, 6+1) = (10, 7)</code>——顺序颠倒结果完全不同！</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 4 ==================== -->
+    <div class="chapter-banner" id="chapter-4">
+      <h2>第四章 · 二维反射全四大类与 Day 2 终极速查（P15–P18）</h2>
+      <span>Lecture 2 Slides 44–54 · Full Summary</span>
+    </div>
+
+    <!-- Page 15 -->
+    <article class="manga-page" id="page-15" data-page="15" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.15</span>
+          <span>2D 反射入门：180° 镜像原理与四象限符号导航</span>
+          <span class="slide-chip">L2 P44–46</span>
+        </div>
+        <span class="topic-chip">4 Quadrants</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-15.png" alt="CS426 Day 2 第15页：2D 反射 180度镜像定义、四象限正负符号与四大反射类型总览">
+      </div>
+      <details class="exam-details">
+        <summary>本页反射基础与四象限核对卡（L2 P44–46 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>2D Reflection 定义（Slide 1-45）</strong>：产生关于反射轴旋转 <strong>180°</strong> 的镜像图形，<strong>物体尺寸保持不变（size does not change）</strong>。</li>
+            <li><strong>四象限符号表（Slide 1-46）</strong>：
+              <code>Quadrant I (+, +)</code>（右上）｜<code>Quadrant II (−, +)</code>（左上）｜<code>Quadrant III (−, −)</code>（左下）｜<code>Quadrant IV (+, −)</code>（右下）。</li>
+            <li><strong>课件 4 种标准反射</strong>：① 沿 X-axis；② 沿 Y-axis；③ 垂直于 XY 平面（关于原点）；④ 沿直线 <code>X = Y</code>（45° / 225°）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 16 -->
+    <article class="manga-page" id="page-16" data-page="16" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.16</span>
+          <span>2D 反射（上）：① 沿 X 轴 &amp; ② 沿 Y 轴镜像矩阵与手算</span>
+          <span class="slide-chip">L2 P47–50</span>
+        </div>
+        <span class="topic-chip">X-axis &amp; Y-axis</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-16.png" alt="CS426 Day 2 第16页：沿 X 轴与沿 Y 轴反射的坐标方程、3×3 齐次矩阵与手算例题">
+      </div>
+      <details class="exam-details">
+        <summary>本页 X 轴 / Y 轴反射矩阵核对卡（L2 P47–50 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>① 沿 X-axis 反射（上下翻转 · Slides 1-47 to 1-48）</strong>：<code>X₁ = X₀, Y₁ = −Y₀</code>；3×3 矩阵 <code>diag(1, −1, 1)</code>；例：<code>P(2, 4) → P'(2, −4)</code>（Q I → Q IV）。</li>
+            <li><strong>② 沿 Y-axis 反射（左右翻转 · Slides 1-49 to 1-50）</strong>：<code>X₁ = −X₀, Y₁ = Y₀</code>；3×3 矩阵 <code>diag(−1, 1, 1)</code>；例：<code>P(2, 4) → P'(−2, 4)</code>（Q I → Q II）。</li>
+          </ul>
+          <div class="exam-tip">防反铁律：沿哪根坐标轴反射，那根轴坐标保持不变、另一根轴坐标取负号！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 17 -->
+    <article class="manga-page" id="page-17" data-page="17" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.17</span>
+          <span>2D 反射（下）：③ 垂直 XY 平面（原点）&amp; ④ 沿直线 X = Y（+ Y = −X 拓展）</span>
+          <span class="slide-chip">L2 P51–54</span>
+        </div>
+        <span class="topic-chip">Origin &amp; X = Y</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-17.png" alt="CS426 Day 2 第17页：垂直 XY 平面关于原点对称反射与沿直线 X=Y 反射矩阵与手算">
+      </div>
+      <details class="exam-details">
+        <summary>本页原点反射与 X=Y / Y=−X 矩阵核对卡（L2 P51–54 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>③ 垂直 XY 平面 / 关于原点对称（Slides 1-51 to 1-52）</strong>：<code>X₁ = −X₀, Y₁ = −Y₀</code>；3×3 矩阵 <code>diag(−1, −1, 1)</code>；例：<code>P(2, 4) → P'(−2, −4)</code>（Q I ⇄ Q III，几何上等价绕原点旋转 180°）。</li>
+            <li><strong>④ 沿直线 X = Y（45° / 225° · Slides 1-53 to 1-54）</strong>：<code>X₁ = Y₀, Y₁ = X₀</code>；3×3 矩阵行 <code>[0, 1, 0]</code>、<code>[1, 0, 0]</code>、<code>[0, 0, 1]</code>；坐标直接互换为 <code>(Y, X)</code>，例：<code>P(2, 4) → P'(4, 2)</code>，<code>(3, −7) → (−7, 3)</code>。</li>
+            <li><strong>拓展 · 沿直线 Y = −X 反射</strong>：<code>X₁ = −Y₀, Y₁ = −X₀</code>；3×3 矩阵行 <code>[0, −1, 0]</code>、<code>[−1, 0, 0]</code>、<code>[0, 0, 1]</code>，例：<code>P(2, 4) → P'(−4, −2)</code>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 18 -->
+    <article class="manga-page" id="page-18" data-page="18" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.18</span>
+          <span>Day 2 终极速查：色彩模型、2024 真题与 3×3 齐次矩阵全家桶</span>
+          <span class="slide-chip">L2 P1–54 全覆盖</span>
+        </div>
+        <span class="topic-chip">Day 2 通关收官</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-18.png" alt="CS426 Day 2 第18页：Day 2 考前终极速查图谱与任意门通往 Day 3 三维变换">
+      </div>
+      <details class="exam-details">
+        <summary>Day 2 全景速查核对卡（L2 P1–54 + Q1d &amp; Q2a · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>色彩对偶</strong>：<code>RGB</code>（屏幕 0–255，加满 <code>W=[1,1,1]</code> 白）vs <code>CMYK</code>（印刷 %，叠满 <code>K=[1,1,1]</code> 黑）。</li>
+            <li><strong>五大格式</strong>：<code>JPEG</code>（有损数码照片）、<code>PNG</code>（无损透明网页图）、<code>GIF</code>（最多 256 色）、<code>TIFF</code>（保真清晰专业摄影）、<code>BMP</code>（无压缩原始位图）。</li>
+            <li><strong>2024 真题直击</strong>：<code>Q1(d) 5分</code> = 2D/3D 五维对比 + 双坐标图；<code>Q2(a) 6分</code> = 2D 平移定义 + <code>Q=P+T</code> + 3×3 矩阵 + 位移图 + <code>(2,4)+(4,2)=(6,6)</code>。</li>
+            <li><strong>3×3 列向量齐次矩阵全家桶</strong>：
+              平移 <code>[[1,0,Tₓ],[0,1,Tᵧ],[0,0,1]]</code>｜
+              缩放 <code>[[Sₓ,0,0],[0,Sᵧ,0],[0,0,1]]</code>｜
+              逆时针旋转 <code>[[cosβ,−sinβ,0],[sinβ,cosβ,0],[0,0,1]]</code>｜
+              定点复合 <code>T(x_f,y_f)·R(θ)·T(−x_f,−y_f)</code>｜
+              四反射 <code>X:(x,−y)</code>、<code>Y:(−x,y)</code>、<code>O:(−x,−y)</code>、<code>X=Y:(y,x)</code>。</li>
+          </ul>
+          <div class="exam-tip">Day 2 全 18 页大通关！点击右上角进入 Day 2 交互实验室亲自拖动 RGB/CMYK 与 2D 变换沙盒，或直接推开任意门进入 Day 3 漫画攻克 4×4 3D 变换！</div>
+        </div>
+      </details>
+    </article>
+
+    <div class="flip-nav" id="flipNavBottom" aria-label="底部翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterBottom">第 1 / 18 页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div class="footer-note">
+        <strong>CS426FZ Day 2 完整精讲版全 18 页完结</strong> · 100% 离线零外部依赖 · 完整覆盖 Dr. Srikanta Pal Lecture 2 (Slides 1–54) &amp; 2024 Past Exam Q1(d), Q2(a)
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="../day01/index.html">← Day 1 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总览</a>
+        <a class="nav-link" href="../../lessons/day02-color-images-2d-transforms.html">去做 Day 2 交互测验</a>
+        <a class="nav-link nav-link-accent" href="../day03/index.html">下一卷 Day 3 漫画 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var TOTAL_PAGES = 18;
+      var CHAPTER_NAMES = {
+        1: "一、色彩与数字图像（P1–P5）",
+        2: "二、2D vs 3D 与变换总纲（P6–P8）",
+        3: "三、平移缩放旋转与复合（P9–P14）",
+        4: "四、四大反射与终极速查（P15–P18）"
+      };
+
+      var currentPage = 1;
+      var currentMode = "strip";
+      var cardsExpanded = false;
+
+      var body = document.body;
+      var pages = Array.prototype.slice.call(document.querySelectorAll(".manga-page"));
+      var jumpBtns = Array.prototype.slice.call(document.querySelectorAll(".jump-btn"));
+      var chapBtns = Array.prototype.slice.call(document.querySelectorAll(".chap-btn"));
+      var detailCards = Array.prototype.slice.call(document.querySelectorAll(".exam-details"));
+
+      var btnModeStrip = document.getElementById("btnModeStrip");
+      var btnModeFlip = document.getElementById("btnModeFlip");
+      var btnZoomWidth = document.getElementById("btnZoomWidth");
+      var btnZoomFit = document.getElementById("btnZoomFit");
+      var btnToggleCards = document.getElementById("btnToggleCards");
+
+      var prevTop = document.getElementById("prevTop");
+      var nextTop = document.getElementById("nextTop");
+      var prevBottom = document.getElementById("prevBottom");
+      var nextBottom = document.getElementById("nextBottom");
+      var flipCounterTop = document.getElementById("flipCounterTop");
+      var flipCounterBottom = document.getElementById("flipCounterBottom");
+      var flipChapterHint = document.getElementById("flipChapterHint");
+      var topProgressBadge = document.getElementById("topProgressBadge");
+      var progressFill = document.getElementById("progressFill");
+
+      function getChapterForPage(pageNum) {
+        if (pageNum <= 5) {
+          return 1;
+        }
+        if (pageNum <= 8) {
+          return 2;
+        }
+        if (pageNum <= 14) {
+          return 3;
+        }
+        return 4;
+      }
+
+      function updateNavigationIndicators(pageNum) {
+        var chap = getChapterForPage(pageNum);
+        jumpBtns.forEach(function (btn) {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          btn.classList.toggle("active", p === pageNum);
+        });
+        chapBtns.forEach(function (btn) {
+          var c = parseInt(btn.getAttribute("data-chapter"), 10);
+          btn.classList.toggle("active", c === chap);
+        });
+        if (topProgressBadge) {
+          topProgressBadge.textContent = "当前：P." + pageNum + " / " + TOTAL_PAGES;
+        }
+        if (progressFill) {
+          progressFill.style.width = ((pageNum / TOTAL_PAGES) * 100).toFixed(2) + "%";
+        }
+        if (flipChapterHint) {
+          flipChapterHint.textContent = CHAPTER_NAMES[chap] + " · 支持键盘 ← / → 快速翻页";
+        }
+      }
+
+      function renderFlipState() {
+        pages.forEach(function (el) {
+          var p = parseInt(el.getAttribute("data-page"), 10);
+          el.classList.toggle("is-current", p === currentPage);
+        });
+        var label = "第 " + currentPage + " / " + TOTAL_PAGES + " 页";
+        flipCounterTop.textContent = label;
+        flipCounterBottom.textContent = label;
+        prevTop.disabled = currentPage <= 1;
+        prevBottom.disabled = currentPage <= 1;
+        nextTop.disabled = currentPage >= TOTAL_PAGES;
+        nextBottom.disabled = currentPage >= TOTAL_PAGES;
+        updateNavigationIndicators(currentPage);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        body.classList.toggle("mode-strip", mode === "strip");
+        body.classList.toggle("mode-flip", mode === "flip");
+        btnModeStrip.classList.toggle("active", mode === "strip");
+        btnModeFlip.classList.toggle("active", mode === "flip");
+        renderFlipState();
+      }
+
+      function setZoom(zoom) {
+        body.classList.toggle("zoom-width", zoom === "width");
+        body.classList.toggle("zoom-fit", zoom === "fit");
+        btnZoomWidth.classList.toggle("active", zoom === "width");
+        btnZoomFit.classList.toggle("active", zoom === "fit");
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        if (pageNum < 1) {
+          pageNum = 1;
+        }
+        if (pageNum > TOTAL_PAGES) {
+          pageNum = TOTAL_PAGES;
+        }
+        currentPage = pageNum;
+        renderFlipState();
+
+        if (currentMode === "strip") {
+          var target = document.getElementById("page-" + currentPage);
+          if (target && shouldScroll) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else if (shouldScroll) {
+          var flipNav = document.getElementById("flipNavTop");
+          if (flipNav) {
+            flipNav.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+
+      btnModeStrip.addEventListener("click", function () {
+        setMode("strip");
+      });
+      btnModeFlip.addEventListener("click", function () {
+        setMode("flip");
+      });
+      btnZoomWidth.addEventListener("click", function () {
+        setZoom("width");
+      });
+      btnZoomFit.addEventListener("click", function () {
+        setZoom("fit");
+      });
+      btnToggleCards.addEventListener("click", function () {
+        cardsExpanded = !cardsExpanded;
+        detailCards.forEach(function (card) {
+          card.open = cardsExpanded;
+        });
+        btnToggleCards.classList.toggle("active", cardsExpanded);
+        btnToggleCards.textContent = cardsExpanded ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      prevTop.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextTop.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+      prevBottom.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextBottom.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+
+      jumpBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          goToPage(p, true);
+        });
+      });
+
+      chapBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var firstPage = parseInt(btn.getAttribute("data-first-page"), 10);
+          var chapNum = parseInt(btn.getAttribute("data-chapter"), 10);
+          if (currentMode === "strip") {
+            var banner = document.getElementById("chapter-" + chapNum);
+            currentPage = firstPage;
+            renderFlipState();
+            if (banner) {
+              banner.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else {
+            goToPage(firstPage, true);
+          }
+        });
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (currentMode !== "flip") {
+          return;
+        }
+        var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") {
+          return;
+        }
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goToPage(currentPage - 1, true);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          goToPage(currentPage + 1, true);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(TOTAL_PAGES, true);
+        }
+      });
+
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(
+          function (entries) {
+            if (currentMode !== "strip") {
+              return;
+            }
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                var p = parseInt(entry.target.getAttribute("data-page"), 10);
+                if (!isNaN(p)) {
+                  currentPage = p;
+                  updateNavigationIndicators(p);
+                }
+              }
+            });
+          },
+          { rootMargin: "-22% 0px -58% 0px", threshold: 0.05 }
+        );
+        pages.forEach(function (el) {
+          observer.observe(el);
+        });
+      }
+
+      renderFlipState();
+    })();
+  </script>
+</body>
+</html>

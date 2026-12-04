@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS426FZ 计算机图形学 · 可打印考前速查表</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS426FZ Exam Cheatsheet</span>
+        <span class="badge badge-exam">闭卷考前速查 · 无公式表</span>
+      </div>
+      <nav class="nav-links" aria-label="Cheatsheet navigation">
+        <a href="../index.html">← 返回 7 天总控台</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()" aria-label="Print cheatsheet">打印 / 导出 PDF</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="lesson-hero">
+      <h1>CS426FZ Computer Graphics 考前核心公式、算法与必画图速查表</h1>
+      <p class="hook-text">涵盖 Lectures 1–6 全部闭卷手算矩阵、决策参数递推式、裁剪不等式、光照公式及 2024 真题高频考法。注意：考场允许科学计算器，<strong>不发公式表</strong>。</p>
+    </section>
+
+    <section class="section-card">
+      <h2>1. 基础概念与显示硬件（Day 1 · 必考 Q1）</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>系统与图形分类</h4>
+          <ul>
+            <li><strong>Interactive vs Passive</strong>：用户可实时操控画面（Video game）vs 无交互控制（TV show）。</li>
+            <li><strong>Raster vs Vector</strong>：像素位图网格（JPEG/PNG/GIF）vs 数学公式几何图元（SVG/EPS/PDF/AI）。</li>
+            <li><strong>8 大应用</strong>：CAD（线框/表面渲染）、Presentation（柱/饼/折线/曲面图）、Computer Art、Entertainment（电影/短片/TV 特效合成）、Education &amp; Training（飞行/坦克模拟器）、Image Processing（医学 CT/MRI）、GUI（Window/Icon/Menu/Button/Dialog/Tab）、Visualization（科学/商业）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>CRT 与 DVST 核心部件（Q1c 高频）</h4>
+          <ul>
+            <li><strong>CRT 4 部件</strong>：Electron Gun（灯丝发射电子）、Focusing &amp; Accelerating Anodes（聚焦加速）、H/V Deflection Plates（电磁偏转）、Phosphor-coated Screen（荧光屏发光）。</li>
+            <li><strong>Raster Scan vs Random (Vector) Scan</strong>：逐行扫描 + Frame Buffer vs 电子束直绘线段（30–60 Hz）。</li>
+            <li><strong>Color CRT</strong>：Beam-Penetration（红/绿双层磷光粉，仅 4 色）vs Shadow-Mask（RGB 三色点阵，广色域）。</li>
+            <li><strong>DVST 双电子枪</strong>：<strong>Primary Gun</strong>（存储图像电荷分布到荧光屏后方存储层）+ <strong>Flood / Secondary Gun</strong>（持续发射低速电子束显示画面；高分辨率、无闪烁、低成本）。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>2. 色彩模型与 2D / 3D 变换矩阵（Days 2–3 · Q1d, Q2）</h2>
+      <p><strong>课程统一约定</strong>：列向量左乘 <span class="math">P' = M · P</span>，右手坐标系，逆时针（CCW）旋转角为正 <span class="math">+θ</span>，顺时针（CW）为负 <span class="math">−θ</span>。</p>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>RGB (Additive 屏幕) vs CMYK (Subtractive 印刷)</h4>
+          <ul>
+            <li>RGB 基色：R=[1,0,0], G=[0,1,0], B=[0,0,1]；C=[0,1,1], M=[1,0,1], Y=[1,1,0], W=[1,1,1]（0–255）。</li>
+            <li>CMYK 基色：C=[1,0,0], M=[0,1,0], Y=[0,0,1]；R=[0,1,1], G=[1,0,1], B=[1,1,0], K=[1,1,1]（百分比）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>2D 基本变换方程</h4>
+          <ul>
+            <li><strong>Translation</strong>：<span class="math">x<sub>1</sub> = x<sub>0</sub> + T<sub>x</sub></span>, <span class="math">y<sub>1</sub> = y<sub>0</sub> + T<sub>y</sub></span></li>
+            <li><strong>Scaling</strong>：<span class="math">x<sub>1</sub> = x<sub>0</sub>·S<sub>x</sub></span>, <span class="math">y<sub>1</sub> = y<sub>0</sub>·S<sub>y</sub></span></li>
+            <li><strong>Rotation (CCW β)</strong>：<span class="math">x<sub>1</sub> = x<sub>0</sub>cosβ − y<sub>0</sub>sinβ</span>, <span class="math">y<sub>1</sub> = x<sub>0</sub>sinβ + y<sub>0</sub>cosβ</span></li>
+            <li><strong>Reflection</strong>：X 轴 (x,−y)；Y 轴 (−x,y)；原点/垂直 XY (−x,−y)；直线 X=Y (y,x)。</li>
+          </ul>
+        </div>
+      </div>
+      <h3>3D 齐次变换 4×4 矩阵（必背）</h3>
+      <div class="formula-box">
+        <strong>平移 T(T<sub>x</sub>,T<sub>y</sub>,T<sub>z</sub>)</strong>:
+        <span class="matrix-wrap"><table class="matrix"><tr><td>1</td><td>0</td><td>0</td><td>T<sub>x</sub></td></tr><tr><td>0</td><td>1</td><td>0</td><td>T<sub>y</sub></td></tr><tr><td>0</td><td>0</td><td>1</td><td>T<sub>z</sub></td></tr><tr><td>0</td><td>0</td><td>0</td><td>1</td></tr></table></span>
+        &nbsp;&nbsp;
+        <strong>缩放 S(S<sub>x</sub>,S<sub>y</sub>,S<sub>z</sub>)</strong>:
+        <span class="matrix-wrap"><table class="matrix"><tr><td>S<sub>x</sub></td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>S<sub>y</sub></td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td>S<sub>z</sub></td><td>0</td></tr><tr><td>0</td><td>0</td><td>0</td><td>1</td></tr></table></span>
+        &nbsp;&nbsp;
+        <strong>xy 平面反射</strong>:
+        <span class="matrix-wrap"><table class="matrix"><tr><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td>−1</td><td>0</td></tr><tr><td>0</td><td>0</td><td>0</td><td>1</td></tr></table></span>
+      </div>
+      <div class="formula-box">
+        <strong>R<sub>x</sub>(θ)</strong>:
+        <span class="matrix-wrap"><table class="matrix"><tr><td>1</td><td>0</td><td>0</td><td>0</td></tr><tr><td>0</td><td>cosθ</td><td>−sinθ</td><td>0</td></tr><tr><td>0</td><td>sinθ</td><td>cosθ</td><td>0</td></tr><tr><td>0</td><td>0</td><td>0</td><td>1</td></tr></table></span>
+        &nbsp;
+        <strong>R<sub>y</sub>(θ) [注意符号翻转!]</strong>:
+        <span class="matrix-wrap"><table class="matrix"><tr><td>cosθ</td><td>0</td><td>sinθ</td><td>0</td></tr><tr><td>0</td><td>1</td><td>0</td><td>0</td></tr><tr><td>−sinθ</td><td>0</td><td>cosθ</td><td>0</td></tr><tr><td>0</td><td>0</td><td>0</td><td>1</td></tr></table></span>
+        &nbsp;
+        <strong>R<sub>z</sub>(θ)</strong>:
+        <span class="matrix-wrap"><table class="matrix"><tr><td>cosθ</td><td>−sinθ</td><td>0</td><td>0</td></tr><tr><td>sinθ</td><td>cosθ</td><td>0</td><td>0</td></tr><tr><td>0</td><td>0</td><td>1</td><td>0</td></tr><tr><td>0</td><td>0</td><td>0</td><td>1</td></tr></table></span>
+      </div>
+      <p style="font-size:13.5px;color:#475569;">3D 反射记忆口诀：关于哪个坐标平面反射，就把<strong>缺的那个轴取负</strong>（xy 平面→z 取负；xz 平面→y 取负；yz 平面→x 取负）。</p>
+    </section>
+
+    <section class="section-card">
+      <h2>3. 直线光栅化与区域填充（Day 4 · Q3）</h2>
+      <table class="data-table">
+        <thead>
+          <tr><th>算法</th><th>初始化</th><th>递推分支</th><th>关键特点 / 易错点</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>DDA</strong></td>
+            <td><span class="math">Δx = x<sub>2</sub>−x<sub>1</sub></span>, <span class="math">Δy = y<sub>2</sub>−y<sub>1</sub></span>, <span class="math">m = Δy/Δx</span></td>
+            <td>m&lt;1: (x+1, y+m)<br>m&gt;1: (x+1/m, y+1)<br>m=1: (x+1, y+1)</td>
+            <td>浮点加法 + 四舍五入，存在累积舍入误差。</td>
+          </tr>
+          <tr>
+            <td><strong>Bresenham</strong></td>
+            <td><span class="math">p<sub>0</sub> = 2Δy − Δx</span> (适用于 0 ≤ m ≤ 1)</td>
+            <td>p<sub>k</sub> &lt; 0: x+1, y 不变, <span class="math">p<sub>k+1</sub> = p<sub>k</sub> + 2Δy</span><br>p<sub>k</sub> ≥ 0: x+1, y+1, <span class="math">p<sub>k+1</sub> = p<sub>k</sub> + 2Δy − 2Δx</span></td>
+            <td>纯整数加减，速度快；真题 (9,18)→(14,22) 经 (10,19),(11,20),(12,20),(13,21),(14,22)。</td>
+          </tr>
+          <tr>
+            <td><strong>Mid-Point</strong></td>
+            <td><span class="math">Δd = 2(Δy − Δx)</span>, <span class="math">d<sub>i</sub> = 2Δy − Δx</span></td>
+            <td>d<sub>i</sub> &lt; 0: (x+1, y), <span class="math">d<sub>n</sub> = d<sub>i</sub> + 2Δy</span><br>d<sub>i</sub> ≥ 0: (x+1, y+1), <span class="math">d<sub>n</sub> = d<sub>i</sub> + Δd</span></td>
+            <td>Pitteway &amp; Van Aken 提出，代数上与 Bresenham 等价。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size:14px;"><strong>区域填充</strong>：<strong>Seed Fill</strong>（选内部种子点向邻域扩展：<em>Flood Fill</em> 按旧区域色替换如油漆桶；<em>Boundary Fill</em> 遇边界色停止）vs <strong>Scan-Line Fill</strong>（水平扫描线求与多边形边的交点并成对填充）。</p>
+    </section>
+
+    <section class="section-card">
+      <h2>4. 裁剪算法速查（Day 5 · Q4a, Q4b）</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Point &amp; Cohen-Sutherland (TBRL)</h4>
+          <ul>
+            <li><strong>Point Clipping</strong>：<span class="math">x<sub>wmin</sub> ≤ p ≤ x<sub>wmax</sub></span> 且 <span class="math">y<sub>wmin</sub> ≤ q ≤ y<sub>wmax</sub></span> → 显示，否则剔除。</li>
+            <li><strong>TBRL 4-bit</strong>：Top=1000, Bottom=0100, Right=0010, Left=0001, Inside=0000。</li>
+            <li><strong>判定</strong>：<code>OR == 0000</code> 全可见；<code>AND ≠ 0000</code> 全不可见；<code>AND == 0000</code> 需裁剪。</li>
+            <li><strong>交点</strong>：左/右边界 <span class="math">y = y<sub>1</sub> + m(x − x<sub>1</sub>)</span>；上/下边界 <span class="math">x = x<sub>1</sub> + (y − y<sub>1</sub>)/m</span>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>Liang-Barsky、多边形与文本裁剪</h4>
+          <ul>
+            <li><strong>Liang-Barsky</strong>：<span class="math">p<sub>1</sub>=−Δx, q<sub>1</sub>=x<sub>1</sub>−x<sub>wmin</sub></span>；<span class="math">p<sub>2</sub>=Δx, q<sub>2</sub>=x<sub>wmax</sub>−x<sub>1</sub></span>；<span class="math">p<sub>3</sub>=−Δy, q<sub>3</sub>=y<sub>1</sub>−y<sub>wmin</sub></span>；<span class="math">p<sub>4</sub>=Δy, q<sub>4</sub>=y<sub>wmax</sub>−y<sub>1</sub></span>；p<sub>k</sub>&lt;0 更新 <span class="math">t<sub>1</sub>=max(t<sub>1</sub>, q<sub>k</sub>/p<sub>k</sub>)</span>，p<sub>k</sub>&gt;0 更新 <span class="math">t<sub>2</sub>=min(t<sub>2</sub>, q<sub>k</sub>/p<sub>k</sub>)</span>，若 <span class="math">t<sub>1</sub> &lt; t<sub>2</sub></span> 则可见。</li>
+            <li><strong>Sutherland-Hodgman 4 情形</strong>：Out→In 输 <code>v', v2</code>；In→In 输 <code>v2</code>；In→Out 输 <code>v'</code>；Out→Out 无输出。</li>
+            <li><strong>Text Clipping 3 模式</strong>：All-or-none string（最快，整串包围盒）、All-or-none character（逐字包围盒）、Individual character（按线段裁字符笔画）。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>5. 渲染、光照、着色与动画/硬件（Days 6–7 · Q4d, Q5）</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>光照反射公式与 3 类着色</h4>
+          <ul>
+            <li><strong>3 类光源</strong>：Point（点光源，如灯泡，随距离衰减）、Parallel（平行光，如太阳）、Distributed（面/分布光源，如日光灯管）。</li>
+            <li><strong>Ambient</strong>：<span class="math">I = I<sub>a</sub> · K<sub>a</sub></span>（常量，与位置/视角无关）。</li>
+            <li><strong>Diffuse (Lambertian)</strong>：<span class="math">I = I<sub>p</sub> K<sub>d</sub> cosθ = I<sub>p</sub> K<sub>d</sub> (N̂ · L̂)</span>（粗糙表面，与观察者位置无关）。</li>
+            <li><strong>Specular (Phong)</strong>：<span class="math">I = I<sub>p</sub> cos<sup>n</sup>(α) · W(θ)</span>（光滑表面高光，依赖视角与高光指数 n）。</li>
+            <li><strong>3 种着色</strong>：Flat（每面 1 色）→ Gouraud（颜色/强度插值）→ Phong（逐像素法向量插值，最慢但高光最逼真）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>渲染技术、动画与硬件要点</h4>
+          <ul>
+            <li><strong>Z-Buffer</strong>：帧缓冲扩展，需 2 个二维数组（Intensity(x,y) + Depth z(x,y)），每像素保留离观察者最近的表面。</li>
+            <li><strong>Ray Tracing</strong>：源于笛卡尔玻璃球彩虹实验，追踪光线形成照片级真实感。</li>
+            <li><strong>Texture vs Bump Mapping</strong>：表面贴图图案 vs 模拟微观凹凸褶皱。</li>
+            <li><strong>动画 4 函数</strong>：Morphing（3 步：关键帧→关键点→过渡）、Panning（窗口移动，物体反向移动）、Zooming（缩放窗口）、Fractals（迭代公式）。</li>
+            <li><strong>相机与 GPU</strong>：Thin-Lens vs Pinhole；Leaf vs Focal-Plane 快门；Prime vs Zoom 镜头；VGA(模拟)/HDMI/DVI；CUDA/OpenCL/OpenACC/OpenMP；OpenGL <code>gl/glu/glut</code>。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS426 Day 6 全18页彩色漫画《大雄的光影魔术》· 离线漫画阅读器</title>
+  <style>
+    :root {
+      --bg-paper: #f7f1e3;
+      --bg-card: #fffdf8;
+      --bg-soft: #f2e8d5;
+      --ink: #1e293b;
+      --ink-muted: #556275;
+      --border: #d8ccb8;
+      --border-strong: #273244;
+      --dora-blue: #0284c7;
+      --dora-blue-soft: #e0f2fe;
+      --bell-gold: #d97706;
+      --bell-soft: #fef3c7;
+      --exam-red: #dc2626;
+      --exam-soft: #fee2e2;
+      --ok-green: #059669;
+      --ok-soft: #d1fae5;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --shadow-page: 0 14px 34px rgba(30, 41, 59, 0.14), 0 3px 10px rgba(30, 41, 59, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.09), transparent 34%),
+        var(--bg-paper);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Sticky Top Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 248, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border);
+      box-shadow: 0 2px 12px rgba(30, 41, 59, 0.06);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: var(--dora-blue);
+      border: 1px solid #bae6fd;
+    }
+
+    .pill-progress {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--dora-blue-soft);
+      border-color: var(--dora-blue);
+      color: #0369a1;
+      transform: translateY(-1px);
+    }
+
+    .nav-link-accent {
+      background: var(--dora-blue);
+      color: #ffffff;
+      border-color: var(--dora-blue);
+    }
+
+    .nav-link-accent:hover {
+      background: #0369a1;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    /* Progress Bar under Topbar */
+    .progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(216, 204, 184, 0.45);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 5.56%;
+      background: linear-gradient(90deg, var(--dora-blue), #38bdf8, var(--bell-gold));
+      transition: width 0.2s ease;
+    }
+
+    /* Reader Control Bar */
+    .controls-wrap {
+      max-width: 880px;
+      margin: 18px auto 10px;
+      padding: 0 16px;
+    }
+
+    .hero-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .hero-card h1 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .group-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--dora-blue);
+      color: var(--dora-blue);
+    }
+
+    .ctrl-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Chapter Tabs & Grouped Jump Grid */
+    .chapter-nav {
+      margin-top: 13px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chapter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .chap-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chap-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .chap-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .chapter-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .jump-group {
+      background: #fbf6eb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .jump-group-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .jump-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .jump-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .jump-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .jump-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .jump-btn.exam-star {
+      border-color: #fca5a5;
+      background: #fff5f5;
+      color: #b91c1c;
+    }
+
+    .jump-btn.exam-star.active {
+      background: var(--exam-red);
+      border-color: var(--exam-red);
+      color: #ffffff;
+    }
+
+    /* Main Manga Stage */
+    .reader-stage {
+      max-width: 880px;
+      margin: 14px auto 52px;
+      padding: 0 16px;
+    }
+
+    /* Chapter Banner inside Strip Mode */
+    .chapter-banner {
+      max-width: 760px;
+      margin: 26px auto 14px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f172a, #1e3a5f);
+      color: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+
+    .chapter-banner h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .chapter-banner span {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+    }
+
+    body.mode-flip .chapter-banner {
+      display: none;
+    }
+
+    /* Flip Navigation Bar */
+    .flip-nav {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 12px auto;
+      max-width: 760px;
+    }
+
+    body.mode-flip .flip-nav {
+      display: flex;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      display: block;
+    }
+
+    /* Individual Comic Page Card */
+    .manga-page {
+      margin: 0 auto 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 72px;
+    }
+
+    body.mode-flip .manga-page {
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    body.mode-flip .manga-page.is-current {
+      display: flex;
+    }
+
+    .page-meta-bar {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .page-badge {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .slide-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .exam-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--exam-soft);
+      color: var(--exam-red);
+      border: 1px solid #fecaca;
+    }
+
+    .topic-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .comic-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .comic-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-page);
+      background: #fffdf7;
+      transition: max-width 0.2s ease, max-height 0.2s ease;
+    }
+
+    body.zoom-fit .comic-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 150px);
+      object-fit: contain;
+    }
+
+    /* Collapsible Exam Reference Card below each comic page */
+    .exam-details {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fbf6eb;
+      user-select: none;
+    }
+
+    .exam-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .exam-details summary::after {
+      content: "展开 ▾";
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--dora-blue);
+      flex-shrink: 0;
+    }
+
+    .exam-details[open] summary::after {
+      content: "收起 ▴";
+    }
+
+    .exam-details[open] summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .exam-body {
+      padding: 12px 15px 14px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .exam-body ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .exam-body li {
+      margin-bottom: 5px;
+    }
+
+    .exam-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    .formula-line {
+      font-family: "Cambria Math", "Times New Roman", Georgia, serif;
+      font-size: 14.5px;
+      font-weight: 700;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 3.5px solid var(--dora-blue);
+      padding: 7px 11px;
+      border-radius: 7px;
+      margin: 7px 0;
+      color: #0f172a;
+    }
+
+    .exam-tip {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--ok-soft);
+      border-left: 3.5px solid var(--ok-green);
+      font-size: 13px;
+      color: #065f46;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 760px;
+      margin: 26px auto 0;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 720px) {
+      .chapter-groups {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero-card h1 {
+        font-size: 18px;
+      }
+      .topbar-inner {
+        padding: 8px 12px;
+      }
+      .controls-wrap,
+      .reader-stage {
+        padding: 0 10px;
+      }
+      .comic-img {
+        border-radius: 9px;
+      }
+    }
+  </style>
+</head>
+<body class="mode-strip zoom-width">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <span class="brand-title">CS426 计算机图形学 · 哆啦A梦全彩漫画</span>
+        <span class="pill-tag">Day 6 · 18页完整精讲版</span>
+        <span class="pill-progress" id="topProgressBadge">当前：P.1 / 18</span>
+      </div>
+      <nav class="nav-links" aria-label="课程导航">
+        <a class="nav-link" href="../day05/index.html">← Day 5 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总目录</a>
+        <a class="nav-link" href="../day07/index.html">Day 7 漫画 →</a>
+        <a class="nav-link" href="../../index.html">7天总览</a>
+        <a class="nav-link nav-link-accent" href="../../lessons/day06-rendering-lighting-shading.html">进入 Day 6 交互实验室 →</a>
+      </nav>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <section class="controls-wrap" aria-label="阅读器控制区">
+    <div class="hero-card">
+      <div class="hero-top">
+        <div>
+          <h1>《大雄的光影魔术》— Day 6 渲染、消隐、光照与着色 · 18页全彩漫画</h1>
+          <p class="hero-sub">严格对照 Dr. Srikanta Pal Lecture 5 (pp. 1–20, 42–59) 与 Assignment 2，每页三段式剧情（古代/早期困境 → 哆啦A梦掏法宝讲透底层原理与公式 → 现代生活巨变），一站吃透 <strong>2024 真题高达 27 分</strong>（Q4d 漫反射/镜面反射 7 分 + Q5a–d 光源/光追/Z-Buffer/纹理映射 20 分）！</p>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="btn-group" role="group" aria-label="阅读模式切换">
+          <span class="group-label">阅读模式：</span>
+          <button type="button" class="ctrl-btn active" id="btnModeStrip">条漫连读（滚屏）</button>
+          <button type="button" class="ctrl-btn" id="btnModeFlip">单页翻页（←/→）</button>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="画面缩放与考点卡控制">
+          <span class="group-label">缩放：</span>
+          <button type="button" class="ctrl-btn active" id="btnZoomWidth">舒适宽度</button>
+          <button type="button" class="ctrl-btn" id="btnZoomFit">适应屏高</button>
+          <button type="button" class="ctrl-btn" id="btnToggleCards">展开全部考点卡</button>
+        </div>
+      </div>
+
+      <div class="chapter-nav" aria-label="四章节快速导航">
+        <div class="chapter-tabs" role="tablist" aria-label="章节跳转">
+          <span class="group-label">章节速跳：</span>
+          <button type="button" class="chap-btn active" data-chapter="1" data-first-page="1">一、渲染与可见面消隐（P1–P6）</button>
+          <button type="button" class="chap-btn" data-chapter="2" data-first-page="7">二、渲染特性与PBR材质（P7–P10）</button>
+          <button type="button" class="chap-btn" data-chapter="3" data-first-page="11">三、光源与Phong光照方程（P11–P15）</button>
+          <button type="button" class="chap-btn" data-chapter="4" data-first-page="16">四、三大着色模型对决（P16–P18）</button>
+        </div>
+
+        <div class="chapter-groups">
+          <div class="jump-group">
+            <div class="jump-group-title"><span>一、渲染与可见面消隐</span><span>L5 P2–15</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn active" data-page="1">P.1 实时/离线</button>
+              <button type="button" class="jump-btn exam-star" data-page="2">P.2 Z-Buf双数组★</button>
+              <button type="button" class="jump-btn exam-star" data-page="3">P.3 Z-Buf伪代码★</button>
+              <button type="button" class="jump-btn" data-page="4">P.4 扫描线AEL</button>
+              <button type="button" class="jump-btn" data-page="5">P.5 隐藏线/画家</button>
+              <button type="button" class="jump-btn exam-star" data-page="6">P.6 光线追踪★</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>二、渲染特性与 PBR 材质</span><span>L5 P16–20 + 作业2</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn exam-star" data-page="7">P.7 着色/纹理★</button>
+              <button type="button" class="jump-btn" data-page="8">P.8 凹凸映射</button>
+              <button type="button" class="jump-btn" data-page="9">P.9 运动模糊</button>
+              <button type="button" class="jump-btn" data-page="10">P.10 程序纹理/PBR</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>三、光源与 Phong 光照方程</span><span>L5 P42–54</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn exam-star" data-page="11">P.11 三大光源★</button>
+              <button type="button" class="jump-btn exam-star" data-page="12">P.12 环境/漫反射★</button>
+              <button type="button" class="jump-btn exam-star" data-page="13">P.13 镜面Phong★</button>
+              <button type="button" class="jump-btn exam-star" data-page="14">P.14 总方程/对比★</button>
+              <button type="button" class="jump-btn" data-page="15">P.15 点积手算</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>四、三大着色模型对决</span><span>L5 P55–59</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn" data-page="16">P.16 Flat 平面</button>
+              <button type="button" class="jump-btn" data-page="17">P.17 Gouraud 插值</button>
+              <button type="button" class="jump-btn exam-star" data-page="18">P.18 Phong 终极对决★</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="reader-stage" id="readerStage">
+    <div class="flip-nav" id="flipNavTop" aria-label="顶部翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterTop">第 1 / 18 页</span>
+        <span class="flip-hint" id="flipChapterHint">一、渲染与可见面消隐（P1–P6） · 支持键盘 ← / → 翻页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextTop">下一页 →</button>
+    </div>
+
+    <!-- CHAPTER 1 -->
+    <div class="chapter-banner" id="chapter-1">
+      <h2>第一章 · 渲染基础与四大可见面消隐算法</h2>
+      <span>L5 Slides 2–15 · P1–P6 · 覆盖 2024 真题 Q5(b)(c)</span>
+    </div>
+
+    <!-- Page 1 -->
+    <article class="manga-page" id="page-1" data-page="1" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.1</span>
+          <span>什么是渲染 (Rendering) &amp; 两大类型：Real-Time vs Offline</span>
+          <span class="slide-chip">L5 P2–5</span>
+        </div>
+        <span class="topic-chip">渲染开篇</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-01.png" alt="CS426 Day 6 第1页：渲染定义及实时渲染与离线渲染对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P2–5）· 展开查看渲染定义与实时/离线对比</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Rendering 标准定义 (Slide 1-3)</strong>：An automatic process of creating digital images from a <code>3D template (pre-made design)</code> using a software system. 主要应用：<code>architectural designs</code>（建筑设计）、<code>video games</code>（电子游戏）、<code>animated movies</code>（动画电影）。</li>
+            <li><strong>两大渲染类型的核心区分依据 (Slides 1-4 to 1-5)</strong>：<strong>计算与最终成像速度（Speed of computation and finalization）</strong>。</li>
+            <li><strong>Real-Time Rendering（实时渲染）</strong>：毫秒级极速处理（60+ FPS，GPU 光栅化实时交互），主用于电子游戏（Gaming）与 VR/3D 交互仿真。</li>
+            <li><strong>Offline / Pre-Rendering（离线渲染）</strong>：处理速度较慢（数分钟至数小时/帧），换取极致照片级真实感，主用于房地产产品可视化（Real estate visualization）与影视动画。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 2 -->
+    <article class="manga-page" id="page-2" data-page="2" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.2</span>
+          <span>消隐王者①（上）：Z-Buffer 深度缓冲双数组架构</span>
+          <span class="slide-chip">L5 P6–8</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q5(c) · 5 分必背</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-02.png" alt="CS426 Day 6 第2页：Z-Buffer 深度缓冲双数组内存架构">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P6–8 · 2024 Q5c）· 展开查看双数组核心得分点</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>核心功能 (Slide 1-7)</strong>：<code>Z-Buffer</code> 又称 <code>Depth Buffer</code>，用于包含不透明表面（non-transparent surfaces）场景中的<strong>消隐检测与移除（Hidden Surface Detection &amp; Removal）</strong>。</li>
+            <li><strong>最关键得分点 — 帧缓冲的扩展与双数组结构 (Slide 1-8)</strong>：Depth Buffer 是 <code>Frame Buffer</code> 的扩展，必须维护 <strong>2 个以像素坐标 <code>(x, y)</code> 为索引的二维数组</strong>：
+              <br>① <code>Depth Buffer z(x, y)</code>：存储离观察者 / 投影平面最近的深度值（<code>z</code> 坐标）；
+              <br>② <code>Intensity / Frame Buffer I(x, y)</code>：存储对应最近表面应显示的亮度/颜色值。</li>
+          </ul>
+          <div class="exam-tip">2024 Exam Q5(c) 阅卷陷阱：只写“存深度 z”必扣分！务必明确写出“帧缓冲扩展 + 2 个以 (x, y) 索引的数组（Depth 与 Intensity/Color）”！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 3 -->
+    <article class="manga-page" id="page-3" data-page="3" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.3</span>
+          <span>消隐王者①（下）：Z-Buffer 逐像素比近伪代码、手算推演与优缺点</span>
+          <span class="slide-chip">L5 P9–10</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q5(c) · 满分</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-03.png" alt="CS426 Day 6 第3页：Z-Buffer 逐像素比较伪代码、三步数值推演与优缺点">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P9–10 · 2024 Q5c）· 展开查看伪代码与优缺点</summary>
+        <div class="exam-body">
+          <div class="formula-line">初始化：Depth[x, y] = ∞（最远），Color[x, y] = BG<br>逐表面比较：if z_new(x, y) &lt; Depth[x, y] → 同时更新 Depth[x, y] = z_new 且 Color[x, y] = I_surf</div>
+          <ul>
+            <li><strong>三表面推演实例</strong>：某像素依次输入 <code>S1(z=6.0, 蓝)</code> → 写入 <code>(6.0, 蓝)</code>；<code>S2(z=4.0, 黄)</code> → 因 <code>4.0 &lt; 6.0</code> 覆盖为 <code>(4.0, 黄)</code>；<code>S3(z=7.5, 绿)</code> → 因 <code>7.5 &gt; 4.0</code> 被遮挡剔除，最终显示黄色 <code>S2</code>。</li>
+            <li><strong>优点 (Pros)</strong>：无需对多边形预先按深度排序、自然支持互相穿插的曲面、逐像素独立测试极易在现代 GPU 硬件中大规模并行。</li>
+            <li><strong>缺点 (Cons)</strong>：需要额外存储整屏深度缓冲显存、半透明物体无法直接混合（需额外由远到近排序）、远距离存在深度精度冲突（<code>Z-fighting</code>）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 4 -->
+    <article class="manga-page" id="page-4" data-page="4" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.4</span>
+          <span>消隐技术②：Scan-Line 扫描线渲染与 Active Edge List (AEL)</span>
+          <span class="slide-chip">L5 P11–12</span>
+        </div>
+        <span class="topic-chip">课件原图精解</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-04.png" alt="CS426 Day 6 第4页：Scan-Line 扫描线算法与活动边表 AEL">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P11–12）· 展开查看 Edge List 与 AEL 定义</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>核心特征 (Slide 1-11)</strong>：最古老的可见面判定算法之一；<strong>一次处理一条水平扫描线（one scan line at a time）</strong>，而非像 Z-Buffer 那样存整屏深度，大幅节省早期计算机内存。</li>
+            <li><strong>Edge List / Edge Table（边表）</strong>：存储多边形每条边的两个端点坐标。</li>
+            <li><strong>Active Edge List (AEL · 活动边表)</strong>：仅保存<strong>与当前扫描线相交</strong>的活动边，随扫描线向下推进动态增删。</li>
+            <li><strong>课件原例 (Slide 1-12)</strong>：扫描线 <code>AC1</code> 的活动边表为 <code>AEL(AC1) = { e1, e2, e6, e5 }</code>；扫描线 <code>AC2</code> 的活动边表为 <code>AEL(AC2) = { e1, e5, e6 }</code>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 5 -->
+    <article class="manga-page" id="page-5" data-page="5" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.5</span>
+          <span>消隐技术③：Hidden Line 隐藏线渲染 &amp; Painter's Algorithm 画家算法</span>
+          <span class="slide-chip">L5 P13</span>
+        </div>
+        <span class="topic-chip">线框消隐 &amp; 排序陷阱</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-05.png" alt="CS426 Day 6 第5页：Hidden Line 隐藏线渲染与画家算法循环遮挡陷阱">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P13）· 展开查看隐藏线渲染与画家算法陷阱</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Hidden Line Rendering（隐藏线渲染 · Slide 1-13）</strong>：专用于线框/边线模型，判定哪些边线被前方不透明表面遮挡，剔除不可见边线、仅绘制清晰可见轮廓线，广泛应用于工业 CAD 与建筑草图。</li>
+            <li><strong>Painter's Algorithm（画家算法 / Depth Sorting）</strong>：模拟油画作画流程，将场景多边形按深度<strong>从远到近排序</strong>依次绘制，使近景自然覆盖远景。</li>
+            <li><strong>致命缺陷（Overlap Pitfalls）</strong>：当多个多边形发生<strong>循环遮挡（Cyclic Overlap：A 压 B、B 压 C、C 压 A）</strong>或互相穿插时，全局深度顺序根本不存在，必须切割拆分多边形——这正是现代 GPU 首选 Z-Buffer 的根本原因。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 6 -->
+    <article class="manga-page" id="page-6" data-page="6" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.6</span>
+          <span>消隐与写实之王④：Ray Tracing 光线追踪与递归光线树</span>
+          <span class="slide-chip">L5 P14–15</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q5(b) · 5 分必画</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-06.png" alt="CS426 Day 6 第6页：Ray Tracing 光线追踪光路图与递归光线树">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P14–15 · 2024 Q5b）· 展开查看必背起源与手绘清单</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>核心定义 (Slide 1-14)</strong>：生成<strong>照片级真实感（Photo-realistic）</strong>图像的技术——向 3D 场景发射并延伸光线，追踪光源、物体表面与屏幕像素之间的光路以估算像素颜色，循环直至生成全部像素。</li>
+            <li><strong>必背历史起源 (Slide 1-15)</strong>：灵感源自法国哲学家/科学家 <strong>René Descartes（笛卡尔）</strong>用注满水的玻璃球追踪光线路径演示彩虹形成的实验！</li>
+            <li><strong>考场 Q5(b) 必画光路与递归光线树</strong>：从 <code>Observer (Eye)</code> 穿过 <code>Screen Pixel</code> 发射 <code>Primary Ray</code> 击中物体交点 <code>P</code>，再递归追踪三类次级光线：① <code>Shadow Ray</code>（连向光源 L 判阴影）、② <code>Reflection Ray</code>（向外镜面反射）、③ <code>Refraction Ray</code>（穿透玻璃/水面折射）。</li>
+            <li><strong>权衡</strong>：可精准模拟镜面反射、透明折射与锐利阴影，但计算开销极大（离线影视标配，现借助硬件光追逐步步入实时）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- CHAPTER 2 -->
+    <div class="chapter-banner" id="chapter-2">
+      <h2>第二章 · 渲染四大特性与 PBR 工业材质实战</h2>
+      <span>L5 Slides 16–20 &amp; Assignment 2 · P7–P10 · 覆盖 2024 真题 Q5(d)</span>
+    </div>
+
+    <!-- Page 7 -->
+    <article class="manga-page" id="page-7" data-page="7" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.7</span>
+          <span>渲染特性①②：Shading 明暗着色 &amp; Texture Mapping 纹理映射</span>
+          <span class="slide-chip">L5 P16–18</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q5(d) · 5 分必画</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-07.png" alt="CS426 Day 6 第7页：Shading 定义与 Texture Mapping 2D UV 到 3D 圆柱映射">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P16–18 · 2024 Q5d）· 展开查看 UV 纹理映射要点</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>特性 1 · Shading（着色 · Slide 1-17）</strong>：物体表面呈现出的<strong>明暗外观（appearance of lights and darks）</strong>，刻画外部色彩与光照强度如何随照明条件变化。</li>
+            <li><strong>特性 2 · Texture Mapping（纹理映射 · Slide 1-18 · 2024 Q5d）</strong>：借助 2D <code>texture map</code>（纹理贴图）将表面图案（如 <code>wallpaper</code> 壁纸、<code>paint</code> 油漆、木纹、砖墙）映射到 3D 物体表面，在不增加复杂几何网格的前提下增添丰富细节。</li>
+            <li><strong>UV 坐标机制 (Assignment 2)</strong>：除三维空间顶点坐标 <code>(X, Y, Z)</code> 外，为每个顶点绑定二维贴图坐标 <code>(U, V)</code>，完成 <code>(u, v) → (x, y, z)</code> 映射。</li>
+          </ul>
+          <div class="exam-tip">2024 Exam Q5(d) 必画简图：左侧画带 (u, v) 轴的 2D 砖墙/方格贴图 → 中间箭头标注 Texture Mapping → 右侧画贴满图案的 3D 圆柱或立方体！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 8 -->
+    <article class="manga-page" id="page-8" data-page="8" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.8</span>
+          <span>渲染特性③：Bump Mapping 凹凸映射（扰动法向量的视觉魔术）</span>
+          <span class="slide-chip">L5 P19 + 作业2</span>
+        </div>
+        <span class="topic-chip">零几何增面魔术</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-08.png" alt="CS426 Day 6 第8页：Bump Mapping 凹凸映射扰动法向量原理图解">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P19 + Assignment 2）· 展开查看凹凸映射与纹理映射区别</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>定义 (Slide 1-19)</strong>：<code>Bump Mapping</code> 属于 <strong>Texture Mapping 的一种特殊形式</strong>，用于可视化基底上的细微粗糙度（slight bumpiness），模拟物体表面的<strong>凹凸与褶皱（bumps and wrinkles）</strong>。</li>
+            <li><strong>底层机制</strong>：不新增任何真实 3D 几何三角形；通过读取灰度高度贴图（采样着色点及邻近点高度差），<strong>扰动表面法向量 <code>N → N'</code></strong>，让光照方程产生逼真的微观立体明暗起伏（注意：物体外轮廓边缘依然保持平滑）。</li>
+            <li><strong>对比记忆</strong>：<code>Texture Mapping</code> 改变表面<strong>颜色图案</strong>；<code>Bump Mapping</code> 扰动<strong>法向量方向</strong>（Assignment 2 中通过 Blender <code>Noise Texture → Bump Node</code> 打造鹅卵石粗糙肌理）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 9 -->
+    <article class="manga-page" id="page-9" data-page="9" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.9</span>
+          <span>渲染特性④：Motion Blur 运动模糊 &amp; 反射/阴影/半透明写实特效</span>
+          <span class="slide-chip">L5 P20</span>
+        </div>
+        <span class="topic-chip">快门曝光特效</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-09.png" alt="CS426 Day 6 第9页：Motion Blur 运动模糊成因与阴影反射半透明特效">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P20）· 展开查看运动模糊成因与扩展特效</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Motion Blur（运动模糊 · Slide 1-20）</strong>：由<strong>图像采集系统（相机）与被摄物体之间的相对运动（relative motion）</strong>产生。无论是物体高速移动还是相机本身移动，在快门曝光时间窗 <code>[t₀, t₁]</code> 内的路径积分都会形成自然的动态拖影。</li>
+            <li><strong>进阶写实渲染特效</strong>：<code>Shadows</code>（阴影：阻挡光源锚定空间接触感）、<code>Reflections</code>（反射：金属/水面映照环境）、<code>Translucency / Refraction</code>（半透明与折射：玻璃、玉石、皮肤透光）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 10 -->
+    <article class="manga-page" id="page-10" data-page="10" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.10</span>
+          <span>工业材质桥梁：Procedural 程序化纹理、HDRI 环境光与 Principled BSDF (PBR)</span>
+          <span class="slide-chip">Assignment 2</span>
+        </div>
+        <span class="topic-chip">Blender PBR 实战</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-10.png" alt="CS426 Day 6 第10页：程序化纹理、HDRI 与 Principled BSDF 物理渲染节点">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（Assignment 2）· 展开查看 PBR、HDRI 与 BSDF 核心概念</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Procedural Texturing（程序化纹理）</strong>：用数学代码而非位图图像描述表面材质（如 <code>Perlin Noise Texture → Color Ramp → Bump</code>），无缝拼接且放大不失真。</li>
+            <li><strong>HDRI (High Dynamic Range Image)</strong>：360° 全景高动态范围环境贴图，同时记录极亮太阳与暗部天空能量，作为天球光源照亮 3D 场景（可利用 <code>Light Path · Is Camera Ray</code> 隐藏背景仅保留真实照明）。</li>
+            <li><strong>Principled BSDF（物理渲染 PBR 标准）</strong>：<code>BSDF (Bidirectional Scattering Distribution Function) = BRDF（表面反射）+ BTDF（内部透射）</code>，兼容 Blender Cycles/Eevee、Pixar RenderMan 与 Unreal Engine。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- CHAPTER 3 -->
+    <div class="chapter-banner" id="chapter-3">
+      <h2>第三章 · 光照三要素、三类光源与 Phong 局部光照模型</h2>
+      <span>L5 Slides 42–54 · P11–P15 · 覆盖 2024 真题 Q5(a) + Q4(d)</span>
+    </div>
+
+    <!-- Page 11 -->
+    <article class="manga-page" id="page-11" data-page="11" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.11</span>
+          <span>光照起点：光照三要素 &amp; 三大光源类型（点光源 / 平行光 / 分布光源）</span>
+          <span class="slide-chip">L5 P42–47</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q5(a) · 5 分必背</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-11.png" alt="CS426 Day 6 第11页：决定光照效果的三大因素与点光源、平行光源、分布光源">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P42–47 · 2024 Q5a）· 展开查看三要素与三光源英文例证</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>决定光照效果的 3 大因素 (Slides 1-43, 1-47)</strong>：
+              ① <code>Light Source</code>（位置 position、电磁光谱 spectrum、形状 shape）；
+              ② <code>Surface</code>（表面结构决定反射与吸收比例，以及自身与邻近表面位置）；
+              ③ <code>Observer</code>（观察者位置与传感器光谱灵敏度）。</li>
+            <li><strong>三大光源类型（2024 Q5a 满分必备 · Slides 1-44 to 1-46）</strong>：
+              <br>1. <strong>Point Sources（点光源）</strong>：从单一点向四周发射光线，光强<strong>随距离增大而衰减</strong>。课件例：<code>a bulb in a room</code>（房间里的灯泡）。
+              <br>2. <strong>Parallel / Directional Sources（平行光源）</strong>：视为距表面<strong>无限远</strong>的点光源，到达表面的光线彼此平行。课件例：<code>the sun</code>（太阳）。
+              <br>3. <strong>Distributed / Area Sources（分布光源）</strong>：光线源自<strong>有限面积区域（finite area）</strong>，阴影更柔和。课件例：<code>a tube light</code>（日光灯管）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 12 -->
+    <article class="manga-page" id="page-12" data-page="12" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.12</span>
+          <span>局部光照①：Ambient 环境光 &amp; Diffuse (Lambertian) 漫反射方程</span>
+          <span class="slide-chip">L5 P48–50, 53–54</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q4(d) · 核心</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-12.png" alt="CS426 Day 6 第12页：Ambient 环境光与 Lambertian 漫反射公式及向量图">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P48–50, 53–54 · 2024 Q4d）· 展开查看公式与铁律</summary>
+        <div class="exam-body">
+          <div class="formula-line">1. Ambient 环境光：I<sub>amb</sub> = k<sub>a</sub> · I<sub>a</sub> （课件记 I = I<sub>a</sub> · K<sub>a</sub>，K<sub>a</sub> ∈ [0.0, 1.0]）<br>2. Diffuse 漫反射 (Lambertian)：I<sub>d</sub> = k<sub>d</sub> · I<sub>l</sub> · cos(θ) = k<sub>d</sub> · I<sub>l</sub> · (N̂ · L̂) （课件记 I = I<sub>p</sub> · K<sub>d</sub> · cos(θ)）</div>
+          <ul>
+            <li><strong>Ambient Light (Slides 1-53 to 54)</strong>：经无数次反弹形成的无方向底光，强度恒定、与位置和视角均无关，常作为基础照明避免背光面死黑。</li>
+            <li><strong>Diffuse / Lambertian Reflection (Slides 1-48 to 50)</strong>：发生在<strong>粗糙/哑光表面（rough / dull）</strong>，来自特定方向的光被<strong>等强度均匀散射到各个方向</strong>。</li>
+            <li><strong>必背铁律</strong>：亮度仅由单位法向量 <code>N̂</code> 与光源方向 <code>L̂</code> 的夹角 <code>θ</code> 决定，<strong>与观察者位置完全无关（Position of viewer is NOT important）！</strong></li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 13 -->
+    <article class="manga-page" id="page-13" data-page="13" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.13</span>
+          <span>局部光照②：Specular (Phong) 镜面反射四向量几何与高光指数 n<sub>s</sub></span>
+          <span class="slide-chip">L5 P51–52</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q4(d) · 必画图</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-13.png" alt="CS426 Day 6 第13页：Phong 镜面反射四向量几何图、公式与高光指数效应">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P51–52 · 2024 Q4d）· 展开查看双写法公式与四向量关系</summary>
+        <div class="exam-body">
+          <div class="formula-line">标准矢量式：I<sub>s</sub> = k<sub>s</sub> · I<sub>l</sub> · (R̂ · V̂)<sup>n<sub>s</sub></sup> = k<sub>s</sub> · I<sub>l</sub> · cos<sup>n<sub>s</sub></sup>(α)<br>课件原式 (Slide 1-52)：I<sub>spec</sub> = I<sub>p</sub> · cos<sup>n</sup>(α) · W(θ) &nbsp;|&nbsp; 理想反射向量：R̂ = 2(N̂ · L̂)N̂ − L̂</div>
+          <ul>
+            <li><strong>物理特性 (Slide 1-51)</strong>：发生在<strong>光滑/亮面（shiny / glossy）</strong>表面，大部分入射光沿理想反射方向 <code>R̂</code> 集中反射形成刺眼高光。</li>
+            <li><strong>四向量与两角度几何</strong>：在表面交点 <code>P</code> 处，四个单位向量从左到右依次向外为 <code>L̂</code>（光源）、<code>N̂</code>（法线）、<code>R̂</code>（反射）、<code>V̂</code>（观察者）。<code>θ</code> 为 <code>L̂, N̂</code> 及 <code>N̂, R̂</code> 夹角；<code>α</code>（亦常记作 <code>φ</code>）为 <code>R̂</code> 与 <code>V̂</code> 夹角。</li>
+            <li><strong>高光指数 <code>n</code> / <code>n<sub>s</sub></code></strong>：<code>n</code> 越小高光斑越宽散（如塑料 <code>n=2</code>）；<code>n</code> 越大高光斑越尖锐集中（如抛光金属 <code>n=64</code>）。<strong>强依赖观察者位置 <code>V̂</code>！</strong></li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 14 -->
+    <article class="manga-page" id="page-14" data-page="14" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.14</span>
+          <span>三光合一：Phong 组合总方程 &amp; 漫反射 vs 镜面反射满分对比</span>
+          <span class="slide-chip">L5 P48–54</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q4(d) · 7 分满分</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-14.png" alt="CS426 Day 6 第14页：Phong 组合光照总方程与漫反射和镜面反射考场对照">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（2024 Q4d · 7 分满分模板）· 展开查看完整总方程与口诀</summary>
+        <div class="exam-body">
+          <div class="formula-line">Phong 局部光照组合总方程：I = k<sub>a</sub>I<sub>a</sub> + k<sub>d</sub>I<sub>l</sub>(N̂ · L̂) + k<sub>s</sub>I<sub>l</sub>(R̂ · V̂)<sup>n<sub>s</sub></sup><br>（等价课件角度式：I = I<sub>a</sub>K<sub>a</sub> + I<sub>p</sub>K<sub>d</sub>cos(θ) + I<sub>p</sub>W(θ)cos<sup>n</sup>(α)）</div>
+          <ul>
+            <li><strong>Diffuse 漫反射</strong>：粗糙/哑光面 → 各向等强散射 → 依赖夹角 <code>θ(N̂, L̂)</code> → <strong>与观察者位置无关</strong>。</li>
+            <li><strong>Specular 镜面反射</strong>：光滑/亮面 → 沿 <code>R̂</code> 集中高光瓣 → 依赖夹角 <code>α(R̂, V̂)</code> → <strong>强依赖观察者视角</strong>。</li>
+          </ul>
+          <div class="exam-tip">考场零失误口诀：<strong>θ 管光打多正（人走亮度不变）；α 管眼看多准（人偏高光骤降）！</strong>画全左右两张带 L、N、R、V、θ、α 标注的图即可稳拿 Q4(d) 全部 7 分！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 15 -->
+    <article class="manga-page" id="page-15" data-page="15" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.15</span>
+          <span>光照手算实战：Phong 向量点积五步推导与视角移动数值验算</span>
+          <span class="slide-chip">Python 验证手算</span>
+        </div>
+        <span class="topic-chip">硬核数值推演</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-15.png" alt="CS426 Day 6 第15页：Phong 光照向量点积五步手算演练与视角移动验证">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（Python 验算例题）· 展开查看全部五步精确数值</summary>
+        <div class="exam-body">
+          <p><strong>已知单位向量与参数</strong>：<code>N = (0, 1, 0)</code>，<code>L = (0.6, 0.8, 0)</code>，<code>V = (0, 1, 0)</code>；<code>I<sub>a</sub> = 0.5, k<sub>a</sub> = 0.2</code>；<code>I<sub>l</sub> = 1.0, k<sub>d</sub> = 0.5, k<sub>s</sub> = 0.5, n<sub>s</sub> = 2</code>。</p>
+          <div class="formula-line">① I<sub>amb</sub> = 0.2 × 0.5 = 0.10<br>② N · L = 0.8 &nbsp;→&nbsp; I<sub>diff</sub> = 0.5 × 1.0 × 0.8 = 0.40<br>③ R = 2(0.8)(0, 1, 0) − (0.6, 0.8, 0) = (−0.6, 0.8, 0)<br>④ R · V = 0.8 &nbsp;→&nbsp; I<sub>spec</sub> = 0.5 × 1.0 × (0.8)<sup>2</sup> = 0.32<br>⑤ I<sub>total</sub> = 0.10 + 0.40 + 0.32 = 0.82</div>
+          <div class="exam-tip">视角移动验证：若仅移动眼睛使 <code>V' = (0.8, 0.6, 0)</code>，则 <code>R · V' = (−0.6)(0.8) + (0.8)(0.6) = 0</code> → <code>I<sub>spec</sub> = 0.00</code>，但 <code>I<sub>diff</sub></code> 稳稳保持 <code>0.40</code>（总光强 <code>0.50</code>）！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- CHAPTER 4 -->
+    <div class="chapter-banner" id="chapter-4">
+      <h2>第四章 · 多边形三大着色模型深度对决与通关总览</h2>
+      <span>L5 Slides 55–59 · P16–P18 · Flat vs Gouraud vs Phong</span>
+    </div>
+
+    <!-- Page 16 -->
+    <article class="manga-page" id="page-16" data-page="16" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.16</span>
+          <span>多边形着色①：Shading 四大决定因素 &amp; Flat (Constant) Shading 平面着色</span>
+          <span class="slide-chip">L5 P55–57</span>
+        </div>
+        <span class="topic-chip">平面着色</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-16.png" alt="CS426 Day 6 第16页：Shading 四因素与 Flat 平面着色切面效应">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P55–57）· 展开查看 Shading 四因素与 Flat 机制</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Shading 改变物体颜色的 4 大依据 (Slide 1-55)</strong>：① 表面与光源夹角；② 距光源距离；③ 表面与相机夹角；④ 材质属性（material properties）。</li>
+            <li><strong>Flat / Constant Shading（平面着色 · Slide 1-57）</strong>：每个多边形仅利用 <strong>1 个面法向量 <code>N<sub>face</sub></code></strong> 计算 <strong>1 次单一光强</strong>，多边形内所有像素涂满相同纯色。</li>
+            <li><strong>优缺点</strong>：计算量最小、速度最快（适用于实时粗预览与 Low-Poly 风格）；但相邻面亮度阶跃突变，产生明显棱角切面（<code>faceted look</code>），不适合光滑曲面。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 17 -->
+    <article class="manga-page" id="page-17" data-page="17" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.17</span>
+          <span>多边形着色②：Gouraud Shading 顶点强度插值与丢高光/马赫带陷阱</span>
+          <span class="slide-chip">L5 P58</span>
+        </div>
+        <span class="topic-chip">颜色插值必背</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-17.png" alt="CS426 Day 6 第17页：Gouraud 着色扫描线强度插值与丢高光及马赫带缺陷">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P58）· 展开查看 Gouraud 插值步骤与两大缺陷</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>别名与核心机制 (Slide 1-58)</strong>：<code>Color / Intensity Interpolation Shading</code>（颜色/强度插值着色）。① 求各顶点法向量（邻面平均）；② 仅在各顶点代入光照方程算出光强 <code>I₁, I₂, I₃</code>；③ 沿多边形边与水平扫描线做<strong>线性插值</strong>求出内部每像素亮度 <code>I<sub>p</sub></code>（已知两点光强即可线性求中间任意点光强）。</li>
+            <li><strong>两大经典缺陷</strong>：
+              <br>① <strong>Missed Highlights（丢失高光）</strong>：若镜面高光恰好落在多边形内部而非顶点处，顶点都没算到高光，线性插值后高光直接丢失或变形！
+              <br>② <strong>Mach Bands（马赫带效应）</strong>：相邻多边形亮度一阶导数不连续，人眼在接缝处易感知到淡淡亮/暗条纹。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 18 -->
+    <article class="manga-page" id="page-18" data-page="18" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.18</span>
+          <span>压轴收官：Phong Shading 法向量逐像素插值 &amp; 三大着色终极对决</span>
+          <span class="slide-chip">L5 P59</span>
+        </div>
+        <span class="exam-chip">Day 6 通关 · 27 分全拿</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-18.png" alt="CS426 Day 6 第18页：Phong 法向量插值着色与 Flat、Gouraud、Phong 三球终极对决">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L5 P59）· 展开查看 Phong 着色原理与三模型速查对比</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Phong Shading（法向量插值着色 · Slide 1-59）</strong>：已知多边形各顶点法向量 <code>N₁, N₂, N₃</code>，在多边形内部<strong>逐像素线性插值法向量 <code>N<sub>p</sub></code></strong>（并归一化），并在<strong>每个像素</strong>重新代入完整光照方程求颜色！</li>
+            <li><strong>必考同名概念辨析</strong>：<code>Phong Reflection Model</code> 是镜面反射光照公式 <code>I<sub>s</sub> = I<sub>p</sub>cos<sup>n</sup>(α)W(θ)</code>；而 <code>Phong Shading</code> 是<strong>逐像素插值法向量</strong>的多边形着色技术。</li>
+            <li><strong>三大着色模型终极对照</strong>：
+              <br>• <strong>Flat</strong>：每面 1 法线/1 颜色 → 最快 → 棱角切面明显；
+              <br>• <strong>Gouraud</strong>：顶点算光照 + 内部插值颜色 → 较快 → 漫反射平滑但易丢高光/马赫带；
+              <br>• <strong>Phong</strong>：内部逐像素插值法向量 + 逐像素算光照 → 比 Gouraud <strong>更慢</strong> → 曲面丝滑且<strong>精准还原圆润锐利镜面高光</strong>！</li>
+          </ul>
+          <div class="exam-tip">CS426 Day 6 全 18 页大通关！点击右上角进入 Day 6 交互实验室，亲自调节 Z-Buffer 深度数组与 Phong 球体高光滑块，巩固 2024 真题 27 分！</div>
+        </div>
+      </details>
+    </article>
+
+    <div class="flip-nav" id="flipNavBottom" aria-label="底部翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterBottom">第 1 / 18 页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div class="footer-note">
+        <strong>CS426FZ Day 6 完整精讲版全 18 页完结</strong> · 100% 离线阅读 · 完整覆盖 Lecture 5 (pp. 1–20, 42–59)、Assignment 2 与 2024 Past Exam Q4(d) + Q5(a–d)（27 分）
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="../day05/index.html">← Day 5 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总目录</a>
+        <a class="nav-link" href="../day07/index.html">Day 7 漫画 →</a>
+        <a class="nav-link nav-link-accent" href="../../lessons/day06-rendering-lighting-shading.html">去做 Day 6 交互实验 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var TOTAL_PAGES = 18;
+      var CHAPTER_NAMES = {
+        1: "一、渲染与可见面消隐（P1–P6）",
+        2: "二、渲染特性与 PBR 材质（P7–P10）",
+        3: "三、光源与 Phong 光照方程（P11–P15）",
+        4: "四、三大着色模型对决（P16–P18）"
+      };
+
+      var currentPage = 1;
+      var currentMode = "strip";
+      var cardsExpanded = false;
+
+      var body = document.body;
+      var pages = Array.prototype.slice.call(document.querySelectorAll(".manga-page"));
+      var jumpBtns = Array.prototype.slice.call(document.querySelectorAll(".jump-btn"));
+      var chapBtns = Array.prototype.slice.call(document.querySelectorAll(".chap-btn"));
+      var detailCards = Array.prototype.slice.call(document.querySelectorAll(".exam-details"));
+
+      var btnModeStrip = document.getElementById("btnModeStrip");
+      var btnModeFlip = document.getElementById("btnModeFlip");
+      var btnZoomWidth = document.getElementById("btnZoomWidth");
+      var btnZoomFit = document.getElementById("btnZoomFit");
+      var btnToggleCards = document.getElementById("btnToggleCards");
+
+      var prevTop = document.getElementById("prevTop");
+      var nextTop = document.getElementById("nextTop");
+      var prevBottom = document.getElementById("prevBottom");
+      var nextBottom = document.getElementById("nextBottom");
+      var flipCounterTop = document.getElementById("flipCounterTop");
+      var flipCounterBottom = document.getElementById("flipCounterBottom");
+      var flipChapterHint = document.getElementById("flipChapterHint");
+      var topProgressBadge = document.getElementById("topProgressBadge");
+      var progressFill = document.getElementById("progressFill");
+
+      function getChapterForPage(pageNum) {
+        if (pageNum <= 6) {
+          return 1;
+        }
+        if (pageNum <= 10) {
+          return 2;
+        }
+        if (pageNum <= 15) {
+          return 3;
+        }
+        return 4;
+      }
+
+      function updateNavigationIndicators(pageNum) {
+        var chap = getChapterForPage(pageNum);
+        jumpBtns.forEach(function (btn) {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          btn.classList.toggle("active", p === pageNum);
+        });
+        chapBtns.forEach(function (btn) {
+          var c = parseInt(btn.getAttribute("data-chapter"), 10);
+          btn.classList.toggle("active", c === chap);
+        });
+        if (topProgressBadge) {
+          topProgressBadge.textContent = "当前：P." + pageNum + " / " + TOTAL_PAGES;
+        }
+        if (progressFill) {
+          progressFill.style.width = ((pageNum / TOTAL_PAGES) * 100).toFixed(2) + "%";
+        }
+        if (flipChapterHint) {
+          flipChapterHint.textContent = CHAPTER_NAMES[chap] + " · 支持键盘 ← / → 快速翻页";
+        }
+      }
+
+      function renderFlipState() {
+        pages.forEach(function (el) {
+          var p = parseInt(el.getAttribute("data-page"), 10);
+          el.classList.toggle("is-current", p === currentPage);
+        });
+        var label = "第 " + currentPage + " / " + TOTAL_PAGES + " 页";
+        flipCounterTop.textContent = label;
+        flipCounterBottom.textContent = label;
+        prevTop.disabled = currentPage <= 1;
+        prevBottom.disabled = currentPage <= 1;
+        nextTop.disabled = currentPage >= TOTAL_PAGES;
+        nextBottom.disabled = currentPage >= TOTAL_PAGES;
+        updateNavigationIndicators(currentPage);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        body.classList.toggle("mode-strip", mode === "strip");
+        body.classList.toggle("mode-flip", mode === "flip");
+        btnModeStrip.classList.toggle("active", mode === "strip");
+        btnModeFlip.classList.toggle("active", mode === "flip");
+        renderFlipState();
+      }
+
+      function setZoom(zoom) {
+        body.classList.toggle("zoom-width", zoom === "width");
+        body.classList.toggle("zoom-fit", zoom === "fit");
+        btnZoomWidth.classList.toggle("active", zoom === "width");
+        btnZoomFit.classList.toggle("active", zoom === "fit");
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        if (pageNum < 1) {
+          pageNum = 1;
+        }
+        if (pageNum > TOTAL_PAGES) {
+          pageNum = TOTAL_PAGES;
+        }
+        currentPage = pageNum;
+        renderFlipState();
+
+        if (currentMode === "strip") {
+          var target = document.getElementById("page-" + currentPage);
+          if (target && shouldScroll) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else if (shouldScroll) {
+          var flipNav = document.getElementById("flipNavTop");
+          if (flipNav) {
+            flipNav.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+
+      btnModeStrip.addEventListener("click", function () {
+        setMode("strip");
+      });
+      btnModeFlip.addEventListener("click", function () {
+        setMode("flip");
+      });
+      btnZoomWidth.addEventListener("click", function () {
+        setZoom("width");
+      });
+      btnZoomFit.addEventListener("click", function () {
+        setZoom("fit");
+      });
+      btnToggleCards.addEventListener("click", function () {
+        cardsExpanded = !cardsExpanded;
+        detailCards.forEach(function (card) {
+          card.open = cardsExpanded;
+        });
+        btnToggleCards.classList.toggle("active", cardsExpanded);
+        btnToggleCards.textContent = cardsExpanded ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      prevTop.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextTop.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+      prevBottom.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextBottom.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+
+      jumpBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          goToPage(p, true);
+        });
+      });
+
+      chapBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var firstPage = parseInt(btn.getAttribute("data-first-page"), 10);
+          var chapNum = parseInt(btn.getAttribute("data-chapter"), 10);
+          if (currentMode === "strip") {
+            var banner = document.getElementById("chapter-" + chapNum);
+            currentPage = firstPage;
+            renderFlipState();
+            if (banner) {
+              banner.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else {
+            goToPage(firstPage, true);
+          }
+        });
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (currentMode !== "flip") {
+          return;
+        }
+        var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") {
+          return;
+        }
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goToPage(currentPage - 1, true);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          goToPage(currentPage + 1, true);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(TOTAL_PAGES, true);
+        }
+      });
+
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(
+          function (entries) {
+            if (currentMode !== "strip") {
+              return;
+            }
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                var p = parseInt(entry.target.getAttribute("data-page"), 10);
+                if (!isNaN(p)) {
+                  currentPage = p;
+                  updateNavigationIndicators(p);
+                }
+              }
+            });
+          },
+          { rootMargin: "-22% 0px -58% 0px", threshold: 0.05 }
+        );
+        pages.forEach(function (el) {
+          observer.observe(el);
+        });
+      }
+
+      renderFlipState();
+    })();
+  </script>
+</body>
+</html>

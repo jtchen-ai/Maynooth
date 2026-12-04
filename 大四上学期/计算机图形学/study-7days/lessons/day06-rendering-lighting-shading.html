@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 6 · 渲染管线、消隐、光照反射与着色模型 | CS426FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .svg-figure {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+    .svg-caption {
+      margin: 8px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .lab-dual {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      align-items: stretch;
+    }
+    .lab-pane {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .lab-pane-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .zbuf-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .zbuf-card {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .zbuf-card h4 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    table.zgrid {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+    table.zgrid th, table.zgrid td {
+      border: 1px solid var(--border);
+      text-align: center;
+      padding: 6px 3px;
+      height: 40px;
+    }
+    table.zgrid th {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      font-weight: 700;
+      height: 28px;
+    }
+    .cell-bg { background: #f8fafc; color: #64748b; }
+    .cell-s1 { background: #dbeafe; color: #1e3a8a; font-weight: 700; }
+    .cell-s2 { background: #fef3c7; color: #92400e; font-weight: 700; }
+    .cell-s3 { background: #d1fae5; color: #065f46; font-weight: 700; }
+    .cell-updated {
+      outline: 2.5px solid #0f172a;
+      outline-offset: -2.5px;
+    }
+    .cell-rejected {
+      box-shadow: inset 0 0 0 2px #b91c1c;
+    }
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      align-items: center;
+    }
+    .swatch {
+      display: inline-block;
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      vertical-align: -2px;
+      margin-right: 4px;
+      border: 1px solid rgba(15, 23, 42, 0.2);
+    }
+    .slider-val {
+      font-family: var(--font-mono);
+      color: var(--primary);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS426FZ Computer Graphics</span>
+        <span class="badge">Day 6 / 7</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">7 天总控台</a>
+        <a href="../reference/cs426-exam-cheatsheet.html">考前速查表</a>
+        <a href="./day05-clipping-algorithms.html">← Day 5</a>
+        <a href="./day07-animation-camera-gpu-exam.html">Day 7 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Compact Header & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Lecture 5 (pp. 1–20, 42–59)</span>
+        <span class="badge badge-exam">2024 Exam: 27 Marks (Q4d + Q5a–d)</span>
+        <span class="badge">Rendering · Lighting · Shading</span>
+      </div>
+      <h1>Day 6 · 渲染管线、消隐技术、光照反射与着色模型</h1>
+      <p class="hook-text">
+        本讲单日覆盖 2024 年真题高达 <strong>27 分</strong>——包括 <strong>Q4(d)（7 分，漫反射 vs 镜面反射及画图）</strong>与 <strong>Q5 全部 4 小问（20 分：光源、光线追踪、Z-Buffer、纹理映射）</strong>。学完本页，你将通过交互实验吃透双数组深度缓冲、Lambertian/Phong 光照计算、三类着色差异，并能闭卷画出全部必考示意图。
+      </p>
+    </section>
+
+    <!-- 2. Rendering Fundamentals, Types & 4 Rendering Techniques -->
+    <section class="section-card">
+      <h2>1. 渲染基础、两大类型与 4 种消隐 / 渲染技术</h2>
+      <p class="transition-in">在多边形完成裁剪之后，图形管线需要把 3D 模型自动转化为 2D 像素图像，并解决“前后物体遮挡”与“真实光路模拟”两大核心问题。</p>
+
+      <div class="callout callout-tip">
+        <span class="callout-title">Rendering（渲染）标准定义 · Lecture 5 p. 3</span>
+        <strong>Rendering</strong> is an automatic process of creating digital images from a <strong>3D template (pre-made design)</strong> using a software system. 它是三维计算机图形学的核心子课题，主要应用于 <strong>architectural designs（建筑设计）</strong>、<strong>video games（电子游戏）</strong> 与 <strong>animated movies（动画电影）</strong>。
+      </div>
+
+      <h3>1.1 两种渲染类型（区分核心：计算与成像速度 · Lecture 5 pp. 4–5）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Real-Time Rendering（实时渲染）</h4>
+          <ul>
+            <li><strong>速度</strong>：极高（毫秒级生成并分析 3D/2D 信息，满足交互帧率）。</li>
+            <li><strong>典型应用</strong>：电子游戏（Gaming）、交互式 3D/2D 仿真系统。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>Offline Rendering（离线渲染）</h4>
+          <ul>
+            <li><strong>速度</strong>：处理速度较慢，允许高计算开销以换取极高写实度。</li>
+            <li><strong>典型应用</strong>：房地产可视化（Real estate visualization）、影视级动画电影。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>1.2 四大核心渲染 / 消隐技术（Lecture 5 pp. 6–15）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>① Z-Buffer / Depth Buffer <span class="badge badge-exam">2024 Q5c · 5分</span></h4>
+          <ul>
+            <li>用于不透明表面的<strong>消隐检测与移除（Hidden Surface Detection &amp; Removal）</strong>。</li>
+            <li>是帧缓冲（Frame Buffer）的扩展，必须维护 <strong>2 个以 <code>(x, y)</code> 为索引的二维数组</strong>：<strong>Intensity/Color 缓冲</strong>与 <strong>Depth (z) 缓冲</strong>。</li>
+            <li>逐表面（<code>S1, S2, S3</code>）比较每个像素深度，仅保留<strong>离观察者 / 投影平面最近</strong>的表面深度与颜色。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>② Scan-Line Rendering（扫描线渲染）</h4>
+          <ul>
+            <li>最古老的可见面判定算法之一，<strong>一次处理一条水平扫描线</strong>（而非逐像素独立处理）。</li>
+            <li>维护两张核心表：<strong>Edge List / Edge Table</strong>（记录每条边的两个端点坐标）与 <strong>Active Edge List (AEL)</strong>（记录当前扫描线相交的活动边）。</li>
+            <li>课件例图（p. 12）：扫描线 <code>AC1</code> 的 AEL 为 <code>e1, e2, e6, e5</code>；<code>AC2</code> 的 AEL 为 <code>e1, e5, e6</code>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>③ Hidden Line Rendering（隐藏线渲染）</h4>
+          <ul>
+            <li>用于线框/边线建模中，判定哪些物体边线可见、哪些被不透明表面遮挡。</li>
+            <li>剔除被前方表面阻挡的不可见边线，只保留并绘制可见轮廓线。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>④ Ray Tracing Rendering <span class="badge badge-exam">2024 Q5b · 5分</span></h4>
+          <ul>
+            <li>生成<strong>照片级真实感（Photo-realistic）</strong>图像：向场景发射光线并追踪光源、表面与屏幕像素之间的光路，估算每个像素颜色，循环直至所有像素生成。</li>
+            <li><strong>历史起源（高频考点）</strong>：源于 <strong>René Descartes（笛卡尔）</strong> 用装满水的玻璃球追踪光路演示彩虹形成的实验。</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Exam-Redrawable SVG Diagrams: Ray Tracing & Scan-Line AEL -->
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="svg-figure">
+          <svg viewBox="0 0 430 245" width="430" height="245" role="img" aria-label="Ray tracing rendering diagram showing camera, image plane pixels, primary ray, shadow ray, reflected ray and light source">
+            <rect x="0" y="0" width="430" height="245" fill="#ffffff" rx="8"/>
+            <text x="14" y="22" font-size="13" font-weight="700" fill="#1d4ed8">Exam Q5(b) 必画图：Ray Tracing 光线追踪原理</text>
+            <!-- Light Source -->
+            <circle cx="348" cy="54" r="14" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+            <text x="348" y="58" font-size="12" font-weight="700" fill="#b45309" text-anchor="middle">L</text>
+            <text x="348" y="34" font-size="12" font-weight="600" fill="#b45309" text-anchor="middle">Light Source</text>
+            <!-- Eye / Camera -->
+            <circle cx="42" cy="148" r="14" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+            <circle cx="46" cy="148" r="5" fill="#1d4ed8"/>
+            <text x="42" y="178" font-size="12" font-weight="700" fill="#0f172a" text-anchor="middle">Observer</text>
+            <text x="42" y="193" font-size="12" fill="#475569" text-anchor="middle">(Eye)</text>
+            <!-- Image Plane Grid -->
+            <polygon points="116,86 154,74 154,196 116,208" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>
+            <line x1="116" y1="117" x2="154" y2="105" stroke="#94a3b8" stroke-width="1"/>
+            <line x1="116" y1="148" x2="154" y2="136" stroke="#94a3b8" stroke-width="1"/>
+            <line x1="116" y1="179" x2="154" y2="167" stroke="#94a3b8" stroke-width="1"/>
+            <line x1="135" y1="80" x2="135" y2="202" stroke="#94a3b8" stroke-width="1"/>
+            <rect x="131" y="128" width="9" height="10" fill="#1d4ed8" opacity="0.85"/>
+            <text x="135" y="226" font-size="12" font-weight="600" fill="#0f172a" text-anchor="middle">Screen / Pixel Grid</text>
+            <!-- 3D Object (Sphere) -->
+            <circle cx="295" cy="152" r="46" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.2"/>
+            <circle cx="258" cy="126" r="4.5" fill="#b91c1c"/>
+            <text x="304" y="160" font-size="13" font-weight="700" fill="#1e3a8a" text-anchor="middle">3D Object</text>
+            <text x="295" y="216" font-size="12" fill="#475569" text-anchor="middle">Surface Hit Point P</text>
+            <!-- Primary Ray -->
+            <line x1="56" y1="146" x2="253" y2="127" stroke="#1d4ed8" stroke-width="2.4"/>
+            <polygon points="254,127 244,123 245,132" fill="#1d4ed8"/>
+            <text x="200" y="118" font-size="12" font-weight="700" fill="#1d4ed8" text-anchor="middle">Primary Ray</text>
+            <!-- Shadow Ray to Light -->
+            <line x1="261" y1="123" x2="335" y2="63" stroke="#b45309" stroke-width="2.2" stroke-dasharray="6,4"/>
+            <polygon points="336,62 325,65 331,72" fill="#b45309"/>
+            <text x="275" y="79" font-size="12" font-weight="700" fill="#b45309" text-anchor="middle">Shadow / Light Ray</text>
+            <!-- Reflected Ray -->
+            <line x1="255" y1="123" x2="205" y2="54" stroke="#047857" stroke-width="2" stroke-dasharray="4,3"/>
+            <polygon points="203,51 205,62 213,57" fill="#047857"/>
+            <text x="190" y="45" font-size="12" font-weight="700" fill="#047857" text-anchor="middle">Reflected Ray</text>
+          </svg>
+          <p class="svg-caption">考场手绘要点：标清 Observer、Screen Pixel、Primary Ray、Hit Point、Light Source 与 Shadow/Reflected Ray，并提及笛卡尔水球彩虹实验。</p>
+        </div>
+
+        <div class="svg-figure">
+          <svg viewBox="0 0 430 245" width="430" height="245" role="img" aria-label="Scan-line rendering diagram showing polygon edges e1 through e6 and active edge lists for scan lines AC1 and AC2">
+            <rect x="0" y="0" width="430" height="245" fill="#ffffff" rx="8"/>
+            <text x="14" y="22" font-size="13" font-weight="700" fill="#1d4ed8">Lecture 5 p. 12：Scan-Line 与 Active Edge List (AEL)</text>
+            <!-- Non-convex polygon (M-shape top so AC1 hits 4 edges, AC2 hits 3/4) -->
+            <polygon points="85,198 112,68 188,128 248,66 312,118 286,204" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2.4"/>
+            <!-- Scan line AC1 -->
+            <line x1="36" y1="98" x2="398" y2="98" stroke="#b45309" stroke-width="2" stroke-dasharray="6,4"/>
+            <text x="22" y="102" font-size="12" font-weight="700" fill="#b45309">AC1</text>
+            <!-- Scan line AC2 -->
+            <line x1="36" y1="158" x2="398" y2="158" stroke="#047857" stroke-width="2" stroke-dasharray="6,4"/>
+            <text x="22" y="162" font-size="12" font-weight="700" fill="#047857">AC2</text>
+            <!-- Intersection dots on AC1 -->
+            <circle cx="106" cy="98" r="4" fill="#b45309"/>
+            <circle cx="150" cy="98" r="4" fill="#b45309"/>
+            <circle cx="217" cy="98" r="4" fill="#b45309"/>
+            <circle cx="288" cy="98" r="4" fill="#b45309"/>
+            <!-- Intersection dots on AC2 -->
+            <circle cx="93" cy="158" r="4" fill="#047857"/>
+            <circle cx="300" cy="158" r="4" fill="#047857"/>
+            <!-- Edge labels -->
+            <text x="78" y="138" font-size="12" font-weight="700" fill="#1e3a8a">e1</text>
+            <text x="155" y="88" font-size="12" font-weight="700" fill="#1e3a8a">e2</text>
+            <text x="205" y="86" font-size="12" font-weight="700" fill="#1e3a8a">e6</text>
+            <text x="296" y="86" font-size="12" font-weight="700" fill="#1e3a8a">e5</text>
+            <text x="310" y="176" font-size="12" font-weight="700" fill="#1e3a8a">e4</text>
+            <text x="184" y="216" font-size="12" font-weight="700" fill="#1e3a8a">e3</text>
+            <!-- AEL Summary Box -->
+            <rect x="20" y="222" width="390" height="20" fill="#f8fafc" stroke="#cbd5e1" rx="4"/>
+            <text x="215" y="236" font-size="12" font-weight="600" fill="#0f172a" text-anchor="middle">AEL(AC1) = {e1, e2, e6, e5}  ·  AEL(AC2) = 当前相交活动边</text>
+          </svg>
+          <p class="svg-caption">Edge List 存所有边的两端点；扫描线自上而下推进时，仅把当前相交的边放入 Active Edge List (AEL)。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Signature Interactive Sandbox #2: Z-Buffer Depth-Comparison Simulator -->
+    <section class="section-card">
+      <h2>2. 交互实验室 #1 · Z-Buffer 双数组深度比较模拟器 <span class="badge badge-exam">2024 Exam Q5c</span></h2>
+      <p class="transition-in">理解 Z-Buffer 的最佳方式，就是亲眼看着三个重叠表面 S1、S2、S3 依次写入屏幕，比较每个像素的深度值 z(x, y) 如何决定两个数组是否同时更新。</p>
+
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="zS1">S1 (Blue) 深度 z<sub>1</sub>：<span class="slider-val" id="zS1Val">6.0</span></label>
+            <input type="range" id="zS1" min="1" max="9" step="0.5" value="6" aria-label="Surface S1 depth z1">
+          </div>
+          <div class="control-group">
+            <label for="zS2">S2 (Amber) 深度 z<sub>2</sub>：<span class="slider-val" id="zS2Val">4.0</span></label>
+            <input type="range" id="zS2" min="1" max="9" step="0.5" value="4" aria-label="Surface S2 depth z2">
+          </div>
+          <div class="control-group">
+            <label for="zS3">S3 (Emerald) 深度 z<sub>3</sub>：<span class="slider-val" id="zS3Val">2.5</span></label>
+            <input type="range" id="zS3" min="1" max="9" step="0.5" value="2.5" aria-label="Surface S3 depth z3">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+            <button type="button" class="btn btn-primary" id="zStepBtn" aria-label="Step next surface into Z-Buffer">Step: S1 → S2 → S3</button>
+            <button type="button" class="btn" id="zRunAllBtn" aria-label="Run all three surfaces">全部渲染</button>
+            <button type="button" class="btn btn-reset" id="zResetBtn" aria-label="Reset Z-Buffer simulator">Reset</button>
+          </div>
+        </div>
+
+        <div class="readout-bar" id="zStatusBar"></div>
+
+        <div class="zbuf-wrap">
+          <div class="zbuf-card">
+            <h4>Array 1 · Depth Buffer <span class="math">z(x, y)</span> <span style="font-size:12px;color:#475569;">越小越近</span></h4>
+            <table class="zgrid" id="zDepthTable" aria-label="Z-Buffer depth array 6 by 4"></table>
+          </div>
+          <div class="zbuf-card">
+            <h4>Array 2 · Frame / Intensity Buffer <span class="math">I(x, y)</span> <span style="font-size:12px;color:#475569;">显示颜色</span></h4>
+            <table class="zgrid" id="zColorTable" aria-label="Frame intensity buffer 6 by 4"></table>
+          </div>
+        </div>
+
+        <div class="legend-row">
+          <span><span class="swatch" style="background:#dbeafe;"></span>S1 (x:0–3, y:0–2)</span>
+          <span><span class="swatch" style="background:#fef3c7;"></span>S2 (x:1–4, y:1–3)</span>
+          <span><span class="swatch" style="background:#d1fae5;"></span>S3 (x:2–5, y:0–2)</span>
+          <span><span class="swatch" style="background:#ffffff;outline:2px solid #0f172a;"></span>本步更新 (z<sub>new</sub> &lt; z<sub>buf</sub>)</span>
+          <span><span class="swatch" style="background:#ffffff;box-shadow:inset 0 0 0 2px #b91c1c;"></span>本步剔除（被前方遮挡）</span>
+        </div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">考场易错陷阱 · Z-Buffer 必须写明“两个数组”！</span>
+        很多同学回答 Q5(c) 只写“记录深度 z”。阅卷标准（Lecture 5 p. 8）明确强调：Depth buffer 是 Frame buffer 的扩展，需要 <strong>2 个以 <code>(x, y)</code> 索引的数组</strong>——① <strong>Intensity / Color array</strong>（存显示亮度/颜色）与 ② <strong>Depth (z) array</strong>（存离观察者最近的深度值）。只有当新表面深度更小（更靠近投影面）时，<strong>同时更新这两个数组</strong>。
+      </div>
+    </section>
+
+    <!-- 4. 4 Rendering Features + Texture Mapping Diagram -->
+    <section class="section-card">
+      <h2>3. 渲染的 4 大特性（Features of Rendering）</h2>
+      <p class="transition-in">确定每个像素看到哪个表面后，渲染器还通过着色、纹理、凹凸与运动模糊四大特性赋予画面真实感（Lecture 5 pp. 16–20）。</p>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>1. Shading（着色）</h4>
+          <p>物体表面呈现出的<strong>明暗外观（appearance of lights and darks）</strong>，描述外部颜色方案与光照强度如何随光照条件变化。</p>
+        </div>
+        <div class="mini-card">
+          <h4>2. Texture Mapping（纹理映射） <span class="badge badge-exam">2024 Q5d · 5分</span></h4>
+          <p>使用一张 2D <strong>'texture map'（纹理贴图）</strong> 将表面图案（如 <strong>wallpaper 壁纸、paint 油漆、木纹、砖墙</strong>）映射到 3D 表面，在不增加复杂几何网格的前提下添加丰富表面细节。</p>
+        </div>
+        <div class="mini-card">
+          <h4>3. Bump Mapping（凹凸映射）</h4>
+          <p>属于 <strong>Texture Mapping 的一种特殊形式</strong>，用于可视化基底上的细微粗糙度，通过扰动法向量来<strong>模拟表面凹凸与褶皱（bumps and wrinkles）</strong>，而无需真正增加 3D 几何凸起。</p>
+        </div>
+        <div class="mini-card">
+          <h4>4. Motion Blur（运动模糊）</h4>
+          <p>由<strong>图像采集系统（相机）与被摄物体之间的相对运动</strong>产生：高速移动的物体或移动中的相机都会使画面出现动态模糊拖影。</p>
+        </div>
+      </div>
+
+      <div class="svg-figure">
+        <svg viewBox="0 0 760 220" width="760" height="220" role="img" aria-label="Texture mapping UV 2D pattern to 3D surface diagram and comparison with bump mapping">
+          <rect x="0" y="0" width="760" height="220" fill="#ffffff" rx="8"/>
+          <text x="16" y="24" font-size="13.5" font-weight="700" fill="#1d4ed8">Exam Q5(d) 必画图：2D Texture Map (u, v) → 3D Surface Geometry (x, y, z)</text>
+          <!-- 2D Texture Space -->
+          <rect x="46" y="50" width="136" height="122" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+          <!-- Brick pattern inside texture map -->
+          <line x1="46" y1="80" x2="182" y2="80" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="46" y1="111" x2="182" y2="111" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="46" y1="142" x2="182" y2="142" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="91" y1="50" x2="91" y2="80" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="137" y1="50" x2="137" y2="80" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="68" y1="80" x2="68" y2="111" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="114" y1="80" x2="114" y2="111" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="160" y1="80" x2="160" y2="111" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="91" y1="111" x2="91" y2="142" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="137" y1="111" x2="137" y2="142" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="68" y1="142" x2="68" y2="172" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="114" y1="142" x2="114" y2="172" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="160" y1="142" x2="160" y2="172" stroke="#d97706" stroke-width="1.4"/>
+          <!-- u, v axes -->
+          <line x1="46" y1="172" x2="202" y2="172" stroke="#0f172a" stroke-width="1.8"/>
+          <polygon points="204,172 195,168 195,176" fill="#0f172a"/>
+          <text x="208" y="176" font-size="13" font-weight="700" fill="#0f172a">u</text>
+          <line x1="46" y1="172" x2="46" y2="34" stroke="#0f172a" stroke-width="1.8"/>
+          <polygon points="46,32 42,41 50,41" fill="#0f172a"/>
+          <text x="32" y="42" font-size="13" font-weight="700" fill="#0f172a">v</text>
+          <text x="114" y="198" font-size="12.5" font-weight="700" fill="#92400e" text-anchor="middle">2D Texture Map (u, v)</text>
+
+          <!-- Mapping Arrow -->
+          <path d="M 205 110 C 245 86, 285 86, 326 110" fill="none" stroke="#1d4ed8" stroke-width="2.6"/>
+          <polygon points="329,112 318,105 322,115" fill="#1d4ed8"/>
+          <rect x="220" y="64" width="94" height="24" rx="5" fill="#eff6ff" stroke="#93c5fd"/>
+          <text x="267" y="80" font-size="12" font-weight="700" fill="#1d4ed8" text-anchor="middle">Map (u,v)→3D</text>
+
+          <!-- 3D Textured Cylinder -->
+          <ellipse cx="404" cy="64" rx="58" ry="18" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+          <path d="M 346 64 L 346 164 A 58 18 0 0 0 462 164 L 462 64" fill="#fffbeb" stroke="#1d4ed8" stroke-width="2"/>
+          <path d="M 346 96 A 58 18 0 0 0 462 96" fill="none" stroke="#d97706" stroke-width="1.5"/>
+          <path d="M 346 130 A 58 18 0 0 0 462 130" fill="none" stroke="#d97706" stroke-width="1.5"/>
+          <line x1="376" y1="78" x2="376" y2="112" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="426" y1="78" x2="426" y2="112" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="402" y1="114" x2="402" y2="147" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="364" y1="144" x2="364" y2="177" stroke="#d97706" stroke-width="1.4"/>
+          <line x1="440" y1="144" x2="440" y2="177" stroke="#d97706" stroke-width="1.4"/>
+          <ellipse cx="404" cy="64" rx="58" ry="18" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+          <text x="404" y="202" font-size="12.5" font-weight="700" fill="#1e3a8a" text-anchor="middle">3D Textured Object (x, y, z)</text>
+
+          <!-- Contrast Box: Texture vs Bump Mapping -->
+          <rect x="506" y="48" width="238" height="148" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="625" y="70" font-size="12.5" font-weight="700" fill="#0f172a" text-anchor="middle">Texture vs Bump 对比</text>
+          <text x="520" y="96" font-size="12" font-weight="700" fill="#1d4ed8">Texture Mapping：</text>
+          <text x="520" y="114" font-size="12" fill="#334155">贴上 2D 图案/颜色（壁纸、油漆）</text>
+          <line x1="520" y1="126" x2="730" y2="126" stroke="#e2e8f0" stroke-width="1"/>
+          <text x="520" y="146" font-size="12" font-weight="700" fill="#047857">Bump Mapping：</text>
+          <text x="520" y="164" font-size="12" fill="#334155">模拟微观凹凸与褶皱（不增几何）</text>
+          <!-- Mini wavy normal line -->
+          <path d="M 522 184 Q 542 174, 562 184 T 602 184 T 642 184 T 682 184 T 722 184" fill="none" stroke="#047857" stroke-width="2"/>
+        </svg>
+        <p class="svg-caption">Q5(d) 作答画法：左侧画带 <code>(u, v)</code> 轴的 2D 图案贴图，中间画映射箭头，右侧画贴附图案的 3D 圆柱/立方体。</p>
+      </div>
+    </section>
+
+    <!-- 5. Lighting Model, 3 Light Sources & 3 Reflection Models -->
+    <section class="section-card">
+      <h2>4. 光照模型、3 类光源与 3 大反射模型 <span class="badge badge-exam">2024 Q5a + Q4d · 12分</span></h2>
+      <p class="transition-in">光照模型（Lighting / Illumination Model）用于计算表面某一点反射出的光强；它取决于 3 大环境因素，并分解为光源类型与反射机制两个层次。</p>
+
+      <div class="callout callout-tip">
+        <span class="callout-title">决定光照效果的 3 大因素 · Lecture 5 pp. 43, 47</span>
+        ① <strong>Light Source（光源）</strong>：位置（position）、电磁光谱（spectrum）与形状（shape）；
+        ② <strong>Surface（表面）</strong>：表面结构决定反射与吸收比例，以及表面自身与邻近表面的位置；
+        ③ <strong>Observer（观察者）</strong>：观察者位置与传感器光谱灵敏度（sensor spectrum sensitivities）。
+      </div>
+
+      <h3>4.1 三种光源类型（2024 Exam Q5a · 5 Marks · Lecture 5 pp. 44–46）</h3>
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>1. Point Sources（点光源）</h4>
+          <svg viewBox="0 0 180 76" width="180" height="76" role="img" aria-label="Point light source radiating rays in all directions">
+            <rect width="180" height="76" fill="#ffffff" rx="6"/>
+            <circle cx="90" cy="38" r="10" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+            <line x1="90" y1="24" x2="90" y2="8" stroke="#b45309" stroke-width="1.8"/>
+            <line x1="90" y1="52" x2="90" y2="68" stroke="#b45309" stroke-width="1.8"/>
+            <line x1="76" y1="38" x2="54" y2="38" stroke="#b45309" stroke-width="1.8"/>
+            <line x1="104" y1="38" x2="126" y2="38" stroke="#b45309" stroke-width="1.8"/>
+            <line x1="80" y1="28" x2="64" y2="14" stroke="#b45309" stroke-width="1.8"/>
+            <line x1="100" y1="28" x2="116" y2="14" stroke="#b45309" stroke-width="1.8"/>
+            <line x1="80" y1="48" x2="64" y2="62" stroke="#b45309" stroke-width="1.8"/>
+            <line x1="100" y1="48" x2="116" y2="62" stroke="#b45309" stroke-width="1.8"/>
+          </svg>
+          <p style="margin-top:6px;">从<strong>单一点向所有方向</strong>发射光线，光强<strong>随距离增大而衰减</strong>。例：房间里的灯泡（a bulb in a room）。</p>
+        </div>
+        <div class="mini-card">
+          <h4>2. Parallel Sources（平行光源）</h4>
+          <svg viewBox="0 0 180 76" width="180" height="76" role="img" aria-label="Parallel light rays arriving from an infinitely far source">
+            <rect width="180" height="76" fill="#ffffff" rx="6"/>
+            <line x1="28" y1="18" x2="142" y2="54" stroke="#1d4ed8" stroke-width="2"/>
+            <line x1="28" y1="34" x2="142" y2="70" stroke="#1d4ed8" stroke-width="2"/>
+            <line x1="56" y1="10" x2="156" y2="42" stroke="#1d4ed8" stroke-width="2"/>
+            <polygon points="145,55 135,48 133,56" fill="#1d4ed8"/>
+            <polygon points="145,71 135,64 133,72" fill="#1d4ed8"/>
+            <polygon points="159,43 149,36 147,44" fill="#1d4ed8"/>
+          </svg>
+          <p style="margin-top:6px;">可视作<strong>距表面无限远的点光源</strong>，到达物体的光线彼此平行。例：太阳（the sun）。</p>
+        </div>
+        <div class="mini-card">
+          <h4>3. Distributed Sources（分布光源）</h4>
+          <svg viewBox="0 0 180 76" width="180" height="76" role="img" aria-label="Distributed area light source like a fluorescent tube">
+            <rect width="180" height="76" fill="#ffffff" rx="6"/>
+            <rect x="34" y="12" width="112" height="14" rx="7" fill="#d1fae5" stroke="#047857" stroke-width="2"/>
+            <line x1="54" y1="26" x2="36" y2="62" stroke="#047857" stroke-width="1.8"/>
+            <line x1="74" y1="26" x2="68" y2="64" stroke="#047857" stroke-width="1.8"/>
+            <line x1="90" y1="26" x2="90" y2="66" stroke="#047857" stroke-width="1.8"/>
+            <line x1="106" y1="26" x2="112" y2="64" stroke="#047857" stroke-width="1.8"/>
+            <line x1="126" y1="26" x2="144" y2="62" stroke="#047857" stroke-width="1.8"/>
+          </svg>
+          <p style="margin-top:6px;">光线从<strong>有限面积区域（finite area）</strong>发射，柔和过渡阴影。例：日光灯管（a tube light）。</p>
+        </div>
+      </div>
+
+      <h3>4.2 三大反射模型对比（2024 Exam Q4d · 7 Marks · Lecture 5 pp. 48–54）</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>反射模型</th>
+            <th>适用表面与物理特征</th>
+            <th>课程标准公式（必背）</th>
+            <th>观察者位置影响</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Ambient Light</strong><br>环境光</td>
+            <td>经无数次反弹形成，无方向性，各处强度恒定，常作基础底光。</td>
+            <td><span class="math">I = I<sub>a</sub> · K<sub>a</sub></span><br><small>K<sub>a</sub> ∈ [0.0, 1.0]（R/G/B 各自独立）</small></td>
+            <td><strong>无关</strong>（与位置/视角均无关）</td>
+          </tr>
+          <tr>
+            <td><strong>Diffuse Reflection</strong><br>漫反射 (Lambertian)</td>
+            <td><strong>粗糙/哑光表面（rough / dull）</strong>；来自特定方向的光被<strong>等强度均匀散射到各个方向</strong>；亮度仅取决于法线 N̂ 与光源方向 L̂ 的夹角 θ。</td>
+            <td><span class="math">I = I<sub>p</sub> · K<sub>d</sub> · cos(θ) = I<sub>p</sub> · K<sub>d</sub> · (N̂ · L̂)</span><br><small>I<sub>p</sub>=点光源光强，K<sub>d</sub> ∈ [0.0, 1.0]，N̂/L̂ 为单位向量</small></td>
+            <td><strong>无关！</strong>（Position of viewer is NOT important）</td>
+          </tr>
+          <tr>
+            <td><strong>Specular Reflection</strong><br>镜面反射 (Phong 模型)</td>
+            <td><strong>光滑/亮面（shiny / glossy）</strong>；大部分入射光集中沿理想反射方向 R 形成刺眼高光，高光集中度由指数 n 控制。</td>
+            <td><span class="math">I = I<sub>p</sub> · cos<sup>n</sup>(α) · W(θ)</span><br><small>α = R 与观察方向 V 的夹角，n = 高光指数，W(θ) = 镜面反射分量</small></td>
+            <td><strong>强相关！</strong>（取决于观察方向 V 与反射方向 R 的夹角 α）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="svg-figure">
+        <svg viewBox="0 0 760 245" width="760" height="245" role="img" aria-label="Exam Q4d comparison diagram of Diffuse Reflection versus Specular Reflection showing N, L, R, V, theta, and alpha">
+          <rect x="0" y="0" width="760" height="245" fill="#ffffff" rx="8"/>
+          <text x="16" y="23" font-size="13.5" font-weight="700" fill="#1d4ed8">Exam Q4(d) 必画图：Diffuse Reflection（漫反射） vs Specular Reflection（镜面反射）</text>
+          <!-- Divider -->
+          <line x1="380" y1="36" x2="380" y2="232" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+          <!-- LEFT: Diffuse Reflection -->
+          <text x="190" y="48" font-size="13" font-weight="700" fill="#047857" text-anchor="middle">(a) Diffuse Reflection · 粗糙表面 (Rough / Dull)</text>
+          <!-- Rough Surface -->
+          <path d="M 46 190 L 66 186 L 86 192 L 106 186 L 126 192 L 146 187 L 166 191 L 190 188 L 214 192 L 234 186 L 254 192 L 274 186 L 294 191 L 314 187 L 334 190" fill="none" stroke="#334155" stroke-width="2.5"/>
+          <rect x="46" y="191" width="288" height="12" fill="#e2e8f0"/>
+          <!-- Normal N -->
+          <line x1="190" y1="188" x2="190" y2="74" stroke="#0f172a" stroke-width="2.2"/>
+          <polygon points="190,70 185,80 195,80" fill="#0f172a"/>
+          <text x="198" y="82" font-size="13" font-weight="700" fill="#0f172a">N̂</text>
+          <!-- Incoming Light L -->
+          <line x1="92" y1="84" x2="188" y2="186" stroke="#b45309" stroke-width="2.5"/>
+          <polygon points="104,96 92,84 108,89" fill="#b45309"/>
+          <text x="72" y="82" font-size="13" font-weight="700" fill="#b45309">L̂ (Light)</text>
+          <!-- Angle theta arc -->
+          <path d="M 164 160 A 38 38 0 0 1 190 150" fill="none" stroke="#b45309" stroke-width="1.8"/>
+          <text x="167" y="146" font-size="13" font-weight="700" fill="#b45309">θ</text>
+          <!-- Equal scatter rays (semicircle) -->
+          <path d="M 122 188 A 68 68 0 0 1 258 188" fill="#ecfdf5" fill-opacity="0.55" stroke="#047857" stroke-width="1.5" stroke-dasharray="4,3"/>
+          <line x1="190" y1="188" x2="132" y2="152" stroke="#047857" stroke-width="1.8"/>
+          <line x1="190" y1="188" x2="152" y2="128" stroke="#047857" stroke-width="1.8"/>
+          <line x1="190" y1="188" x2="226" y2="128" stroke="#047857" stroke-width="1.8"/>
+          <line x1="190" y1="188" x2="248" y2="152" stroke="#047857" stroke-width="1.8"/>
+          <text x="190" y="224" font-size="12" font-weight="600" fill="#047857" text-anchor="middle">各方向等强散射 · I = Iₚ K_d cos(θ) · 与视角无关</text>
+
+          <!-- RIGHT: Specular Reflection -->
+          <text x="570" y="48" font-size="13" font-weight="700" fill="#1d4ed8" text-anchor="middle">(b) Specular Reflection · 光滑表面 (Shiny / Glossy)</text>
+          <!-- Smooth Surface -->
+          <line x1="426" y1="190" x2="714" y2="190" stroke="#1d4ed8" stroke-width="3"/>
+          <rect x="426" y="191" width="288" height="12" fill="#dbeafe"/>
+          <!-- Normal N -->
+          <line x1="570" y1="190" x2="570" y2="74" stroke="#0f172a" stroke-width="2.2"/>
+          <polygon points="570,70 565,80 575,80" fill="#0f172a"/>
+          <text x="578" y="82" font-size="13" font-weight="700" fill="#0f172a">N̂</text>
+          <!-- Light L -->
+          <line x1="472" y1="92" x2="570" y2="190" stroke="#b45309" stroke-width="2.5"/>
+          <polygon points="484,104 472,92 488,97" fill="#b45309"/>
+          <text x="454" y="88" font-size="13" font-weight="700" fill="#b45309">L̂</text>
+          <!-- Reflected R -->
+          <line x1="570" y1="190" x2="668" y2="92" stroke="#047857" stroke-width="2.5"/>
+          <polygon points="670,90 658,95 665,102" fill="#047857"/>
+          <text x="676" y="88" font-size="13" font-weight="700" fill="#047857">R</text>
+          <!-- Viewer V -->
+          <line x1="570" y1="190" x2="698" y2="132" stroke="#1d4ed8" stroke-width="2.5"/>
+          <polygon points="701,130 689,131 693,139" fill="#1d4ed8"/>
+          <text x="708" y="135" font-size="13" font-weight="700" fill="#1d4ed8">V (Eye)</text>
+          <!-- Specular lobe -->
+          <path d="M 570 190 Q 642 104, 658 102 Q 666 118, 570 190" fill="#fef3c7" fill-opacity="0.7" stroke="#b45309" stroke-width="1.3"/>
+          <!-- Angle arcs theta and alpha -->
+          <path d="M 544 164 A 36 36 0 0 1 570 154" fill="none" stroke="#b45309" stroke-width="1.8"/>
+          <text x="548" y="150" font-size="12.5" font-weight="700" fill="#b45309">θ</text>
+          <path d="M 570 154 A 36 36 0 0 1 596 164" fill="none" stroke="#047857" stroke-width="1.8"/>
+          <text x="582" y="150" font-size="12.5" font-weight="700" fill="#047857">θ</text>
+          <path d="M 610 150 A 56 56 0 0 1 621 167" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+          <text x="626" y="158" font-size="13" font-weight="700" fill="#1d4ed8">α</text>
+          <text x="570" y="224" font-size="12" font-weight="600" fill="#1d4ed8" text-anchor="middle">沿 R 集中高光 · I = Iₚ cosⁿ(α) W(θ) · 依赖视角 α</text>
+        </svg>
+        <p class="svg-caption">把这张左右对照图印进脑海：Q4(d) 7 分题只需画出此图 + 标出 <code>N, L, R, V, θ, α</code> + 写全两个公式与视角差异即可稳拿满分。</p>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">易错点警报 · 切勿混淆 θ 与 α，切勿记反视角依赖性！</span>
+        <ul>
+          <li><strong>θ</strong> 是法线 <code>N̂</code> 与光源 <code>L̂</code> 的夹角 → 决定 <strong>Diffuse（漫反射）</strong>；移动观察者时 θ 不变，故漫反射亮度不变。</li>
+          <li><strong>α</strong> 是理想反射方向 <code>R</code> 与观察者 <code>V</code> 的夹角 → 决定 <strong>Specular（镜面高光）</strong>；移动观察者会改变 α，且 <code>n</code> 越大高光斑越尖锐（塑料/金属感越强）。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 6. 3 Shading Models + Signature Interactive Sandbox #1 (Phong Sphere & Vector Lab) -->
+    <section class="section-card">
+      <h2>5. 三种着色模型与交互实验室 #2 · Phong 光照与球体着色沙盒</h2>
+      <p class="transition-in">在 3D 场景中我们通常用多边形网格逼近曲面。为了控制多边形边界是否平滑过渡，图形学定义了 3 种逐级精细的着色模型（Lecture 5 pp. 55–59）。</p>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>着色模型</th>
+            <th>核心计算方式</th>
+            <th>速度 vs 真实感</th>
+            <th>典型视觉效果</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Flat Shading</strong><br>平面着色</td>
+            <td>每个多边形仅计算 <strong>1 个单一光强</strong>，面上所有像素使用相同颜色。</td>
+            <td>最快，计算量最小。</td>
+            <td>明显的棱角切面（faceted look），难以表现光滑曲面。</td>
+          </tr>
+          <tr>
+            <td><strong>Gouraud Shading</strong><br>颜色/强度插值着色</td>
+            <td>在多边形<strong>顶点</strong>计算光照强度，再用<strong>线性插值</strong>算出内部各像素的颜色/强度。</td>
+            <td>速度适中，明显优于 Flat。</td>
+            <td>漫反射过渡平滑，但若镜面高光落在多边形内部，容易丢失或呈多边形畸变。</td>
+          </tr>
+          <tr>
+            <td><strong>Phong Shading</strong><br>法向量插值着色</td>
+            <td>已知每个顶点的法向量，在多边形内部<strong>逐像素线性插值法向量</strong>，并在<strong>每个像素</strong>代入光照方程。</td>
+            <td>比 Gouraud <strong>更慢</strong>，但精度最高。</td>
+            <td>曲面平滑且能精准还原细腻的圆形镜面高光。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">概念辨析 · Gouraud 插值“颜色”，Phong 插值“法向量”</span>
+        切记区分同名术语：<strong>Phong Reflection Model</strong> 指镜面反射公式 <span class="math">I = I<sub>p</sub> cos<sup>n</sup>(α) W(θ)</span>；而 <strong>Phong Shading</strong> 指<strong>逐像素插值法向量</strong>（Normal Vector Interpolation）再逐像素求光照。
+      </div>
+
+      <!-- Signature Interactive Sandbox #1 -->
+      <div class="sandbox">
+        <h3 style="margin-top:0;">Canvas 光照与着色球体实验室（拖动滑块实时观察 3D 球面 + 2D 物理向量）</h3>
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="shadeMode">Shading Model（着色模型）</label>
+            <select id="shadeMode" aria-label="Select shading model">
+              <option value="phong" selected>Phong Per-Pixel（逐像素法向量插值）</option>
+              <option value="gouraud">Gouraud Vertex-Interp（顶点颜色插值）</option>
+              <option value="flat">Flat Faceted（每面单色平面着色）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="lightType">Light Source（光源类型）</label>
+            <select id="lightType" aria-label="Select light source type">
+              <option value="point" selected>Point（点光源 · 距离衰减）</option>
+              <option value="parallel">Parallel（平行光 · 无限远）</option>
+              <option value="distributed">Distributed（分布面光源 · 柔光）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="lightAngle">Light Angle θ<sub>L</sub>：<span class="slider-val" id="lightAngleVal">-35°</span></label>
+            <input type="range" id="lightAngle" min="-80" max="80" step="1" value="-35" aria-label="Light angle in degrees">
+          </div>
+          <div class="control-group">
+            <label for="viewAngle">Viewer Angle θ<sub>V</sub>：<span class="slider-val" id="viewAngleVal">+35°</span></label>
+            <input type="range" id="viewAngle" min="-75" max="75" step="1" value="35" aria-label="Viewer angle in degrees">
+          </div>
+          <div class="control-group">
+            <label for="kaSlider">Ambient K<sub>a</sub>：<span class="slider-val" id="kaVal">0.20</span></label>
+            <input type="range" id="kaSlider" min="0" max="0.6" step="0.05" value="0.2" aria-label="Ambient reflection coefficient Ka">
+          </div>
+          <div class="control-group">
+            <label for="kdSlider">Diffuse K<sub>d</sub>：<span class="slider-val" id="kdVal">0.70</span></label>
+            <input type="range" id="kdSlider" min="0" max="1" step="0.05" value="0.7" aria-label="Diffuse reflection coefficient Kd">
+          </div>
+          <div class="control-group">
+            <label for="shininess">Specular Exponent n：<span class="slider-val" id="shininessVal">16</span></label>
+            <input type="range" id="shininess" min="1" max="64" step="1" value="16" aria-label="Specular shininess exponent n">
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button type="button" class="btn btn-reset" id="phongResetBtn" aria-label="Reset Phong lighting lab">Reset</button>
+          </div>
+        </div>
+
+        <div class="lab-dual">
+          <div class="lab-pane">
+            <div class="lab-pane-title">3D 多边形球体实时着色（切换 Flat / Gouraud / Phong 对比棱角与高光）</div>
+            <canvas id="sphereCanvas" width="380" height="310" aria-label="Interactive 3D shaded sphere canvas"></canvas>
+          </div>
+          <div class="lab-pane">
+            <div class="lab-pane-title">2D 物理光路向量图（拖动 Viewer Angle 观察：Diffuse 不变，Specular 剧变！）</div>
+            <canvas id="vectorCanvas" width="380" height="310" aria-label="Interactive 2D lighting vector diagram canvas"></canvas>
+          </div>
+        </div>
+
+        <div class="readout-bar" id="phongReadout"></div>
+      </div>
+    </section>
+
+    <!-- 7. Worked Exam Stepper -->
+    <section class="section-card">
+      <h2>6. 真题满分拆解步进器 · 2024 Exam Q5 (a–d) + 光照手算演练</h2>
+      <p class="transition-in">把知识直接对齐阅卷得分点：逐步走完 2024 年真题 Q5 全部 20 分的标准答案骨架，再用一道经典数值例题巩固公式代入。</p>
+      <div id="examStepper"></div>
+    </section>
+
+    <!-- 8. Spaced-Recall Flashcards -->
+    <section class="section-card">
+      <h2>7. 间隔主动回忆闪卡（Days 4–5 复习 + Day 6 核心）</h2>
+      <p class="transition-in">先检索前两天的裁剪与画线高频考点防止遗忘，再闭眼核对今天 Z-Buffer、反射公式与着色模型的必背定义。</p>
+      <div id="day6Flashcards"></div>
+    </section>
+
+    <!-- 9. Anti-Clue Mastery Quiz -->
+    <section class="section-card">
+      <h2>8. 闭卷防线索真题测验（6 题 · 达标线 ≥ 85%）</h2>
+      <p class="transition-in">每道题的干扰项均对应真实考场易错点，且选项长度均衡。独立作答后可查看逐项解析并自动保存今日掌握进度。</p>
+      <div id="day6Quiz"></div>
+    </section>
+
+    <!-- 10. Feynman & Exam Diagram Self-Check -->
+    <section class="section-card">
+      <h2>9. 费曼输出与考场画图自检（Exam Q4d &amp; Q5b–d）</h2>
+      <p class="transition-in">能看懂选项不等于能在空白答题纸上写满 27 分。请合上笔记，用自己的语言默写要点与画图要素，再展开评分标准核查。</p>
+      <div id="day6Feynman"></div>
+    </section>
+
+    <!-- Primary Sources & Footer -->
+    <section class="section-card">
+      <h2>参考来源与学习提示</h2>
+      <p style="margin:0;font-size:14.5px;color:#334155;">
+        本课内容严格依据 Dr. Srikanta Pal 课件 <strong>Computer Graphics-CS426-Lectures-5.pdf</strong>（Pages 1–20 Rendering；Pages 42–59 Light Sources, Reflection &amp; Shading）及历年试卷 <strong>2024-CS426FZ-January.pdf</strong>（Q4d, Q5a–d）编排。如果你对 Z-Buffer 深度测试、Phong 镜面公式或任意一道测验解析仍有疑问，随时提出追问，我们可切换直观例子再拆解一次！
+      </p>
+    </section>
+
+    <footer class="lesson-footer">
+      <a class="btn" href="./day05-clipping-algorithms.html">← Day 5：裁剪算法</a>
+      <a class="btn" href="../reference/cs426-exam-cheatsheet.html">考前公式速查表</a>
+      <a class="btn btn-primary" href="./day07-animation-camera-gpu-exam.html">Day 7：动画、相机、GPU 与全真冲刺 →</a>
+    </footer>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* =========================================================
+       * INTERACTIVE SANDBOX #1: Z-BUFFER 2-ARRAY SIMULATOR
+       * ========================================================= */
+      const Z_COLS = 6;
+      const Z_ROWS = 4;
+      const SURFACES = [
+        {
+          id: "S1",
+          name: "S1 (Blue)",
+          cls: "cell-s1",
+          covers: function (x, y) { return x >= 0 && x <= 3 && y >= 0 && y <= 2; }
+        },
+        {
+          id: "S2",
+          name: "S2 (Amber)",
+          cls: "cell-s2",
+          covers: function (x, y) { return x >= 1 && x <= 4 && y >= 1 && y <= 3; }
+        },
+        {
+          id: "S3",
+          name: "S3 (Emerald)",
+          cls: "cell-s3",
+          covers: function (x, y) { return x >= 2 && x <= 5 && y >= 0 && y <= 2; }
+        }
+      ];
+
+      let zStage = 3; // 0=init, 1=after S1, 2=after S2, 3=after S3
+
+      const zS1El = document.getElementById("zS1");
+      const zS2El = document.getElementById("zS2");
+      const zS3El = document.getElementById("zS3");
+      const zS1Val = document.getElementById("zS1Val");
+      const zS2Val = document.getElementById("zS2Val");
+      const zS3Val = document.getElementById("zS3Val");
+      const zDepthTable = document.getElementById("zDepthTable");
+      const zColorTable = document.getElementById("zColorTable");
+      const zStatusBar = document.getElementById("zStatusBar");
+
+      function renderZBuffer() {
+        const depths = [
+          parseFloat(zS1El.value),
+          parseFloat(zS2El.value),
+          parseFloat(zS3El.value)
+        ];
+        zS1Val.textContent = depths[0].toFixed(1);
+        zS2Val.textContent = depths[1].toFixed(1);
+        zS3Val.textContent = depths[2].toFixed(1);
+
+        const zArr = [];
+        const cArr = [];
+        const statusArr = [];
+        for (let y = 0; y < Z_ROWS; y++) {
+          zArr[y] = [];
+          cArr[y] = [];
+          statusArr[y] = [];
+          for (let x = 0; x < Z_COLS; x++) {
+            zArr[y][x] = Infinity;
+            cArr[y][x] = { id: "BG", cls: "cell-bg" };
+            statusArr[y][x] = "none";
+          }
+        }
+
+        let updatedCount = 0;
+        let rejectedCount = 0;
+
+        for (let s = 0; s < zStage; s++) {
+          const surf = SURFACES[s];
+          const sz = depths[s];
+          const isCurrentStep = (s === zStage - 1);
+          for (let y = 0; y < Z_ROWS; y++) {
+            for (let x = 0; x < Z_COLS; x++) {
+              if (!surf.covers(x, y)) continue;
+              if (sz < zArr[y][x]) {
+                zArr[y][x] = sz;
+                cArr[y][x] = { id: surf.id, cls: surf.cls };
+                if (isCurrentStep) {
+                  statusArr[y][x] = "updated";
+                  updatedCount++;
+                }
+              } else if (isCurrentStep) {
+                statusArr[y][x] = "rejected";
+                rejectedCount++;
+              }
+            }
+          }
+        }
+
+        let dHtml = "<thead><tr><th>y \\ x</th>";
+        let cHtml = "<thead><tr><th>y \\ x</th>";
+        for (let x = 0; x < Z_COLS; x++) {
+          dHtml += "<th>" + x + "</th>";
+          cHtml += "<th>" + x + "</th>";
+        }
+        dHtml += "</tr></thead><tbody>";
+        cHtml += "</tr></thead><tbody>";
+
+        for (let y = 0; y < Z_ROWS; y++) {
+          dHtml += "<tr><th>" + y + "</th>";
+          cHtml += "<tr><th>" + y + "</th>";
+          for (let x = 0; x < Z_COLS; x++) {
+            const st = statusArr[y][x];
+            const extra = st === "updated" ? " cell-updated" : (st === "rejected" ? " cell-rejected" : "");
+            const zTxt = zArr[y][x] === Infinity ? "∞" : zArr[y][x].toFixed(1);
+            const tag = st === "updated" ? " ✓" : (st === "rejected" ? " ×" : "");
+            dHtml += '<td class="' + cArr[y][x].cls + extra + '">' + zTxt + tag + "</td>";
+            cHtml += '<td class="' + cArr[y][x].cls + extra + '">' + cArr[y][x].id + "</td>";
+          }
+          dHtml += "</tr>";
+          cHtml += "</tr>";
+        }
+        dHtml += "</tbody>";
+        cHtml += "</tbody>";
+        zDepthTable.innerHTML = dHtml;
+        zColorTable.innerHTML = cHtml;
+
+        const stageLabels = [
+          "Stage 0 / 3：初始化完成（全部 z(x,y) = ∞，颜色 = BG）",
+          "Stage 1 / 3：已处理表面 S1 (z₁=" + depths[0].toFixed(1) + ")",
+          "Stage 2 / 3：已处理表面 S2 (z₂=" + depths[1].toFixed(1) + ")",
+          "Stage 3 / 3：已处理表面 S3 (z₃=" + depths[2].toFixed(1) + ")"
+        ];
+        zStatusBar.innerHTML =
+          '<span class="pill">' + stageLabels[zStage] + "</span>" +
+          '<span class="pill">本步写入更新：' + updatedCount + " px</span>" +
+          '<span class="pill">本步遮挡剔除：' + rejectedCount + " px</span>" +
+          '<span class="pill">规则：if z_surf &lt; z(x,y) → 同时更新 z 与 I</span>';
+      }
+
+      document.getElementById("zStepBtn").addEventListener("click", function () {
+        zStage = (zStage + 1) % 4;
+        renderZBuffer();
+      });
+      document.getElementById("zRunAllBtn").addEventListener("click", function () {
+        zStage = 3;
+        renderZBuffer();
+      });
+      document.getElementById("zResetBtn").addEventListener("click", function () {
+        zS1El.value = "6";
+        zS2El.value = "4";
+        zS3El.value = "2.5";
+        zStage = 0;
+        renderZBuffer();
+      });
+      [zS1El, zS2El, zS3El].forEach(function (el) {
+        el.addEventListener("input", function () {
+          if (zStage === 0) zStage = 3;
+          renderZBuffer();
+        });
+      });
+      renderZBuffer();
+
+      /* =========================================================
+       * INTERACTIVE SANDBOX #2: PHONG ILLUMINATION & SHADING LAB
+       * ========================================================= */
+      const shadeModeEl = document.getElementById("shadeMode");
+      const lightTypeEl = document.getElementById("lightType");
+      const lightAngleEl = document.getElementById("lightAngle");
+      const viewAngleEl = document.getElementById("viewAngle");
+      const kaSliderEl = document.getElementById("kaSlider");
+      const kdSliderEl = document.getElementById("kdSlider");
+      const shininessEl = document.getElementById("shininess");
+
+      const lightAngleVal = document.getElementById("lightAngleVal");
+      const viewAngleVal = document.getElementById("viewAngleVal");
+      const kaVal = document.getElementById("kaVal");
+      const kdVal = document.getElementById("kdVal");
+      const shininessVal = document.getElementById("shininessVal");
+      const phongReadout = document.getElementById("phongReadout");
+
+      const sphereCanvas = document.getElementById("sphereCanvas");
+      const sCtx = sphereCanvas.getContext("2d");
+      const vectorCanvas = document.getElementById("vectorCanvas");
+      const vCtx = vectorCanvas.getContext("2d");
+
+      // Precompute coarse low-poly UV sphere mesh so Flat vs Gouraud vs Phong contrast is crystal clear
+      const SPHERE_TRIS = (function buildSphereMesh() {
+        const latSteps = 8;
+        const lonSteps = 14;
+        const grid = [];
+        for (let i = 0; i <= latSteps; i++) {
+          const phi = -Math.PI / 2 + (Math.PI * i) / latSteps;
+          const row = [];
+          for (let j = 0; j <= lonSteps; j++) {
+            const theta = -Math.PI + (2 * Math.PI * j) / lonSteps;
+            const x = Math.cos(phi) * Math.sin(theta);
+            const y = Math.sin(phi);
+            const z = Math.cos(phi) * Math.cos(theta);
+            row.push({ x: x, y: y, z: z });
+          }
+          grid.push(row);
+        }
+        const tris = [];
+        for (let i = 0; i < latSteps; i++) {
+          for (let j = 0; j < lonSteps; j++) {
+            const a = grid[i][j];
+            const b = grid[i + 1][j];
+            const c = grid[i + 1][j + 1];
+            const d = grid[i][j + 1];
+            if (i > 0) tris.push([a, b, c]);
+            if (i < latSteps - 1) tris.push([a, c, d]);
+          }
+        }
+        return tris;
+      })();
+
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : (v > hi ? hi : v);
+      }
+
+      function normalize3(x, y, z) {
+        const len = Math.sqrt(x * x + y * y + z * z) || 1;
+        return [x / len, y / len, z / len];
+      }
+
+      function shadePointRGB(px, py, pz, nx, ny, nz, params) {
+        const Ia = 0.85;
+        const Ip = 1.0;
+        const Wspec = 0.85;
+        const baseR = 44;
+        const baseG = 112;
+        const baseB = 224;
+
+        const amb = Ia * params.ka;
+        let diffSum = 0;
+        let specSum = 0;
+        const samples = params.lightSamples;
+
+        for (let k = 0; k < samples.length; k++) {
+          const sm = samples[k];
+          let lx, ly, lz, att = 1.0;
+          if (params.lightType === "parallel") {
+            lx = sm.dx;
+            ly = sm.dy;
+            lz = sm.dz;
+          } else {
+            const dx = sm.px - px;
+            const dy = sm.py - py;
+            const dz = sm.pz - pz;
+            const distSq = dx * dx + dy * dy + dz * dz;
+            const dist = Math.sqrt(distSq) || 1;
+            lx = dx / dist;
+            ly = dy / dist;
+            lz = dz / dist;
+            att = clamp(2.15 / (0.65 + 0.32 * distSq), 0.38, 1.18);
+          }
+
+          const ndotl = Math.max(0, nx * lx + ny * ly + nz * lz);
+          diffSum += Ip * params.kd * ndotl * att;
+
+          if (ndotl > 0) {
+            // Reflected ray R = 2(N·L)N - L
+            const rx = 2 * ndotl * nx - lx;
+            const ry = 2 * ndotl * ny - ly;
+            const rz = 2 * ndotl * nz - lz;
+            const rdotv = Math.max(0, rx * params.vx + ry * params.vy + rz * params.vz);
+            specSum += Ip * Wspec * Math.pow(rdotv, params.n) * att;
+          }
+        }
+
+        const invN = 1 / samples.length;
+        const diffuse = diffSum * invN;
+        const spec = specSum * invN;
+        const bodyFactor = amb + diffuse;
+
+        const r = clamp(Math.round(baseR * bodyFactor + 255 * spec), 0, 255);
+        const g = clamp(Math.round(baseG * bodyFactor + 255 * spec), 0, 255);
+        const b = clamp(Math.round(baseB * bodyFactor + 255 * spec), 0, 255);
+        return [r, g, b];
+      }
+
+      function renderSphere(params) {
+        const W = sphereCanvas.width;
+        const H = sphereCanvas.height;
+        const cx = W * 0.5;
+        const cy = H * 0.54;
+        const R = 104;
+
+        // Clear with crisp light-slate studio background
+        sCtx.fillStyle = "#0f172a";
+        sCtx.fillRect(0, 0, W, H);
+
+        // Draw light indicator at top
+        const lRad = params.lightRad;
+        const iconX = cx + Math.sin(lRad) * 142;
+        const iconY = 44;
+
+        if (params.lightType === "point") {
+          sCtx.fillStyle = "#fde68a";
+          sCtx.beginPath();
+          sCtx.arc(iconX, iconY, 10, 0, Math.PI * 2);
+          sCtx.fill();
+          sCtx.strokeStyle = "#f59e0b";
+          sCtx.lineWidth = 2;
+          sCtx.stroke();
+          sCtx.fillStyle = "#fef3c7";
+          sCtx.font = "600 12px -apple-system, Segoe UI, sans-serif";
+          sCtx.textAlign = "center";
+          sCtx.fillText("Point Light", iconX, iconY - 16);
+        } else if (params.lightType === "parallel") {
+          sCtx.strokeStyle = "#fcd34d";
+          sCtx.lineWidth = 2;
+          for (let off = -24; off <= 24; off += 24) {
+            const sx = iconX + off * Math.cos(lRad);
+            const sy = 26 + off * Math.sin(lRad) * 0.25;
+            const ex = sx - Math.sin(lRad) * 26;
+            const ey = sy + 24;
+            sCtx.beginPath();
+            sCtx.moveTo(sx, sy);
+            sCtx.lineTo(ex, ey);
+            sCtx.stroke();
+          }
+          sCtx.fillStyle = "#fef3c7";
+          sCtx.font = "600 12px -apple-system, Segoe UI, sans-serif";
+          sCtx.textAlign = "center";
+          sCtx.fillText("Parallel Rays", iconX, 18);
+        } else {
+          sCtx.strokeStyle = "#6ee7b7";
+          sCtx.lineWidth = 7;
+          sCtx.lineCap = "round";
+          sCtx.beginPath();
+          sCtx.moveTo(iconX - 34, iconY);
+          sCtx.lineTo(iconX + 34, iconY);
+          sCtx.stroke();
+          sCtx.lineCap = "butt";
+          sCtx.fillStyle = "#d1fae5";
+          sCtx.font = "600 12px -apple-system, Segoe UI, sans-serif";
+          sCtx.textAlign = "center";
+          sCtx.fillText("Distributed Tube", iconX, iconY - 14);
+        }
+
+        if (params.shadeMode === "flat") {
+          // Painter's sort front-facing triangles and fill each with 1 single flat intensity
+          const visible = [];
+          for (let t = 0; t < SPHERE_TRIS.length; t++) {
+            const tri = SPHERE_TRIS[t];
+            const v0 = tri[0], v1 = tri[1], v2 = tri[2];
+            const ax = cx + v0.x * R, ay = cy + v0.y * R;
+            const bx = cx + v1.x * R, by = cy + v1.y * R;
+            const cx2 = cx + v2.x * R, cy2 = cy + v2.y * R;
+            // Face normal in 3D
+            const ux = v1.x - v0.x, uy = v1.y - v0.y, uz = v1.z - v0.z;
+            const vx = v2.x - v0.x, vy = v2.y - v0.y, vz = v2.z - v0.z;
+            const fn = normalize3(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+            // Flip normal outward if pointing inward
+            const mx = (v0.x + v1.x + v2.x) / 3;
+            const my = (v0.y + v1.y + v2.y) / 3;
+            const mz = (v0.z + v1.z + v2.z) / 3;
+            const dotOut = fn[0] * mx + fn[1] * my + fn[2] * mz;
+            const nx = dotOut >= 0 ? fn[0] : -fn[0];
+            const ny = dotOut >= 0 ? fn[1] : -fn[1];
+            const nz = dotOut >= 0 ? fn[2] : -fn[2];
+            if (nz <= 0 && mz <= 0) continue;
+            visible.push({ ax: ax, ay: ay, bx: bx, by: by, cx: cx2, cy: cy2, mx: mx, my: my, mz: mz, nx: nx, ny: ny, nz: nz });
+          }
+          visible.sort(function (p, q) { return p.mz - q.mz; });
+          for (let k = 0; k < visible.length; k++) {
+            const f = visible[k];
+            const rgb = shadePointRGB(f.mx, f.my, f.mz, f.nx, f.ny, f.nz, params);
+            sCtx.fillStyle = "rgb(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ")";
+            sCtx.beginPath();
+            sCtx.moveTo(f.ax, f.ay);
+            sCtx.lineTo(f.bx, f.by);
+            sCtx.lineTo(f.cx, f.cy);
+            sCtx.closePath();
+            sCtx.fill();
+            sCtx.strokeStyle = "rgba(15,23,42,0.22)";
+            sCtx.lineWidth = 0.7;
+            sCtx.stroke();
+          }
+        } else {
+          // Software barycentric rasterizer for authentic Gouraud (vertex RGB interp) vs Phong (per-pixel normal interp)
+          const img = sCtx.getImageData(0, 0, W, H);
+          const data = img.data;
+          const zbuf = new Float32Array(W * H);
+          zbuf.fill(-999);
+
+          for (let t = 0; t < SPHERE_TRIS.length; t++) {
+            const tri = SPHERE_TRIS[t];
+            const v0 = tri[0], v1 = tri[1], v2 = tri[2];
+            const mz = (v0.z + v1.z + v2.z) / 3;
+            if (mz < -0.05) continue;
+
+            const x0 = cx + v0.x * R, y0 = cy + v0.y * R;
+            const x1 = cx + v1.x * R, y1 = cy + v1.y * R;
+            const x2 = cx + v2.x * R, y2 = cy + v2.y * R;
+
+            const area = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
+            if (Math.abs(area) < 0.5) continue;
+            const invArea = 1 / area;
+
+            const minX = Math.max(0, Math.floor(Math.min(x0, x1, x2)));
+            const maxX = Math.min(W - 1, Math.ceil(Math.max(x0, x1, x2)));
+            const minY = Math.max(0, Math.floor(Math.min(y0, y1, y2)));
+            const maxY = Math.min(H - 1, Math.ceil(Math.max(y0, y1, y2)));
+
+            let c0, c1, c2;
+            if (params.shadeMode === "gouraud") {
+              c0 = shadePointRGB(v0.x, v0.y, v0.z, v0.x, v0.y, v0.z, params);
+              c1 = shadePointRGB(v1.x, v1.y, v1.z, v1.x, v1.y, v1.z, params);
+              c2 = shadePointRGB(v2.x, v2.y, v2.z, v2.x, v2.y, v2.z, params);
+            }
+
+            for (let py = minY; py <= maxY; py++) {
+              for (let px = minX; px <= maxX; px++) {
+                const pxf = px + 0.5;
+                const pyf = py + 0.5;
+                const w0 = ((x1 - pxf) * (y2 - pyf) - (y1 - pyf) * (x2 - pxf)) * invArea;
+                const w1 = ((x2 - pxf) * (y0 - pyf) - (y2 - pyf) * (x0 - pxf)) * invArea;
+                const w2 = 1 - w0 - w1;
+                if (w0 < -0.001 || w1 < -0.001 || w2 < -0.001) continue;
+
+                const zInterp = w0 * v0.z + w1 * v1.z + w2 * v2.z;
+                const idx = py * W + px;
+                if (zInterp <= zbuf[idx]) continue;
+                zbuf[idx] = zInterp;
+
+                let rgb;
+                if (params.shadeMode === "gouraud") {
+                  rgb = [
+                    clamp(Math.round(w0 * c0[0] + w1 * c1[0] + w2 * c2[0]), 0, 255),
+                    clamp(Math.round(w0 * c0[1] + w1 * c1[1] + w2 * c2[1]), 0, 255),
+                    clamp(Math.round(w0 * c0[2] + w1 * c1[2] + w2 * c2[2]), 0, 255)
+                  ];
+                } else {
+                  const nxRaw = w0 * v0.x + w1 * v1.x + w2 * v2.x;
+                  const nyRaw = w0 * v0.y + w1 * v1.y + w2 * v2.y;
+                  const nzRaw = w0 * v0.z + w1 * v1.z + w2 * v2.z;
+                  const nn = normalize3(nxRaw, nyRaw, nzRaw);
+                  rgb = shadePointRGB(nn[0], nn[1], nn[2], nn[0], nn[1], nn[2], params);
+                }
+
+                const off = idx * 4;
+                data[off] = rgb[0];
+                data[off + 1] = rgb[1];
+                data[off + 2] = rgb[2];
+                data[off + 3] = 255;
+              }
+            }
+          }
+          sCtx.putImageData(img, 0, 0);
+        }
+
+        // Caption bar at bottom of sphere canvas (>= 12px)
+        const modeLabels = {
+          flat: "Flat: 1 color per polygon (faceted edges)",
+          gouraud: "Gouraud: vertex colors linearly interpolated",
+          phong: "Phong: vertex normals interpolated per pixel"
+        };
+        sCtx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        sCtx.fillRect(0, H - 28, W, 28);
+        sCtx.fillStyle = "#e2e8f0";
+        sCtx.font = "600 12px -apple-system, Segoe UI, sans-serif";
+        sCtx.textAlign = "center";
+        sCtx.fillText(modeLabels[params.shadeMode], W / 2, H - 10);
+      }
+
+      function drawArrow(ctx, x1, y1, x2, y2, color, width) {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - 10 * Math.cos(ang - 0.35), y2 - 10 * Math.sin(ang - 0.35));
+        ctx.lineTo(x2 - 10 * Math.cos(ang + 0.35), y2 - 10 * Math.sin(ang + 0.35));
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function renderVectorDiagram(params) {
+        const W = vectorCanvas.width;
+        const H = vectorCanvas.height;
+        const ox = W * 0.5;
+        const oy = H * 0.78;
+        const vecLen = 135;
+
+        vCtx.fillStyle = "#ffffff";
+        vCtx.fillRect(0, 0, W, H);
+
+        // Surface slab
+        vCtx.fillStyle = "#e2e8f0";
+        vCtx.fillRect(24, oy, W - 48, 22);
+        vCtx.strokeStyle = "#334155";
+        vCtx.lineWidth = 2.5;
+        vCtx.beginPath();
+        vCtx.moveTo(24, oy);
+        vCtx.lineTo(W - 24, oy);
+        vCtx.stroke();
+
+        // Diffuse semicircle scaled by I_diffuse
+        const diffR = 24 + params.iDiff * 78;
+        vCtx.fillStyle = "rgba(4, 120, 87, 0.13)";
+        vCtx.strokeStyle = "#047857";
+        vCtx.lineWidth = 1.5;
+        vCtx.setLineDash([4, 3]);
+        vCtx.beginPath();
+        vCtx.arc(ox, oy, diffR, Math.PI, 0, false);
+        vCtx.closePath();
+        vCtx.fill();
+        vCtx.stroke();
+        vCtx.setLineDash([]);
+
+        // Specular Phong lobe around R = -lightRad
+        const rAng = -params.lightRad;
+        vCtx.fillStyle = "rgba(180, 83, 9, 0.22)";
+        vCtx.strokeStyle = "#b45309";
+        vCtx.lineWidth = 1.6;
+        vCtx.beginPath();
+        vCtx.moveTo(ox, oy);
+        for (let deg = -85; deg <= 85; deg += 2) {
+          const aRad = (deg * Math.PI) / 180;
+          const cosA = Math.max(0, Math.cos(aRad - rAng));
+          const rad = 18 + Math.pow(cosA, params.n) * 112;
+          const px = ox + Math.sin(aRad) * rad;
+          const py = oy - Math.cos(aRad) * rad;
+          vCtx.lineTo(px, py);
+        }
+        vCtx.closePath();
+        vCtx.fill();
+        vCtx.stroke();
+
+        // Normal N (straight up)
+        drawArrow(vCtx, ox, oy, ox, oy - vecLen - 18, "#0f172a", 2.4);
+        vCtx.fillStyle = "#0f172a";
+        vCtx.font = "700 13px -apple-system, Segoe UI, sans-serif";
+        vCtx.textAlign = "center";
+        vCtx.fillText("N̂", ox, oy - vecLen - 26);
+
+        // Light vector L (from surface to light at lightRad)
+        const lx = ox + Math.sin(params.lightRad) * vecLen;
+        const ly = oy - Math.cos(params.lightRad) * vecLen;
+        drawArrow(vCtx, ox, oy, lx, ly, "#b45309", 2.8);
+        vCtx.fillStyle = "#b45309";
+        vCtx.fillText("L̂ (Light)", lx + (params.lightRad < 0 ? -12 : 12), ly - 10);
+
+        // Reflected vector R (at -lightRad)
+        const rx = ox + Math.sin(rAng) * vecLen;
+        const ry = oy - Math.cos(rAng) * vecLen;
+        drawArrow(vCtx, ox, oy, rx, ry, "#047857", 2.6);
+        vCtx.fillStyle = "#047857";
+        vCtx.fillText("R̂", rx + (rAng < 0 ? -12 : 12), ry - 8);
+
+        // Viewer vector V (at viewRad)
+        const vx = ox + Math.sin(params.viewRad) * (vecLen - 8);
+        const vy = oy - Math.cos(params.viewRad) * (vecLen - 8);
+        drawArrow(vCtx, ox, oy, vx, vy, "#1d4ed8", 2.8);
+        vCtx.fillStyle = "#1d4ed8";
+        vCtx.fillText("V̂ (Eye)", vx + (params.viewRad < 0 ? -14 : 14), vy - 10);
+
+        // Angle arcs (theta between N and L; alpha between R and V)
+        const nCanvasAng = -Math.PI / 2;
+        const lCanvasAng = -Math.PI / 2 + params.lightRad;
+        const rCanvasAng = -Math.PI / 2 + rAng;
+        const vCanvasAng = -Math.PI / 2 + params.viewRad;
+
+        vCtx.strokeStyle = "#b45309";
+        vCtx.lineWidth = 2;
+        vCtx.beginPath();
+        vCtx.arc(ox, oy, 46, Math.min(nCanvasAng, lCanvasAng), Math.max(nCanvasAng, lCanvasAng));
+        vCtx.stroke();
+
+        vCtx.strokeStyle = "#1d4ed8";
+        vCtx.lineWidth = 2;
+        vCtx.beginPath();
+        vCtx.arc(ox, oy, 64, Math.min(rCanvasAng, vCanvasAng), Math.max(rCanvasAng, vCanvasAng));
+        vCtx.stroke();
+
+        // Hit point
+        vCtx.fillStyle = "#0f172a";
+        vCtx.beginPath();
+        vCtx.arc(ox, oy, 4.5, 0, Math.PI * 2);
+        vCtx.fill();
+
+        // Top numeric annotations (>= 12px)
+        vCtx.fillStyle = "#334155";
+        vCtx.font = "600 12.5px ui-monospace, Consolas, monospace";
+        vCtx.textAlign = "left";
+        vCtx.fillText("θ (N̂,L̂) = " + params.thetaDeg.toFixed(0) + "°", 14, 22);
+        vCtx.fillStyle = "#1d4ed8";
+        vCtx.textAlign = "right";
+        vCtx.fillText("α (R̂,V̂) = " + params.alphaDeg.toFixed(0) + "°", W - 14, 22);
+
+        // Bottom caption
+        vCtx.fillStyle = "#475569";
+        vCtx.font = "600 12px -apple-system, Segoe UI, sans-serif";
+        vCtx.textAlign = "center";
+        vCtx.fillText("绿半圆=漫反射(cos θ) · 橙瓣=镜面高光瓣(cosⁿ α, n=" + params.n + ")", ox, H - 14);
+      }
+
+      function updatePhongLab() {
+        const shadeMode = shadeModeEl.value;
+        const lightType = lightTypeEl.value;
+        const lightDeg = parseFloat(lightAngleEl.value);
+        const viewDeg = parseFloat(viewAngleEl.value);
+        const ka = parseFloat(kaSliderEl.value);
+        const kd = parseFloat(kdSliderEl.value);
+        const n = parseInt(shininessEl.value, 10);
+
+        lightAngleVal.textContent = (lightDeg > 0 ? "+" : "") + lightDeg + "°";
+        viewAngleVal.textContent = (viewDeg > 0 ? "+" : "") + viewDeg + "°";
+        kaVal.textContent = ka.toFixed(2);
+        kdVal.textContent = kd.toFixed(2);
+        shininessVal.textContent = String(n);
+
+        const lightRad = (lightDeg * Math.PI) / 180;
+        const viewRad = (viewDeg * Math.PI) / 180;
+
+        // Viewer vector for sphere (allows dragging Viewer Angle to move specular highlight live!)
+        const vNorm = normalize3(Math.sin(viewRad), -0.1, Math.cos(viewRad));
+
+        // Build light samples for Point / Parallel / Distributed
+        const lightSamples = [];
+        if (lightType === "parallel") {
+          const d = normalize3(Math.sin(lightRad), -0.24, Math.cos(lightRad));
+          lightSamples.push({ dx: d[0], dy: d[1], dz: d[2] });
+        } else if (lightType === "point") {
+          lightSamples.push({
+            px: Math.sin(lightRad) * 2.25,
+            py: -0.58,
+            pz: Math.cos(lightRad) * 2.25
+          });
+        } else {
+          // Distributed area light: 5 samples spread along a finite tube
+          for (let s = -2; s <= 2; s++) {
+            const angOff = lightRad + s * 0.16;
+            lightSamples.push({
+              px: Math.sin(angOff) * 2.35,
+              py: -0.62 + s * 0.12,
+              pz: Math.cos(angOff) * 2.35
+            });
+          }
+        }
+
+        // Exact 2D reference-point illumination values (N = (0,0,1))
+        const thetaDeg = Math.abs(lightDeg);
+        const alphaDeg = Math.abs(viewDeg - (-lightDeg));
+        const cosTheta = Math.max(0, Math.cos((thetaDeg * Math.PI) / 180));
+        const cosAlpha = Math.max(0, Math.cos((alphaDeg * Math.PI) / 180));
+        const Ia = 0.85;
+        const Ip = 1.0;
+        const Wspec = 0.85;
+        const iAmb = Ia * ka;
+        const iDiff = Ip * kd * cosTheta;
+        const iSpec = cosTheta > 0 ? Ip * Wspec * Math.pow(cosAlpha, n) : 0;
+        const iTot = iAmb + iDiff + iSpec;
+
+        const params = {
+          shadeMode: shadeMode,
+          lightType: lightType,
+          lightRad: lightRad,
+          viewRad: viewRad,
+          vx: vNorm[0],
+          vy: vNorm[1],
+          vz: vNorm[2],
+          ka: ka,
+          kd: kd,
+          n: n,
+          lightSamples: lightSamples,
+          thetaDeg: thetaDeg,
+          alphaDeg: alphaDeg,
+          iAmb: iAmb,
+          iDiff: iDiff,
+          iSpec: iSpec,
+          iTot: iTot
+        };
+
+        renderSphere(params);
+        renderVectorDiagram(params);
+
+        phongReadout.innerHTML =
+          '<span class="pill">I_ambient = ' + iAmb.toFixed(3) + "</span>" +
+          '<span class="pill" style="border-color:#6ee7b7;">I_diffuse = ' + iDiff.toFixed(3) + " (cos " + thetaDeg.toFixed(0) + "°)</span>" +
+          '<span class="pill" style="border-color:#fcd34d;">I_specular = ' + iSpec.toFixed(3) + " (cos^" + n + " " + alphaDeg.toFixed(0) + "°)</span>" +
+          '<span class="pill" style="border-color:#93c5fd;font-weight:700;">I_total = ' + iTot.toFixed(3) + "</span>";
+      }
+
+      [shadeModeEl, lightTypeEl, lightAngleEl, viewAngleEl, kaSliderEl, kdSliderEl, shininessEl].forEach(function (el) {
+        el.addEventListener("input", updatePhongLab);
+        el.addEventListener("change", updatePhongLab);
+      });
+      document.getElementById("phongResetBtn").addEventListener("click", function () {
+        shadeModeEl.value = "phong";
+        lightTypeEl.value = "point";
+        lightAngleEl.value = "-35";
+        viewAngleEl.value = "35";
+        kaSliderEl.value = "0.2";
+        kdSliderEl.value = "0.7";
+        shininessEl.value = "16";
+        updatePhongLab();
+      });
+      updatePhongLab();
+
+      /* =========================================================
+       * WORKED EXAM STEPPER (2024 Q5 a-d + Numeric Calculation)
+       * ========================================================= */
+      CourseEngine.initStepper("examStepper", [
+        {
+          label: "Q5(a) 光源",
+          title: "2024 Exam Q5(a) (5 Marks) — Types of Light Sources",
+          html:
+            '<p><strong>原题：</strong><em>Discuss different types of light sources which can be used to light a scene. (5 marks)</em></p>' +
+            '<ul>' +
+              '<li><strong>开篇定义（1 分）</strong>：A light source is a light-emitting source whose position, electromagnetic spectrum, and shape determine the lighting effect in a scene (alongside surface and observer).</li>' +
+              '<li><strong>Point Sources（1.5 分）</strong>：Emit light rays from a single point in all directions; intensity decreases with distance. <em>Example: a light bulb in a room.</em></li>' +
+              '<li><strong>Parallel Sources（1.25 分）</strong>：Can be considered a point source located infinitely far from the surface so rays arrive parallel. <em>Example: the sun.</em></li>' +
+              '<li><strong>Distributed Sources（1.25 分）</strong>：Rays originate from a finite area rather than a single point. <em>Example: a fluorescent tube light.</em></li>' +
+            '</ul>'
+        },
+        {
+          label: "Q5(b) 光追",
+          title: "2024 Exam Q5(b) (5 Marks) — Ray Tracing Rendering + Diagram",
+          html:
+            '<p><strong>原题：</strong><em>Explain the ray tracing rendering technique with appropriate diagram. (5 marks)</em></p>' +
+            '<ul>' +
+              '<li><strong>核心定义与目的（1.5 分）</strong>：Ray tracing produces <strong>photo-realistic images</strong> by extending rays into a 3D scene and tracing light paths between the light source, object surfaces, and the display screen.</li>' +
+              '<li><strong>算法过程（1 分）</strong>：Estimates the color displayed on each pixel where light falls; repeats across the image plane until all required pixels are formed.</li>' +
+              '<li><strong>历史来源（1 分）</strong>：Originated from <strong>René Descartes’s</strong> rainbow experiment using a glass sphere filled with water to trace light directions.</li>' +
+              '<li><strong>必画简图（1.5 分）</strong>：画出 <code>Observer/Eye → Pixel Grid → Primary Ray → 3D Object Hit Point → Shadow Ray to Light + Reflected Ray</code> 并完整标字。</li>' +
+            '</ul>'
+        },
+        {
+          label: "Q5(c) Z-Buffer",
+          title: "2024 Exam Q5(c) (5 Marks) — Functions of Z-Buffer",
+          html:
+            '<p><strong>原题：</strong><em>Describe the functions of z-buffer. (5 marks)</em></p>' +
+            '<ul>' +
+              '<li><strong>核心功能（1.5 分）</strong>：Also called a <strong>Depth Buffer</strong>; used for <strong>hidden surface detection and removal</strong> when viewing scenes containing opaque (non-transparent) surfaces.</li>' +
+              '<li><strong>双数组结构（2 分 — 最关键得分点）</strong>：Extension of the frame buffer requiring <strong>2 arrays</strong> indexed by pixel coordinates <code>(x, y)</code>: (i) <strong>Intensity/Color array</strong> (brightness/color to display) and (ii) <strong>Depth array</strong> (stores closest <code>z</code> coordinate).</li>' +
+              '<li><strong>逐表面比较流程（1.5 分）</strong>：For each pixel of surfaces <code>S1, S2, S3</code>, compare the surface depth against stored depth; keep the surface <strong>closest to the observer / projection plane</strong> as the visible surface and overwrite both buffers.</li>' +
+            '</ul>'
+        },
+        {
+          label: "Q5(d) 纹理",
+          title: "2024 Exam Q5(d) (5 Marks) — Texture Mapping + Diagram",
+          html:
+            '<p><strong>原题：</strong><em>Explain the texture-mapping technique in rendering. Include a suitable diagram. (5 marks)</em></p>' +
+            '<ul>' +
+              '<li><strong>定义与作用（2 分）</strong>：A graphic design rendering procedure that uses a 2D <strong>‘texture map’</strong> (surface pattern) to apply detailed surface information onto 3D geometry.</li>' +
+              '<li><strong>典型实例与延伸（1.5 分）</strong>：Widely applied for <strong>wallpaper, paint, brick, wood grain</strong>; a specialized variant is <strong>Bump Mapping</strong>, which simulates slight bumps, roughness, and wrinkles.</li>' +
+              '<li><strong>必画简图（1.5 分）</strong>：画一张带 <code>(u, v)</code> 坐标轴的 2D 图案方格，用箭头标注 <code>Texture Mapping</code> 贴附到右侧 3D 表面（如圆柱或立方体）。</li>' +
+            '</ul>'
+        },
+        {
+          label: "光照数值手算",
+          title: "Worked Calculation — Ambient + Lambertian Diffuse + Phong Specular",
+          html:
+            '<p><strong>例题设定：</strong>设环境光 <span class="math">I<sub>a</sub> = 0.5, K<sub>a</sub> = 0.2</span>；点光源 <span class="math">I<sub>p</sub> = 1.0</span>；表面 <span class="math">K<sub>d</sub> = 0.8, W(θ) = 0.6, n = 4</span>；光线入射角 <span class="math">θ = 60°</span>，观察偏差角 <span class="math">α = 30°</span>。</p>' +
+            '<div class="formula-box">' +
+              '1. <strong>Ambient</strong>：<span class="math">I<sub>amb</sub> = I<sub>a</sub> · K<sub>a</sub> = 0.5 × 0.2 = 0.1000</span><br>' +
+              '2. <strong>Diffuse (Lambertian)</strong>：<span class="math">I<sub>diff</sub> = I<sub>p</sub> · K<sub>d</sub> · cos(60°) = 1.0 × 0.8 × 0.5 = 0.4000</span><br>' +
+              '3. <strong>Specular (Phong)</strong>：<span class="math">I<sub>spec</sub> = I<sub>p</sub> · W(θ) · cos<sup>4</sup>(30°) = 1.0 × 0.6 × (√3/2)<sup>4</sup> = 0.6 × 0.5625 = 0.3375</span><br>' +
+              '4. <strong>总光强</strong>：<span class="math">I<sub>total</sub> = 0.1000 + 0.4000 + 0.3375 = 0.8375</span>' +
+            '</div>' +
+            '<p style="margin-bottom:0;"><strong>反问验证：</strong>如果光源不动（<span class="math">θ = 60°</span> 不变），只移动观察者使 <span class="math">α = 60°</span>，则 <span class="math">I<sub>diff</sub></span> 保持 <strong>0.4000 不变</strong>，而 <span class="math">I<sub>spec</sub></span> 骤降至 <span class="math">0.6 × (0.5)<sup>4</sup> = 0.0375</span>！</p>'
+        }
+      ]);
+
+      /* =========================================================
+       * SPACED-RECALL FLASHCARDS (2 from Days 4-5 + 3 from Day 6)
+       * ========================================================= */
+      CourseEngine.initFlashcards("day6Flashcards", [
+        {
+          tag: "Spaced Recall · Day 5",
+          q: "Cohen-Sutherland 直线裁剪中，给定两端点 4-bit TBRL 区域码 C₁ 与 C₂，OR 与 AND 的三条判定规则是什么？",
+          a: "① <strong>C₁ OR C₂ == 0000</strong> → 线段完全可见（Trivially Accept）；② <strong>C₁ AND C₂ ≠ 0000</strong> → 线段完全不可见（Trivially Reject）；③ <strong>C₁ AND C₂ == 0000（且 OR ≠ 0000）</strong> → 需计算边界交点进一步裁剪。"
+        },
+        {
+          tag: "Spaced Recall · Day 4",
+          q: "Bresenham 画线算法（0 ≤ m ≤ 1）中，初始决策参数 p₀ 及 pₖ &lt; 0 / pₖ ≥ 0 的更新公式分别是什么？",
+          a: "<strong>p₀ = 2Δy − Δx</strong>。若 <strong>pₖ &lt; 0</strong>：下一点 <code>(xₖ+1, yₖ)</code>，<strong>pₖ₊₁ = pₖ + 2Δy</strong>；若 <strong>pₖ ≥ 0</strong>：下一点 <code>(xₖ+1, yₖ+1)</code>，<strong>pₖ₊₁ = pₖ + 2Δy − 2Δx</strong>。"
+        },
+        {
+          tag: "Day 6 · Exam Q5c",
+          q: "Z-Buffer（Depth Buffer）是帧缓冲的扩展，它必须维护哪 2 个二维数组？各自的索引与更新条件是什么？",
+          a: "均以像素坐标 <code>(x, y)</code> 索引：① <strong>Intensity / Color array</strong>（记录显示颜色/亮度）；② <strong>Depth (z) array</strong>（记录离观察者最近的深度值）。当新表面在像素 <code>(x, y)</code> 的深度小于当前缓冲值时，<strong>同时更新这两个数组</strong>。"
+        },
+        {
+          tag: "Day 6 · Exam Q4d",
+          q: "请默写 Diffuse（Lambertian）与 Specular（Phong）反射公式，并说明二者对观察者位置的依赖性。",
+          a: "<strong>Diffuse</strong>：<span class=\"math\">I = I<sub>p</sub> K<sub>d</sub> cos(θ) = I<sub>p</sub> K<sub>d</sub> (N̂ · L̂)</span>，粗糙面各向等强散射，<strong>与观察者位置无关</strong>。<strong>Specular</strong>：<span class=\"math\">I = I<sub>p</sub> cos<sup>n</sup>(α) W(θ)</span>，光滑面沿反射向量 R 形成高光，<strong>强依赖观察者位置</strong>（夹角 α）。"
+        },
+        {
+          tag: "Day 6 · Shading Models",
+          q: "Flat Shading、Gouraud Shading 与 Phong Shading 的核心插值对象与性能/效果差异是什么？",
+          a: "<strong>Flat</strong>：每多边形只算 1 个颜色（最快，呈棱角切面）；<strong>Gouraud</strong>：顶点算光照，内部<strong>线性插值颜色/强度</strong>（较快，高光易失真）；<strong>Phong</strong>：内部<strong>逐像素插值法向量</strong>再逐像素求光照方程（最慢，高光最平滑逼真）。"
+        }
+      ]);
+
+      /* =========================================================
+       * ANTI-CLUE EXAM QUIZ (6 Balanced MCQs, varied answer keys)
+       * ========================================================= */
+      CourseEngine.initQuiz("day6Quiz", [
+        {
+          stem: "In CS426FZ lighting classification (Exam Q5a), which pairing correctly matches a light source type with its physical property and textbook example?",
+          options: [
+            "Point Source: rays originate from a finite area without distance decay, such as a fluorescent tube light.",
+            "Parallel Source: emits rays from a single nearby point in all directions, such as a light bulb in a room.",
+            "Distributed Source: rays originate from a finite emitting surface area, such as a fluorescent tube light.",
+            "Ambient Source: travels strictly along one parallel ray vector from infinity, such as midday sunlight."
+          ],
+          answer: 2,
+          explain: "Distributed Sources（分布光源）的光线来自有限面积区域，典型例子就是日光灯管（tube light）。Point Source 对应灯泡且随距离衰减；Parallel Source 对应无限远的太阳；Ambient 是无方向性的多次反射底光。"
+        },
+        {
+          stem: "Which statement accurately describes the memory architecture and visibility rule of the Z-Buffer algorithm (Exam Q5c)?",
+          options: [
+            "It extends the frame buffer with two (x, y)-indexed arrays for intensity and depth, keeping the closest surface.",
+            "It stores only one depth array indexed by polygon edge endpoints, sweeping one horizontal scan line at a time.",
+            "It maintains an Active Edge List per pixel and discards surfaces whose depth is smaller than the stored value.",
+            "It traces reflection rays from a water-filled glass sphere and blends all transparent surfaces in sorted order."
+          ],
+          answer: 0,
+          explain: "Z-Buffer 是帧缓冲的扩展，使用 2 个以 (x, y) 索引的数组——Intensity（颜色/亮度）与 Depth（z 深度），始终保留离观察者最近（z 更小）的表面。Active Edge List 属于 Scan-Line 算法，水球实验属于 Ray Tracing。"
+        },
+        {
+          stem: "Regarding Ray Tracing Rendering (Exam Q5b), which statement correctly captures both its core rendering mechanism and its historical inspiration?",
+          options: [
+            "It removes hidden wireframe lines using depth arrays, inspired by Pitteway and Van Aken's midpoint proof.",
+            "It interpolates vertex normals across polygons for gaming speed, inspired by Bresenham's integer line grid.",
+            "It sorts polygon edges into an Active Edge List per scan line, inspired by Sutherland-Hodgman clipping.",
+            "It extends light rays to compute photorealistic pixel colors, inspired by Descartes's water-sphere rainbow study."
+          ],
+          answer: 3,
+          explain: "Ray Tracing 通过向场景延伸并追踪光线路径来估算每个像素颜色，生成照片级真实感（photo-realistic）图像，其思想源自笛卡尔（René Descartes）用注水玻璃球追踪光路演示彩虹形成的实验。"
+        },
+        {
+          stem: "A point on a surface is lit by a fixed point light (angle θ stays constant). If ONLY the observer moves so angle α between R and V changes, what happens to the reflected components?",
+          options: [
+            "Both Diffuse reflection I = Ip·Kd·cos(θ) and Ambient light I = Ia·Ka change steeply as the viewer moves.",
+            "Diffuse reflection stays unchanged because it ignores viewer position, while Specular I = Ip·cos^n(α)·W(θ) changes.",
+            "Specular reflection stays constant at every viewing angle, while Diffuse reflection narrows as exponent n increases.",
+            "Both Diffuse and Specular intensities drop to zero immediately whenever the observer shifts away from normal N."
+          ],
+          answer: 1,
+          explain: "Lambertian 漫反射 I = Ip·Kd·cos(θ) 仅取决于法线 N̂ 与光源方向 L̂ 的夹角 θ，与观察者位置无关，因此保持不变；而 Phong 镜面反射 I = Ip·cos^n(α)·W(θ) 直接依赖反射方向 R 与视角 V 的夹角 α，观察者移动会显著改变高光亮度。"
+        },
+        {
+          stem: "Why is Phong Shading slower than Gouraud Shading when rendering a curved surface approximated by polygons, and what visual advantage does it gain?",
+          options: [
+            "Phong calculates only one constant intensity per polygon, eliminating all per-pixel memory writes during display.",
+            "Phong linearly interpolates vertex RGB intensities across scan lines, removing the need for vertex normal vectors.",
+            "Phong replaces lighting equations with 2D texture wallpapers, avoiding all dot products across interior pixels.",
+            "Phong interpolates vertex normal vectors and evaluates lighting per pixel, reproducing crisp specular highlights."
+          ],
+          answer: 3,
+          explain: "Gouraud Shading 在顶点算光照后对颜色/强度线性插值（Color/Intensity Interpolation）；而 Phong Shading 对顶点法向量逐像素插值（Normal Vector Interpolation）并在每个像素重新计算光照方程，因此速度更慢，但能准确还原多边形内部光滑尖锐的高光。"
+        },
+        {
+          stem: "Which comparison cleanly distinguishes Texture Mapping (Exam Q5d) from Bump Mapping and Motion Blur among rendering features?",
+          options: [
+            "Texture Mapping applies a 2D surface pattern map, Bump Mapping simulates surface roughness, and Motion Blur reflects relative motion.",
+            "Texture Mapping simulates camera motion streaks, Bump Mapping stores two z-buffer arrays, and Motion Blur adds wallpaper patterns.",
+            "Texture Mapping alters polygon vertex counts directly, Bump Mapping performs real-time ray tracing, and Motion Blur interpolates normals.",
+            "Texture Mapping computes ambient base light only, Bump Mapping clips text strings by box, and Motion Blur detects hidden wireframe lines."
+          ],
+          answer: 0,
+          explain: "Lecture 5 pp. 18–20 明确界定：Texture Mapping 通过 2D texture map 为表面赋予图案（壁纸、油漆等）；Bump Mapping 是纹理映射的特例，用于模拟微观凹凸和褶皱（bumps and wrinkles）；Motion Blur 源于相机与物体之间的相对运动。"
+        }
+      ], "day06");
+
+      /* =========================================================
+       * FEYNMAN & EXAM DIAGRAM SELF-CHECK
+       * ========================================================= */
+      CourseEngine.initFeynman("day6Feynman", [
+        {
+          prompt: "【2024 Exam Q4(d) · 7 Marks 闭卷演练】用自己的话区分 Diffuse Reflection 与 Specular Reflection：分别写出表面类型、物理特征、精确公式、观察者依赖性，以及手绘对比图必须标注的 6 个符号。",
+          rubric:
+            '<strong>评分标准对照（7 分满分清单）：</strong>' +
+            '<ul>' +
+              '<li><strong>Diffuse Reflection（2.5 分）</strong>：发生于 rough/dull 表面；入射光向所有方向等强散射；公式 <span class="math">I = I<sub>p</sub> · K<sub>d</sub> · cos(θ) = I<sub>p</sub> · K<sub>d</sub> · (N̂ · L̂)</span>（K<sub>d</sub> ∈ [0,1]）；<strong>观察者位置无关</strong>。</li>' +
+              '<li><strong>Specular Reflection（2.5 分）</strong>：发生于 shiny/glossy 表面；反射光高度集中于反射向量 R 附近形成高光；Phong 经验公式 <span class="math">I = I<sub>p</sub> · cos<sup>n</sup>(α) · W(θ)</span>（n 为高光指数）；<strong>强依赖观察者位置</strong>。</li>' +
+              '<li><strong>对比示意图（2 分）</strong>：左右两图分别画粗糙面（半圆均匀散射箭头）与光滑面（集中高光瓣），清晰标出 <strong>N̂（法线）、L̂（光源）、R（反射）、V（观察者）、θ（入射角）、α（R 与 V 夹角）</strong>。</li>' +
+            '</ul>'
+        },
+        {
+          prompt: "【2024 Exam Q5(b)+(c)+(d) · 15 Marks 闭卷演练】分别列出：(b) Ray Tracing 的原理、历史来源与画图要素；(c) Z-Buffer 的核心双数组结构与遮挡判断规则；(d) Texture Mapping 的定义、应用实例、画图要素及与 Bump Mapping 的差异。",
+          rubric:
+            '<strong>评分标准对照（15 分满分清单）：</strong>' +
+            '<ul>' +
+              '<li><strong>Q5(b) Ray Tracing（5 分）</strong>：生成 photo-realistic 图像；向场景延伸光线并追踪光源→物体→屏幕像素路径；源自 <strong>René Descartes（笛卡尔）注水玻璃球彩虹实验</strong>；图须含 Eye、Pixel Grid、Primary Ray、3D Object、Shadow/Reflected Ray、Light Source。</li>' +
+              '<li><strong>Q5(c) Z-Buffer（5 分）</strong>：又称 Depth Buffer，用于不透明表面的 hidden surface detection/removal；帧缓冲扩展，需 <strong>2 个以 (x,y) 索引的数组</strong>——Intensity/Color buffer 与 Depth (z) buffer；逐表面（S1, S2, S3）保留离观察者/投影平面最近者。</li>' +
+              '<li><strong>Q5(d) Texture Mapping（5 分）</strong>：使用 2D ‘texture map’ 将表面图案（wallpaper, paint 等）映射到 3D 表面；Bump Mapping 是其特例，用于模拟微观凹凸与褶皱（bumps &amp; wrinkles）；图须画 2D <code>(u, v)</code> 纹理图 → 映射箭头 → 3D 贴图物体。</li>' +
+            '</ul>'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

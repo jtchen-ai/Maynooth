@@ -1,0 +1,1596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS426 Day 7 全18页彩色漫画《大雄的造梦工场》· 离线漫画阅读器</title>
+  <style>
+    :root {
+      --bg-paper: #f7f1e3;
+      --bg-card: #fffdf8;
+      --bg-soft: #f2e8d5;
+      --ink: #1e293b;
+      --ink-muted: #556275;
+      --border: #d8ccb8;
+      --border-strong: #273244;
+      --dora-blue: #0284c7;
+      --dora-blue-soft: #e0f2fe;
+      --bell-gold: #d97706;
+      --bell-soft: #fef3c7;
+      --exam-red: #dc2626;
+      --exam-soft: #fee2e2;
+      --ok-green: #059669;
+      --ok-soft: #d1fae5;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --shadow-page: 0 14px 34px rgba(30, 41, 59, 0.14), 0 3px 10px rgba(30, 41, 59, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.09), transparent 34%),
+        var(--bg-paper);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Sticky Top Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 248, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border);
+      box-shadow: 0 2px 12px rgba(30, 41, 59, 0.06);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: var(--dora-blue);
+      border: 1px solid #bae6fd;
+    }
+
+    .pill-progress {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 9px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--dora-blue-soft);
+      border-color: var(--dora-blue);
+      color: #0369a1;
+      transform: translateY(-1px);
+    }
+
+    .nav-link-accent {
+      background: var(--dora-blue);
+      color: #ffffff;
+      border-color: var(--dora-blue);
+    }
+
+    .nav-link-accent:hover {
+      background: #0369a1;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    .progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(216, 204, 184, 0.45);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 5.56%;
+      background: linear-gradient(90deg, var(--dora-blue), #38bdf8, var(--bell-gold));
+      transition: width 0.2s ease;
+    }
+
+    /* Reader Control Bar */
+    .controls-wrap {
+      max-width: 880px;
+      margin: 18px auto 10px;
+      padding: 0 16px;
+    }
+
+    .hero-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .hero-card h1 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .group-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--dora-blue);
+      color: var(--dora-blue);
+    }
+
+    .ctrl-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Chapter Tabs & Grouped Jump Grid */
+    .chapter-nav {
+      margin-top: 13px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chapter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .chap-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chap-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .chap-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .chapter-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .jump-group {
+      background: #fbf6eb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .jump-group-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .jump-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .jump-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .jump-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .jump-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .jump-btn.exam-star {
+      border-color: #fca5a5;
+      background: #fff5f5;
+      color: #b91c1c;
+    }
+
+    .jump-btn.exam-star.active {
+      background: var(--exam-red);
+      border-color: var(--exam-red);
+      color: #ffffff;
+    }
+
+    /* Main Manga Stage */
+    .reader-stage {
+      max-width: 880px;
+      margin: 14px auto 52px;
+      padding: 0 16px;
+    }
+
+    .chapter-banner {
+      max-width: 760px;
+      margin: 26px auto 14px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f172a, #1e3a5f);
+      color: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+
+    .chapter-banner.finale-banner {
+      background: linear-gradient(135deg, #7c2d12, #b45309);
+    }
+
+    .chapter-banner h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .chapter-banner span {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+    }
+
+    body.mode-flip .chapter-banner {
+      display: none;
+    }
+
+    .flip-nav {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 12px auto;
+      max-width: 760px;
+    }
+
+    body.mode-flip .flip-nav {
+      display: flex;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      display: block;
+    }
+
+    /* Individual Comic Page Card */
+    .manga-page {
+      margin: 0 auto 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 72px;
+    }
+
+    body.mode-flip .manga-page {
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    body.mode-flip .manga-page.is-current {
+      display: flex;
+    }
+
+    .page-meta-bar {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .page-badge {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .slide-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .exam-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--exam-soft);
+      color: var(--exam-red);
+      border: 1px solid #fecaca;
+    }
+
+    .topic-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .comic-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .comic-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-page);
+      background: #fffdf7;
+      transition: max-width 0.2s ease, max-height 0.2s ease;
+    }
+
+    body.zoom-fit .comic-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 155px);
+      object-fit: contain;
+    }
+
+    /* Collapsible Exam Reference Card */
+    .exam-details {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fbf6eb;
+      user-select: none;
+    }
+
+    .exam-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .exam-details summary::after {
+      content: "展开 ▾";
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--dora-blue);
+      flex-shrink: 0;
+    }
+
+    .exam-details[open] summary::after {
+      content: "收起 ▴";
+    }
+
+    .exam-details[open] summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .exam-body {
+      padding: 12px 15px 14px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .exam-body ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .exam-body li {
+      margin-bottom: 5px;
+    }
+
+    .exam-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    .exam-tip {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--ok-soft);
+      border-left: 3.5px solid var(--ok-green);
+      font-size: 13px;
+      color: #065f46;
+    }
+
+    .exam-warn {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--exam-soft);
+      border-left: 3.5px solid var(--exam-red);
+      font-size: 13px;
+      color: #991b1b;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 760px;
+      margin: 26px auto 0;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 720px) {
+      .chapter-groups {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero-card h1 {
+        font-size: 18px;
+      }
+      .topbar-inner {
+        padding: 8px 12px;
+      }
+      .controls-wrap,
+      .reader-stage {
+        padding: 0 10px;
+      }
+      .comic-img {
+        border-radius: 9px;
+      }
+    }
+  </style>
+</head>
+<body class="mode-strip zoom-width">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <span class="brand-title">CS426 计算机图形学 · 哆啦A梦全彩漫画</span>
+        <span class="pill-tag">Day 7 · 18页收官精讲</span>
+        <span class="pill-progress" id="topProgressBadge">当前：P.1 / 18</span>
+      </div>
+      <nav class="nav-links" aria-label="课程导航">
+        <a class="nav-link" href="../day06/index.html">← Day 6 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总库</a>
+        <a class="nav-link" href="../../index.html">CS426 7天总览</a>
+        <a class="nav-link nav-link-accent" href="../../lessons/day07-animation-camera-gpu-exam.html">进入 Day 7 交互实验室 →</a>
+      </nav>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <section class="controls-wrap" aria-label="阅读器控制区">
+    <div class="hero-card">
+      <div class="hero-top">
+        <div>
+          <h1>《大雄的造梦工场》— Day 7 动画、相机、GPU/OpenGL 与 2024 真题全收官（全18页）</h1>
+          <p class="hero-sub">完整覆盖 Lecture 5 (pp. 21–41)、Lecture 6 (pp. 1–56)、Blender Assignment Q1 与 2024-CS426FZ-January 真题全卷策略与五大致命陷阱，每页坚持三段式故事弧（古代/早期困境 → 哆啦A梦法宝硬核精讲 → 现代生活巨变），圆满收官 CS426 七天冲刺！</p>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="btn-group" role="group" aria-label="阅读模式切换">
+          <span class="group-label">阅读模式：</span>
+          <button type="button" class="ctrl-btn active" id="btnModeStrip">条漫连读（滚屏）</button>
+          <button type="button" class="ctrl-btn" id="btnModeFlip">单页翻页（←/→）</button>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="画面缩放与考点卡控制">
+          <span class="group-label">缩放：</span>
+          <button type="button" class="ctrl-btn active" id="btnZoomWidth">舒适宽度</button>
+          <button type="button" class="ctrl-btn" id="btnZoomFit">适应屏高</button>
+          <button type="button" class="ctrl-btn" id="btnToggleCards">展开全部考点卡</button>
+        </div>
+      </div>
+
+      <div class="chapter-nav" aria-label="四章节快速导航">
+        <div class="chapter-tabs" role="tablist" aria-label="章节跳转">
+          <span class="group-label">章节速跳：</span>
+          <button type="button" class="chap-btn active" data-chapter="1" data-first-page="1">一、计算机动画（P1–P5）</button>
+          <button type="button" class="chap-btn" data-chapter="2" data-first-page="6">二、相机与光学（P6–P9）</button>
+          <button type="button" class="chap-btn" data-chapter="3" data-first-page="10">三、显卡与 GPU（P10–P13）</button>
+          <button type="button" class="chap-btn" data-chapter="4" data-first-page="14">四、OpenGL与真题收官（P14–P18）</button>
+        </div>
+
+        <div class="chapter-groups">
+          <div class="jump-group">
+            <div class="jump-group-title"><span>一、计算机动画与四大函数</span><span>L5 P21–41</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn active" data-page="1">P.1 动画/变化/应用</button>
+              <button type="button" class="jump-btn" data-page="2">P.2 关键帧/补间</button>
+              <button type="button" class="jump-btn exam-star" data-page="3">P.3 Morphing★</button>
+              <button type="button" class="jump-btn exam-star" data-page="4">P.4 Pan/Zoom★</button>
+              <button type="button" class="jump-btn" data-page="5">P.5 Fractals分形</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>二、相机模型与六大部件</span><span>L6 P2–18</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn exam-star" data-page="6">P.6 针孔/薄透镜★</button>
+              <button type="button" class="jump-btn" data-page="7">P.7 光圈/快门</button>
+              <button type="button" class="jump-btn" data-page="8">P.8 镜头/传感6件</button>
+              <button type="button" class="jump-btn" data-page="9">P.9 虚拟相机</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>三、显卡接口与 GPU 架构</span><span>L6 P19–38</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn" data-page="10">P.10 集显/独显</button>
+              <button type="button" class="jump-btn exam-star" data-page="11">P.11 显示接口★</button>
+              <button type="button" class="jump-btn" data-page="12">P.12 CPU vs GPU</button>
+              <button type="button" class="jump-btn exam-star" data-page="13">P.13 GPU四标准★</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>四、OpenGL/引擎与2024收官</span><span>L6 P39–56 · Exam</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn exam-star" data-page="14">P.14 OpenGL三库★</button>
+              <button type="button" class="jump-btn" data-page="15">P.15 Blender/Unity</button>
+              <button type="button" class="jump-btn exam-star" data-page="16">P.16 2024战略★</button>
+              <button type="button" class="jump-btn exam-star" data-page="17">P.17 五大陷阱★</button>
+              <button type="button" class="jump-btn exam-star" data-page="18">P.18 毕业大结局★</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="reader-stage">
+    <div class="flip-nav" id="flipNavTop" aria-label="翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterTop">第 1 / 18 页</span>
+        <span class="flip-hint" id="flipChapterHint">一、计算机动画（P1–P5） · 支持键盘 ← / → 快速翻页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextTop">下一页 →</button>
+    </div>
+
+    <!-- ==================== CHAPTER 1 ==================== -->
+    <div class="chapter-banner" id="chapter-1">
+      <h2>第一章 · 计算机动画基础、补间与四大函数（P1–P5）</h2>
+      <span>Lecture 5 Slides 21–41 · Blender Assignment Q1</span>
+    </div>
+
+    <!-- Page 1 -->
+    <article class="manga-page is-current" id="page-1" data-page="1" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.1</span>
+          <span>封面 · 什么是计算机动画、5 大视觉变化与 7 大应用领域</span>
+          <span class="slide-chip">L5 P21–31</span>
+        </div>
+        <span class="topic-chip">动画定义与生态</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-01.png" alt="CS426 Day 7 第1页：计算机动画定义、5大视觉变化与7大应用领域">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L5 P21–31）· 展开查看精确词源、5大变化与7大应用</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>词源与定义 (L5 P22)</strong>：Animation 源自拉丁语 <code>Anima</code>（意为 <strong>Soul 灵魂</strong>），是计算机图形学的重要分支，赋予静态图像/对象“行走、对话与运动”能力；本质是屏幕上<strong>随时间顺序发生的视觉变化序列</strong>（<em>time sequence of visual changes in a picture</em>）。</li>
+            <li><strong>课件原列 5 大屏幕视觉变化 (L5 P23–25)</strong>：<code>Size（尺寸）</code>、<code>Shape（形状）</code>、<code>Color（颜色）</code>、<code>Structure（结构）</code>、<code>Angle（角度）</code>（拓展亦含位置 Position、透明度 Transparency 与表面纹理 Texture 变化）。</li>
+            <li><strong>7 大应用领域 (L5 P26–31)</strong>：
+              1. <strong>Education</strong>（视频/图像比纯文字更易记忆，提升注意力，<strong>Flight simulators 飞行模拟器</strong>亦基于动画）；
+              2. <strong>Entertainment</strong>（TV、电影、卡通、互联网与智能手机）；
+              3. <strong>Advertisement</strong>（创意吸睛、占用空间小、促成购买转化）；
+              4. <strong>Medical</strong>（人体解剖可视化、医学生教学与患者科普）；
+              5. <strong>Retail</strong>（3D 商品模型与特性展示，增长迅猛）；
+              6. <strong>Gaming</strong>（3D 游戏开发）；
+              7. <strong>Presentation</strong>（动态柱状图、饼图更直观表达观点）。</li>
+          </ul>
+          <div class="exam-tip">得分口诀：词源 <strong>Anima = Soul</strong> 别忘写；5 大变化记 <strong>S-S-C-S-A</strong>（Size, Shape, Color, Structure, Angle）。</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 2 -->
+    <article class="manga-page" id="page-2" data-page="2" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.2</span>
+          <span>关键帧 Keyframing 与自动补间 In-betweening (Tweening)</span>
+          <span class="slide-chip">L5 P35 · Assignment Q1</span>
+        </div>
+        <span class="topic-chip">时间轴与插值</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-02.png" alt="CS426 Day 7 第2页：关键帧动画 Keyframing 与自动补间 Tweening">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件与作业考点核对卡（L5 P35 + Blender Assignment Q1）· 展开查看</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>帧率换算</strong>：标准电影/Blender 默认帧率为 <code>24 fps</code>（frames per second），即 1 帧约代表 <code>1/24 ≈ 0.0416 秒</code>，1 分钟纯手绘需 <code>24 × 60 = 1440</code> 张画。</li>
+            <li><strong>Keyframing（关键帧）</strong>：动画师只需在关键时间点定义对象的核心状态（位置、大小、旋转、颜色等），如弹跳球在 Frame 1（<code>Z=4</code>）、Frame 10（<code>Z=1</code> 触地）、Frame 15（<code>Z=2</code> 反弹）。</li>
+            <li><strong>In-betweening / Tweening（补间）</strong>：由计算机通过数学插值自动生成相邻关键帧之间的所有中间过渡帧，大幅解放人力。</li>
+            <li><strong>Blender Timeline 实操细节</strong>：按 <code>I</code> 键（Insert Keyframe）插入关键帧；时间轴上<strong>黄色菱形</strong>代表当前选中可编辑的关键帧，<strong>白色菱形</strong>代表未选中关键帧；每个对象（球、相机、灯光）各自拥有独立关键帧。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 3 -->
+    <article class="manga-page" id="page-3" data-page="3" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.3</span>
+          <span>动画函数①：Morphing 形状变形三步法</span>
+          <span class="slide-chip">L5 P33–36</span>
+          <span class="exam-chip">L5 高频必背</span>
+        </div>
+        <span class="topic-chip">动画四大函数</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-03.png" alt="CS426 Day 7 第3页：动画函数 Morphing 变形术三步法">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L5 P33–36）· 展开核对 Morphing 必背 3 步流程</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>定义 (L5 P33)</strong>：Morphing 是将物体从一种形状平滑变换为另一种形状的动画函数，属于<strong>最复杂的变换之一</strong>（one of the most complicated transformations）。</li>
+            <li><strong>常见应用领域</strong>：Movies（电影）、Cartoons（卡通）、Advertisement（广告）、Computer Games（电脑游戏）。</li>
+            <li><strong>必须按顺序写全的 3 步流程 (L5 P35–36)</strong>：
+              1. <strong>Step 1</strong>：向变形软件载入初始图像（Initial image）与目标终止图像（Final image），分别作为首尾<strong>关键帧（Key Frames，如图中第 1 与第 4 帧）</strong>；
+              2. <strong>Step 2</strong>：在两张图像上选取一一对应的<strong>关键点（Key Points）</strong>，以保证两图间平滑过渡；
+              3. <strong>Step 3</strong>：将第 1 张图的关键点平滑变换映射到第 2 张图的对应关键点（线性插值示意：<code>P(t) = (1 − t)P₁ + tP₂</code>，<code>0 ≤ t ≤ 1</code>）。</li>
+          </ul>
+          <div class="exam-warn">防扣分提醒：考场简答 Morphing 切忌只写“从图 A 变成图 B”，必须逐条写出 <strong>① 首尾关键帧 → ② 对应关键点 → ③ 关键点平滑变换</strong> 三步！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 4 -->
+    <article class="manga-page" id="page-4" data-page="4" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.4</span>
+          <span>动画函数②③：Panning 反向平移 &amp; Zooming 定点缩放</span>
+          <span class="slide-chip">L5 P37–40</span>
+          <span class="exam-chip">反直觉易错点</span>
+        </div>
+        <span class="topic-chip">动画四大函数</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-04.png" alt="CS426 Day 7 第4页：Panning 反向水平平移与 Zooming 缩放">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L5 P37–40）· 展开核对 Panning 反向规律与 Zooming 区别</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Panning（水平平移 / Horizontally scrolling, L5 P37–38）</strong>：
+              <ul>
+                <li>摄影中指相机在<strong>水平面内旋转</strong>；在计算机图形学中指在场景中移动一个<strong>固定尺寸（fixed-size）</strong>的观察窗口。</li>
+                <li><strong>核心反直觉规律（Opposite Direction）</strong>：固定尺寸窗口朝某方向移动时，屏幕中的物体显得朝<strong>相反方向</strong>移动！
+                  <br>→ 窗口向前/右移动（Forward/Right） ⇒ 物体显得向后/左移动（Backward/Left）；
+                  <br>→ 窗口向后/左移动（Backward/Left） ⇒ 物体显得向前/右移动（Forward/Right）。</li>
+              </ul>
+            </li>
+            <li><strong>Zooming（缩放, L5 P39–40）</strong>：
+              <ul>
+                <li>将窗口<strong>固定锁定在物体上</strong>，仅<strong>改变窗口尺寸</strong>，从而改变物体在视图中的表观大小。</li>
+                <li><strong>Zooming In（放大）</strong>：窗口内物体显得更大（enlarged）；<strong>Zooming Out（缩小）</strong>：窗口内物体显得更小（decreased in size）。</li>
+              </ul>
+            </li>
+          </ul>
+          <div class="exam-tip">一键区分：<strong>Panning = 窗口大小不变，位置在动</strong>；<strong>Zooming = 窗口位置锁定物体，大小在变</strong>！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 5 -->
+    <article class="manga-page" id="page-5" data-page="5" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.5</span>
+          <span>动画函数④：Fractals 分形迭代与自然自相似奇观</span>
+          <span class="slide-chip">L5 P41</span>
+        </div>
+        <span class="topic-chip">分形与自相似</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-05.png" alt="CS426 Day 7 第5页：动画函数 Fractals 分形迭代与自然界自相似">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L5 P41）· 展开核对 Fractals 迭代定义</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>定义 (L5 P41)</strong>：Fractal（分形）函数通过<strong>迭代（Iteration）</strong>生成极度复杂的图像并显示在屏幕上。</li>
+            <li><strong>Iteration 精确机制</strong>：使用<strong>同一个数学公式</strong>一遍又一遍重复计算，且每次迭代均基于<strong>前一次迭代的输出结果（previous iteration result）</strong>微调数值作为下一次输入。</li>
+            <li><strong>自然界自相似性（Self-Similarity）</strong>：局部结构与整体高度相似，能以极少代码高效生成逼真的自然景观——如<strong>树木枝干（Trees）</strong>、<strong>连绵山脉（Mountains）</strong>、<strong>曲折海岸线（Coastlines）</strong>、云朵与雪花。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 2 ==================== -->
+    <div class="chapter-banner" id="chapter-2">
+      <h2>第二章 · 相机光学模型与六大核心硬件部件（P6–P9）</h2>
+      <span>Lecture 6 Slides 2–18 · Pinhole vs Thin-Lens</span>
+    </div>
+
+    <!-- Page 6 -->
+    <article class="manga-page" id="page-6" data-page="6" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.6</span>
+          <span>针孔相机 Pinhole Model vs 薄透镜 Thin-Lens Model</span>
+          <span class="slide-chip">L6 P2–7</span>
+          <span class="exam-chip">L6 核心必考</span>
+        </div>
+        <span class="topic-chip">相机光学模型</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-06.png" alt="CS426 Day 7 第6页：针孔相机与薄透镜相机模型光学对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L6 P2–7）· 展开核对光路坐标约定与薄透镜公式</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Pinhole Camera Model（针孔相机模型, L6 P7）</strong>：
+              <ul>
+                <li>早期无透镜相机，前端仅有一个极小针孔（tiny pinhole），<strong>不使用任何透镜</strong>。</li>
+                <li><strong>课件坐标约定</strong>：<code>+y</code> 轴沿相机正面垂直向上，<code>+z</code> 轴指向外部场景；外界光线直线穿过针孔投射到后方像平面（Image plane），形成<strong>倒立实像（Inverted real image）</strong>。</li>
+                <li>优缺点：具备<strong>无限景深（Infinite Depth of Field）</strong>，远近皆清晰；但小孔进光量极少、成像极暗（若强行放大针孔则会严重散焦模糊）。</li>
+              </ul>
+            </li>
+            <li><strong>Thin-Lens Camera Model（薄透镜相机模型, L6 P6）</strong>：
+              <ul>
+                <li>现代相机主流模型，利用凸透镜在极短曝光时间内收集大量光线并汇聚至像平面（View plane）。</li>
+                <li>成像<strong>明亮清晰、细节丰富、亮度动态范围与对比度极高</strong>，同时引入可控<strong>景深（Depth of Field）与背景虚化（Bokeh）</strong>。</li>
+                <li><strong>薄透镜成像公式</strong>：<code>1/f = 1/u + 1/v</code>（<code>f</code> 焦距，<code>u</code> 物距，<code>v</code> 像距；检验算例：当 <code>f = 50 mm</code>、<code>u = 150 mm</code> 时，<code>1/v = 1/50 − 1/150 = 2/150 = 1/75</code> ⇒ <code>v = 75 mm</code>）。</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 7 -->
+    <article class="manga-page" id="page-7" data-page="7" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.7</span>
+          <span>相机核心部件(上)：光圈 Aperture 与两类机械快门 Shutter</span>
+          <span class="slide-chip">L6 P8–13</span>
+        </div>
+        <span class="topic-chip">光圈与快门</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-07.png" alt="CS426 Day 7 第7页：相机部件光圈 Aperture 与叶片/焦平面快门">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L6 P8–13）· 展开核对光圈环与两类机械快门原文</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>1. Aperture（光圈, L6 P9）</strong>：属于镜头组件，是光线进入相机的通光孔径；由重叠叶片组成的 <strong>Aperture ring（光圈环）</strong> 调节开合大小（手动旋转镜头或拨盘），控制打在胶片/传感器上的进光量；F-stop 值越小孔径越大（如 <code>f/1.8</code> 进光多、浅景深虚化 vs <code>f/16</code> 进光少、全景深清晰）。</li>
+            <li><strong>2. Shutter（快门, L6 P10–13）</strong>：决定感光表面接受光线曝光的<strong>持续时间（Duration）</strong>（打开 → 进光曝光 → 关闭）。</li>
+            <li><strong>两类机械快门必背对比</strong>：
+              <ul>
+                <li><strong>Leaf-type shutter（叶片快门, L6 P12）</strong>：位于传感器前方，由重叠金属叶片构成，关闭时完全挡光，释放时开合<strong>非常迅速（rapidly opens and closes）</strong>。</li>
+                <li><strong>Focal-plane shutter（焦平面快门, L6 P13）</strong>：通常由两片金属或塑料帘幕（有时单帘幕）构成，帘幕间留出缝隙让光线扫描整个图像传感器；<strong>课件原文明确标注其速度相对较慢（The shutter speed is slow）</strong>，答题请紧扣课件！</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 8 -->
+    <article class="manga-page" id="page-8" data-page="8" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.8</span>
+          <span>相机核心部件(下)：镜头 Prime/Zoom、对焦屏、取景器、闪光灯与传感器</span>
+          <span class="slide-chip">L6 P14–18</span>
+        </div>
+        <span class="topic-chip">相机全6大部件</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-08.png" alt="CS426 Day 7 第8页：镜头 Prime vs Zoom、对焦屏、取景器、闪光灯与 CCD/CMOS 传感器">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L6 P14–18）· 展开核对剩余 4 大部件与感光传感器</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>3. Lens（镜头, L6 P16–17）</strong>：收集物体光线并汇聚至固定焦点与图像传感器，设计与制造极其关键；分两大基础类别：
+              <ul>
+                <li><strong>Prime lenses（定焦镜头）</strong>：焦距固定、灵活性较低，但<strong>轻便小巧、便于旅行携带（lightweight, easy to travel with）</strong>。</li>
+                <li><strong>Zoom lenses（变焦镜头）</strong>：由一组透镜构成，焦距<strong>灵活可变</strong>，但体积更大更重（bigger and heavier）。</li>
+              </ul>
+            </li>
+            <li><strong>4. Focusing Screen（对焦屏, L6 P15）+ Body &amp; Sensor（CCD / CMOS）</strong>：接收相机反光镜投影图像的玻璃表面，提供清晰被摄物视角以帮助达成<strong>锐度（Sharpness）与高对比度（High-contrast）</strong>对焦；配合机身对焦机构与 <strong>CCD / CMOS 感光传感器</strong>将光信号转为数字像素阵列。</li>
+            <li><strong>5. Viewfinder（取景器, L6 P18）</strong>：机身背面矩形观察窗，用于构图与框选主体；全数字取景器（EVF）可在拍摄前实时显示<strong>快门速度、光圈</strong>等关键参数。</li>
+            <li><strong>6. Flash Button（闪光灯键, L6 P14）</strong>：配备内置弹出式闪光灯的相机专用按钮，用于在触发前强制弹出闪光灯；部分机型<strong>长按（hold press）可调节闪光强度（Intensity）</strong>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 9 -->
+    <article class="manga-page" id="page-9" data-page="9" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.9</span>
+          <span>虚拟相机：从光学原理到 3D 渲染与 Blender 实战联动</span>
+          <span class="slide-chip">L6 P3–18 · Assignment Q1</span>
+        </div>
+        <span class="topic-chip">虚拟摄影管线</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-09.png" alt="CS426 Day 7 第9页：虚拟相机视锥体投影与 Blender 相机操作">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件与作业联动卡（L6 P3 + Blender Assignment Q1）· 展开查看</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>2D 与 3D 成像 (L6 P3)</strong>：相机是计算机图形学最核心的光学工具之一；大多数相机捕获 2D 图像，部分先进模型能够捕获 3D 图像。</li>
+            <li><strong>光学到 3D 图形学的参数映射</strong>：虚拟相机沿用 <code>+y</code> 向上、<code>+z</code> 指向场景的视锥体（Frustum）将 3D 场景投影到 2D 屏幕；光圈对应景深虚化（DoF），快门对应运动模糊（Motion Blur），焦距对应视角缩放（Zoom / FOV）。</li>
+            <li><strong>Blender Assignment Q1 相机操作秘籍</strong>：按 <code>Ctrl + Alt + Numpad0</code>（或 <code>View &gt; Align View &gt; Align Camera to View</code>）将渲染相机一键对齐当前编辑视角；按 <code>F12</code> 从相机视角渲染成图。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 3 ==================== -->
+    <div class="chapter-banner" id="chapter-3">
+      <h2>第三章 · 显卡硬件、显示接口与 GPU 并行计算标准（P10–P13）</h2>
+      <span>Lecture 6 Slides 19–38 · Hardware &amp; Parallel Standards</span>
+    </div>
+
+    <!-- Page 10 -->
+    <article class="manga-page" id="page-10" data-page="10" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.10</span>
+          <span>显卡硬件：集成显卡 Integrated vs 独立显卡 Discrete &amp; 显存/多屏</span>
+          <span class="slide-chip">L6 P19–28</span>
+        </div>
+        <span class="topic-chip">显卡分类与特性</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-10.png" alt="CS426 Day 7 第10页：集成显卡 Integrated 与独立显卡 Discrete 深度对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L6 P19–28）· 展开查看集成/独显特性与课件实例</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>显卡定位 (L6 P20–21)</strong>：用于扩充计算机显存（Video Memory）、提升高清显示质量并承载高负载图形任务，对 PC 游戏与视频剪辑至关重要（游戏盒通常标明最低显存需求）。</li>
+            <li><strong>两大分类 (L6 P23–25)</strong>：
+              <ul>
+                <li><strong>Integrated（集成显卡）</strong>：直接集成在主板上，广泛用于笔记本电脑，缺点是<strong>后期升级困难</strong>；足以满足日常办公、看电影、听歌。</li>
+                <li><strong>Discrete（独立显卡）</strong>：作为独立硬件插在主板扩展槽上，配有独立散热风扇、高供电与大容量专用显存，对<strong>高分辨率 3D 游戏、高端视频剪辑以及大幅缩短图像渲染时间</strong>至关重要。</li>
+              </ul>
+            </li>
+            <li><strong>独立显存 VRAM (L6 P26)</strong>：范围可从 128MB 到 2GB/4GB/8GB+，更多显存带来更高分辨率、更丰富色彩与顶尖特效；课件实例：<code>Acer Predator — Nvidia GTX 1050 4GB</code>、<code>Alienware i7 — Nvidia GeForce GTX 1070 8GB</code>。</li>
+            <li><strong>多屏支持 Multiple Screen (L6 P27)</strong>：多数新显卡可单卡驱动两台显示器（可设成两个独立桌面，或合并为一个超大桌面），深受剪辑师与硬核玩家青睐。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 11 -->
+    <article class="manga-page" id="page-11" data-page="11" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.11</span>
+          <span>显示器视频接口大比拼：VGA vs DVI vs HDMI（+ DisplayPort）</span>
+          <span class="slide-chip">L6 P29–32</span>
+          <span class="exam-chip">信号类型必辨</span>
+        </div>
+        <span class="topic-chip">视频接口标准</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-11.png" alt="CS426 Day 7 第11页：VGA、DVI、HDMI 与 DisplayPort 视频接口对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L6 P29–32）· 展开核对 4 类接口信号与分辨率</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>端口匹配前提 (L6 P29)</strong>：显卡与显示器两端必须同时具备相同端口；部分主板含多个扩展槽，可插多块显卡进一步提升性能。</li>
+            <li><strong>VGA (Video Graphics Adapter / Array, L6 P30)</strong>：<strong>模拟信号（Analog）</strong>；由 <strong>IBM 于 1987 年</strong>推出，标准 <code>640×480</code> 彩色显示；因采用模拟信号，画质与分辨率均较低。</li>
+            <li><strong>DVI (Digital Video Interface, L6 P32)</strong>：<strong>数字信号（Digital）</strong>；面向 PC 行业，最高支持 <code>2560×1600</code> 高清视频传输（部分电视用 DVI 线缆亦可传输音频信号）。</li>
+            <li><strong>HDMI (High-Definition Multimedia Interface, L6 P31)</strong>：<strong>数字信号（Digital）</strong>；高带宽同步传输<strong>高清音频 + 视频</strong>，广泛用于 HDTV、投影仪、DVD 播放器。</li>
+            <li><strong>DisplayPort (DP，现代拓展)</strong>：纯数字高带宽、高刷新率接口，现代 4K/8K 电竞显示器与专业工作站主力接口。</li>
+          </ul>
+          <div class="exam-tip">速记：<strong>VGA = 唯一模拟信号（1987, 640×480）</strong>；<strong>DVI = PC 数字高清（2560×1600）</strong>；<strong>HDMI = 数字音画一线通</strong>！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 12 -->
+    <article class="manga-page" id="page-12" data-page="12" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.12</span>
+          <span>CPU vs GPU 底层芯片架构：低延迟强核 vs 千核并行吞吐</span>
+          <span class="slide-chip">L6 P20, 33, 41</span>
+        </div>
+        <span class="topic-chip">并行硬件架构</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-12.png" alt="CS426 Day 7 第12页：CPU 与 GPU 芯片微架构并行对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页架构核对卡 · 展开核对 CPU 与 GPU 架构核心差异</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>CPU（中央处理器 · 低延迟串行专家）</strong>：芯片面积主要分配给少量强大的复杂计算核（如 4–16 核）、大容量缓存（Cache）与复杂控制分支逻辑，擅长低延迟（Low Latency）串行任务与操作系统调度。</li>
+            <li><strong>GPU（图形处理器 · 高吞吐并行军团）</strong>：芯片面积排布成百上千个精简并行计算单元（ALU Cores）配高带宽显存总线，专为大规模数据并行（SIMD）高吞吐（High Throughput）设计——百万像素着色、矩阵变换、光线追踪与 AI 张量计算一次并行完成！</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 13 -->
+    <article class="manga-page" id="page-13" data-page="13" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.13</span>
+          <span>GPU 并行计算四大标准：CUDA、OpenCL、OpenACC、OpenMP</span>
+          <span class="slide-chip">L6 P33–38</span>
+          <span class="exam-chip">L6 高频辨析</span>
+        </div>
+        <span class="topic-chip">GPU 计算标准</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-13.png" alt="CS426 Day 7 第13页：GPU 并行计算四大标准 CUDA OpenCL OpenACC OpenMP 对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L6 P33–38）· 展开核对四大并行标准优缺点</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>1. NVIDIA CUDA (L6 P33)</strong>：并行计算平台与编程模型，<strong>目前最先进</strong>的 GPU 计算平台，生态与加速库极其丰富，支持 C/C++、Fortran、Python、Matlab、Julia 等；<strong>致命缺点：强依赖 NVIDIA 专有驱动且锁死 NVIDIA 硬件</strong>。</li>
+            <li><strong>2. OpenCL — Open Computing Language (L6 P35–36)</strong>：跨厂商<strong>异构计算框架</strong>，可运行在 <code>CPU</code>、<code>GPU</code>、<code>DSP</code>、<code>FPGA</code> 及其他硬件加速器上；与 CUDA 相似但硬件可移植性极强；<strong>缺点：使用略更复杂</strong>，在 HPC 领域普及度明显低于 CUDA。</li>
+            <li><strong>3. OpenACC (L6 P37)</strong>：由 <strong>CAPS、NVIDIA 与 PGI</strong> 联合制定的并行编程标准，支持 C、C++、Fortran，旨在简化异构 CPU/GPU 系统并行开发，广泛用于 <strong>HPC（高性能计算中心）</strong>。</li>
+            <li><strong>4. OpenMP (L6 P38)</strong>：最初面向 <strong>CPU 多线程</strong>并行应用的标准，通过简洁的编译器指令将 C、C++、Fortran 源码段并行化执行，上手门槛最低。</li>
+          </ul>
+          <div class="exam-warn">必考辨析：问“CUDA 最大短板”答 <strong>NVIDIA 硬件与驱动锁定</strong>；问“支持 CPU/GPU/DSP/FPGA 异构”答 <strong>OpenCL</strong>！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 4 ==================== -->
+    <div class="chapter-banner finale-banner" id="chapter-4">
+      <h2>第四章 · OpenGL 栈、Blender/Unity 与 2024 真题收官庆典（P14–P18）</h2>
+      <span>Lecture 6 Slides 39–56 · 2024-CS426FZ-January Full Strategy</span>
+    </div>
+
+    <!-- Page 14 -->
+    <article class="manga-page" id="page-14" data-page="14" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.14</span>
+          <span>OpenGL 架构、三大库 (gl / glu / glut) 与命名/数据类型</span>
+          <span class="slide-chip">L6 P39–47</span>
+          <span class="exam-chip">L6 必背三库</span>
+        </div>
+        <span class="topic-chip">图形软件接口</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-14.png" alt="CS426 Day 7 第14页：OpenGL 三大库 gl glu glut 与命名规范及数据类型">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L6 P39–47）· 展开核对 OpenGL 三库、命名规则与数据类型</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>OpenGL 定位 (L6 P40–41)</strong>：Open Graphics Library，跨语言、跨平台的 2D/3D 矢量图形工业标准 API，主要面向硬件加速——充当软件到专用 GPU 硬件的接口，将应用发出的渲染指令直达 GPU 执行。Ubuntu 安装命令：<code>sudo apt-get install freeglut3-dev</code> (L6 P46)。</li>
+            <li><strong>三大核心库 (L6 P42–44)</strong>：
+              <ul>
+                <li><strong>A. Core OpenGL (<code>gl</code>)</strong>：含数百条核心指令，以点、线、多边形等几何图元建模与变换（例：<code>glColor</code>、<code>glVertex</code>、<code>glTranslate</code>、<code>glRotate</code>）。</li>
+                <li><strong>B. OpenGL Utility Library (<code>glu</code>)</strong>：建在 Core GL 之上，提供相机视角、投影设置及二次曲面/多边形建模（例：<code>gluLookAt</code>、<code>gluPerspective</code>）。</li>
+                <li><strong>C. OpenGL Utilities Toolkit (<code>glut</code>)</strong>：因为 OpenGL 设计为<strong>与操作系统无关（OS-independent）</strong>，必须借助 GLUT 与操作系统交互（创建窗口、键鼠事件）并提供球体等高级模型（例：<code>glutCreateWindow</code>、<code>glutMouseFunc</code>）。</li>
+              </ul>
+            </li>
+            <li><strong>函数命名规范 (L6 P45)</strong>：<code>小写库前缀 (gl/glu/glut)</code> + <code>大驼峰功能名 (Color/Vertex)</code> + <code>参数个数与类型后缀</code>，例如 <code>glColor3f</code>（3 个 float）、<code>glVertex2i</code>（2 个 int）。</li>
+            <li><strong>OpenGL 专属数据类型 (L6 P47)</strong>：有符号整数 <code>GLbyte</code>(8b) / <code>GLshort</code>(16b) / <code>GLint</code>(32b)；无符号整数 <code>GLubyte</code> / <code>GLushort</code> / <code>GLuint</code>；浮点 <code>GLfloat</code>(32b) / <code>GLdouble</code>(64b)；布尔 <code>GLboolean</code>（unsigned char，0 为 false，非 0 为 true）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 15 -->
+    <article class="manga-page" id="page-15" data-page="15" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.15</span>
+          <span>3D 创作与游戏引擎：Blender 开源套件 vs Unity 跨平台引擎</span>
+          <span class="slide-chip">L6 P48–56 · Assignment Q1</span>
+        </div>
+        <span class="topic-chip">3D 创作与引擎</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-15.png" alt="CS426 Day 7 第15页：Blender 开源 3D 套件与 Unity 跨平台游戏引擎对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（L6 P48–56 + Assignment Q1）· 展开查看 Blender 与 Unity 全部要点</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Blender (L6 P49–52)</strong>：
+              <ul>
+                <li>Blender Foundation 于 <strong>1994 年</strong>首次发布，<strong>免费开源</strong>，使用 C、C++、Python 编写，跨平台支持 Linux / macOS / Windows。</li>
+                <li>内存与磁盘占用相对轻量，跨平台使用统一 <strong>OpenGL GUI</strong>，支持 Python 脚本自定义扩展。</li>
+                <li>全链路工具集：Modeling、Rendering（<code>Cycles</code> 光追 / <code>Eevee</code> 实时 / <code>Workbench</code> 极速）、Animation、Rigging（骨骼绑定）、Video Editing、VFX、Compositing、Texturing 及物理仿真。</li>
+                <li>双下载包：<strong>Stable Release</strong>（更稳定）vs <strong>Regular Build</strong>（包含最新特性）；作业 9 快捷键：<code>ABC</code> 选择、<code>GSR</code> 移动/缩放/旋转、<code>NTZ</code> 面板与渲染饼菜单！</li>
+              </ul>
+            </li>
+            <li><strong>Unity (L6 P54–56)</strong>：
+              <ul>
+                <li>Unity Technologies 于 <strong>2005 年</strong>发布，专注 2D 与 3D 游戏及交互式内容开发，热门平台涵盖 <strong>Android、PC、iOS</strong>。</li>
+                <li>安装直观简便，提供三档版本：<strong>Unity Personal（完全免费，个人足够）</strong>、Unity Plus（付费）、Unity Pro（付费）。</li>
+                <li>两大高效特性：① <strong>Run-time Debugging（运行时调试）</strong>极其便捷；② <strong>高画质图形与音频</strong>可跨设备与屏幕自适应而无画质失真。</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 16 -->
+    <article class="manga-page" id="page-16" data-page="16" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.16</span>
+          <span>2024 真题全卷攻略：2 小时 60 分黄金选题与时间战略</span>
+          <span class="slide-chip">2024-CS426FZ-January</span>
+          <span class="exam-chip">必看考场战略</span>
+        </div>
+        <span class="topic-chip">全真应试规划</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-16.png" alt="CS426 Day 7 第16页：2024真题全卷选题与120分钟考场时间分配战略">
+      </div>
+      <details class="exam-details">
+        <summary>本页 2024 真题全卷核对卡（Q1–Q5 配分与黄金选题）· 展开查看</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>考试硬规则 (2024-CS426FZ-January P1)</strong>：限时 <strong>2 小时（120 分钟）</strong>；作答 <strong>QUESTION 1（必答 20m）+ Q2–Q5 中任选 2 题（各 20m）= 满分 60 分</strong>；<strong>仅允许科学计算器</strong>，<strong>严禁 Log Books 与 Formula Tables（无公式表）</strong>！</li>
+            <li><strong>全卷 5 题结构与选题优先级</strong>：
+              <ul>
+                <li><strong>★ Q1 必答 (4×5m)</strong>：(a) 交互 vs 被动图形系统；(b) 娱乐与 GUI 应用；(c) DVST 各部件功能；(d) 2D vs 3D 区别 + 配图。</li>
+                <li><strong>🥇 稳拿首选 Q2 (6+7+7m)</strong>：(a) 2D 平移原理+图；(b) 3D 三角形 <code>P(4,5,2), Q(7,5,3), R(6,7,4)</code> 关于 xy 平面反射 ⇒ <code>P'(4,5,−2), Q'(7,5,−3), R'(6,7,−4)</code>；(c) 3D 物体 <code>S(3,4,4)</code> 缩放 ⇒ <code>P'(3,16,16), Q'(12,16,24), R'(12,4,8), T'(3,4,4)</code>。</li>
+                <li><strong>🥈 强推二选 Q3 (6+7+7m)</strong>：(a) Seed Fill vs Scan-Line Fill + 图；(b) DDA 画线算法；(c) Bresenham 从 <code>(9,18)</code> 到 <code>(14,22)</code>。</li>
+                <li><strong>🥉 概念强选 Q5 (4×5m)</strong>：(a) 3 类光源；(b) 光追原理 + 图；(c) Z-Buffer 功能；(d) 纹理映射 + 图。</li>
+                <li><strong>📌 备选 Q4 (6+7+7m，注原卷编号跳过 c 为 a/b/d)</strong>：(a) 串/字全有或全无文本裁剪 + 图；(b) 点裁剪算法；(d) 漫反射与镜面反射 + 图。</li>
+              </ul>
+            </li>
+            <li><strong>120 分钟黄金节奏</strong>：<code>0–10m</code> 扫卷选题 → <code>10–45m</code> 稳拿 Q1 → <code>45–80m</code> 选做 #1 → <code>80–115m</code> 选做 #2 → <code>115–120m</code> 题数/符号/配图三项终检！</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 17 -->
+    <article class="manga-page" id="page-17" data-page="17" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.17</span>
+          <span>CS426 考场五大致命陷阱（Days 1–7 跨章防雷红榜）</span>
+          <span class="slide-chip">Days 1–7 综合扫雷</span>
+          <span class="exam-chip">防丢分红榜</span>
+        </div>
+        <span class="topic-chip">考前排雷清单</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-17.png" alt="CS426 Day 7 第17页：CS426考场五大致命陷阱防雷红榜">
+      </div>
+      <details class="exam-details">
+        <summary>本页考前防雷核对卡（Days 1–7 Top 5 陷阱）· 展开逐条排雷</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>陷阱① DVST 双枪写反</strong>：牢记 <code>Primary Gun = Picture</code>（高速电子束将图像以正电荷写入存储栅网），<code>Flood / Secondary Gun = Full</code>（低速泛光电子持续照亮荧光屏维持无闪烁显示）。</li>
+            <li><strong>陷阱② 3D 反射漏负号或写错轴</strong>：关于 <code>xy</code> 平面反射时缺 <code>z</code> 轴 ⇒ 仅 <code>z → −z</code>，4×4 矩阵为 <code>diag(1, 1, −1, 1)</code>；务必写出矩阵乘法全过程拿满步骤分！</li>
+            <li><strong>陷阱③ Bresenham 决策参数算错 / 漏验终点</strong>：<code>Δx = 5, Δy = 4</code> ⇒ <code>p₀ = 2Δy − Δx = 3</code>；若 <code>p_k &lt; 0</code> 则 <code>p_{k+1} = p_k + 2Δy (+8)</code>，若 <code>p_k ≥ 0</code> 则 <code>p_{k+1} = p_k + 2Δy − 2Δx (−2)</code>；逐点校验 <code>(9,18) → (10,19) → (11,20) → (12,20) → (13,21) → (14,22)</code> 精准命中终点！</li>
+            <li><strong>陷阱④ 漏画题干明确要求的配图</strong>：2024 卷共 <strong>7 处</strong>要求配图（<code>Q1(d)</code> 2D/3D、<code>Q2(a)</code> 平移、<code>Q3(a)</code> 填充、<code>Q4(a)</code> 文本裁剪、<code>Q4(d)</code> 漫/镜面反射、<code>Q5(b)</code> 光追、<code>Q5(d)</code> UV 纹理），每幅图务必标清坐标轴与光线箭头！</li>
+            <li><strong>陷阱⑤ 易混对子记反与贪多答题</strong>：Panning <strong>窗动与物动反向</strong>；Leaf-type 快 vs Focal-plane 慢（按 L6 课件）；CUDA 锁 NVIDIA vs OpenCL 跨平台；<code>gl/glu/glut</code> 三库职责；且全卷严格<strong>只答 Q1 + 2 道选做题</strong>，多答不加分！</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 18 -->
+    <article class="manga-page" id="page-18" data-page="18" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.18</span>
+          <span>大结局 · CS426 七天视觉进化全景图 &amp; 满分毕业庆典！</span>
+          <span class="slide-chip">Days 1–7 Grand Finale</span>
+          <span class="exam-chip">七天全通关</span>
+        </div>
+        <span class="topic-chip">收官毕业庆典</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-18.png" alt="CS426 Day 7 第18页：大结局 CS426 七天视觉进化全景图与毕业庆典">
+      </div>
+      <details class="exam-details">
+        <summary>CS426 七天全课程知识树总览（Days 1–7 毕业清单）· 展开回顾</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Day 1 · 基础与显示硬件</strong>：CG 定义、光栅 vs 矢量、交互 vs 被动、8 大应用、输入输出、CRT / 彩色 CRT / DVST / 平板显存。</li>
+            <li><strong>Day 2 · 2D/3D 表示与 2D 变换</strong>：2D vs 3D 坐标表示、2D 齐次矩阵（平移、缩放、旋转、反射、错切）与复合变换。</li>
+            <li><strong>Day 3 · 3D 变换矩阵实战</strong>：3D 齐次平移、绕 X/Y/Z 轴旋转、3D 缩放、关于 xy/yz/zx 平面反射与 2024 Q2 满分手算。</li>
+            <li><strong>Day 4 · 区域填充与直线光栅化</strong>：Seed Fill（Boundary/Flood）、Scan-Line Fill、DDA 与 Bresenham 画线算法（2024 Q3）。</li>
+            <li><strong>Day 5 · 视口映射与裁剪算法</strong>：Window-to-Viewport 变换、点裁剪、Cohen-Sutherland 线裁剪、Sutherland-Hodgman 多边形裁剪、文本裁剪（2024 Q4）。</li>
+            <li><strong>Day 6 · 光照、着色与真实感渲染</strong>：三类光源、漫反射/镜面反射（Lambertian &amp; Phong）、Gouraud vs Phong 着色、Ray Tracing、Z-Buffer、纹理映射（2024 Q5）。</li>
+            <li><strong>Day 7 · 动画、相机、GPU/OpenGL 与 2024 全真收官</strong>：动画 5 变化/7 应用/4 函数、针孔与薄透镜相机 6 部件、显卡与显示接口、CUDA/OpenCL/OpenACC/OpenMP、OpenGL 三库、Blender &amp; Unity、2024 真题满血冲刺！</li>
+          </ul>
+          <div class="exam-tip">恭喜完成 CS426FZ 全部 7 天漫画与交互课程！祝考场思路清晰、配图工整、下笔如有神，稳稳拿下 85%+ / A+！</div>
+        </div>
+      </details>
+    </article>
+
+    <div class="flip-nav" id="flipNavBottom" aria-label="底部翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterBottom">第 1 / 18 页</span>
+        <span class="flip-hint">点击上方页码或按 ← / → / Home / End 跳转</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div class="footer-note">
+        CS426FZ Computer Graphics · Day 7 全18页离线漫画阅读器（零外链 / 严格对应 L5 P21–41、L6 P1–56、Assignment Q1 与 2024 真题）
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="../day06/index.html">← Day 6 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总库</a>
+        <a class="nav-link" href="../../index.html">7天总控台</a>
+        <a class="nav-link nav-link-accent" href="../../lessons/day07-animation-camera-gpu-exam.html">去 Day 7 交互实验室刷真题 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var TOTAL_PAGES = 18;
+      var CHAPTER_NAMES = {
+        1: "一、计算机动画（P1–P5）",
+        2: "二、相机与光学（P6–P9）",
+        3: "三、显卡与 GPU（P10–P13）",
+        4: "四、OpenGL与真题收官（P14–P18）"
+      };
+
+      var body = document.body;
+      var pages = Array.prototype.slice.call(document.querySelectorAll(".manga-page"));
+      var jumpBtns = Array.prototype.slice.call(document.querySelectorAll(".jump-btn"));
+      var chapBtns = Array.prototype.slice.call(document.querySelectorAll(".chap-btn"));
+      var detailCards = Array.prototype.slice.call(document.querySelectorAll(".exam-details"));
+
+      var btnModeStrip = document.getElementById("btnModeStrip");
+      var btnModeFlip = document.getElementById("btnModeFlip");
+      var btnZoomWidth = document.getElementById("btnZoomWidth");
+      var btnZoomFit = document.getElementById("btnZoomFit");
+      var btnToggleCards = document.getElementById("btnToggleCards");
+
+      var prevTop = document.getElementById("prevTop");
+      var nextTop = document.getElementById("nextTop");
+      var prevBottom = document.getElementById("prevBottom");
+      var nextBottom = document.getElementById("nextBottom");
+      var flipCounterTop = document.getElementById("flipCounterTop");
+      var flipCounterBottom = document.getElementById("flipCounterBottom");
+      var flipChapterHint = document.getElementById("flipChapterHint");
+      var topProgressBadge = document.getElementById("topProgressBadge");
+      var progressFill = document.getElementById("progressFill");
+
+      var currentMode = "strip";
+      var currentPage = 1;
+      var cardsExpanded = false;
+
+      function getChapterForPage(pageNum) {
+        if (pageNum <= 5) return 1;
+        if (pageNum <= 9) return 2;
+        if (pageNum <= 13) return 3;
+        return 4;
+      }
+
+      function updateNavigationIndicators(pageNum) {
+        var chap = getChapterForPage(pageNum);
+        jumpBtns.forEach(function (btn) {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          btn.classList.toggle("active", p === pageNum);
+        });
+        chapBtns.forEach(function (btn) {
+          var c = parseInt(btn.getAttribute("data-chapter"), 10);
+          btn.classList.toggle("active", c === chap);
+        });
+        if (topProgressBadge) {
+          topProgressBadge.textContent = "当前：P." + pageNum + " / " + TOTAL_PAGES;
+        }
+        if (progressFill) {
+          progressFill.style.width = ((pageNum / TOTAL_PAGES) * 100).toFixed(2) + "%";
+        }
+        if (flipChapterHint) {
+          flipChapterHint.textContent = CHAPTER_NAMES[chap] + " · 支持键盘 ← / → 快速翻页";
+        }
+      }
+
+      function renderFlipState() {
+        pages.forEach(function (el) {
+          var p = parseInt(el.getAttribute("data-page"), 10);
+          el.classList.toggle("is-current", p === currentPage);
+        });
+        var label = "第 " + currentPage + " / " + TOTAL_PAGES + " 页";
+        flipCounterTop.textContent = label;
+        flipCounterBottom.textContent = label;
+        prevTop.disabled = currentPage <= 1;
+        prevBottom.disabled = currentPage <= 1;
+        nextTop.disabled = currentPage >= TOTAL_PAGES;
+        nextBottom.disabled = currentPage >= TOTAL_PAGES;
+        updateNavigationIndicators(currentPage);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        body.classList.toggle("mode-strip", mode === "strip");
+        body.classList.toggle("mode-flip", mode === "flip");
+        btnModeStrip.classList.toggle("active", mode === "strip");
+        btnModeFlip.classList.toggle("active", mode === "flip");
+        renderFlipState();
+      }
+
+      function setZoom(zoom) {
+        body.classList.toggle("zoom-width", zoom === "width");
+        body.classList.toggle("zoom-fit", zoom === "fit");
+        btnZoomWidth.classList.toggle("active", zoom === "width");
+        btnZoomFit.classList.toggle("active", zoom === "fit");
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        if (pageNum < 1) pageNum = 1;
+        if (pageNum > TOTAL_PAGES) pageNum = TOTAL_PAGES;
+        currentPage = pageNum;
+        renderFlipState();
+
+        if (currentMode === "strip") {
+          var target = document.getElementById("page-" + currentPage);
+          if (target && shouldScroll) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else if (shouldScroll) {
+          var flipNav = document.getElementById("flipNavTop");
+          if (flipNav) {
+            flipNav.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+
+      btnModeStrip.addEventListener("click", function () {
+        setMode("strip");
+      });
+      btnModeFlip.addEventListener("click", function () {
+        setMode("flip");
+      });
+      btnZoomWidth.addEventListener("click", function () {
+        setZoom("width");
+      });
+      btnZoomFit.addEventListener("click", function () {
+        setZoom("fit");
+      });
+      btnToggleCards.addEventListener("click", function () {
+        cardsExpanded = !cardsExpanded;
+        detailCards.forEach(function (card) {
+          card.open = cardsExpanded;
+        });
+        btnToggleCards.classList.toggle("active", cardsExpanded);
+        btnToggleCards.textContent = cardsExpanded ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      prevTop.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextTop.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+      prevBottom.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextBottom.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+
+      jumpBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          goToPage(p, true);
+        });
+      });
+
+      chapBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var firstPage = parseInt(btn.getAttribute("data-first-page"), 10);
+          var chapNum = parseInt(btn.getAttribute("data-chapter"), 10);
+          if (currentMode === "strip") {
+            var banner = document.getElementById("chapter-" + chapNum);
+            currentPage = firstPage;
+            renderFlipState();
+            if (banner) {
+              banner.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else {
+            goToPage(firstPage, true);
+          }
+        });
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (currentMode !== "flip") return;
+        var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goToPage(currentPage - 1, true);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          goToPage(currentPage + 1, true);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(TOTAL_PAGES, true);
+        }
+      });
+
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(
+          function (entries) {
+            if (currentMode !== "strip") return;
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                var p = parseInt(entry.target.getAttribute("data-page"), 10);
+                if (!isNaN(p)) {
+                  currentPage = p;
+                  updateNavigationIndicators(p);
+                }
+              }
+            });
+          },
+          { rootMargin: "-22% 0px -58% 0px", threshold: 0.05 }
+        );
+        pages.forEach(function (el) {
+          observer.observe(el);
+        });
+      }
+
+      renderFlipState();
+    })();
+  </script>
+</body>
+</html>

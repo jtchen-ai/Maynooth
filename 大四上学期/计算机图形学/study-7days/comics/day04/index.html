@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS426 Day 4 全18页彩色漫画《大雄的像素画笔》· 离线漫画阅读器</title>
+  <style>
+    :root {
+      --bg-paper: #f7f1e3;
+      --bg-card: #fffdf8;
+      --bg-soft: #f2e8d5;
+      --ink: #1e293b;
+      --ink-muted: #556275;
+      --border: #d8ccb8;
+      --border-strong: #273244;
+      --dora-blue: #0284c7;
+      --dora-blue-soft: #e0f2fe;
+      --bell-gold: #d97706;
+      --bell-soft: #fef3c7;
+      --exam-red: #dc2626;
+      --exam-soft: #fee2e2;
+      --ok-green: #059669;
+      --ok-soft: #d1fae5;
+      --shadow-page: 0 14px 34px rgba(30, 41, 59, 0.14), 0 3px 10px rgba(30, 41, 59, 0.08);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.09), transparent 34%),
+        var(--bg-paper);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 248, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border);
+      box-shadow: 0 2px 12px rgba(30, 41, 59, 0.06);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: var(--dora-blue);
+      border: 1px solid #bae6fd;
+    }
+
+    .pill-progress {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--dora-blue-soft);
+      border-color: var(--dora-blue);
+      color: #0369a1;
+      transform: translateY(-1px);
+    }
+
+    .nav-link-accent {
+      background: var(--dora-blue);
+      color: #ffffff;
+      border-color: var(--dora-blue);
+    }
+
+    .nav-link-accent:hover {
+      background: #0369a1;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    .progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(216, 204, 184, 0.45);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 5.56%;
+      background: linear-gradient(90deg, var(--dora-blue), #38bdf8, var(--bell-gold));
+      transition: width 0.2s ease;
+    }
+
+    .controls-wrap {
+      max-width: 880px;
+      margin: 18px auto 10px;
+      padding: 0 16px;
+    }
+
+    .hero-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+    }
+
+    .hero-card h1 {
+      margin: 0 0 5px;
+      font-size: 20.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 0 0 12px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .group-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--dora-blue);
+      color: var(--dora-blue);
+    }
+
+    .ctrl-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .chapter-nav {
+      margin-top: 13px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chapter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .chap-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chap-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .chap-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .chapter-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .jump-group {
+      background: #fbf6eb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .jump-group-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .jump-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .jump-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .jump-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .jump-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .jump-btn.exam-star {
+      border-color: #fca5a5;
+      background: #fff5f5;
+      color: #b91c1c;
+    }
+
+    .jump-btn.exam-star.active {
+      background: var(--exam-red);
+      border-color: var(--exam-red);
+      color: #ffffff;
+    }
+
+    .reader-stage {
+      max-width: 880px;
+      margin: 14px auto 52px;
+      padding: 0 16px;
+    }
+
+    .chapter-banner {
+      max-width: 760px;
+      margin: 26px auto 14px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f172a, #1e3a5f);
+      color: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+
+    .chapter-banner h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .chapter-banner span {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+    }
+
+    body.mode-flip .chapter-banner { display: none; }
+
+    .flip-nav {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 12px auto;
+      max-width: 760px;
+    }
+
+    body.mode-flip .flip-nav { display: flex; }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      display: block;
+    }
+
+    .manga-page {
+      margin: 0 auto 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 72px;
+    }
+
+    body.mode-flip .manga-page { display: none; margin-bottom: 14px; }
+    body.mode-flip .manga-page.is-current { display: flex; }
+
+    .page-meta-bar {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .page-badge {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .slide-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .exam-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--exam-soft);
+      color: var(--exam-red);
+      border: 1px solid #fecaca;
+    }
+
+    .topic-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .comic-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .comic-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-page);
+      background: #fffdf7;
+      transition: max-width 0.2s ease, max-height 0.2s ease;
+    }
+
+    body.zoom-fit .comic-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 155px);
+      object-fit: contain;
+    }
+
+    .exam-details {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fbf6eb;
+      user-select: none;
+    }
+
+    .exam-details summary::-webkit-details-marker { display: none; }
+
+    .exam-details summary::after {
+      content: "展开 ▾";
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--dora-blue);
+      flex-shrink: 0;
+    }
+
+    .exam-details[open] summary::after { content: "收起 ▴"; }
+    .exam-details[open] summary { border-bottom: 1px solid var(--border); }
+
+    .exam-body {
+      padding: 12px 15px 14px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .exam-body ul { margin: 6px 0 0; padding-left: 18px; }
+    .exam-body li { margin-bottom: 5px; }
+
+    .exam-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    .mini-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .mini-tbl th, .mini-tbl td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 8px;
+      text-align: center;
+    }
+
+    .mini-tbl th { background: #f1f5f9; font-weight: 800; }
+    .mini-tbl tr.hi td { background: #fef3c7; font-weight: 700; }
+
+    .exam-tip {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--ok-soft);
+      border-left: 3.5px solid var(--ok-green);
+      font-size: 13px;
+      color: #065f46;
+    }
+
+    .reader-footer {
+      max-width: 760px;
+      margin: 26px auto 0;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-note { font-size: 13px; color: var(--ink-muted); }
+
+    @media (max-width: 720px) {
+      .chapter-groups { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .hero-card h1 { font-size: 18px; }
+      .topbar-inner { padding: 8px 12px; }
+      .controls-wrap, .reader-stage { padding: 0 10px; }
+      .comic-img { border-radius: 9px; }
+    }
+  </style>
+</head>
+<body class="mode-strip zoom-width">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <span class="brand-title">CS426 计算机图形学 · 哆啦A梦全彩漫画</span>
+        <span class="pill-tag">Day 4 · 18页完整精讲版</span>
+        <span class="pill-progress" id="topProgressBadge">当前：P.1 / 18</span>
+      </div>
+      <nav class="nav-links" aria-label="课程导航">
+        <a class="nav-link" href="../day03/index.html">← Day 3 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总目录</a>
+        <a class="nav-link" href="../day05/index.html">Day 5 漫画 →</a>
+        <a class="nav-link" href="../../index.html">CS426 7天总览</a>
+        <a class="nav-link nav-link-accent" href="../../lessons/day04-primitives-lines-filling.html">进入 Day 4 交互实验室 →</a>
+      </nav>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <section class="controls-wrap" aria-label="阅读器控制区">
+    <div class="hero-card">
+      <h1>《大雄的像素画笔》— Day 4 输出图元、区域填充与直线光栅化（全18页）</h1>
+      <p class="hero-sub">严格对照 Dr. Srikanta Pal Lecture 3 (pp. 1–59) 与 Assignments 3–4 逐层展开，每页三段式剧情（古代/早期困境 → 哆啦A梦掏法宝讲透推导与手算 → 人类生活方式巨变），彻底吃透 2024 期末真题 Q3(a)(b)(c) 整题 20 分！</p>
+
+      <div class="toolbar-row">
+        <div class="btn-group" role="group" aria-label="阅读模式切换">
+          <span class="group-label">阅读模式：</span>
+          <button type="button" class="ctrl-btn active" id="btnModeStrip">条漫连读（滚屏）</button>
+          <button type="button" class="ctrl-btn" id="btnModeFlip">单页翻页（←/→）</button>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="画面缩放与考点卡控制">
+          <span class="group-label">缩放：</span>
+          <button type="button" class="ctrl-btn active" id="btnZoomWidth">舒适宽度</button>
+          <button type="button" class="ctrl-btn" id="btnZoomFit">适应屏高</button>
+          <button type="button" class="ctrl-btn" id="btnToggleCards">展开全部考点卡</button>
+        </div>
+      </div>
+
+      <div class="chapter-nav" aria-label="四章节快速导航">
+        <div class="chapter-tabs" role="tablist" aria-label="章节跳转">
+          <span class="group-label">章节速跳：</span>
+          <button type="button" class="chap-btn active" data-chapter="1" data-first-page="1">一、输出图元与光栅直觉（P1–P4）</button>
+          <button type="button" class="chap-btn" data-chapter="2" data-first-page="5">二、区域填充与Q3a（P5–P8）</button>
+          <button type="button" class="chap-btn" data-chapter="3" data-first-page="9">三、直线基础与DDA（P9–P11）</button>
+          <button type="button" class="chap-btn" data-chapter="4" data-first-page="12">四、Bresenham与中点算法（P12–P18）</button>
+        </div>
+
+        <div class="chapter-groups">
+          <div class="jump-group">
+            <div class="jump-group-title"><span>一、输出图元与光栅直觉</span><span>L3 P1–8 · Assign 3</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn active" data-page="1">P.1 点与直线</button>
+              <button type="button" class="jump-btn" data-page="2">P.2 折线/多边形</button>
+              <button type="button" class="jump-btn" data-page="3">P.3 光栅化直觉</button>
+              <button type="button" class="jump-btn" data-page="4">P.4 内外判定</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>二、区域填充算法</span><span>L3 P8–12 · Q3a 6分</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn exam-star" data-page="5">P.5 边界4/8邻域★</button>
+              <button type="button" class="jump-btn exam-star" data-page="6">P.6 油漆桶对比★</button>
+              <button type="button" class="jump-btn exam-star" data-page="7">P.7 扫描线ET/AET★</button>
+              <button type="button" class="jump-btn exam-star" data-page="8">P.8 Q3a双图满分★</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>三、直线基础与 DDA</span><span>L3 P13–34 · Q3b 7分</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn" data-page="9">P.9 y=mx+c瓶颈</button>
+              <button type="button" class="jump-btn exam-star" data-page="10">P.10 DDA三分支★</button>
+              <button type="button" class="jump-btn" data-page="11">P.11 DDA手算漂移</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>四、Bresenham 与中点算法</span><span>L3 P35–59 · Q3c 7分</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn" data-page="12">P.12 纯整数直觉</button>
+              <button type="button" class="jump-btn exam-star" data-page="13">P.13 p0推导★</button>
+              <button type="button" class="jump-btn exam-star" data-page="14">P.14 Q3c实战上★</button>
+              <button type="button" class="jump-btn exam-star" data-page="15">P.15 Q3c满分表★</button>
+              <button type="button" class="jump-btn" data-page="16">P.16 中点算法</button>
+              <button type="button" class="jump-btn" data-page="17">P.17 等价演练</button>
+              <button type="button" class="jump-btn exam-star" data-page="18">P.18 三算法终局★</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="reader-stage">
+    <div class="flip-nav" id="flipNavTop" aria-label="翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterTop">第 1 / 18 页</span>
+        <span class="flip-hint" id="flipChapterHint">一、输出图元与光栅直觉（P1–P4） · 支持键盘 ← / → 快速翻页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextTop">下一页 →</button>
+    </div>
+
+    <!-- ==================== CHAPTER 1 ==================== -->
+    <div class="chapter-banner" id="chapter-1">
+      <h2>第一章 · 输出图元、多边形分类与光栅化直觉（P1–P4）</h2>
+      <span>Lecture 3 pp. 1–8 · Assignment 3</span>
+    </div>
+
+    <article class="manga-page is-current" id="page-1" data-page="1" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.1</span>
+          <span>封面 · 输出图元总览：点（Point）与直线（Line）</span>
+          <span class="slide-chip">L3 P1–4</span>
+        </div>
+        <span class="topic-chip">输出图元</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-01.png" alt="CS426 Day 4 第1页：输出图元点与直线">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L3 P1–4）· 展开查看精确定义</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Output Primitives（输出图元 · L3 P2）</strong>：用于生成各类计算机图形对象的基础几何函数/结构，五大基本类型：<code>Points</code>、<code>Lines</code>、<code>Polyline</code>、<code>Polygon</code>、<code>Filled Region</code>。</li>
+            <li><strong>Point（点 · L3 P3）</strong>：图像表示的基本单元与直线的最小组成，用符号 <code>.</code> 记为有序坐标对 <code>(x, y)</code>（<code>x</code> 距原点水平距离，<code>y</code> 距原点垂直距离）。</li>
+            <li><strong>Line（直线 · L3 P4）</strong>：由两个端点 <code>P₁(x₁, y₁)</code> 与 <code>P₂(x₂, y₂)</code> 连接而成的直线段。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-2" data-page="2" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.2</span>
+          <span>折线（Polyline）vs 多边形（Polygon）：凸凹与简单/复杂分类</span>
+          <span class="slide-chip">L3 P5–7</span>
+        </div>
+        <span class="topic-chip">多边形分类</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-02.png" alt="CS426 Day 4 第2页：折线与多边形及四大分类">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L3 P5–7）· 展开查看折线与多边形区别</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Polyline（折线 · 开放 · L3 P5–6）</strong>：由 <code>N</code> 个顶点通过 <code>N − 1</code> 条边（Edge）依次连接而成，相邻两边交于顶点（Vertex），<strong>首尾顶点不相连</strong>；视觉上的光滑曲线放大后常表现为短折线段。</li>
+            <li><strong>Polygon（多边形 · 封闭 · L3 P7）</strong>：由 <code>N</code> 个顶点通过 <code>N</code> 条边首尾闭合相连而成的封闭图元。</li>
+            <li><strong>多边形四大几何分类</strong>：<strong>Convex（凸）</strong>所有内角均 &lt; 180°；<strong>Concave（凹）</strong>至少有一个内角 &gt; 180°；<strong>Simple（简单）</strong>非相邻边互不相交；<strong>Complex（复杂）</strong>存在边自相交（如领结形、五角星）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-3" data-page="3" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.3</span>
+          <span>曲线、圆与光栅化（Scan Conversion / Rasterization）直觉</span>
+          <span class="slide-chip">Assign 3 P1–4</span>
+        </div>
+        <span class="topic-chip">光栅化基础</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-03.png" alt="CS426 Day 4 第3页：曲线圆与光栅化直觉">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（Assignment 3 pp. 1–4）· 展开查看光栅化核心任务</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>矢量图形与可扩展字体</strong>：如字母 <code>g</code>、圆（Circle）、圆弧（Arc）、椭圆（Ellipse）以数学控制点与直线/曲线存储，放大到任意分辨率重绘都清晰锐利，不会出现位图马赛克。</li>
+            <li><strong>Scan Conversion（扫描转换 / 光栅化）</strong>：在离散整数像素网格（如 <code>(0,0) ~ (19,19)</code>）上，以最小算力挑出最贴近理想连续直线的像素点。</li>
+            <li><strong>难易分界</strong>：水平线、垂直线与 45° 斜线天然对齐像素格；<strong>任意斜角直线</strong>需要高效的增量算法避免锯齿与动画卡顿。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-4" data-page="4" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.4</span>
+          <span>内外判定术：奇偶规则（Odd-Even）vs 非零环绕数（Nonzero Winding）</span>
+          <span class="slide-chip">区域填充前导</span>
+        </div>
+        <span class="topic-chip">Inside-Outside Test</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-04.png" alt="CS426 Day 4 第4页：奇偶规则与非零环绕数">
+      </div>
+      <details class="exam-details">
+        <summary>本页考点核对卡（Inside-Outside Test）· 展开查看复杂自交多边形判定</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Odd-Even Rule（奇偶规则）</strong>：从测试点 <code>P</code> 向无穷远发射一条射线，统计与多边形边的交点数——<strong>奇数次 = 内部（Inside）</strong>，<strong>偶数次 = 外部（Outside）</strong>。例：自交五角星中心交点数为 2（偶），判定为留空。</li>
+            <li><strong>Nonzero Winding Number（非零环绕数）</strong>：给多边形每条边赋予走向，射线穿越向上边记 <code>+1</code>、向下边记 <code>−1</code>；<strong>环绕数 ≠ 0 = 内部</strong>，<strong>环绕数 = 0 = 外部</strong>。例：五角星中心环绕数为 <code>+2 ≠ 0</code>，实心填充。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 2 ==================== -->
+    <div class="chapter-banner" id="chapter-2">
+      <h2>第二章 · 区域填充算法与 2024 真题 Q3(a)（P5–P8）</h2>
+      <span>Lecture 3 pp. 8–12 · 2024 Exam Q3(a) 6 Marks</span>
+    </div>
+
+    <article class="manga-page" id="page-5" data-page="5" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.5</span>
+          <span>种子填充（上）：Boundary Fill 4邻域 vs 8邻域与斜角漏色陷阱</span>
+          <span class="slide-chip">L3 P8–11</span>
+          <span class="exam-chip">2024 Q3a</span>
+        </div>
+        <span class="topic-chip">Boundary Fill</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-05.png" alt="CS426 Day 4 第5页：边界填充4邻域与8邻域及漏色陷阱">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L3 P8–11 · 2024 Q3a）· 展开查看 4/8 连通差异</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Boundary Fill（边界填充 / Edge Fill · L3 P11）</strong>：从封闭多边形内部选定起点 <code>Seed (xₛ, yₛ)</code>，向邻域像素递归/入栈扩展并着色，直到遇到<strong>指定的单一边界颜色（Boundary Color）</strong>为止。</li>
+            <li><strong>4-Connected（四邻域）</strong>：只检查上、下、左、右 4 个相邻像素；<strong>优点</strong>是不会穿透单像素宽的斜角边框，<strong>缺点</strong>是无法穿过对角狭缝填进孤立斜角死角。</li>
+            <li><strong>8-Connected（八邻域）</strong>：检查 4 正向 + 4 对角共 8 个相邻像素；可填满斜角死角，但若多边形边框在拐角处只有单像素对角相接，会发生<strong>斜角漏色穿墙陷阱（Corner Leakage）</strong>！</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-6" data-page="6" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.6</span>
+          <span>种子填充（下）：Flood Fill（油漆桶）vs Boundary Fill</span>
+          <span class="slide-chip">L3 P9–11</span>
+          <span class="exam-chip">2024 Q3a</span>
+        </div>
+        <span class="topic-chip">Flood Fill</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-06.png" alt="CS426 Day 4 第6页：Flood Fill 与 Boundary Fill 对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L3 P9–11 · 2024 Q3a）· 展开查看停止条件核心区分</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Flood Fill（泛洪填充 · L3 P10）</strong>：从内部种子出发，将所有相连且颜色等于<strong>旧内部色（<code>oldColor</code>）</strong>的像素统一替换为新颜色（<code>newColor</code>），遇任何非旧色即停；支持多色边框，等同画图软件的 <strong>Paint bucket tool（油漆桶工具）</strong>。</li>
+            <li><strong>Boundary Fill（边界/边缘填充 · L3 P11）</strong>：依赖单一统一颜色的封闭多边形边界，遇 <code>boundaryColor</code> 停止。</li>
+            <li><strong>Seed Fill 共同局限</strong>：必须先提供内部种子点，且纯递归实现在大区域填色时易触发调用栈溢出（Stack Overflow）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-7" data-page="7" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.7</span>
+          <span>扫描线多边形填充（Scan-Line Fill）：ET / AET、水平边与共享顶点奇偶规则</span>
+          <span class="slide-chip">L3 P12</span>
+          <span class="exam-chip">2024 Q3a</span>
+        </div>
+        <span class="topic-chip">Scan-Line Fill</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-07.png" alt="CS426 Day 4 第7页：扫描线填充算法与ET/AET及顶点规则">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L3 P12 · 2024 Q3a）· 展开查看扫描线四步与特殊边界</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Scan-Line Fill 核心流程（L3 P12）</strong>：① 按 <code>y_min</code> 建立边表 <strong>ET（Edge Table）</strong>，维护当前扫描线相交边的活性边表 <strong>AET（Active Edge Table）</strong>；② 计算水平扫描线与多边形各边的交点并按 <code>x</code> 升序排列；③ 两两配对填充区间 <code>[x₁, x₂]</code>、<code>[x₃, x₄]</code>；④ 逐行增量更新 <code>x_next = x + 1/m</code>。</li>
+            <li><strong>水平边规则</strong>：与扫描线平行的水平边直接忽略不入 ET，不参与求交。</li>
+            <li><strong>共享顶点奇偶规则</strong>：若扫描线刚好穿过两斜边的共享顶点，局部极值顶点（<code>V</code> 或 <code>Λ</code>）计 <strong>2 次交点（偶数）</strong>；单调穿过顶点（<code>∠</code>，满足 <code>y_min &lt; y_v &lt; y_max</code>）只计 <strong>1 次交点</strong>（工程上将上边底端缩短 1 像素）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-8" data-page="8" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.8</span>
+          <span>2024 真题 Q3(a)（6分）：Seed Fill vs Scan-Line Fill 考场双图满分模板</span>
+          <span class="slide-chip">L3 P8–12</span>
+          <span class="exam-chip">2024 真题 Q3a · 6分</span>
+        </div>
+        <span class="topic-chip">真题满分板</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-08.png" alt="CS426 Day 4 第8页：2024真题 Q3a Seed Fill 与 Scan-Line Fill 双图对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页真题满分核对卡（2024 Exam Q3a · 6 Marks）· 展开查看得分清单</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>原题</strong>：<em>Explain the characteristics of seed fill and scan line methods in filled region processing, use diagrams to support your explanation. (6 marks)</em></li>
+            <li><strong>图 1（Seed Fill）必标要素</strong>：封闭多边形边界 <code>Boundary</code> + 内部起点 <code>Seed (xₛ, yₛ)</code> + 四邻域向外扩散箭头与波纹 + 写出子类 <strong>Flood Fill</strong>（替换旧内部色，油漆桶）与 <strong>Boundary Fill / Edge Fill</strong>（遇边界色停）。</li>
+            <li><strong>图 2（Scan-Line Fill）必标要素</strong>：凹 U/M 形多边形 + 两条水平虚线 <code>y₁</code>（4 交点 <code>x₁,x₂,x₃,x₄</code>，仅填充两段内部区间 <code>[x₁,x₂]</code> 与 <code>[x₃,x₄]</code>，中间凹槽留白）和 <code>y₂</code>（2 交点，填充一整段底部内部）。</li>
+          </ul>
+          <div class="exam-tip">考场提分技巧：图画清楚标出 Seed 与成对填充区间后，补一句“Scan-Line 无需种子点和深递归，天然支持凹多边形分段填充”，稳拿 6/6！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 3 ==================== -->
+    <div class="chapter-banner" id="chapter-3">
+      <h2>第三章 · 直线绘制基础与 DDA 算法（P9–P11）</h2>
+      <span>Lecture 3 pp. 13–34 · 2024 Exam Q3(b) 7 Marks</span>
+    </div>
+
+    <article class="manga-page" id="page-9" data-page="9" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.9</span>
+          <span>直线绘制基础：为什么直接套用 y = mx + c 朴素法太慢？</span>
+          <span class="slide-chip">L3 P13–19 · Assign 3</span>
+        </div>
+        <span class="topic-chip">朴素法瓶颈</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-09.png" alt="CS426 Day 4 第9页：y=mx+c 朴素直线算法瓶颈">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L3 P13–19 &amp; Assign 3 pp. 5–7）· 展开查看公式与缺陷</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>斜截式直线方程</strong>：<code>y = m·x + c</code>（课件前期也写 <code>y = m·x + b</code>），其中 <code>Δx = x₂ − x₁</code>、<code>Δy = y₂ − y₁</code>、<code>m = Δy / Δx</code>、<code>c = y₁ − m·x₁</code>。</li>
+            <li><strong>两大硬伤</strong>：① 每绘制一个像素都必须执行昂贵的<strong>浮点乘法（<code>m·x</code>）+ 浮点加法 + 四舍五入</strong>，复杂动画掉帧严重；② 当 <code>|m| &gt; 1</code>（陡峭直线）时，若仅按 <code>x</code> 步进 1，<code>y</code> 跨度超过 1 会导致像素断层出现空洞。</li>
+            <li><strong>增量破局</strong>：利用 <code>Δy = m·Δx</code> 与 <code>Δx = Δy / m</code>，从上一点增量递推下一点，彻底消除每步乘法！</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-10" data-page="10" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.10</span>
+          <span>DDA 直线算法：完整 6 步标准模板与三大斜率分支推导</span>
+          <span class="slide-chip">L3 P20–28</span>
+          <span class="exam-chip">2024 真题 Q3b · 7分</span>
+        </div>
+        <span class="topic-chip">DDA 核心算法</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-10.png" alt="CS426 Day 4 第10页：DDA算法6步与三大斜率分支">
+      </div>
+      <details class="exam-details">
+        <summary>本页真题满分核对卡（2024 Exam Q3b · 7 Marks · L3 P20–28）· 展开查看 6 步默写模板</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Step 1</strong>: Start.</li>
+            <li><strong>Step 2</strong>: Input starting point <code>(x₁, y₁)</code> and ending point <code>(x₂, y₂)</code>.</li>
+            <li><strong>Step 3</strong>: Compute <code>Δx = x₂ − x₁</code>, <code>Δy = y₂ − y₁</code>, and slope <code>m = Δy / Δx</code>.</li>
+            <li><strong>Step 4（三大斜率分支，由 <code>m = (yₖ₊₁ − yₖ) / (xₖ₊₁ − xₖ)</code> 推出）</strong>：
+              <ul>
+                <li><strong>Case 1 (<code>|m| &lt; 1</code>)</strong>：<code>xₖ₊₁ = xₖ + 1</code>，<code>yₖ₊₁ = yₖ + m</code></li>
+                <li><strong>Case 2 (<code>|m| &gt; 1</code>)</strong>：<code>yₖ₊₁ = yₖ + 1</code>，<code>xₖ₊₁ = xₖ + 1/m</code>（严防误写成 <code>+ m</code>！）</li>
+                <li><strong>Case 3 (<code>|m| = 1</code>)</strong>：<code>xₖ₊₁ = xₖ + 1</code>，<code>yₖ₊₁ = yₖ + 1</code></li>
+              </ul>
+            </li>
+            <li><strong>Step 5</strong>: Round to nearest integer pixels and repeat Step 4 until reaching <code>(x₂, y₂)</code>.</li>
+            <li><strong>Step 6</strong>: Stop.</li>
+          </ul>
+          <div class="exam-tip">2024 Q3(b) 原题：<em>State the digital differential analyzer (DDA) line drawing algorithm. (7 marks)</em> — 严格按上述 6 步 + 3 个 Case 默写即获 7/7 满分！</div>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-11" data-page="11" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.11</span>
+          <span>DDA 像素步进手算实战（三斜率全演练）&amp; 浮点舍入漂移优缺点</span>
+          <span class="slide-chip">L3 P29–34</span>
+        </div>
+        <span class="topic-chip">DDA 步进验算</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-11.png" alt="CS426 Day 4 第11页：DDA手算步进表与优缺点">
+      </div>
+      <details class="exam-details">
+        <summary>本页手算验算核对卡（L3 P29–34）· 展开查看 Python 核验坐标表</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Case 1 (<code>m = 0.6 &lt; 1</code>)：<code>(0,0) → (5,3)</code></strong>：<code>(0,0.0)→(0,0)</code>, <code>(1,0.6)→(1,1)</code>, <code>(2,1.2)→(2,1)</code>, <code>(3,1.8)→(3,2)</code>, <code>(4,2.4)→(4,2)</code>, <code>(5,3.0)→(5,3)</code>。</li>
+            <li><strong>Case 2 (<code>m = 2.5 &gt; 1, 1/m = 0.4</code>)：<code>(1,1) → (3,6)</code></strong>：<code>(1.0,1)→(1,1)</code>, <code>(1.4,2)→(1,2)</code>, <code>(1.8,3)→(2,3)</code>, <code>(2.2,4)→(2,4)</code>, <code>(2.6,5)→(3,5)</code>, <code>(3.0,6)→(3,6)</code>。</li>
+            <li><strong>课件原题 Case 3 (<code>m = 1</code> · L3 P30–34)：<code>(1,7) → (11,17)</code></strong>：<code>Δx = Δy = 10</code>，共 10 步，依次绘出 <code>(2,8), (3,9), …, (11,17)</code>。</li>
+            <li><strong>优缺点</strong>：优点是消除了每步乘法；缺点是仍需<strong>浮点加法 + 四舍五入（<code>round</code>）</strong>，速度慢且绘制长线段时存在<strong>累积舍入漂移</strong>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 4 ==================== -->
+    <div class="chapter-banner" id="chapter-4">
+      <h2>第四章 · Bresenham 与 Mid-Point 纯整数光栅化（P12–P18）</h2>
+      <span>Lecture 3 pp. 35–59 · 2024 Exam Q3(c) 7 Marks</span>
+    </div>
+
+    <article class="manga-page" id="page-12" data-page="12" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.12</span>
+          <span>告别浮点数！为什么 Bresenham 纯整数思想统治图形硬件？</span>
+          <span class="slide-chip">L3 P35–36</span>
+        </div>
+        <span class="topic-chip">Bresenham 直觉</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-12.png" alt="CS426 Day 4 第12页：Bresenham 纯整数思想与几何直觉">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L3 P35–36）· 展开查看 d₁ 与 d₂ 几何直觉</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>历史动机</strong>：1962 年 Jack Bresenham 针对无浮点硬件的绘图仪与早期主机提出，用<strong>纯整数加减法 + 移位（×2）</strong>彻底取代浮点 DDA。</li>
+            <li><strong>候选二选一（<code>0 ≤ m ≤ 1</code>）</strong>：当前像素 <code>(xₖ, yₖ)</code> 移到列 <code>xₖ + 1</code>，仅在东点 <code>E(xₖ+1, yₖ)</code> 与东北点 <code>NE(xₖ+1, yₖ+1)</code> 中选离理想线更近者。</li>
+            <li><strong>距离判号</strong>：设 <code>d₁ = y − yₖ</code>，<code>d₂ = (yₖ + 1) − y</code>；当 <code>d₁ − d₂ &lt; 0</code> 选 <code>E</code>，当 <code>d₁ − d₂ ≥ 0</code> 选 <code>NE</code>。两边乘正数 <code>Δx</code> 定义纯整数决策参数 <code>pₖ = Δx(d₁ − d₂)</code>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-13" data-page="13" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.13</span>
+          <span>Bresenham 决策参数完整数学推导：p₀ 与两大更新公式</span>
+          <span class="slide-chip">L3 P37–39</span>
+          <span class="exam-chip">2024 Q3c 核心</span>
+        </div>
+        <span class="topic-chip">公式推导</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-13.png" alt="CS426 Day 4 第13页：Bresenham 决策参数 p0 与递推公式推导">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L3 P37–39）· 展开查看必背决策参数公式</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>初始决策参数</strong>：<code>p₀ = 2Δy − Δx</code>（其中 <code>Δx = x₂ − x₁</code>，<code>Δy = y₂ − y₁</code>）。</li>
+            <li><strong>递推关系</strong>：<code>pₖ₊₁ − pₖ = 2Δy − 2Δx(yₖ₊₁ − yₖ)</code>。</li>
+            <li><strong>Case 1（<code>pₖ &lt; 0</code> · 选东点 E）</strong>：<code>xₖ₊₁ = xₖ + 1</code>，<code>yₖ₊₁ = yₖ</code>，<code>pₖ₊₁ = pₖ + 2Δy</code>。</li>
+            <li><strong>Case 2（<code>pₖ ≥ 0</code> · 选东北 NE）</strong>：<code>xₖ₊₁ = xₖ + 1</code>，<code>yₖ₊₁ = yₖ + 1</code>，<code>pₖ₊₁ = pₖ + 2Δy − 2Δx</code>。</li>
+            <li><strong>迭代次数</strong>：<code>k = 0 … Δx − 1</code> 共填满 <code>Δx</code> 行，输出包括起点和终点在内的 <code>Δx + 1</code> 个像素。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-14" data-page="14" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.14</span>
+          <span>2024 真题 Q3(c) 实战（上）：(9,18) → (14,22) 常量初始化与前 3 步</span>
+          <span class="slide-chip">L3 P40–46</span>
+          <span class="exam-chip">2024 真题 Q3c · 7分</span>
+        </div>
+        <span class="topic-chip">真题精算(上)</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-14.png" alt="CS426 Day 4 第14页：2024真题Q3c常量与前3步手算">
+      </div>
+      <details class="exam-details">
+        <summary>本页真题精算核对卡（2024 Q3c · 上半程）· 展开查看逐步验算</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>预计算常量</strong>：<code>Δx = 14 − 9 = 5</code>，<code>Δy = 22 − 18 = 4</code>，<code>2Δy = 8</code>，<code>2Δy − 2Δx = 8 − 10 = −2</code>（<strong>必为负数</strong>），<code>p₀ = 2Δy − Δx = 8 − 5 = 3</code>，起点 <code>P₁ = (9, 18)</code>。</li>
+            <li><strong>k = 0</strong>：<code>p₀ = 3 ≥ 0</code>（Case 2, NE）→ <code>P₂ = (10, 19)</code>，<code>p₁ = 3 + (−2) = 1</code>。</li>
+            <li><strong>k = 1</strong>：<code>p₁ = 1 ≥ 0</code>（Case 2, NE）→ <code>P₃ = (11, 20)</code>，<code>p₂ = 1 + (−2) = −1</code>。</li>
+            <li><strong>k = 2</strong>：<code>p₂ = −1 &lt; 0</code>（Case 1, E）→ <code>P₄ = (12, 20)</code>（<code>y</code> 保持 20！），<code>p₃ = −1 + 8 = 7</code>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-15" data-page="15" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.15</span>
+          <span>2024 真题 Q3(c) 实战（下）：完整 5 行标准满分表、像素网格与避坑</span>
+          <span class="slide-chip">L3 P45–48</span>
+          <span class="exam-chip">2024 真题 Q3c · 7分</span>
+        </div>
+        <span class="topic-chip">真题满分表</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-15.png" alt="CS426 Day 4 第15页：2024真题Q3c完整5行标准表与像素网格">
+      </div>
+      <details class="exam-details">
+        <summary>本页真题标准答案卡（2024 Exam Q3c · 7 Marks）· 展开核对 5 行完整表格</summary>
+        <div class="exam-body">
+          <table class="mini-tbl">
+            <thead>
+              <tr><th>步数</th><th>pₖ</th><th>pₖ₊₁</th><th>xₖ₊₁</th><th>yₖ₊₁</th><th>输出像素点</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>初值</td><td>—</td><td>—</td><td>9</td><td>18</td><td>P₁ = (9, 18)</td></tr>
+              <tr><td>k=0</td><td>3</td><td>1</td><td>10</td><td>19</td><td>P₂ = (10, 19)</td></tr>
+              <tr><td>k=1</td><td>1</td><td>−1</td><td>11</td><td>20</td><td>P₃ = (11, 20)</td></tr>
+              <tr class="hi"><td>k=2</td><td>−1</td><td>7</td><td>12</td><td>20</td><td>P₄ = (12, 20) [Case 1 E]</td></tr>
+              <tr><td>k=3</td><td>7</td><td>5</td><td>13</td><td>21</td><td>P₅ = (13, 21)</td></tr>
+              <tr><td>k=4</td><td>5</td><td>3</td><td>14</td><td>22</td><td>P₆ = (14, 22) [终点对齐!]</td></tr>
+            </tbody>
+          </table>
+          <div class="exam-tip">考场三大必查：① 永远看<strong>当前 pₖ</strong> 决定 Case 1/2（绝不看刚算出的 pₖ₊₁）；② 填满 <code>Δx = 5</code> 行并单列 <code>P₁..P₆</code>；③ 终点恰好等于 <code>(14, 22)</code> 即验算无误！</div>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-16" data-page="16" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.16</span>
+          <span>中点直线算法（Mid-Point · Pitteway &amp; Van Aken）：隐式方程与中点推导</span>
+          <span class="slide-chip">L3 P49–53</span>
+        </div>
+        <span class="topic-chip">Mid-Point 原理</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-16.png" alt="CS426 Day 4 第16页：中点直线算法隐式方程推导">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件考点核对卡（L3 P49–53）· 展开查看隐式方程与中点测试</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>作者与类型</strong>：由 <strong>Pitteway &amp; Van Aken</strong>（课件记作 Pitway and Van Aken）提出的纯整数增量直线算法。</li>
+            <li><strong>隐式方程与中点 M</strong>：直线记作 <code>F(x, y) = ax + by + c = 0</code>（取 <code>a = Δy</code>，<code>b = −Δx</code>），测试东点 <code>E(xₚ+1, yₚ)</code> 与东北点 <code>NE(xₚ+1, yₚ+1)</code> 的中点 <code>M = (xₚ + 1, yₚ + 1/2)</code>。</li>
+            <li><strong>整数决策参数与增量</strong>：<code>d_init = dᵢ = 2F(M) = 2Δy − Δx</code>；若 <code>dᵢ &lt; 0</code>（直线在 M 下方）选 <code>E</code> 且 <code>dₙ = dᵢ + 2Δy</code>（<code>Δd_E = 2Δy</code>）；若 <code>dᵢ ≥ 0</code>（直线在 M 上方或重合）选 <code>NE</code> 且 <code>dₙ = dᵢ + Δd</code>，其中 <code>Δd = Δd_NE = 2(Δy − Δx)</code>。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-17" data-page="17" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.17</span>
+          <span>Mid-Point 课件演练 (6,10)→(13,17) &amp; 与 Bresenham 代数等价揭秘</span>
+          <span class="slide-chip">L3 P54–59</span>
+        </div>
+        <span class="topic-chip">等价验算</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-17.png" alt="CS426 Day 4 第17页：Mid-Point 课件演练与等价性验证">
+      </div>
+      <details class="exam-details">
+        <summary>本页课件原题核对卡（L3 P54–59）· 展开查看 8 点全过程</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>课件原题 <code>(6, 10) → (13, 17)</code></strong>：<code>Δx = 7</code>，<code>Δy = 7</code>，<code>Δd = 2(Δy − Δx) = 0</code>，<code>dᵢ = 2Δy − Δx = 7</code>。每一步均满足 <code>dᵢ = 7 ≥ 0</code>（Case 2, NE）且 <code>dₙ = 7 + 0 = 7</code>，输出 8 点：<code>P₁=(6,10), P₂=(7,11), P₃=(8,12), P₄=(9,13), P₅=(10,14), P₆=(11,15), P₇=(12,16), P₈=(13,17)</code>。</li>
+            <li><strong>代数等价铁证</strong>：因 <code>dᵢ = 2Δy − Δx ≡ p₀</code> 且 <code>Δd = 2(Δy − Δx) ≡ 2Δy − 2Δx</code>，在 <code>(9,18) → (14,22)</code> 上决策序列同为 <code>3 → 1 → −1 → 7 → 5 → 3</code>，生成像素与 Bresenham <strong>100% 完全一致</strong>！</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <article class="manga-page" id="page-18" data-page="18" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.18</span>
+          <span>终极收官 · DDA vs Bresenham vs Mid-Point 三方对比 &amp; Day 4 通关地图</span>
+          <span class="slide-chip">L3 P1–59 总复盘</span>
+          <span class="exam-chip">2024 Q3 · 20分全拿</span>
+        </div>
+        <span class="topic-chip">全章总决战</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-18.png" alt="CS426 Day 4 第18页：三大直线算法终极对比与收官总结">
+      </div>
+      <details class="exam-details">
+        <summary>Day 4 终极考前总复盘卡（2024 Q3 20/20 Marks）· 展开核对三大算法对比表</summary>
+        <div class="exam-body">
+          <table class="mini-tbl">
+            <thead>
+              <tr><th>维度</th><th>DDA</th><th>Bresenham</th><th>Mid-Point</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>算术类型</td><td>浮点加法 + round</td><td>纯整数加减 / 移位</td><td>纯整数增量（隐式 F）</td></tr>
+              <tr><td>核心参数</td><td>斜率 m = Δy/Δx（3分支）</td><td>p₀ = 2Δy − Δx（2分支）</td><td>dᵢ = 2Δy − Δx, Δd = 2(Δy − Δx)</td></tr>
+              <tr><td>速度与精度</td><td>较慢，长线有舍入漂移</td><td>极快、无浮点误差、硬件友好</td><td>与 Bresenham 同速等价，可拓圆/椭圆</td></tr>
+              <tr><td>真题锚点</td><td>2024 Q3(b) 7分</td><td>2024 Q3(c) 7分</td><td>Lecture 3 pp. 49–59 延伸考点</td></tr>
+            </tbody>
+          </table>
+          <div class="exam-tip">Day 4 圆满收官！下一天进入 Day 5 窗口视口变换与裁剪算法（Point / Line / Text / Polygon Clipping），继续稳拿 2024 真题 Q4！</div>
+        </div>
+      </details>
+    </article>
+
+    <div class="flip-nav" id="flipNavBottom" aria-label="底部翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterBottom">第 1 / 18 页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div class="footer-note">
+        CS426FZ 计算机图形学 · Day 4 哆啦A梦全彩精讲漫画（全 18 页 · 纯离线零外链）
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="../day03/index.html">← Day 3 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总目录</a>
+        <a class="nav-link" href="../../lessons/day04-primitives-lines-filling.html">Day 4 交互实验室</a>
+        <a class="nav-link nav-link-accent" href="../day05/index.html">Day 5 漫画 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var TOTAL_PAGES = 18;
+      var CHAPTER_NAMES = {
+        1: "一、输出图元与光栅直觉（P1–P4）",
+        2: "二、区域填充与Q3a（P5–P8）",
+        3: "三、直线基础与DDA（P9–P11）",
+        4: "四、Bresenham与中点算法（P12–P18）"
+      };
+
+      var currentPage = 1;
+      var currentMode = "strip";
+      var cardsExpanded = false;
+
+      var body = document.body;
+      var pages = Array.prototype.slice.call(document.querySelectorAll(".manga-page"));
+      var jumpBtns = Array.prototype.slice.call(document.querySelectorAll(".jump-btn"));
+      var chapBtns = Array.prototype.slice.call(document.querySelectorAll(".chap-btn"));
+      var detailCards = Array.prototype.slice.call(document.querySelectorAll(".exam-details"));
+
+      var btnModeStrip = document.getElementById("btnModeStrip");
+      var btnModeFlip = document.getElementById("btnModeFlip");
+      var btnZoomWidth = document.getElementById("btnZoomWidth");
+      var btnZoomFit = document.getElementById("btnZoomFit");
+      var btnToggleCards = document.getElementById("btnToggleCards");
+
+      var prevTop = document.getElementById("prevTop");
+      var nextTop = document.getElementById("nextTop");
+      var prevBottom = document.getElementById("prevBottom");
+      var nextBottom = document.getElementById("nextBottom");
+      var flipCounterTop = document.getElementById("flipCounterTop");
+      var flipCounterBottom = document.getElementById("flipCounterBottom");
+      var flipChapterHint = document.getElementById("flipChapterHint");
+      var topProgressBadge = document.getElementById("topProgressBadge");
+      var progressFill = document.getElementById("progressFill");
+
+      function getChapterForPage(pageNum) {
+        if (pageNum <= 4) { return 1; }
+        if (pageNum <= 8) { return 2; }
+        if (pageNum <= 11) { return 3; }
+        return 4;
+      }
+
+      function updateNavigationIndicators(pageNum) {
+        var chap = getChapterForPage(pageNum);
+        jumpBtns.forEach(function (btn) {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          btn.classList.toggle("active", p === pageNum);
+        });
+        chapBtns.forEach(function (btn) {
+          var c = parseInt(btn.getAttribute("data-chapter"), 10);
+          btn.classList.toggle("active", c === chap);
+        });
+        if (topProgressBadge) {
+          topProgressBadge.textContent = "当前：P." + pageNum + " / " + TOTAL_PAGES;
+        }
+        if (progressFill) {
+          progressFill.style.width = ((pageNum / TOTAL_PAGES) * 100).toFixed(2) + "%";
+        }
+        if (flipChapterHint) {
+          flipChapterHint.textContent = CHAPTER_NAMES[chap] + " · 支持键盘 ← / → 快速翻页";
+        }
+      }
+
+      function renderFlipState() {
+        pages.forEach(function (el) {
+          var p = parseInt(el.getAttribute("data-page"), 10);
+          el.classList.toggle("is-current", p === currentPage);
+        });
+        var label = "第 " + currentPage + " / " + TOTAL_PAGES + " 页";
+        flipCounterTop.textContent = label;
+        flipCounterBottom.textContent = label;
+        prevTop.disabled = currentPage <= 1;
+        prevBottom.disabled = currentPage <= 1;
+        nextTop.disabled = currentPage >= TOTAL_PAGES;
+        nextBottom.disabled = currentPage >= TOTAL_PAGES;
+        updateNavigationIndicators(currentPage);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        body.classList.toggle("mode-strip", mode === "strip");
+        body.classList.toggle("mode-flip", mode === "flip");
+        btnModeStrip.classList.toggle("active", mode === "strip");
+        btnModeFlip.classList.toggle("active", mode === "flip");
+        renderFlipState();
+      }
+
+      function setZoom(zoom) {
+        body.classList.toggle("zoom-width", zoom === "width");
+        body.classList.toggle("zoom-fit", zoom === "fit");
+        btnZoomWidth.classList.toggle("active", zoom === "width");
+        btnZoomFit.classList.toggle("active", zoom === "fit");
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        if (pageNum < 1) { pageNum = 1; }
+        if (pageNum > TOTAL_PAGES) { pageNum = TOTAL_PAGES; }
+        currentPage = pageNum;
+        renderFlipState();
+        if (currentMode === "strip") {
+          var target = document.getElementById("page-" + currentPage);
+          if (target && shouldScroll) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else if (shouldScroll) {
+          var flipNav = document.getElementById("flipNavTop");
+          if (flipNav) {
+            flipNav.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+
+      btnModeStrip.addEventListener("click", function () { setMode("strip"); });
+      btnModeFlip.addEventListener("click", function () { setMode("flip"); });
+      btnZoomWidth.addEventListener("click", function () { setZoom("width"); });
+      btnZoomFit.addEventListener("click", function () { setZoom("fit"); });
+      btnToggleCards.addEventListener("click", function () {
+        cardsExpanded = !cardsExpanded;
+        detailCards.forEach(function (card) { card.open = cardsExpanded; });
+        btnToggleCards.classList.toggle("active", cardsExpanded);
+        btnToggleCards.textContent = cardsExpanded ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      prevTop.addEventListener("click", function () { goToPage(currentPage - 1, true); });
+      nextTop.addEventListener("click", function () { goToPage(currentPage + 1, true); });
+      prevBottom.addEventListener("click", function () { goToPage(currentPage - 1, true); });
+      nextBottom.addEventListener("click", function () { goToPage(currentPage + 1, true); });
+
+      jumpBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          goToPage(p, true);
+        });
+      });
+
+      chapBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var firstPage = parseInt(btn.getAttribute("data-first-page"), 10);
+          var chapNum = parseInt(btn.getAttribute("data-chapter"), 10);
+          if (currentMode === "strip") {
+            var banner = document.getElementById("chapter-" + chapNum);
+            currentPage = firstPage;
+            renderFlipState();
+            if (banner) {
+              banner.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else {
+            goToPage(firstPage, true);
+          }
+        });
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (currentMode !== "flip") { return; }
+        var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") { return; }
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goToPage(currentPage - 1, true);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          goToPage(currentPage + 1, true);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(TOTAL_PAGES, true);
+        }
+      });
+
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(
+          function (entries) {
+            if (currentMode !== "strip") { return; }
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                var p = parseInt(entry.target.getAttribute("data-page"), 10);
+                if (!isNaN(p)) {
+                  currentPage = p;
+                  updateNavigationIndicators(p);
+                }
+              }
+            });
+          },
+          { rootMargin: "-22% 0px -58% 0px", threshold: 0.05 }
+        );
+        pages.forEach(function (el) { observer.observe(el); });
+      }
+
+      renderFlipState();
+    })();
+  </script>
+</body>
+</html>

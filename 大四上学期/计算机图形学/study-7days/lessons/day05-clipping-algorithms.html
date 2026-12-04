@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 5 · 窗口视口与点/线/多边形/文本裁剪 — CS426FZ 计算机图形学</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .tbrl-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      max-width: 420px;
+      margin: 12px auto;
+    }
+    .tbrl-cell {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+      background: var(--surface-alt);
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .tbrl-cell span {
+      display: block;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .tbrl-cell.center {
+      background: var(--success-soft);
+      border: 2px solid var(--success);
+      color: var(--success);
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .lb-panel {
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .sh-case-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .svg-caption {
+      font-size: 13px;
+      color: var(--text-muted);
+      text-align: center;
+      margin-top: 6px;
+    }
+    .pill-ok {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success);
+      font-weight: 700;
+    }
+    .pill-bad {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+      font-weight: 700;
+    }
+    .pill-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS426FZ Computer Graphics</span>
+        <span class="badge">Day 5 / 7 · Clipping</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">← 总控台 Hub</a>
+        <a href="../reference/cs426-exam-cheatsheet.html">考前速查表</a>
+        <a href="./day04-primitives-lines-filling.html">← Day 4</a>
+        <a href="./day06-rendering-lighting-shading.html">Day 6 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Hero & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Lecture 4 (pp. 1–69)</span>
+        <span class="badge">Assignment 5 (Cohen-Sutherland)</span>
+        <span class="badge badge-exam">2024 Exam Q4(a) + Q4(b) · 13 / 20 Marks</span>
+      </div>
+      <h1>Day 5 · 窗口视口与点、线、多边形、文本裁剪</h1>
+      <p class="hook-text">
+        裁剪（Clipping）决定世界坐标系中哪些图元落在视窗内应予保留、哪些位于窗口外必须剔除。本课直接锁定 <strong>2024 真题 Q4(a) 文本裁剪（6 分）与 Q4(b) 点裁剪算法（7 分）——合计 13/20 分</strong>，同时彻底打通 Assignment 5 必考的 Cohen-Sutherland（TBRL 9 区编码）、Liang-Barsky 参数法、Midpoint 细分、Sutherland-Hodgman 四情形及 Weiler-Atherton 凹多边形裁剪。
+      </p>
+    </section>
+
+    <!-- 2. Window, Viewport & Point Clipping (Exam Q4b) -->
+    <section class="section-card">
+      <h2>1. 窗口、视口与点裁剪（Window, Viewport &amp; Point Clipping）</h2>
+      <p class="transition-in">在写任何裁剪公式之前，先分清“看什么（Window）”与“画在哪（Viewport）”，再拿下 2024 真题 Q4(b) 的 7 分送分题。</p>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>World Coordinate System（世界坐标系）</h4>
+          <p>定义完整待显示图形或场景的坐标空间（2D 屏幕可看作二维坐标系，无法一次性显示全部无限场景）。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Window / Clipping Window（裁剪窗口）</h4>
+          <p>世界坐标系中选定的矩形区域 <span class="math">(x<sub>wmin</sub>, x<sub>wmax</sub>, y<sub>wmin</sub>, y<sub>wmax</sub>)</span>，定义<strong>要看什么（WHAT is to be viewed）</strong>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Viewport（视口）</h4>
+          <p>输出显示设备上用于映射窗口的区域，定义<strong>显示在哪里（WHERE it is displayed on the output device）</strong>。</p>
+        </div>
+      </div>
+
+      <h3>裁剪的 5 大核心应用（Applications of Clipping · Lecture 4 p. 6）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>视图提取与三维消隐</h4>
+          <ul>
+            <li><strong>提取局部场景</strong>：Extracting part of a defined scene for viewing。</li>
+            <li><strong>三维可见面识别</strong>：Identifying visible surfaces in three-dimensional views。</li>
+            <li><strong>分离图像关键区</strong>：Separating the important part of an image。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>窗口系统与交互绘图</h4>
+          <ul>
+            <li><strong>多窗口显示</strong>：Displaying a multi-window environment（如桌面多窗口重叠）。</li>
+            <li><strong>绘图编辑选区</strong>：Drawing &amp; painting operations selecting regions for <em>copying, moving, erasing, or duplicating</em>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>点裁剪（Point Clipping）—— 2024 真题 Q4(b) 核心考点（7 Marks）</h3>
+      <p>
+        <strong>定义（Definition）</strong>：Point clipping 用于判断二维点 <span class="math">A = (p, q)</span> 位于视窗（Window）内部还是外部。若点在窗口内则直接显示（无需裁剪）；只要有一条边界条件不满足，点即位于窗口外，必须移除（Clip / Remove）。
+      </p>
+
+      <div class="formula-box">
+        <strong>点裁剪 4 项充要不等式（Four Inequations）：</strong><br>
+        <span class="math">x<sub>wmin</sub> ≤ p ≤ x<sub>wmax</sub></span> &nbsp;<strong>AND</strong>&nbsp; <span class="math">y<sub>wmin</sub> ≤ q ≤ y<sub>wmax</sub></span><br>
+        拆分为 4 个独立条件：① <span class="math">x<sub>wmin</sub> ≤ P</span> &nbsp;|&nbsp; ② <span class="math">P ≤ x<sub>wmax</sub></span>（即 <span class="math">x<sub>wmax</sub> ≥ P</span>） &nbsp;|&nbsp; ③ <span class="math">y<sub>wmin</sub> ≤ Q</span> &nbsp;|&nbsp; ④ <span class="math">Q ≤ y<sub>wmax</sub></span>（即 <span class="math">y<sub>wmax</sub> ≥ Q</span>）
+      </div>
+
+      <div class="grid-2" style="align-items:center;">
+        <div class="mini-card">
+          <h4>Point Clipping 5 步标准算法（Lecture 4 pp. 13–14）</h4>
+          <ul>
+            <li><strong>Step 1</strong>：设定裁剪窗口的边界坐标 <span class="math">(x<sub>wmin</sub>, x<sub>wmax</sub>)</span> 与 <span class="math">(y<sub>wmin</sub>, y<sub>wmax</sub>)</span>。</li>
+            <li><strong>Step 2</strong>：输入/设定给定点的坐标 <span class="math">(P, Q)</span>。</li>
+            <li><strong>Step 3</strong>：逐一检验上述 4 项不等式条件。</li>
+            <li><strong>Step 4</strong>：<code>If</code> 点坐标同时位于 <span class="math">[x<sub>wmin</sub>, x<sub>wmax</sub>]</span> 且 <span class="math">[y<sub>wmin</sub>, y<sub>wmax</sub>]</span> 之间 → <strong>Point is inside, display the point</strong>；<code>Else</code> → <strong>Remove / clip the point</strong>。</li>
+            <li><strong>Step 5</strong>：<strong>Stop</strong>。</li>
+          </ul>
+        </div>
+        <div class="canvas-stage" style="flex-direction:column;padding:12px;">
+          <svg viewBox="0 0 380 240" width="380" height="240" role="img" aria-label="Point clipping window inequalities diagram">
+            <rect x="0" y="0" width="380" height="240" fill="#ffffff"/>
+            <!-- Axes -->
+            <line x1="28" y1="210" x2="360" y2="210" stroke="#475569" stroke-width="1.5"/>
+            <line x1="28" y1="210" x2="28" y2="16" stroke="#475569" stroke-width="1.5"/>
+            <text x="352" y="228" font-size="13" font-weight="700" fill="#0f172a">X</text>
+            <text x="12" y="24" font-size="13" font-weight="700" fill="#0f172a">Y</text>
+            <!-- Dashed window extensions -->
+            <line x1="110" y1="210" x2="110" y2="170" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.2"/>
+            <line x1="270" y1="210" x2="270" y2="170" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.2"/>
+            <line x1="28" y1="170" x2="110" y2="170" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.2"/>
+            <line x1="28" y1="60" x2="110" y2="60" stroke="#94a3b8" stroke-dasharray="4 3" stroke-width="1.2"/>
+            <!-- Clipping Window -->
+            <rect x="110" y="60" width="160" height="110" fill="#ecfdf5" stroke="#047857" stroke-width="2.5"/>
+            <text x="190" y="82" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">Clipping Window</text>
+            <!-- Boundary labels -->
+            <text x="110" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">xwmin</text>
+            <text x="270" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">xwmax</text>
+            <text x="32" y="174" font-size="12" font-weight="700" fill="#1d4ed8">ywmin</text>
+            <text x="32" y="56" font-size="12" font-weight="700" fill="#1d4ed8">ywmax</text>
+            <!-- Inside point -->
+            <circle cx="190" cy="122" r="5.5" fill="#047857"/>
+            <text x="190" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">A(p, q) Inside ✓</text>
+            <!-- Outside points -->
+            <circle cx="72" cy="115" r="5" fill="#b91c1c"/>
+            <text x="72" y="103" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">p &lt; xwmin ✗</text>
+            <circle cx="318" cy="115" r="5" fill="#b91c1c"/>
+            <text x="318" y="103" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">p &gt; xwmax ✗</text>
+            <circle cx="190" cy="34" r="5" fill="#b91c1c"/>
+            <text x="200" y="38" font-size="12" font-weight="700" fill="#b91c1c">q &gt; ywmax ✗</text>
+            <circle cx="190" cy="193" r="5" fill="#b91c1c"/>
+            <text x="200" y="197" font-size="12" font-weight="700" fill="#b91c1c">q &lt; ywmin ✗</text>
+          </svg>
+          <div class="svg-caption">考场手绘标准图：画出坐标轴、矩形窗口四边界，并标出 1 个内部保留点与 4 个外部越界点。</div>
+        </div>
+      </div>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">2024 Exam Q4(b) 满分答题结构（7 Marks）</span>
+        考题：<em>"What is point clipping, explain the point clipping algorithm."</em> 拿到 7/7 分需包含 4 块：① 点裁剪定义（判断点在视窗内外，外则剔除）；② 窗口边界 <span class="math">(x<sub>wmin</sub>, x<sub>wmax</sub>, y<sub>wmin</sub>, y<sub>wmax</sub>)</span> 与 4 项不等式；③ 完整的 Step 1–Step 5 伪代码/算法步骤；④ 附带上方坐标系示意图。
+      </div>
+    </section>
+
+    <!-- 3. Signature Interactive Sandbox #1: Unified Cohen-Sutherland TBRL & Liang-Barsky Lab -->
+    <section class="section-card">
+      <h2>2. 交互沙盒 #1：Cohen-Sutherland (TBRL) 与 Liang-Barsky 直线/点裁剪实验室</h2>
+      <p class="transition-in">先通过拖拽端点直觉体验 9 宫格 TBRL 位运算判定与参数区间 [t<sub>1</sub>, t<sub>2</sub>] 收缩，再学习完整公式与真题例题。</p>
+
+      <div class="sandbox">
+        <div class="preset-row" role="group" aria-label="Line clipping presets and mode toggle">
+          <strong style="font-size:13.5px;color:#0f172a;">快捷预设：</strong>
+          <button type="button" class="btn" id="presetVisible" aria-label="Preset completely visible line">Completely Visible</button>
+          <button type="button" class="btn" id="presetReject" aria-label="Preset trivially rejected line">Trivially Rejected (AND≠0)</button>
+          <button type="button" class="btn active" id="presetClip" aria-label="Preset line needing clipping">Needs Clipping</button>
+          <button type="button" class="btn" id="presetCorner" aria-label="Preset diagonal outside to outside passing through corner">Diagonal Out→Out (Corner)</button>
+          <button type="button" class="btn btn-reset" id="resetLineLab" aria-label="Reset line clipping lab">Reset</button>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Algorithm visualization mode">
+          <strong style="font-size:13.5px;color:#0f172a;">算法视图切换：</strong>
+          <button type="button" class="btn active" id="modeCS" aria-label="Cohen-Sutherland TBRL mode">Cohen-Sutherland TBRL</button>
+          <button type="button" class="btn" id="modeLB" aria-label="Liang-Barsky t1 t2 bar mode">Liang-Barsky t1 / t2 Bar</button>
+          <span style="font-size:13px;color:#475569;">窗口固定：<span class="math">x<sub>wmin</sub>=20, x<sub>wmax</sub>=80, y<sub>wmin</sub>=20, y<sub>wmax</sub>=80</span></span>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="slX1">P<sub>1</sub>.x = <span id="valX1">10</span></label>
+            <input type="range" id="slX1" min="0" max="100" step="1" value="10" aria-label="P1 x coordinate">
+          </div>
+          <div class="control-group">
+            <label for="slY1">P<sub>1</sub>.y = <span id="valY1">30</span></label>
+            <input type="range" id="slY1" min="0" max="100" step="1" value="30" aria-label="P1 y coordinate">
+          </div>
+          <div class="control-group">
+            <label for="slX2">P<sub>2</sub>.x = <span id="valX2">40</span></label>
+            <input type="range" id="slX2" min="0" max="100" step="1" value="40" aria-label="P2 x coordinate">
+          </div>
+          <div class="control-group">
+            <label for="slY2">P<sub>2</sub>.y = <span id="valY2">90</span></label>
+            <input type="range" id="slY2" min="0" max="100" step="1" value="90" aria-label="P2 y coordinate">
+          </div>
+        </div>
+
+        <div class="canvas-stage" style="flex-direction:column;">
+          <canvas id="lineClipCanvas" width="660" height="400" aria-label="Interactive Cohen-Sutherland and Liang-Barsky 9-region canvas"></canvas>
+        </div>
+
+        <div class="readout-bar" id="lineReadoutPills"></div>
+
+        <div class="lb-panel" id="lbDetailPanel">
+          <div id="lbBarWrap" style="margin-bottom:8px;"></div>
+          <div id="lbTableWrap"></div>
+        </div>
+      </div>
+
+      <div class="callout callout-tip">
+        <span class="callout-title">动手发现核心陷阱！</span>
+        先点 <strong>Diagonal Out→Out (Corner)</strong>（<span class="math">P<sub>1</sub>(10,65) → P<sub>2</sub>(40,95)</span>），观察两端点都在窗外却切过左上角；接着把 <strong>P<sub>1</sub>.y 拉高到 76</strong>（<span class="math">P<sub>1</sub>(10,76) → P<sub>2</sub>(40,95)</span>），你会看到 <code>AND == 0000</code> 仍然成立，但直线实际上<strong>完全擦过窗口左上角外侧</strong>（Liang-Barsky 给出 <span class="math">t<sub>1</sub> &gt; t<sub>2</sub></span>）！
+      </div>
+    </section>
+
+    <!-- 4. Three Line Clipping Algorithms -->
+    <section class="section-card">
+      <h2>3. 三大直线裁剪算法：规则、公式与真题例题</h2>
+      <p class="transition-in">理解可视化机制后，将 Lecture 4 中的三种直线裁剪算法按“判定逻辑 → 核心公式 → 易错对比”彻底固化。</p>
+
+      <h3>3.1 Cohen-Sutherland 直线裁剪算法（Assignment 5 编程必考）</h3>
+      <p>
+        由 <strong>Danny Cohen</strong> 与 <strong>Ivan Sutherland</strong> 提出。将视窗所在平面向四周延伸划分为 <strong>9 个区域</strong>，并用 4 位二进制码按 <strong>TBRL（Top, Bottom, Right, Left）</strong> 顺序编码：落入某越界区则对应位为 <code>1</code>，否则为 <code>0</code>。
+      </p>
+
+      <div class="tbrl-grid" aria-label="TBRL 9 region code grid">
+        <div class="tbrl-cell">1001<span>Top-Left</span></div>
+        <div class="tbrl-cell">1000<span>Top (y &gt; y<sub>wmax</sub>)</span></div>
+        <div class="tbrl-cell">1010<span>Top-Right</span></div>
+        <div class="tbrl-cell">0001<span>Left (x &lt; x<sub>wmin</sub>)</span></div>
+        <div class="tbrl-cell center">0000<span>Window (Inside)</span></div>
+        <div class="tbrl-cell">0010<span>Right (x &gt; x<sub>wmax</sub>)</span></div>
+        <div class="tbrl-cell">0101<span>Bottom-Left</span></div>
+        <div class="tbrl-cell">0100<span>Bottom (y &lt; y<sub>wmin</sub>)</span></div>
+        <div class="tbrl-cell">0110<span>Bottom-Right</span></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Step 1–3：位运算三分类判定</h4>
+          <ul>
+            <li><strong>Step 1</strong>：计算两端点区域码 <span class="math">code(P<sub>1</sub>), code(P<sub>2</sub>)</span>。</li>
+            <li><strong>Step 2</strong>：执行按位或 <code>OR = code(P1) | code(P2)</code>。</li>
+            <li><strong>Step 3a（全可见）</strong>：若 <code>OR == 0000</code> → <strong>Completely Visible（直接接受）</strong>。</li>
+            <li><strong>Step 3b（全不可见）</strong>：否则计算 <code>AND = code(P1) &amp; code(P2)</code>；若 <code>AND ≠ 0000</code> → 两点同在某一外侧，<strong>Completely Invisible（平凡拒绝）</strong>。</li>
+            <li><strong>Step 3c（待裁剪）</strong>：若 <code>AND == 0000</code> → 进入 Step 4 边界求交裁剪！</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>Step 4：四条边界交点公式（Lecture 4 pp. 24–27）</h4>
+          <p style="margin-bottom:6px;">先求直线斜率：<span class="math">m = (y<sub>1</sub> − y<sub>0</sub>) / (x<sub>1</sub> − x<sub>0</sub>)</span></p>
+          <ul>
+            <li><strong>左边界（x = x<sub>wmin</sub>）</strong>：<span class="math">y = y<sub>1</sub> + m(x<sub>wmin</sub> − x<sub>1</sub>)</span></li>
+            <li><strong>右边界（x = x<sub>wmax</sub>）</strong>：<span class="math">y = y<sub>1</sub> + m(x<sub>wmax</sub> − x<sub>1</sub>)</span></li>
+            <li><strong>上边界（y = y<sub>wmax</sub>）</strong>：<span class="math">x = x<sub>1</sub> + (y<sub>wmax</sub> − y<sub>1</sub>) / m</span></li>
+            <li><strong>下边界（y = y<sub>wmin</sub>）</strong>：<span class="math">x = x<sub>1</sub> + (y<sub>wmin</sub> − y<sub>1</sub>) / m</span></li>
+          </ul>
+          <p style="margin-top:6px;font-size:13px;color:#475569;">课件写法记为 <span class="math">y<sub>0</sub> = y<sub>1</sub> + m(x<sub>0</sub> − x<sub>1</sub>)</span> 与 <span class="math">x<sub>0</sub> = x<sub>1</sub> + (y<sub>0</sub> − y<sub>1</sub>)/m</span>，其中已知边界坐标代入 <span class="math">x<sub>0</sub></span> 或 <span class="math">y<sub>0</sub></span>。</p>
+        </div>
+      </div>
+
+      <h3>Lecture 4 pp. 28–30 经典 6 条线段例题速查表</h3>
+      <table class="data-table">
+        <thead>
+          <tr><th>线段</th><th>端点 1 编码</th><th>端点 2 编码</th><th>OR 结果</th><th>AND 结果</th><th>最终类别（Lecture 4 结论）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>AB</strong></td><td><code>A = 0000</code></td><td><code>B = 1010</code></td><td><code>1010</code></td><td><code>0000</code></td><td>Clipped case（部分可见，需裁剪）</td></tr>
+          <tr><td><strong>CD</strong></td><td><code>C = 0000</code></td><td><code>D = 0000</code></td><td><code>0000</code></td><td>—</td><td>Completely visible（完全可见）</td></tr>
+          <tr><td><strong>EF</strong></td><td><code>E = 0100</code></td><td><code>F = 0100</code></td><td><code>0100</code></td><td><code>0100 ≠ 0</code></td><td>Completely invisible（完全不可见）</td></tr>
+          <tr><td><strong>GH</strong></td><td><code>G = 0001</code></td><td><code>H = 0000</code></td><td><code>0001</code></td><td><code>0000</code></td><td>Clipped case（需与左边界求交）</td></tr>
+          <tr><td><strong>IJ</strong></td><td><code>I = 0000</code></td><td><code>J = 0010</code></td><td><code>0010</code></td><td><code>0000</code></td><td>Clipped case（需与右边界求交）</td></tr>
+          <tr><td><strong>KL</strong></td><td><code>K = 1000</code></td><td><code>L = 1000</code></td><td><code>1000</code></td><td><code>1000 ≠ 0</code></td><td>Completely invisible（同在上侧外部）</td></tr>
+        </tbody>
+      </table>
+
+      <h3>3.2 Liang-Barsky 参数直线裁剪算法（Lecture 4 pp. 32–36）</h3>
+      <p>
+        用参数方程 <span class="math">x(t) = x<sub>1</sub> + t·Δx</span>、<span class="math">y(t) = y<sub>1</sub> + t·Δy</span>（<span class="math">0 ≤ t ≤ 1</span>，其中 <span class="math">Δx = x<sub>2</sub> − x<sub>1</sub></span>, <span class="math">Δy = y<sub>2</sub> − y<sub>1</sub></span>）把四条边界不等式统一写成 <span class="math">t · p<sub>k</sub> ≤ q<sub>k</sub></span>（<span class="math">k = 1, 2, 3, 4</span>）：
+      </p>
+      <table class="data-table">
+        <thead>
+          <tr><th>k</th><th>对应边界</th><th>p<sub>k</sub></th><th>q<sub>k</sub></th><th>几何含义与区间更新（初始 t<sub>1</sub>=0, t<sub>2</sub>=1）</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td>Left（左）</td><td><span class="math">p<sub>1</sub> = −Δx</span></td><td><span class="math">q<sub>1</sub> = x<sub>1</sub> − x<sub>wmin</sub></span></td><td rowspan="4" style="vertical-align:middle;">
+            • 若 <span class="math">p<sub>k</sub> = 0</span>（平行边界）且 <span class="math">q<sub>k</sub> &lt; 0</span> → <strong>完全在窗外，直接丢弃</strong>。<br>
+            • 若 <span class="math">p<sub>k</sub> &lt; 0</span>（进入窗口）→ <span class="math">t<sub>1</sub> = max(t<sub>1</sub>, q<sub>k</sub> / p<sub>k</sub>)</span>。<br>
+            • 若 <span class="math">p<sub>k</sub> &gt; 0</span>（离开窗口）→ <span class="math">t<sub>2</sub> = min(t<sub>2</sub>, q<sub>k</sub> / p<sub>k</sub>)</span>。<br>
+            • 最终若 <span class="math">t<sub>1</sub> &lt; t<sub>2</sub></span> → 保留 <span class="math">[t<sub>1</sub>, t<sub>2</sub>]</span> 对应线段（若 t<sub>1</sub> 改变说明 P<sub>1</sub> 在外；若 t<sub>2</sub> 改变说明 P<sub>2</sub> 在外）；若 <span class="math">t<sub>1</sub> &gt; t<sub>2</sub></span> → <strong>完全在窗外</strong>。
+          </td></tr>
+          <tr><td>2</td><td>Right（右）</td><td><span class="math">p<sub>2</sub> = +Δx</span></td><td><span class="math">q<sub>2</sub> = x<sub>wmax</sub> − x<sub>1</sub></span></td></tr>
+          <tr><td>3</td><td>Bottom（下）</td><td><span class="math">p<sub>3</sub> = −Δy</span></td><td><span class="math">q<sub>3</sub> = y<sub>1</sub> − y<sub>wmin</sub></span></td></tr>
+          <tr><td>4</td><td>Top（上）</td><td><span class="math">p<sub>4</sub> = +Δy</span></td><td><span class="math">q<sub>4</sub> = y<sub>wmax</sub> − y<sub>1</sub></span></td></tr>
+        </tbody>
+      </table>
+
+      <h3>3.3 Midpoint Subdivision 中点细分算法（Lecture 4 pp. 37–41）</h3>
+      <p>
+        与 Cohen-Sutherland 同样先用 <strong>TBRL 的 OR / AND</strong> 将线段分为 Visible、Invisible 和 Partially Visible 三类。区别在于：面对部分可见线段时<strong>不求斜率与除法交点</strong>，而是递归计算中点 <span class="math">X<sub>m</sub> = (x<sub>1</sub> + x<sub>2</sub>)/2</span>、<span class="math">Y<sub>m</sub> = (y<sub>1</sub> + y<sub>2</sub>)/2</span> 将线段二分，持续检测子段直到逼近窗口边界（硬件仅需移位运算即可实现）。
+      </p>
+
+      <table class="data-table">
+        <thead>
+          <tr><th>算法对比</th><th>核心机制</th><th>主要运算</th><th>优势与考试定位</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Cohen-Sutherland</strong></td><td>9 区 TBRL 位编码 + OR/AND + 斜率求交</td><td>位运算 + 乘除求交</td><td>概念清晰，平凡接受/拒绝极快；<strong>Assignment 5 必考编程</strong>。</td></tr>
+          <tr><td><strong>Liang-Barsky</strong></td><td>参数方程 <span class="math">t·p<sub>k</sub> ≤ q<sub>k</sub></span> 收缩 <span class="math">[t<sub>1</sub>, t<sub>2</sub>]</span></td><td>4 次比值 <span class="math">q<sub>k</sub>/p<sub>k</sub></span></td><td>一次更新即得最终端点，比 Cohen-Sutherland 更高效。</td></tr>
+          <tr><td><strong>Midpoint Subdivision</strong></td><td>TBRL 分类 + 递归二分中点</td><td>仅加法与除 2（右移）</td><td>避开斜率除法，适合纯整数/硬件流水实现。</td></tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">高频失分陷阱（Common Pitfalls）</span>
+        <strong>陷阱 1（TBRL 位顺序混淆）</strong>：部分外部教材用 LRTB，但 <strong>CS426FZ 课件与 Assignment 5 严格采用 TBRL（上-下-右-左）</strong>！记住 <code>Top=1000, Bottom=0100, Right=0010, Left=0001</code>，千万别把左和右写反。<br>
+        <strong>陷阱 2（误以为 AND == 0000 等于必定可见）</strong>：<code>AND == 0000</code> 只表示“两点不在同一外侧，无法平凡拒绝”，<strong>并不保证线段一定穿过窗口</strong>（例如跨过左上角外侧的斜线），必须求交或用 <span class="math">t<sub>1</sub> &lt; t<sub>2</sub></span> 复核！
+      </div>
+    </section>
+
+    <!-- 5. Polygon Clipping: Sutherland-Hodgman vs Weiler-Atherton -->
+    <section class="section-card">
+      <h2>4. 多边形裁剪：Sutherland-Hodgman 四情形 vs Weiler-Atherton</h2>
+      <p class="transition-in">多边形是由首尾相连的边与顶点组成的封闭二维图形；直接对每条边做直线裁剪会导致轮廓断裂，因此需要维护有序顶点表。</p>
+
+      <h3>4.1 Sutherland-Hodgman 多边形裁剪算法（Lecture 4 pp. 45–53）</h3>
+      <p>
+        采用 <strong>4 级流水线顺序裁剪</strong>：依次经过 <strong>Case 1 Left Clip → Case 2 Right Clip → Case 3 Top Clip → Case 4 Bottom Clip</strong>，<strong>上一阶段的输出顶点列表直接作为下一阶段的输入列表</strong>。在每一个单边界裁剪阶段，按顺序检查每条有向边 <span class="math">(v<sub>1</sub> → v<sub>2</sub>)</span>，严格遵循以下 <strong>4 种情形</strong>：
+      </p>
+
+      <div class="grid-4">
+        <div class="mini-card">
+          <h4>1. Outside → Inside</h4>
+          <p>起点在窗外、终点在窗内。<br><strong>输出</strong>：交点 <span class="math">v'<sub>1</sub></span> <strong>和</strong> 终点 <span class="math">v<sub>2</sub></span>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>2. Inside → Inside</h4>
+          <p>两端点均在窗内。<br><strong>输出</strong>：仅输出终点 <span class="math">v<sub>2</sub></span>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>3. Inside → Outside</h4>
+          <p>起点在窗内、终点在窗外。<br><strong>输出</strong>：仅输出交点 <span class="math">v'<sub>1</sub></span>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>4. Outside → Outside</h4>
+          <p>两端点均在窗外。<br><strong>输出</strong>：<strong>无输出（Nothing）</strong>。</p>
+        </div>
+      </div>
+
+      <div class="callout callout-tip">
+        <span class="callout-title">1 秒死记口诀（Never Mix Up the 4 Cases）</span>
+        只看两条规则：① 只要边<strong>跨越了边界</strong>（一内一外），必输出交点 <span class="math">v'</span>；② 只要<strong>第二顶点 <span class="math">v<sub>2</sub></span> 在窗内</strong>，必输出 <span class="math">v<sub>2</sub></span>（且跨界进入时先输 <span class="math">v'</span> 再输 <span class="math">v<sub>2</sub></span>）。由此 4 种情况零误差推导！
+      </div>
+
+      <!-- Interactive Sutherland-Hodgman 4-Case Explorer -->
+      <div class="sandbox">
+        <div class="preset-row" role="group" aria-label="Sutherland-Hodgman 4 edge cases">
+          <strong style="font-size:13.5px;color:#0f172a;">交互验证 Sutherland-Hodgman 4 情形：</strong>
+          <button type="button" class="btn sh-case-btn active" data-sh="0" aria-label="Case 1 Outside to Inside">1. Out → In</button>
+          <button type="button" class="btn sh-case-btn" data-sh="1" aria-label="Case 2 Inside to Inside">2. In → In</button>
+          <button type="button" class="btn sh-case-btn" data-sh="2" aria-label="Case 3 Inside to Outside">3. In → Out</button>
+          <button type="button" class="btn sh-case-btn" data-sh="3" aria-label="Case 4 Outside to Outside">4. Out → Out</button>
+          <button type="button" class="btn btn-reset" id="resetShCase" aria-label="Reset Sutherland-Hodgman case explorer">Reset</button>
+        </div>
+        <div class="canvas-stage" style="padding:10px;">
+          <svg id="shCaseSvg" viewBox="0 0 600 170" width="600" height="170" role="img" aria-label="Sutherland-Hodgman edge case visualizer"></svg>
+        </div>
+        <div class="readout-bar" id="shCaseReadout"></div>
+      </div>
+
+      <h3>4.2 Weiler-Atherton 凹多边形裁剪算法（Lecture 4 pp. 54–61）</h3>
+      <div class="callout callout-pitfall">
+        <span class="callout-title">为什么需要 Weiler-Atherton？（Sutherland-Hodgman 凹多边形缺陷）</span>
+        当裁剪一个<strong>凹多边形（Concave Polygon）</strong>且它在窗内被截断成 2 个独立区域时，Sutherland-Hodgman 只能输出单一顶点表，会在两块独立区域之间留下一条沿窗口边界的<strong>多余零宽连线（Spurious Edge）</strong>。Weiler-Atherton 通过双表追踪彻底解决凹多边形分裂问题！
+      </div>
+
+      <div class="grid-2" style="align-items:center;">
+        <div class="mini-card">
+          <h4>Weiler-Atherton 核心步骤（Lecture 4 pp. 55–57）</h4>
+          <ul>
+            <li><strong>Step 1</strong>：计算全部交点并标记 <strong>Entering（进入）</strong> 或 <strong>Exiting（离开）</strong> 状态（<span class="math">I<sub>1</sub>, I<sub>2</sub>, …, I<sub>n</sub></span>）。</li>
+            <li><strong>Step 2–3</strong>：建立两张有序表——<strong>Subject Polygon 表</strong>（被裁多边形顶点）与 <strong>Clip Polygon 表</strong>（窗口顶点 <span class="math">C<sub>1</sub>C<sub>2</sub>C<sub>3</sub>C<sub>4</sub></span>），把交点按顺序插入对应边之间。</li>
+            <li><strong>Step 4</strong>：从未访问的 <strong>Entering 交点</strong>出发，沿 Subject 表前进直到遇到 <strong>Exiting 交点</strong>。</li>
+            <li><strong>Step 5</strong>：在 Exiting 交点<strong>切换至 Clip 表</strong>前进，直至回到刚才的 Entering 起点，闭合形成一个独立裁剪多边形。</li>
+            <li><strong>Step 6–7</strong>：重复追踪其余未访问的 Entering 交点，直到所有交点均被访问后停止。</li>
+          </ul>
+        </div>
+        <div class="canvas-stage" style="flex-direction:column;padding:12px;">
+          <svg viewBox="0 0 380 250" width="380" height="250" role="img" aria-label="Weiler-Atherton concave polygon ABCDEFG split into two regions">
+            <rect x="0" y="0" width="380" height="250" fill="#ffffff"/>
+            <!-- Clip Window C1 C2 C3 C4 -->
+            <rect x="120" y="34" width="220" height="176" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="6 3"/>
+            <text x="114" y="28" font-size="12" font-weight="700" fill="#1d4ed8">C1</text>
+            <text x="344" y="28" font-size="12" font-weight="700" fill="#1d4ed8">C2</text>
+            <text x="344" y="224" font-size="12" font-weight="700" fill="#1d4ed8">C3</text>
+            <text x="112" y="224" font-size="12" font-weight="700" fill="#1d4ed8">C4</text>
+            <!-- Original Concave Polygon ABCDEFG outline (dashed crimson) -->
+            <polygon points="44,72 225,58 242,102 68,118 228,142 232,188 46,168" fill="none" stroke="#b91c1c" stroke-width="1.6" stroke-dasharray="5 3"/>
+            <!-- Clipped Region 1: A', B, C, D', A' -->
+            <polygon points="120,66 225,58 242,102 120,113" fill="rgba(4,120,87,0.18)" stroke="#047857" stroke-width="2.5"/>
+            <text x="182" y="90" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">Region 1</text>
+            <!-- Clipped Region 2: E', E, F, F', E' -->
+            <polygon points="120,126 228,142 232,188 120,176" fill="rgba(4,120,87,0.18)" stroke="#047857" stroke-width="2.5"/>
+            <text x="182" y="164" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">Region 2</text>
+            <!-- Vertices -->
+            <circle cx="44" cy="72" r="3.5" fill="#b91c1c"/><text x="30" y="70" font-size="12" font-weight="700" fill="#b91c1c">A</text>
+            <circle cx="225" cy="58" r="4" fill="#047857"/><text x="231" y="54" font-size="12" font-weight="700" fill="#047857">B</text>
+            <circle cx="242" cy="102" r="4" fill="#047857"/><text x="249" y="104" font-size="12" font-weight="700" fill="#047857">C</text>
+            <circle cx="68" cy="118" r="3.5" fill="#b91c1c"/><text x="54" y="124" font-size="12" font-weight="700" fill="#b91c1c">D</text>
+            <circle cx="228" cy="142" r="4" fill="#047857"/><text x="236" y="144" font-size="12" font-weight="700" fill="#047857">E</text>
+            <circle cx="232" cy="188" r="4" fill="#047857"/><text x="239" y="194" font-size="12" font-weight="700" fill="#047857">F</text>
+            <circle cx="46" cy="168" r="3.5" fill="#b91c1c"/><text x="30" y="174" font-size="12" font-weight="700" fill="#b91c1c">G</text>
+            <!-- Intersections -->
+            <circle cx="120" cy="66" r="4.5" fill="#b45309"/><text x="125" y="61" font-size="12" font-weight="700" fill="#b45309">A'(In)</text>
+            <circle cx="120" cy="113" r="4.5" fill="#b45309"/><text x="125" y="110" font-size="12" font-weight="700" fill="#b45309">D'(Out)</text>
+            <circle cx="120" cy="126" r="4.5" fill="#b45309"/><text x="125" y="136" font-size="12" font-weight="700" fill="#b45309">E'(In)</text>
+            <circle cx="120" cy="176" r="4.5" fill="#b45309"/><text x="125" y="191" font-size="12" font-weight="700" fill="#b45309">F'(Out)</text>
+            <text x="190" y="242" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Iter 1: A'→B→C→D'→A' &nbsp;|&nbsp; Iter 2: E'→E→F→F'→E'</text>
+          </svg>
+          <div class="svg-caption">Lecture 4 pp. 58–61 例题：凹多边形 ABCDEFG 分裂为两个独立闭合区域，无多余边界连线。</div>
+        </div>
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr><th>比较维度</th><th>Sutherland-Hodgman</th><th>Weiler-Atherton</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>算法结构</strong></td><td>4 阶段串行（Left → Right → Top → Bottom）</td><td>Subject 表 + Clip 表双循环链表，在 Exit 处切表</td></tr>
+          <tr><td><strong>凹多边形表现</strong></td><td>可能产生多余零宽边界连线（输出单一列表）</td><td><strong>完美支持凹多边形</strong>，可输出多个独立闭合子多边形</td></tr>
+          <tr><td><strong>裁剪窗口形状</strong></td><td>仅限凸裁剪窗口（如矩形）</td><td>支持任意凹/凸多边形裁剪窗口</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 6. Text Clipping (2024 Exam Q4a) + Interactive Sandbox #2 -->
+    <section class="section-card">
+      <h2>5. 文本裁剪（2024 真题 Q4a）与交互沙盒 #2</h2>
+      <p class="transition-in">文本裁剪用于移除视窗外的字符串部分，2024 真题 Q4(a) 直接要求对比前两种策略并附示意图——先掌握核心特征，再在下方沙盒中实时拖动体验！</p>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>1. All-or-none String-Clipping</h4>
+          <p>以<strong>整个字符串的外接矩形（Bounding Rectangle）</strong>与窗口比较：全在窗内才保留，只要任意部分越界/重叠即<strong>整串丢弃</strong>。<strong>速度最快（Fastest）</strong>！</p>
+        </div>
+        <div class="mini-card">
+          <h4>2. All-or-none Character-Clipping</h4>
+          <p>以<strong>每个独立字符的边界框</strong>与窗口比较：完全在窗内的字符保留，<strong>仅丢弃跨界或位于窗外的字符</strong>，避免整串被误杀。</p>
+        </div>
+        <div class="mini-card">
+          <h4>3. Individual Character Clipping</h4>
+          <p>将由线段组成的轮廓字体（Outline Character Fonts）视为<strong>直线集合</strong>，对跨界字符直接用直线裁剪算法<strong>截去窗外笔画</strong>，精度最高但开销最大。</p>
+        </div>
+      </div>
+
+      <!-- Exam-redrawable SVG diagram contrasting all 3 text clipping modes -->
+      <div class="canvas-stage" style="flex-direction:column;margin:14px 0;padding:12px;">
+        <svg viewBox="0 0 760 225" width="760" height="225" role="img" aria-label="Exam diagram comparing All-or-none string, All-or-none character, and Individual character clipping">
+          <rect x="0" y="0" width="760" height="225" fill="#ffffff"/>
+          <!-- Panel 1: All-or-none String -->
+          <text x="125" y="20" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1d4ed8">1. All-or-None String (Fastest)</text>
+          <!-- Before -->
+          <text x="18" y="42" font-size="12" font-weight="700" fill="#475569">Before:</text>
+          <rect x="75" y="30" width="130" height="62" fill="#f8fafc" stroke="#1d4ed8" stroke-width="2"/>
+          <rect x="132" y="45" width="104" height="32" fill="none" stroke="#b91c1c" stroke-dasharray="4 2" stroke-width="1.5"/>
+          <text x="137" y="68" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#0f172a">STRING</text>
+          <!-- Arrow -->
+          <text x="140" y="112" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b91c1c">↓ Overlaps → Discard ALL</text>
+          <!-- After -->
+          <text x="18" y="138" font-size="12" font-weight="700" fill="#475569">After:</text>
+          <rect x="75" y="124" width="130" height="62" fill="#fef2f2" stroke="#1d4ed8" stroke-width="2"/>
+          <text x="140" y="160" text-anchor="middle" font-size="13" font-weight="700" fill="#b91c1c">(Empty — String Clipped)</text>
+          <text x="125" y="208" text-anchor="middle" font-size="12" fill="#475569">整串包围盒越界 → 整串消失</text>
+
+          <!-- Divider 1 -->
+          <line x1="252" y1="12" x2="252" y2="214" stroke="#e2e8f0" stroke-width="1.5"/>
+
+          <!-- Panel 2: All-or-none Character -->
+          <text x="380" y="20" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1d4ed8">2. All-or-None Character</text>
+          <text x="268" y="42" font-size="12" font-weight="700" fill="#475569">Before:</text>
+          <rect x="322" y="30" width="130" height="62" fill="#f8fafc" stroke="#1d4ed8" stroke-width="2"/>
+          <!-- Char boxes -->
+          <rect x="380" y="45" width="16" height="32" fill="none" stroke="#047857" stroke-width="1.2"/>
+          <rect x="396" y="45" width="16" height="32" fill="none" stroke="#047857" stroke-width="1.2"/>
+          <rect x="412" y="45" width="16" height="32" fill="none" stroke="#047857" stroke-width="1.2"/>
+          <rect x="428" y="45" width="16" height="32" fill="none" stroke="#047857" stroke-width="1.2"/>
+          <rect x="444" y="45" width="16" height="32" fill="none" stroke="#b91c1c" stroke-dasharray="3 2" stroke-width="1.4"/>
+          <rect x="460" y="45" width="16" height="32" fill="none" stroke="#b91c1c" stroke-dasharray="3 2" stroke-width="1.4"/>
+          <text x="382" y="68" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#0f172a">STRI</text>
+          <text x="446" y="68" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#b91c1c">NG</text>
+          <text x="387" y="112" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">↓ Keep S,T,R,I · Drop N,G</text>
+          <text x="268" y="138" font-size="12" font-weight="700" fill="#475569">After:</text>
+          <rect x="322" y="124" width="130" height="62" fill="#ecfdf5" stroke="#1d4ed8" stroke-width="2"/>
+          <text x="382" y="162" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#047857">STRI</text>
+          <text x="380" y="208" text-anchor="middle" font-size="12" fill="#475569">仅丢弃跨界(N)与窗外(G)字符</text>
+
+          <!-- Divider 2 -->
+          <line x1="506" y1="12" x2="506" y2="214" stroke="#e2e8f0" stroke-width="1.5"/>
+
+          <!-- Panel 3: Individual Character -->
+          <text x="633" y="20" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1d4ed8">3. Individual Character</text>
+          <text x="520" y="42" font-size="12" font-weight="700" fill="#475569">Before:</text>
+          <rect x="574" y="30" width="130" height="62" fill="#f8fafc" stroke="#1d4ed8" stroke-width="2"/>
+          <text x="634" y="68" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#0f172a">STRING</text>
+          <text x="638" y="112" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">↓ Clip strokes of N at edge</text>
+          <text x="520" y="138" font-size="12" font-weight="700" fill="#475569">After:</text>
+          <defs>
+            <clipPath id="examTextClip">
+              <rect x="574" y="124" width="130" height="62"/>
+            </clipPath>
+          </defs>
+          <rect x="574" y="124" width="130" height="62" fill="#ecfdf5" stroke="#1d4ed8" stroke-width="2"/>
+          <text x="634" y="162" font-family="Consolas, monospace" font-size="22" font-weight="700" fill="#047857" clip-path="url(#examTextClip)">STRING</text>
+          <text x="633" y="208" text-anchor="middle" font-size="12" fill="#475569">跨界字符 N 按线段精确截断</text>
+        </svg>
+        <div class="svg-caption">2024 真题 Q4(a) 考场必画对比图：画好左、中两栏 Before/After 即可直接覆盖 Q4(a) 全部绘图得分点。</div>
+      </div>
+
+      <!-- Interactive Sandbox #2: Live Text Clipping Visualizer -->
+      <h3>交互沙盒 #2：实时拖动 "STRING" 对比 3 种文本裁剪策略</h3>
+      <div class="sandbox">
+        <div class="preset-row" role="group" aria-label="Text clipping mode selector">
+          <strong style="font-size:13.5px;color:#0f172a;">裁剪策略：</strong>
+          <button type="button" class="btn txt-mode-btn active" data-tmode="string" aria-label="All-or-none string clipping">All-or-None String</button>
+          <button type="button" class="btn txt-mode-btn" data-tmode="char" aria-label="All-or-none character clipping">All-or-None Character</button>
+          <button type="button" class="btn txt-mode-btn" data-tmode="individual" aria-label="Individual character clipping">Individual Character</button>
+          <button type="button" class="btn btn-reset" id="resetTextLab" aria-label="Reset text clipping visualizer">Reset</button>
+        </div>
+
+        <div class="preset-row" role="group" aria-label="Text position quick presets">
+          <strong style="font-size:13.5px;color:#0f172a;">位置预设：</strong>
+          <button type="button" class="btn" id="txtPosInside" aria-label="Move string fully inside window">全在窗内</button>
+          <button type="button" class="btn" id="txtPosRight" aria-label="Move string overlapping right boundary">右边界跨界</button>
+          <button type="button" class="btn" id="txtPosLeftTop" aria-label="Move string overlapping top-left corner">左上角跨界</button>
+          <button type="button" class="btn" id="txtPosOut" aria-label="Move string completely outside">完全窗外</button>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group" style="min-width:200px;">
+            <label for="txtSlX">字符串水平偏移 X = <span id="valTxtX">320</span> px</label>
+            <input type="range" id="txtSlX" min="30" max="420" step="2" value="320" aria-label="Text string horizontal position">
+          </div>
+          <div class="control-group" style="min-width:200px;">
+            <label for="txtSlY">字符串垂直偏移 Y = <span id="valTxtY">112</span> px</label>
+            <input type="range" id="txtSlY" min="15" max="210" step="2" value="112" aria-label="Text string vertical position">
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="textClipCanvas" width="680" height="270" aria-label="Interactive text clipping canvas"></canvas>
+        </div>
+        <div class="readout-bar" id="textReadoutPills"></div>
+      </div>
+    </section>
+
+    <!-- 7. Worked Derivation Stepper -->
+    <section class="section-card">
+      <h2>6. 手算推导步进器（Worked Derivation Steppers）</h2>
+      <p class="transition-in">依次点击以下两套分步推导，确保闭卷状态下既能算对 Cohen-Sutherland 交点坐标，也能手写 Sutherland-Hodgman 顶点表。</p>
+
+      <h3>推导 A：Cohen-Sutherland 数值裁剪（窗口 [20, 80] × [20, 80]，线段 P<sub>1</sub>(10,30) → P<sub>2</sub>(40,90)）</h3>
+      <div id="stepper-cs"></div>
+
+      <h3 style="margin-top:22px;">推导 B：Sutherland-Hodgman 左边界（x ≥ 20）逐边顶点表追踪</h3>
+      <div id="stepper-sh"></div>
+    </section>
+
+    <!-- 8. Spaced-Recall Flashcards (2 from Days 3-4 + 3 from Day 5) -->
+    <section class="section-card">
+      <h2>7. 间隔回忆闪卡（Spaced Recall · 2 张前课复盘 + 3 张本课核心）</h2>
+      <p class="transition-in">先闭眼回想答案再翻面，跨天混合提取 Day 3–4 与 Day 5 的高频易忘公式，强化长期记忆。</p>
+      <div id="flashcards-day05"></div>
+    </section>
+
+    <!-- 9. Anti-Clue Exam Quiz (6 MCQs) -->
+    <section class="section-card">
+      <h2>8. 防线索真题测验（Mastery Quiz · 达到 ≥ 85% 记为掌握）</h2>
+      <p class="transition-in">6 道全覆盖 TBRL 编码、OR/AND 陷阱、Liang-Barsky、Sutherland-Hodgman、点裁剪与文本裁剪的抗线索选择题，选项等长无提示。</p>
+      <div id="quiz-day05"></div>
+    </section>
+
+    <!-- 10. Feynman & Exam Diagram Check -->
+    <section class="section-card">
+      <h2>9. 费曼与真题画图核查（2024 Exam Q4a &amp; Q4b 闭卷自测）</h2>
+      <p class="transition-in">尝试不看上方笔记，直接用自己的话写出 2024 真题 Q4(a) 与 Q4(b) 的核心要点与画图要素，再展开评分标准核对。</p>
+      <div id="feynman-day05"></div>
+    </section>
+
+    <!-- 11. Primary Sources & Teacher Reminder -->
+    <section class="section-card">
+      <h2>10. 原始资料溯源与复习提示</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Primary Sources（已核验原文）</h4>
+          <ul>
+            <li><strong>Lecture 4</strong>：<code>Computer Graphics-CS426-Lectures-4.pdf</code>（全 69 页：Window/Viewport、Point、Cohen-Sutherland、Liang-Barsky、Midpoint、Sutherland-Hodgman、Weiler-Atherton、Text Clipping）。</li>
+            <li><strong>Assignment 5</strong>：<code>CS426FZ-Assignment-5.pdf</code>（TBRL 规则与 Cohen-Sutherland 编程实现）。</li>
+            <li><strong>2024 Past Exam</strong>：<code>2024-CS426FZ-January.pdf</code> Q4(a)（6 分）与 Q4(b)（7 分）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>考前衔接与提问提示</h4>
+          <p>如果你对 <code>AND == 0000</code> 却仍在窗外的反例、Liang-Barsky 中 <span class="math">p<sub>k</sub></span> 正负号对应的进出方向，或 Weiler-Atherton 双表切换过程仍有任何疑问，随时直接提问或回到交互沙盒微调参数验证！下一天（Day 6）将攻克 Q4(d) 光照反射与 Q5 渲染管线。</p>
+        </div>
+      </div>
+
+      <footer class="lesson-footer">
+        <a class="btn" href="./day04-primitives-lines-filling.html">← Day 4：图元、填充与直线光栅化</a>
+        <a class="btn" href="../index.html">返回 7 天总控台</a>
+        <a class="btn btn-primary" href="./day06-rendering-lighting-shading.html">进入 Day 6：渲染、消隐与光照着色 →</a>
+      </footer>
+    </section>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* ================================================================
+         SANDBOX #1: Unified Cohen-Sutherland TBRL & Liang-Barsky Lab
+         ================================================================ */
+      const XMIN = 20, XMAX = 80, YMIN = 20, YMAX = 80;
+      const TOP = 8, BOTTOM = 4, RIGHT = 2, LEFT = 1;
+
+      const slX1 = document.getElementById("slX1");
+      const slY1 = document.getElementById("slY1");
+      const slX2 = document.getElementById("slX2");
+      const slY2 = document.getElementById("slY2");
+      const valX1 = document.getElementById("valX1");
+      const valY1 = document.getElementById("valY1");
+      const valX2 = document.getElementById("valX2");
+      const valY2 = document.getElementById("valY2");
+      const lineCanvas = document.getElementById("lineClipCanvas");
+      const lineCtx = lineCanvas.getContext("2d");
+      const lineReadoutPills = document.getElementById("lineReadoutPills");
+      const lbDetailPanel = document.getElementById("lbDetailPanel");
+      const lbBarWrap = document.getElementById("lbBarWrap");
+      const lbTableWrap = document.getElementById("lbTableWrap");
+
+      let lineMode = "cs"; // "cs" | "lb"
+
+      function outcode(x, y) {
+        let code = 0;
+        if (y > YMAX) code |= TOP;
+        else if (y < YMIN) code |= BOTTOM;
+        if (x > XMAX) code |= RIGHT;
+        else if (x < XMIN) code |= LEFT;
+        return code;
+      }
+
+      function toBin4(c) {
+        return c.toString(2).padStart(4, "0");
+      }
+
+      function fmtNum(v) {
+        return Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : v.toFixed(1);
+      }
+
+      function cohenSutherland(x1, y1, x2, y2) {
+        const c1Init = outcode(x1, y1);
+        const c2Init = outcode(x2, y2);
+        const orInit = c1Init | c2Init;
+        const andInit = c1Init & c2Init;
+
+        let ax = x1, ay = y1, bx = x2, by = y2;
+        let c1 = c1Init, c2 = c2Init;
+        let accepted = false;
+
+        for (let iter = 0; iter < 12; iter++) {
+          if ((c1 | c2) === 0) {
+            accepted = true;
+            break;
+          }
+          if ((c1 & c2) !== 0) {
+            accepted = false;
+            break;
+          }
+          const cOut = c1 !== 0 ? c1 : c2;
+          let x = 0, y = 0;
+          const dx = bx - ax;
+          const dy = by - ay;
+          if (cOut & TOP) {
+            x = dy === 0 ? ax : ax + dx * (YMAX - ay) / dy;
+            y = YMAX;
+          } else if (cOut & BOTTOM) {
+            x = dy === 0 ? ax : ax + dx * (YMIN - ay) / dy;
+            y = YMIN;
+          } else if (cOut & RIGHT) {
+            y = dx === 0 ? ay : ay + dy * (XMAX - ax) / dx;
+            x = XMAX;
+          } else if (cOut & LEFT) {
+            y = dx === 0 ? ay : ay + dy * (XMIN - ax) / dx;
+            x = XMIN;
+          }
+          if (cOut === c1) {
+            ax = x; ay = y; c1 = outcode(ax, ay);
+          } else {
+            bx = x; by = y; c2 = outcode(bx, by);
+          }
+        }
+
+        return {
+          c1Init: c1Init,
+          c2Init: c2Init,
+          orInit: orInit,
+          andInit: andInit,
+          accepted: accepted,
+          cx1: ax, cy1: ay, cx2: bx, cy2: by
+        };
+      }
+
+      function liangBarsky(x1, y1, x2, y2) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const p = [-dx, dx, -dy, dy];
+        const q = [x1 - XMIN, XMAX - x1, y1 - YMIN, YMAX - y1];
+        const names = ["Left (k=1)", "Right (k=2)", "Bottom (k=3)", "Top (k=4)"];
+        let t1 = 0, t2 = 1;
+        let parallelOut = false;
+        const rows = [];
+
+        for (let k = 0; k < 4; k++) {
+          let action = "";
+          let r = null;
+          if (p[k] === 0) {
+            if (q[k] < 0) {
+              parallelOut = true;
+              action = "pk=0, qk<0 → 平行且在窗外 (Reject)";
+            } else {
+              action = "pk=0, qk≥0 → 平行且在界内";
+            }
+          } else {
+            r = q[k] / p[k];
+            if (p[k] < 0) {
+              if (r > t1) t1 = r;
+              action = "pk<0 (Entering) → t1 = max(t1, " + r.toFixed(2) + ")";
+            } else {
+              if (r < t2) t2 = r;
+              action = "pk>0 (Exiting) → t2 = min(t2, " + r.toFixed(2) + ")";
+            }
+          }
+          rows.push({ name: names[k], pk: p[k], qk: q[k], r: r, action: action });
+        }
+
+        const visible = !parallelOut && t1 <= t2;
+        return {
+          rows: rows,
+          t1: t1,
+          t2: t2,
+          parallelOut: parallelOut,
+          visible: visible,
+          cx1: x1 + t1 * dx,
+          cy1: y1 + t1 * dy,
+          cx2: x1 + t2 * dx,
+          cy2: y1 + t2 * dy
+        };
+      }
+
+      function renderLineLab() {
+        const x1 = Number(slX1.value);
+        const y1 = Number(slY1.value);
+        const x2 = Number(slX2.value);
+        const y2 = Number(slY2.value);
+        valX1.textContent = x1;
+        valY1.textContent = y1;
+        valX2.textContent = x2;
+        valY2.textContent = y2;
+
+        const cs = cohenSutherland(x1, y1, x2, y2);
+        const lb = liangBarsky(x1, y1, x2, y2);
+
+        const W = lineCanvas.width;
+        const H = lineCanvas.height;
+        const padL = 56, padR = 28, padT = 24, padB = 42;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        function toX(wx) { return padL + (wx / 100) * plotW; }
+        function toY(wy) { return padT + ((100 - wy) / 100) * plotH; }
+
+        lineCtx.clearRect(0, 0, W, H);
+        lineCtx.fillStyle = "#ffffff";
+        lineCtx.fillRect(0, 0, W, H);
+
+        // Draw 9 regions
+        const xEdges = [0, XMIN, XMAX, 100];
+        const yEdges = [100, YMAX, YMIN, 0];
+        const codesGrid = [
+          [9, 8, 10],
+          [1, 0, 2],
+          [5, 4, 6]
+        ];
+        const namesGrid = [
+          ["Top-Left", "Top", "Top-Right"],
+          ["Left", "WINDOW", "Right"],
+          ["Bot-Left", "Bottom", "Bot-Right"]
+        ];
+
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            const rx = toX(xEdges[c]);
+            const ry = toY(yEdges[r]);
+            const rw = toX(xEdges[c + 1]) - rx;
+            const rh = toY(yEdges[r + 1]) - ry;
+            const codeVal = codesGrid[r][c];
+            const isCenter = codeVal === 0;
+            const hasEndpoint = codeVal === cs.c1Init || codeVal === cs.c2Init;
+
+            if (isCenter) {
+              lineCtx.fillStyle = "#ecfdf5";
+            } else if (lineMode === "cs" && hasEndpoint) {
+              lineCtx.fillStyle = "#eff6ff";
+            } else {
+              lineCtx.fillStyle = "#f8fafc";
+            }
+            lineCtx.fillRect(rx, ry, rw, rh);
+
+            lineCtx.strokeStyle = "#cbd5e1";
+            lineCtx.lineWidth = 1;
+            lineCtx.strokeRect(rx, ry, rw, rh);
+
+            // Region label (>= 12px)
+            lineCtx.textAlign = "center";
+            lineCtx.textBaseline = "middle";
+            lineCtx.font = isCenter ? "700 14px ui-monospace, Consolas, monospace" : "700 13px ui-monospace, Consolas, monospace";
+            lineCtx.fillStyle = isCenter ? "#047857" : (hasEndpoint && lineMode === "cs" ? "#1d4ed8" : "#64748b");
+            lineCtx.fillText(toBin4(codeVal), rx + rw / 2, ry + rh / 2 - 8);
+            lineCtx.font = "600 12px -apple-system, Segoe UI, sans-serif";
+            lineCtx.fillText(namesGrid[r][c], rx + rw / 2, ry + rh / 2 + 10);
+          }
+        }
+
+        // Bold Clipping Window border
+        lineCtx.strokeStyle = "#047857";
+        lineCtx.lineWidth = 2.6;
+        lineCtx.strokeRect(toX(XMIN), toY(YMAX), toX(XMAX) - toX(XMIN), toY(YMIN) - toY(YMAX));
+
+        // Axis ticks & boundary labels (>= 12px)
+        lineCtx.fillStyle = "#0f172a";
+        lineCtx.font = "600 12px ui-monospace, Consolas, monospace";
+        lineCtx.textAlign = "center";
+        lineCtx.textBaseline = "top";
+        [0, 20, 50, 80, 100].forEach(function (v) {
+          lineCtx.fillText(String(v), toX(v), H - padB + 8);
+        });
+        lineCtx.fillStyle = "#1d4ed8";
+        lineCtx.fillText("xwmin", toX(20), H - padB + 23);
+        lineCtx.fillText("xwmax", toX(80), H - padB + 23);
+
+        lineCtx.textAlign = "right";
+        lineCtx.textBaseline = "middle";
+        [0, 20, 50, 80, 100].forEach(function (v) {
+          lineCtx.fillStyle = (v === 20 || v === 80) ? "#1d4ed8" : "#0f172a";
+          lineCtx.fillText(String(v), padL - 10, toY(v));
+        });
+
+        // Original line (dashed crimson)
+        lineCtx.save();
+        lineCtx.beginPath();
+        lineCtx.setLineDash([7, 5]);
+        lineCtx.strokeStyle = "#b91c1c";
+        lineCtx.lineWidth = 2.4;
+        lineCtx.moveTo(toX(x1), toY(y1));
+        lineCtx.lineTo(toX(x2), toY(y2));
+        lineCtx.stroke();
+        lineCtx.restore();
+
+        // Clipped visible segment (solid emerald)
+        if (cs.accepted) {
+          lineCtx.beginPath();
+          lineCtx.strokeStyle = "#047857";
+          lineCtx.lineWidth = 4.2;
+          lineCtx.moveTo(toX(cs.cx1), toY(cs.cy1));
+          lineCtx.lineTo(toX(cs.cx2), toY(cs.cy2));
+          lineCtx.stroke();
+
+          // Clipped boundary intersection markers (amber)
+          const pts = [
+            { x: cs.cx1, y: cs.cy1, origX: x1, origY: y1, lbl: "P1'" },
+            { x: cs.cx2, y: cs.cy2, origX: x2, origY: y2, lbl: "P2'" }
+          ];
+          pts.forEach(function (pt) {
+            if (Math.hypot(pt.x - pt.origX, pt.y - pt.origY) > 0.2) {
+              lineCtx.beginPath();
+              lineCtx.fillStyle = "#b45309";
+              lineCtx.arc(toX(pt.x), toY(pt.y), 6, 0, Math.PI * 2);
+              lineCtx.fill();
+              lineCtx.strokeStyle = "#ffffff";
+              lineCtx.lineWidth = 1.8;
+              lineCtx.stroke();
+
+              lineCtx.fillStyle = "#b45309";
+              lineCtx.font = "700 12px ui-monospace, Consolas, monospace";
+              lineCtx.textAlign = "left";
+              lineCtx.textBaseline = "bottom";
+              lineCtx.fillText(pt.lbl + "(" + fmtNum(pt.x) + "," + fmtNum(pt.y) + ")", toX(pt.x) + 8, toY(pt.y) - 6);
+            }
+          });
+        }
+
+        // Draw original endpoints P1 and P2
+        function drawEndpoint(wx, wy, label, code) {
+          const sx = toX(wx), sy = toY(wy);
+          const inside = code === 0;
+          lineCtx.beginPath();
+          lineCtx.fillStyle = inside ? "#047857" : "#1d4ed8";
+          lineCtx.arc(sx, sy, 6.5, 0, Math.PI * 2);
+          lineCtx.fill();
+          lineCtx.strokeStyle = "#ffffff";
+          lineCtx.lineWidth = 2;
+          lineCtx.stroke();
+
+          const offsetX = wx > 72 ? -8 : 10;
+          lineCtx.textAlign = wx > 72 ? "right" : "left";
+          lineCtx.textBaseline = wy < 14 ? "bottom" : "top";
+          lineCtx.font = "700 12.5px ui-monospace, Consolas, monospace";
+          lineCtx.fillStyle = "#0f172a";
+          const txt = label + "(" + wx + "," + wy + ") [" + toBin4(code) + "]";
+          lineCtx.fillText(txt, sx + offsetX, sy + (wy < 14 ? -8 : 8));
+        }
+        drawEndpoint(x1, y1, "P1", cs.c1Init);
+        drawEndpoint(x2, y2, "P2", cs.c2Init);
+
+        // Verdict pill
+        let verdictText = "";
+        let verdictCls = "pill-warn";
+        if (cs.orInit === 0) {
+          verdictText = "Completely Visible (OR == 0000)";
+          verdictCls = "pill-ok";
+        } else if (cs.andInit !== 0) {
+          verdictText = "Trivially Rejected (AND ≠ 0000)";
+          verdictCls = "pill-bad";
+        } else if (cs.accepted) {
+          verdictText = "Partially Visible — Clipped (AND == 0000)";
+          verdictCls = "pill-warn";
+        } else {
+          verdictText = "AND == 0000 但裁剪后仍在窗外 (Rejected!)";
+          verdictCls = "pill-bad";
+        }
+
+        const clippedStr = cs.accepted
+          ? "(" + fmtNum(cs.cx1) + ", " + fmtNum(cs.cy1) + ") → (" + fmtNum(cs.cx2) + ", " + fmtNum(cs.cy2) + ")"
+          : "None (Discarded)";
+
+        const p1PtStatus = cs.c1Init === 0 ? "Inside ✓" : "Outside ✗";
+        const p2PtStatus = cs.c2Init === 0 ? "Inside ✓" : "Outside ✗";
+
+        lineReadoutPills.innerHTML =
+          '<span class="pill">code(P1) = ' + toBin4(cs.c1Init) + ' (' + p1PtStatus + ')</span>' +
+          '<span class="pill">code(P2) = ' + toBin4(cs.c2Init) + ' (' + p2PtStatus + ')</span>' +
+          '<span class="pill">OR = ' + toBin4(cs.orInit) + '</span>' +
+          '<span class="pill">AND = ' + toBin4(cs.andInit) + '</span>' +
+          '<span class="pill ' + verdictCls + '">' + verdictText + '</span>' +
+          '<span class="pill">Clipped Segment: ' + clippedStr + '</span>';
+
+        // Liang-Barsky panel (always up-to-date, expanded prominently in LB mode)
+        if (lineMode === "lb") {
+          lbDetailPanel.style.display = "block";
+          const clamp01 = function (v) { return Math.max(0, Math.min(1, v)); };
+          const barLeftPct = clamp01(lb.t1) * 100;
+          const barRightPct = clamp01(lb.t2) * 100;
+          const barWidthPct = Math.max(0, barRightPct - barLeftPct);
+
+          lbBarWrap.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">' +
+              '<strong style="font-size:14px;">Liang-Barsky 参数区间条 t ∈ [0, 1]</strong>' +
+              '<span class="pill ' + (lb.visible ? 'pill-ok' : 'pill-bad') + '">t1 = ' + lb.t1.toFixed(3) + ' , t2 = ' + lb.t2.toFixed(3) + (lb.visible ? ' → t1 ≤ t2 (Visible)' : ' → 丢弃 (Outside)') + '</span>' +
+            '</div>' +
+            '<div style="position:relative;height:28px;background:#e2e8f0;border-radius:8px;overflow:hidden;border:1px solid #cbd5e1;">' +
+              (lb.visible
+                ? '<div style="position:absolute;top:0;bottom:0;left:' + barLeftPct + '%;width:' + barWidthPct + '%;background:#047857;opacity:0.85;"></div>'
+                : '<div style="position:absolute;inset:0;background:#fef2f2;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#b91c1c;">无有效可见区间（t1 &gt; t2 或平行越界）</div>') +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;font-size:12px;font-family:var(--font-mono);color:#475569;margin-top:3px;">' +
+              '<span>t = 0 (P1)</span><span>t = 0.25</span><span>t = 0.50</span><span>t = 0.75</span><span>t = 1 (P2)</span>' +
+            '</div>';
+
+          lbTableWrap.innerHTML =
+            '<table class="data-table" style="margin:6px 0 0;">' +
+              '<thead><tr><th>边界</th><th>p<sub>k</sub></th><th>q<sub>k</sub></th><th>r<sub>k</sub> = q<sub>k</sub>/p<sub>k</sub></th><th>更新动作</th></tr></thead>' +
+              '<tbody>' +
+                lb.rows.map(function (row) {
+                  return '<tr><td><strong>' + row.name + '</strong></td><td>' + row.pk + '</td><td>' + row.qk + '</td><td>' + (row.r === null ? '—' : row.r.toFixed(3)) + '</td><td>' + row.action + '</td></tr>';
+                }).join("") +
+              '</tbody>' +
+            '</table>';
+        } else {
+          lbDetailPanel.style.display = "none";
+        }
+      }
+
+      function setLinePreset(x1, y1, x2, y2, btnId) {
+        slX1.value = x1; slY1.value = y1; slX2.value = x2; slY2.value = y2;
+        ["presetVisible", "presetReject", "presetClip", "presetCorner"].forEach(function (id) {
+          document.getElementById(id).classList.toggle("active", id === btnId);
+        });
+        renderLineLab();
+      }
+
+      document.getElementById("presetVisible").addEventListener("click", function () { setLinePreset(30, 35, 70, 68, "presetVisible"); });
+      document.getElementById("presetReject").addEventListener("click", function () { setLinePreset(10, 90, 88, 92, "presetReject"); });
+      document.getElementById("presetClip").addEventListener("click", function () { setLinePreset(10, 30, 40, 90, "presetClip"); });
+      document.getElementById("presetCorner").addEventListener("click", function () { setLinePreset(10, 65, 40, 95, "presetCorner"); });
+
+      document.getElementById("modeCS").addEventListener("click", function () {
+        lineMode = "cs";
+        document.getElementById("modeCS").classList.add("active");
+        document.getElementById("modeLB").classList.remove("active");
+        renderLineLab();
+      });
+      document.getElementById("modeLB").addEventListener("click", function () {
+        lineMode = "lb";
+        document.getElementById("modeLB").classList.add("active");
+        document.getElementById("modeCS").classList.remove("active");
+        renderLineLab();
+      });
+
+      document.getElementById("resetLineLab").addEventListener("click", function () {
+        lineMode = "cs";
+        document.getElementById("modeCS").classList.add("active");
+        document.getElementById("modeLB").classList.remove("active");
+        setLinePreset(10, 30, 40, 90, "presetClip");
+      });
+
+      [slX1, slY1, slX2, slY2].forEach(function (el) {
+        el.addEventListener("input", function () {
+          ["presetVisible", "presetReject", "presetClip", "presetCorner"].forEach(function (id) {
+            document.getElementById(id).classList.remove("active");
+          });
+          renderLineLab();
+        });
+      });
+
+      renderLineLab();
+
+      /* ================================================================
+         SUTHERLAND-HODGMAN 4-CASE EXPLORER
+         ================================================================ */
+      const SH_CASES = [
+        {
+          title: "Case 1: Outside → Inside",
+          v1: { x: 130, y: 120, inside: false },
+          v2: { x: 450, y: 55, inside: true },
+          inter: { x: 300, y: 85 },
+          output: ["v' (交点)", "v2 (终点)"],
+          rule: "起点在窗外、终点在窗内 → 先输出交点 v'，再输出终点 v2。"
+        },
+        {
+          title: "Case 2: Inside → Inside",
+          v1: { x: 360, y: 122, inside: true },
+          v2: { x: 510, y: 54, inside: true },
+          inter: null,
+          output: ["v2 (仅终点)"],
+          rule: "两端点都在窗内（v1 已在上一条边输出）→ 仅输出第二顶点 v2。"
+        },
+        {
+          title: "Case 3: Inside → Outside",
+          v1: { x: 450, y: 55, inside: true },
+          v2: { x: 130, y: 120, inside: false },
+          inter: { x: 300, y: 85 },
+          output: ["v' (仅交点)"],
+          rule: "起点在窗内、终点在窗外 → 仅输出边与裁剪边界的交点 v'。"
+        },
+        {
+          title: "Case 4: Outside → Outside",
+          v1: { x: 95, y: 125, inside: false },
+          v2: { x: 225, y: 52, inside: false },
+          inter: null,
+          output: ["无输出 (Empty)"],
+          rule: "两端点都在窗外 → 不向输出顶点表添加任何顶点。"
+        }
+      ];
+
+      const shCaseSvg = document.getElementById("shCaseSvg");
+      const shCaseReadout = document.getElementById("shCaseReadout");
+
+      function renderShCase(idx) {
+        const c = SH_CASES[idx];
+        document.querySelectorAll(".sh-case-btn").forEach(function (b) {
+          b.classList.toggle("active", Number(b.getAttribute("data-sh")) === idx);
+        });
+
+        let svgHtml =
+          '<rect x="0" y="0" width="300" height="170" fill="#fef2f2"/>' +
+          '<rect x="300" y="0" width="300" height="170" fill="#ecfdf5"/>' +
+          '<line x1="300" y1="0" x2="300" y2="170" stroke="#1d4ed8" stroke-width="3" stroke-dasharray="6 3"/>' +
+          '<text x="150" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#b91c1c">OUTSIDE（窗外）</text>' +
+          '<text x="450" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">INSIDE（窗内）</text>' +
+          '<text x="300" y="158" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">Clip Boundary</text>' +
+          '<defs><marker id="shArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a"/></marker></defs>' +
+          '<line x1="' + c.v1.x + '" y1="' + c.v1.y + '" x2="' + c.v2.x + '" y2="' + c.v2.y + '" stroke="#0f172a" stroke-width="2.6" marker-end="url(#shArrow)"/>';
+
+        // v1
+        svgHtml +=
+          '<circle cx="' + c.v1.x + '" cy="' + c.v1.y + '" r="7" fill="' + (c.v1.inside ? '#047857' : '#b91c1c') + '"/>' +
+          '<text x="' + c.v1.x + '" y="' + (c.v1.y + 22) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">v1</text>';
+
+        // v2
+        svgHtml +=
+          '<circle cx="' + c.v2.x + '" cy="' + c.v2.y + '" r="7" fill="' + (c.v2.inside ? '#047857' : '#b91c1c') + '" stroke="' + (c.v2.inside ? '#1d4ed8' : 'none') + '" stroke-width="3"/>' +
+          '<text x="' + c.v2.x + '" y="' + (c.v2.y - 12) + '" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">v2' + (c.v2.inside ? ' [输出]' : '') + '</text>';
+
+        // intersection
+        if (c.inter) {
+          svgHtml +=
+            '<circle cx="' + c.inter.x + '" cy="' + c.inter.y + '" r="7.5" fill="#b45309" stroke="#ffffff" stroke-width="2"/>' +
+            '<text x="' + (c.inter.x + 12) + '" y="' + (c.inter.y + 5) + '" font-size="13" font-weight="700" fill="#b45309">v\' [输出]</text>';
+        }
+
+        shCaseSvg.innerHTML = svgHtml;
+        shCaseReadout.innerHTML =
+          '<span class="pill">' + c.title + '</span>' +
+          '<span class="pill pill-ok">Output List += [' + c.output.join(", ") + ']</span>' +
+          '<span class="pill">' + c.rule + '</span>';
+      }
+
+      document.querySelectorAll(".sh-case-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          renderShCase(Number(btn.getAttribute("data-sh")));
+        });
+      });
+      document.getElementById("resetShCase").addEventListener("click", function () {
+        renderShCase(0);
+      });
+      renderShCase(0);
+
+      /* ================================================================
+         SANDBOX #2: Interactive Text Clipping Visualizer ("STRING")
+         ================================================================ */
+      const txtCanvas = document.getElementById("textClipCanvas");
+      const txtCtx = txtCanvas.getContext("2d");
+      const txtSlX = document.getElementById("txtSlX");
+      const txtSlY = document.getElementById("txtSlY");
+      const valTxtX = document.getElementById("valTxtX");
+      const valTxtY = document.getElementById("valTxtY");
+      const textReadoutPills = document.getElementById("textReadoutPills");
+
+      let textMode = "string"; // "string" | "char" | "individual"
+      const WORD = "STRING";
+      const TWX = 180, TWY = 48, TWW = 320, TWH = 172;
+      const CHAR_W = 40, CHAR_H = 52, CHAR_GAP = 4;
+
+      function renderTextLab() {
+        const sx = Number(txtSlX.value);
+        const sy = Number(txtSlY.value);
+        valTxtX.textContent = sx;
+        valTxtY.textContent = sy;
+
+        const W = txtCanvas.width;
+        const H = txtCanvas.height;
+        const totalW = WORD.length * CHAR_W + (WORD.length - 1) * CHAR_GAP;
+
+        txtCtx.clearRect(0, 0, W, H);
+        txtCtx.fillStyle = "#f8fafc";
+        txtCtx.fillRect(0, 0, W, H);
+
+        // Clipping Window
+        txtCtx.fillStyle = "#ffffff";
+        txtCtx.fillRect(TWX, TWY, TWW, TWH);
+        txtCtx.strokeStyle = "#1d4ed8";
+        txtCtx.lineWidth = 2.6;
+        txtCtx.strokeRect(TWX, TWY, TWW, TWH);
+
+        txtCtx.font = "700 13px -apple-system, Segoe UI, sans-serif";
+        txtCtx.fillStyle = "#1d4ed8";
+        txtCtx.textAlign = "left";
+        txtCtx.textBaseline = "bottom";
+        txtCtx.fillText("Clipping Window (" + TWW + " × " + TWH + ")", TWX, TWY - 8);
+
+        const stringInside = (sx >= TWX) && (sx + totalW <= TWX + TWW) && (sy >= TWY) && (sy + CHAR_H <= TWY + TWH);
+
+        const charStates = [];
+        for (let i = 0; i < WORD.length; i++) {
+          const cx = sx + i * (CHAR_W + CHAR_GAP);
+          const inside = (cx >= TWX) && (cx + CHAR_W <= TWX + TWW) && (sy >= TWY) && (sy + CHAR_H <= TWY + TWH);
+          const outside = (cx + CHAR_W <= TWX) || (cx >= TWX + TWW) || (sy + CHAR_H <= TWY) || (sy >= TWY + TWH);
+          charStates.push({ ch: WORD[i], x: cx, y: sy, inside: inside, outside: outside, partial: !inside && !outside });
+        }
+
+        txtCtx.font = "700 42px ui-monospace, Consolas, monospace";
+        txtCtx.textAlign = "center";
+        txtCtx.textBaseline = "middle";
+
+        if (textMode === "string") {
+          // Draw whole-string bounding rectangle
+          txtCtx.save();
+          txtCtx.strokeStyle = stringInside ? "#047857" : "#b91c1c";
+          txtCtx.lineWidth = 2;
+          txtCtx.setLineDash(stringInside ? [] : [6, 4]);
+          txtCtx.strokeRect(sx - 4, sy - 4, totalW + 8, CHAR_H + 8);
+          txtCtx.restore();
+
+          charStates.forEach(function (st) {
+            txtCtx.fillStyle = stringInside ? "#047857" : "rgba(185, 28, 28, 0.25)";
+            txtCtx.fillText(st.ch, st.x + CHAR_W / 2, st.y + CHAR_H / 2 + 2);
+          });
+
+          if (!stringInside) {
+            txtCtx.font = "700 13px -apple-system, Segoe UI, sans-serif";
+            txtCtx.fillStyle = "#b91c1c";
+            txtCtx.textAlign = "center";
+            txtCtx.fillText("整串包围盒越界 → 整串丢弃（Discarded）", TWX + TWW / 2, TWY + TWH - 16);
+          }
+        } else if (textMode === "char") {
+          charStates.forEach(function (st) {
+            txtCtx.save();
+            txtCtx.strokeStyle = st.inside ? "#047857" : "#b91c1c";
+            txtCtx.lineWidth = 1.6;
+            txtCtx.setLineDash(st.inside ? [] : [4, 3]);
+            txtCtx.strokeRect(st.x, st.y, CHAR_W, CHAR_H);
+            txtCtx.restore();
+
+            txtCtx.fillStyle = st.inside ? "#047857" : "rgba(185, 28, 28, 0.24)";
+            txtCtx.fillText(st.ch, st.x + CHAR_W / 2, st.y + CHAR_H / 2 + 2);
+          });
+        } else {
+          // Individual character clipping: draw ghost clipped-off parts, then clipped interior strokes
+          charStates.forEach(function (st) {
+            txtCtx.fillStyle = "rgba(185, 28, 28, 0.22)";
+            txtCtx.fillText(st.ch, st.x + CHAR_W / 2, st.y + CHAR_H / 2 + 2);
+          });
+          txtCtx.save();
+          txtCtx.beginPath();
+          txtCtx.rect(TWX, TWY, TWW, TWH);
+          txtCtx.clip();
+          charStates.forEach(function (st) {
+            txtCtx.fillStyle = "#047857";
+            txtCtx.fillText(st.ch, st.x + CHAR_W / 2, st.y + CHAR_H / 2 + 2);
+          });
+          txtCtx.restore();
+        }
+
+        // Build readout pills
+        let keptSummary = "";
+        if (textMode === "string") {
+          keptSummary = stringInside ? '保留整串 "STRING" ✓' : "整串丢弃（0 字符保留）✗";
+        } else if (textMode === "char") {
+          const kept = charStates.filter(function (s) { return s.inside; }).map(function (s) { return s.ch; }).join("");
+          keptSummary = kept ? '保留完整字符："' + kept + '" (' + kept.length + '/6)' : "无完整内部字符（0/6）";
+        } else {
+          const fullCnt = charStates.filter(function (s) { return s.inside; }).length;
+          const partCnt = charStates.filter(function (s) { return s.partial; }).length;
+          keptSummary = "完整保留 " + fullCnt + " 字 · 笔画裁剪 " + partCnt + " 字";
+        }
+
+        const perCharPills = charStates.map(function (st) {
+          if (textMode === "string") {
+            return st.ch + (stringInside ? "✓" : "✗");
+          } else if (textMode === "char") {
+            return st.ch + (st.inside ? "✓" : "✗");
+          }
+          return st.ch + (st.inside ? "✓" : (st.partial ? "◐" : "✗"));
+        }).join("  ");
+
+        textReadoutPills.innerHTML =
+          '<span class="pill">Mode: ' + (textMode === "string" ? "All-or-None String" : (textMode === "char" ? "All-or-None Character" : "Individual Character")) + '</span>' +
+          '<span class="pill ' + (stringInside || textMode !== "string" ? 'pill-ok' : 'pill-bad') + '">' + keptSummary + '</span>' +
+          '<span class="pill">逐字状态：' + perCharPills + '</span>';
+      }
+
+      document.querySelectorAll(".txt-mode-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          textMode = btn.getAttribute("data-tmode");
+          document.querySelectorAll(".txt-mode-btn").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          renderTextLab();
+        });
+      });
+
+      document.getElementById("txtPosInside").addEventListener("click", function () { txtSlX.value = 210; txtSlY.value = 108; renderTextLab(); });
+      document.getElementById("txtPosRight").addEventListener("click", function () { txtSlX.value = 320; txtSlY.value = 112; renderTextLab(); });
+      document.getElementById("txtPosLeftTop").addEventListener("click", function () { txtSlX.value = 110; txtSlY.value = 34; renderTextLab(); });
+      document.getElementById("txtPosOut").addEventListener("click", function () { txtSlX.value = 42; txtSlY.value = 16; renderTextLab(); });
+
+      document.getElementById("resetTextLab").addEventListener("click", function () {
+        textMode = "string";
+        document.querySelectorAll(".txt-mode-btn").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-tmode") === "string");
+        });
+        txtSlX.value = 320;
+        txtSlY.value = 112;
+        renderTextLab();
+      });
+
+      txtSlX.addEventListener("input", renderTextLab);
+      txtSlY.addEventListener("input", renderTextLab);
+      renderTextLab();
+
+      /* ================================================================
+         WORKED DERIVATION STEPPERS
+         ================================================================ */
+      CourseEngine.initStepper("stepper-cs", [
+        {
+          label: "TBRL 编码与位判定",
+          title: "分配端点 TBRL 区域码并执行 OR / AND",
+          html:
+            '<p>已知窗口 <span class="math">x<sub>wmin</sub>=20, x<sub>wmax</sub>=80, y<sub>wmin</sub>=20, y<sub>wmax</sub>=80</span>，线段端点 <span class="math">P<sub>1</sub>(10, 30)</span> 与 <span class="math">P<sub>2</sub>(40, 90)</span>。</p>' +
+            '<ul>' +
+              '<li><span class="math">P<sub>1</sub>(10, 30)</span>：因 <span class="math">x=10 &lt; 20</span>（Left=1），y 在 [20, 80] 内 → <code>code(P1) = 0001</code>。</li>' +
+              '<li><span class="math">P<sub>2</sub>(40, 90)</span>：因 <span class="math">y=90 &gt; 80</span>（Top=1），x 在 [20, 80] 内 → <code>code(P2) = 1000</code>。</li>' +
+              '<li><code>OR = 0001 | 1000 = 1001 ≠ 0000</code>（非全可见）→ 再算 <code>AND = 0001 &amp; 1000 = 0000</code>（不可平凡拒绝，需裁剪！）。</li>' +
+            '</ul>'
+        },
+        {
+          label: "计算斜率 m",
+          title: "求直线斜率 m 并确定需裁剪边界",
+          html:
+            '<div class="formula-box"><span class="math">m = (y<sub>2</sub> − y<sub>1</sub>) / (x<sub>2</sub> − x<sub>1</sub>) = (90 − 30) / (40 − 10) = 60 / 30 = 2</span></div>' +
+            '<p>因 <span class="math">code(P<sub>1</sub>) = 0001</span> 的 Left 位为 1，先对左边界 <span class="math">x = x<sub>wmin</sub> = 20</span> 求交；因 <span class="math">code(P<sub>2</sub>) = 1000</span> 的 Top 位为 1，再对上边界 <span class="math">y = y<sub>wmax</sub> = 80</span> 求交。</p>'
+        },
+        {
+          label: "左边界求交 P1'",
+          title: "用左边界公式更新 P1 → P1'",
+          html:
+            '<div class="formula-box"><span class="math">x\' = x<sub>wmin</sub> = 20</span><br><span class="math">y\' = y<sub>1</sub> + m(x<sub>wmin</sub> − x<sub>1</sub>) = 30 + 2 × (20 − 10) = 30 + 20 = 50</span></div>' +
+            '<p>得到新端点 <span class="math">P<sub>1</sub>\' = (20, 50)</span>，检验编码：<code>code(P1\') = 0000</code>（已落入窗口边界内！）。</p>'
+        },
+        {
+          label: "上边界求交 P2' & 终判",
+          title: "用上边界公式更新 P2 → P2' 并验证 OR == 0000",
+          html:
+            '<div class="formula-box"><span class="math">y\' = y<sub>wmax</sub> = 80</span><br><span class="math">x\' = x<sub>1</sub> + (y<sub>wmax</sub> − y<sub>1</sub>) / m = 10 + (80 − 30) / 2 = 10 + 25 = 35</span></div>' +
+            '<p>得到新端点 <span class="math">P<sub>2</sub>\' = (35, 80)</span>，编码 <code>code(P2\') = 0000</code>。此时 <code>OR(0000, 0000) = 0000</code> → <strong>裁剪完成！保留可见线段 <span class="math">(20, 50) → (35, 80)</span></strong>。（用 Liang-Barsky 核验：<span class="math">t<sub>1</sub>=1/3, t<sub>2</sub>=5/6</span>，结果完全一致！）</p>'
+        }
+      ]);
+
+      CourseEngine.initStepper("stepper-sh", [
+        {
+          label: "输入顶点表",
+          title: "初始多边形与左裁剪边界 x ≥ 20",
+          html:
+            '<p>输入 4 顶点多边形（顺时针）：<span class="math">V<sub>1</sub>(10,40)</span> [Out]、<span class="math">V<sub>2</sub>(50,80)</span> [In]、<span class="math">V<sub>3</sub>(50,20)</span> [In]、<span class="math">V<sub>4</sub>(10,20)</span> [Out]。</p>' +
+            '<p>目标：沿左边界 <span class="math">x ≥ 20</span> 顺序遍历全部 4 条有向边，构造新输出顶点表 <code>OutList = []</code>。</p>'
+        },
+        {
+          label: "边 1: Out → In",
+          title: "边 V1(10,40) → V2(50,80)：Outside → Inside",
+          html:
+            '<p>斜率 <span class="math">m = (80−40)/(50−10) = 1</span>，与 <span class="math">x = 20</span> 交点 <span class="math">I<sub>1</sub> = (20, 40 + 1×10) = (20, 50)</span>。</p>' +
+            '<p>按 <strong>Case 1（Out → In）</strong> 规则：输出 <strong>交点 I<sub>1</sub> 与终点 V<sub>2</sub></strong>。</p>' +
+            '<div class="formula-box">OutList = [ I<sub>1</sub>(20,50), V<sub>2</sub>(50,80) ]</div>'
+        },
+        {
+          label: "边 2: In → In",
+          title: "边 V2(50,80) → V3(50,20)：Inside → Inside",
+          html:
+            '<p>起点 V<sub>2</sub> 与终点 V<sub>3</sub> 均满足 <span class="math">x = 50 ≥ 20</span>（都在窗内）。</p>' +
+            '<p>按 <strong>Case 2（In → In）</strong> 规则：<strong>仅输出第二顶点 V<sub>3</sub></strong>（V<sub>2</sub> 已在上一步输出）。</p>' +
+            '<div class="formula-box">OutList = [ I<sub>1</sub>(20,50), V<sub>2</sub>(50,80), V<sub>3</sub>(50,20) ]</div>'
+        },
+        {
+          label: "边 3: In → Out",
+          title: "边 V3(50,20) → V4(10,20)：Inside → Outside",
+          html:
+            '<p>水平边 <span class="math">y = 20</span> 跨出左边界，与 <span class="math">x = 20</span> 的交点为 <span class="math">I<sub>2</sub>(20, 20)</span>。</p>' +
+            '<p>按 <strong>Case 3（In → Out）</strong> 规则：<strong>仅输出边界交点 I<sub>2</sub></strong>。</p>' +
+            '<div class="formula-box">OutList = [ I<sub>1</sub>(20,50), V<sub>2</sub>(50,80), V<sub>3</sub>(50,20), I<sub>2</sub>(20,20) ]</div>'
+        },
+        {
+          label: "边 4: Out → Out & 总结",
+          title: "边 V4(10,20) → V1(10,40)：Outside → Outside",
+          html:
+            '<p>两端点均满足 <span class="math">x = 10 &lt; 20</span>（均在窗外）。按 <strong>Case 4（Out → Out）</strong> 规则：<strong>不输出任何顶点</strong>。</p>' +
+            '<div class="formula-box"><strong>Left Clip 最终输出：</strong>[ I<sub>1</sub>(20,50), V<sub>2</sub>(50,80), V<sub>3</sub>(50,20), I<sub>2</sub>(20,20) ]</div>' +
+            '<p>随后将该 4 顶点列表直接送入下一阶段 <strong>Right Clip → Top Clip → Bottom Clip</strong>。</p>'
+        }
+      ]);
+
+      /* ================================================================
+         SPACED-RECALL FLASHCARDS (2 from Days 3-4 + 3 from Day 5)
+         ================================================================ */
+      CourseEngine.initFlashcards("flashcards-day05", [
+        {
+          tag: "Spaced Recall · Day 3",
+          q: "3D 空间中关于 xz 平面做反射（Reflection on xz-plane），坐标如何变化？4×4 齐次矩阵对角线是什么？",
+          a: "口诀“缺哪个轴就把哪个轴取负”：xz 平面缺 y 轴，故 <strong>(x, y, z) → (x, −y, z)</strong>；4×4 矩阵主对角线为 <code>diag(1, −1, 1, 1)</code>。（同理 2024 真题 Q2b 的 xy 平面反射是将 z 取负！）"
+        },
+        {
+          tag: "Spaced Recall · Day 4",
+          q: "Bresenham 直线算法（0 ≤ m ≤ 1）的初始决策参数 p0 以及 pk < 0、pk ≥ 0 两条递推规则是什么？",
+          a: "<strong>p<sub>0</sub> = 2Δy − Δx</strong>。<br>• 若 <strong>p<sub>k</sub> &lt; 0</strong>：绘 (x<sub>k</sub>+1, y<sub>k</sub>)，更新 <strong>p<sub>k+1</sub> = p<sub>k</sub> + 2Δy</strong>；<br>• 若 <strong>p<sub>k</sub> ≥ 0</strong>：绘 (x<sub>k</sub>+1, y<sub>k</sub>+1)，更新 <strong>p<sub>k+1</sub> = p<sub>k</sub> + 2Δy − 2Δx</strong>。"
+        },
+        {
+          tag: "Day 5 · Cohen-Sutherland",
+          q: "CS426FZ 课程的 TBRL 4 位区域码如何分配？OR 与 AND 分别如何判定线段可见性？",
+          a: "<strong>T-B-R-L</strong>：Top=<code>1000</code>, Bottom=<code>0100</code>, Right=<code>0010</code>, Left=<code>0001</code>, Inside=<code>0000</code>。<br>• <code>OR == 0000</code> → 完全可见；<br>• <code>AND ≠ 0000</code> → 完全不可见（平凡拒绝）；<br>• <code>AND == 0000</code> → 待裁剪（需边界求交）。"
+        },
+        {
+          tag: "Day 5 · Sutherland-Hodgman",
+          q: "默写 Sutherland-Hodgman 多边形裁剪的 4 级流水顺序与 4 种有向边输出规则。",
+          a: "顺序：<strong>Left → Right → Top → Bottom</strong>。<br>1. Out→In：输 <code>v', v2</code>；2. In→In：输 <code>v2</code>；3. In→Out：输 <code>v'</code>；4. Out→Out：无输出。"
+        },
+        {
+          tag: "Day 5 · 2024 Exam Q4(a)",
+          q: "对比 All-or-none string-clipping 与 All-or-none character-clipping 的包围盒粒度与速度差异。",
+          a: "<strong>String 级</strong>：对整个字符串建单一外接矩形，任何重叠即丢弃整串，<strong>速度最快</strong>。<br><strong>Character 级</strong>：对每个字符单独建边界框，仅丢弃跨界或窗外字符，保留完全在窗内的字符。"
+        }
+      ]);
+
+      /* ================================================================
+         ANTI-CLUE EXAM QUIZ (6 Balanced MCQs, day05)
+         ================================================================ */
+      CourseEngine.initQuiz("quiz-day05", [
+        {
+          stem: "已知裁剪窗口范围为 [20, 80] × [20, 80]。按 CS426FZ 的 Cohen-Sutherland TBRL 编码规则，点 P(10, 95) 的 4 位区域码是多少？",
+          options: [
+            "1010（Top-Right：x > xwmax 且 y > ywmax）",
+            "0101（Bottom-Left：x < xwmin 且 y < ywmin）",
+            "1001（Top-Left：x < xwmin 且 y > ywmax）",
+            "0110（Bottom-Right：x > xwmax 且 y < ywmin）"
+          ],
+          answer: 2,
+          explain: "按 TBRL（Top, Bottom, Right, Left）顺序：y=95 > ywmax(80) 使 Top=1，x=10 < xwmin(20) 使 Left=1，其余为 0，故编码为 1001。若错选 1010 或 0101 通常是把 Left/Right 位序弄反或把 Top/Bottom 颠倒。"
+        },
+        {
+          stem: "在 Cohen-Sutherland 直线裁剪中，线段两端点区域码分别为 0001 与 1000（OR = 1001，AND = 0000）。下一步的准确判定是什么？",
+          options: [
+            "不可平凡拒绝，必须计算线段与窗口边界的交点再判定可见段",
+            "线段必定穿过窗口内部，可直接保留两端点并立即输出显示",
+            "按位与结果为零说明完全不可见，可直接整体丢弃无需计算",
+            "只需将两点中点直接设为裁剪终点，无需执行边界求交测试"
+          ],
+          answer: 0,
+          explain: "OR ≠ 0000 排除完全可见，AND == 0000 仅排除“同在一侧外”的平凡不可见，并不能保证线段一定进入窗口（可能斜着擦过左上角窗外），因此必须计算边界交点继续判定。"
+        },
+        {
+          stem: "在 Liang-Barsky 参数直线裁剪（初始 t1 = 0, t2 = 1）中，当某条窗口边界满足 pk < 0 时，应如何更新参数区间？",
+          options: [
+            "更新终点参数 t2 = min(t2, qk / pk)，因线段正离开该窗口边界",
+            "直接丢弃整条线段，因负的 pk 说明线段严格位于裁剪窗口外部",
+            "将 t1 与 t2 同时设为 qk / pk，因线段与该边界恰好完全重合",
+            "更新起点参数 t1 = max(t1, qk / pk)，因线段正进入该窗口边界"
+          ],
+          answer: 3,
+          explain: "由 t·pk ≤ qk，当 pk < 0 两边除以负数不等号反向得到 t ≥ qk / pk，几何上代表线段从外侧进入该边界，故更新左端点 t1 = max(t1, qk / pk)；而 pk > 0 才更新 t2 = min(t2, qk / pk)；只有 pk == 0 且 qk < 0 才直接丢弃。"
+        },
+        {
+          stem: "在 Sutherland-Hodgman 多边形单边界裁剪中，一条有向边从窗外起点 v1 指向窗内终点 v2，边界交点为 v'。应向输出顶点表添加什么？",
+          options: [
+            "仅输出边界交点 v'，因为起点 v1 位于窗口外部无需保留终点",
+            "依次输出交点 v' 与终点 v2，构成新进入窗口内部的有效边段",
+            "仅输出第二顶点 v2，因为边进入窗口后交点可由下阶段自动补齐",
+            "同时输出起点 v1 与交点 v'，以便在后续边界阶段继续完成裁剪"
+          ],
+          answer: 1,
+          explain: "Sutherland-Hodgman 四情形中，Outside → Inside 必须依次输出交点 v' 和第二顶点 v2；仅输出 v' 属于 Inside → Outside；仅输出 v2 属于 Inside → Inside；窗外起点 v1 永远不会被输出。"
+        },
+        {
+          stem: "（2024 Exam Q4b 考点）对于边界为 (xwmin, xwmax) 与 (ywmin, ywmax) 的裁剪窗口，点 A(p, q) 被直接显示而无需裁剪的充要条件是什么？",
+          options: [
+            "同时满足 xwmin ≤ p ≤ xwmax 与 ywmin ≤ q ≤ ywmax 全部四项",
+            "仅需满足 xwmin ≤ p ≤ xwmax 或 ywmin ≤ q ≤ ywmax 任意两项",
+            "只需满足 p ≤ xwmax 且 q ≤ ywmax，无需检验窗口下界与左界",
+            "只需满足 p + q ≤ xwmax + ywmax 且坐标均为非负整数即可显示"
+          ],
+          answer: 0,
+          explain: "Point Clipping 要求同时满足全部 4 个边界不等式（xwmin ≤ p、p ≤ xwmax、ywmin ≤ q、q ≤ ywmax）；只要其中任意 1 条不满足，点即位于窗口外必须移除。"
+        },
+        {
+          stem: "（2024 Exam Q4a 考点）当一串英文文本仅最右侧两个字母超出裁剪窗口时，All-or-none string-clipping 与 All-or-none character-clipping 的结果有何差异？",
+          options: [
+            "前者仅裁切跨界字符的外部笔画，后者则把整个字符串全部丢弃",
+            "前者逐字检测包围盒并保留完整字，后者把超界字符按线段剪裁",
+            "前者因整串包围盒越界而全串丢弃，后者仅丢弃跨界或外部字符",
+            "两者都会把整串字符全部丢弃，唯一差别在于字符字体的线宽设定"
+          ],
+          answer: 2,
+          explain: "All-or-none string-clipping 检查整串外接矩形，只要任意重叠就丢弃整个字符串（最快）；All-or-none character-clipping 逐个检查字符边界框，保留完全在窗内的字符、只丢弃跨界或窗外字符；按线段截断单个字符笔画属于第三种 Individual character clipping。"
+        }
+      ], "day05");
+
+      /* ================================================================
+         FEYNMAN & EXAM DIAGRAM CHECK (2024 Exam Q4a & Q4b)
+         ================================================================ */
+      CourseEngine.initFeynman("feynman-day05", [
+        {
+          prompt: "【2024 真题 Q4(a) · 6 Marks】Describe the characteristics of all-or-none string-clipping and all-or-none character-clipping in the text clipping technique. Include suitable diagrams with your answer.",
+          rubric:
+            '<strong>满分评分要点（6 Marks）：</strong>' +
+            '<ul>' +
+              '<li><strong>Text Clipping 定义（1 分）</strong>：移除位于视窗（window）外部的字符串部分。</li>' +
+              '<li><strong>All-or-none string-clipping（2 分）</strong>：围绕整个字符串建立外接矩形（bounding rectangle）并与窗口边界比较；若整串全在窗内则保留，只要有任何重叠/越界则丢弃整串；是<strong>最快（fastest）</strong>的文本裁剪方式。</li>' +
+              '<li><strong>All-or-none character-clipping（2 分）</strong>：逐个比较单个字符的边界范围与窗口边界；保留完全在窗内的字符，仅丢弃跨界或位于窗外的字符（不连累其余内部字符）。</li>' +
+              '<li><strong>Diagram 要点（1 分）</strong>：分别画出两种方法的 <em>Before Clipping → After Clipping</em> 示意图，标清窗口矩形与跨界字符串 <code>STRING</code>（前者剪后窗口空白，后者保留完全在窗内的 <code>STRI</code>）。</li>' +
+            '</ul>'
+        },
+        {
+          prompt: "【2024 真题 Q4(b) · 7 Marks】What is point clipping? Explain the point clipping algorithm (写出定义、4 项不等式、5 步算法流程与画图要点).",
+          rubric:
+            '<strong>满分评分要点（7 Marks）：</strong>' +
+            '<ul>' +
+              '<li><strong>定义（1.5 分）</strong>：Point clipping 是判定二维点 <span class="math">A(p, q)</span> 处于裁剪窗口内部还是外部的过程；窗内点直接显示，窗外点执行裁剪/移除。</li>' +
+              '<li><strong>窗口边界与 4 项不等式（2 分）</strong>：设窗口边界为 <span class="math">(x<sub>wmin</sub>, x<sub>wmax</sub>)</span> 与 <span class="math">(y<sub>wmin</sub>, y<sub>wmax</sub>)</span>；4 条件为 <span class="math">x<sub>wmin</sub> ≤ p</span>、<span class="math">p ≤ x<sub>wmax</sub></span>、<span class="math">y<sub>wmin</sub> ≤ q</span>、<span class="math">q ≤ y<sub>wmax</sub></span>，全部满足方在窗内。</li>' +
+              '<li><strong>5 步算法（2.5 分）</strong>：Step 1 设定窗口四边界 → Step 2 设定点坐标 (P, Q) → Step 3 检验 4 项条件 → Step 4 If 全满足则 Display point，Else Remove point → Step 5 Stop。</li>' +
+              '<li><strong>Diagram 要点（1 分）</strong>：画 X/Y 坐标系与标注四边界的矩形窗口，至少标出 1 个内部保留点与 1–4 个外部剔除点。</li>' +
+            '</ul>'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

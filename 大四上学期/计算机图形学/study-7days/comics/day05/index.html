@@ -1,0 +1,1612 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS426 Day 5 全18页彩色漫画《大雄的视窗裁剪大冒险》· 离线漫画阅读器</title>
+  <style>
+    :root {
+      --bg-paper: #f7f1e3;
+      --bg-card: #fffdf8;
+      --bg-soft: #f2e8d5;
+      --ink: #1e293b;
+      --ink-muted: #556275;
+      --border: #d8ccb8;
+      --border-strong: #273244;
+      --dora-blue: #0284c7;
+      --dora-blue-soft: #e0f2fe;
+      --bell-gold: #d97706;
+      --bell-soft: #fef3c7;
+      --exam-red: #dc2626;
+      --exam-soft: #fee2e2;
+      --ok-green: #059669;
+      --ok-soft: #d1fae5;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --shadow-page: 0 14px 34px rgba(30, 41, 59, 0.14), 0 3px 10px rgba(30, 41, 59, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(14, 165, 233, 0.08), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(245, 158, 11, 0.09), transparent 34%),
+        var(--bg-paper);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* Sticky Top Toolbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 248, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border);
+      box-shadow: 0 2px 12px rgba(30, 41, 59, 0.06);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: var(--dora-blue);
+      border: 1px solid #bae6fd;
+    }
+
+    .pill-progress {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 8px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--dora-blue-soft);
+      border-color: var(--dora-blue);
+      color: #0369a1;
+      transform: translateY(-1px);
+    }
+
+    .nav-link-accent {
+      background: var(--dora-blue);
+      color: #ffffff;
+      border-color: var(--dora-blue);
+    }
+
+    .nav-link-accent:hover {
+      background: #0369a1;
+      color: #ffffff;
+      border-color: #0369a1;
+    }
+
+    /* Progress Bar under Topbar */
+    .progress-track {
+      height: 3px;
+      width: 100%;
+      background: rgba(216, 204, 184, 0.45);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 5.56%;
+      background: linear-gradient(90deg, var(--dora-blue), #38bdf8, var(--bell-gold));
+      transition: width 0.2s ease;
+    }
+
+    /* Reader Control Bar */
+    .controls-wrap {
+      max-width: 880px;
+      margin: 18px auto 10px;
+      padding: 0 16px;
+    }
+
+    .hero-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+    }
+
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .hero-card h1 {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .btn-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .group-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-right: 2px;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--dora-blue);
+      color: var(--dora-blue);
+    }
+
+    .ctrl-btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+
+    .ctrl-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Chapter Tabs & Grouped Jump Grid */
+    .chapter-nav {
+      margin-top: 13px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .chapter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .chap-btn {
+      appearance: none;
+      border: 1.5px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chap-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .chap-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .chapter-groups {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .jump-group {
+      background: #fbf6eb;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .jump-group-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-muted);
+      margin: 0 0 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .jump-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .jump-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .jump-btn:hover {
+      border-color: var(--dora-blue);
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+    }
+
+    .jump-btn.active {
+      background: var(--dora-blue);
+      border-color: var(--dora-blue);
+      color: #ffffff;
+    }
+
+    .jump-btn.exam-star {
+      border-color: #fca5a5;
+      background: #fff5f5;
+      color: #b91c1c;
+    }
+
+    .jump-btn.exam-star.active {
+      background: var(--exam-red);
+      border-color: var(--exam-red);
+      color: #ffffff;
+    }
+
+    .jump-btn.assg-star {
+      border-color: #fcd34d;
+      background: #fffbeb;
+      color: #b45309;
+    }
+
+    .jump-btn.assg-star.active {
+      background: var(--bell-gold);
+      border-color: var(--bell-gold);
+      color: #ffffff;
+    }
+
+    /* Main Manga Stage */
+    .reader-stage {
+      max-width: 880px;
+      margin: 14px auto 52px;
+      padding: 0 16px;
+    }
+
+    /* Chapter Banner inside Strip Mode */
+    .chapter-banner {
+      max-width: 760px;
+      margin: 26px auto 14px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0f172a, #1e3a5f);
+      color: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    }
+
+    .chapter-banner h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .chapter-banner span {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+    }
+
+    body.mode-flip .chapter-banner {
+      display: none;
+    }
+
+    /* Flip Navigation Bar */
+    .flip-nav {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin: 12px auto;
+      max-width: 760px;
+    }
+
+    body.mode-flip .flip-nav {
+      display: flex;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-weight: 600;
+      display: block;
+    }
+
+    /* Individual Comic Page Card */
+    .manga-page {
+      margin: 0 auto 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 72px;
+    }
+
+    body.mode-flip .manga-page {
+      display: none;
+      margin-bottom: 14px;
+    }
+
+    body.mode-flip .manga-page.is-current {
+      display: flex;
+    }
+
+    .page-meta-bar {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    .page-badge {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .slide-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .exam-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--exam-soft);
+      color: var(--exam-red);
+      border: 1px solid #fecaca;
+    }
+
+    .topic-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .comic-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .comic-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-page);
+      background: #fffdf7;
+      transition: max-width 0.2s ease, max-height 0.2s ease;
+    }
+
+    body.zoom-fit .comic-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 155px);
+      object-fit: contain;
+    }
+
+    /* Collapsible Exam Reference Card below each comic page */
+    .exam-details {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-details summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #fbf6eb;
+      user-select: none;
+    }
+
+    .exam-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .exam-details summary::after {
+      content: "展开 ▾";
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--dora-blue);
+      flex-shrink: 0;
+    }
+
+    .exam-details[open] summary::after {
+      content: "收起 ▴";
+    }
+
+    .exam-details[open] summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .exam-body {
+      padding: 12px 15px 14px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .exam-body ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .exam-body li {
+      margin-bottom: 5px;
+    }
+
+    .exam-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      padding: 1px 5px;
+      border-radius: 5px;
+      color: #0f172a;
+    }
+
+    .exam-tip {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--ok-soft);
+      border-left: 3.5px solid var(--ok-green);
+      font-size: 13px;
+      color: #065f46;
+    }
+
+    .exam-warn {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: var(--exam-soft);
+      border-left: 3.5px solid var(--exam-red);
+      font-size: 13px;
+      color: #991b1b;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 760px;
+      margin: 26px auto 0;
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    @media (max-width: 720px) {
+      .chapter-groups {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero-card h1 {
+        font-size: 18px;
+      }
+      .topbar-inner {
+        padding: 8px 12px;
+      }
+      .controls-wrap,
+      .reader-stage {
+        padding: 0 10px;
+      }
+      .comic-img {
+        border-radius: 9px;
+      }
+    }
+  </style>
+</head>
+<body class="mode-strip zoom-width">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <span class="brand-title">CS426 计算机图形学 · 哆啦A梦全彩漫画</span>
+        <span class="pill-tag">Day 5 · 18页完整精讲版</span>
+        <span class="pill-progress" id="topProgressBadge">当前：P.1 / 18</span>
+      </div>
+      <nav class="nav-links" aria-label="课程与漫画导航">
+        <a class="nav-link" href="../day04/index.html">← Day 4 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总目录</a>
+        <a class="nav-link" href="../day06/index.html">Day 6 漫画 →</a>
+        <a class="nav-link" href="../../index.html">CS426 7天总览</a>
+        <a class="nav-link nav-link-accent" href="../../lessons/day05-clipping-algorithms.html">Day 5 交互实验室 →</a>
+      </nav>
+    </div>
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <section class="controls-wrap" aria-label="阅读器控制区">
+    <div class="hero-card">
+      <div class="hero-top">
+        <div>
+          <h1>《大雄的视窗裁剪大冒险》— Day 5 全69页课件 · 18页深度全彩漫画</h1>
+          <p class="hero-sub">严格对照 Dr. Srikanta Pal Lecture 4 (pp. 1–69)、Assignment 5 与 2024 真题 Q4(a)(b)（合计 13/20 分），每页采用经典三段式剧情（古代/早期困境 → 哆啦A梦掏法宝讲透公式与手算 → 现代生活方式巨变），彻底打通视窗变换、点/线/多边形/文本裁剪全套算法！</p>
+        </div>
+      </div>
+
+      <div class="toolbar-row">
+        <div class="btn-group" role="group" aria-label="阅读模式切换">
+          <span class="group-label">阅读模式：</span>
+          <button type="button" class="ctrl-btn active" id="btnModeStrip">条漫连读（滚屏）</button>
+          <button type="button" class="ctrl-btn" id="btnModeFlip">翻页模式（←/→）</button>
+        </div>
+
+        <div class="btn-group" role="group" aria-label="画面缩放与考点卡控制">
+          <span class="group-label">缩放：</span>
+          <button type="button" class="ctrl-btn active" id="btnZoomWidth">舒适宽度</button>
+          <button type="button" class="ctrl-btn" id="btnZoomFit">适应屏高</button>
+          <button type="button" class="ctrl-btn" id="btnToggleCards">展开全部考点卡</button>
+        </div>
+      </div>
+
+      <div class="chapter-nav" aria-label="章节与页码快速跳转">
+        <div class="chapter-tabs" role="tablist">
+          <button type="button" class="chap-btn active" data-chapter="1" data-first-page="1">一、视窗管线与点裁剪（P1–P4）</button>
+          <button type="button" class="chap-btn" data-chapter="2" data-first-page="5">二、三大直线裁剪（P5–P10）</button>
+          <button type="button" class="chap-btn" data-chapter="3" data-first-page="11">三、多边形裁剪双雄（P11–P14）</button>
+          <button type="button" class="chap-btn" data-chapter="4" data-first-page="15">四、文本裁剪与收官（P15–P18）</button>
+        </div>
+
+        <div class="chapter-groups">
+          <div class="jump-group">
+            <div class="jump-group-title"><span>一、视窗与点裁剪</span><span>L4 P3–14 · Q4(b) 7分</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn active" data-page="1">P1 视窗变换</button>
+              <button type="button" class="jump-btn" data-page="2">P2 裁剪全景</button>
+              <button type="button" class="jump-btn exam-star" data-page="3">P3 ★Q4(b)上</button>
+              <button type="button" class="jump-btn exam-star" data-page="4">P4 ★Q4(b)下</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>二、三大直线裁剪</span><span>L4 P15–41 · Assg 5</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn assg-star" data-page="5">P5 TBRL编码</button>
+              <button type="button" class="jump-btn assg-star" data-page="6">P6 6线与陷阱</button>
+              <button type="button" class="jump-btn assg-star" data-page="7">P7 C-S求交</button>
+              <button type="button" class="jump-btn" data-page="8">P8 L-B公式</button>
+              <button type="button" class="jump-btn" data-page="9">P9 L-B手算</button>
+              <button type="button" class="jump-btn" data-page="10">P10 中点细分</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>三、多边形裁剪双雄</span><span>L4 P42–61</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn" data-page="11">P11 S-H流水线</button>
+              <button type="button" class="jump-btn" data-page="12">P12 S-H四情形</button>
+              <button type="button" class="jump-btn" data-page="13">P13 W-A双表</button>
+              <button type="button" class="jump-btn" data-page="14">P14 W-A实战</button>
+            </div>
+          </div>
+
+          <div class="jump-group">
+            <div class="jump-group-title"><span>四、文本裁剪与收官</span><span>L4 P62–69 · Q4(a) 6分</span></div>
+            <div class="jump-strip">
+              <button type="button" class="jump-btn exam-star" data-page="15">P15 ★Q4(a)上</button>
+              <button type="button" class="jump-btn exam-star" data-page="16">P16 ★Q4(a)下</button>
+              <button type="button" class="jump-btn" data-page="17">P17 笔画裁剪</button>
+              <button type="button" class="jump-btn" data-page="18">P18 拓展收官</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="reader-stage">
+    <div class="flip-nav" id="flipNavTop" aria-label="顶部翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterTop">第 1 / 18 页</span>
+        <span class="flip-hint" id="flipChapterHint">一、视窗管线与点裁剪（P1–P4） · 支持键盘 ← / → 快速翻页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextTop">下一页 →</button>
+    </div>
+
+    <!-- ==================== CHAPTER 1 ==================== -->
+    <div class="chapter-banner" id="chapter-1">
+      <h2>第一章 · 视窗管线与点裁剪（Window/Viewport &amp; Point Clipping）</h2>
+      <span>P1–P4 · L4 P3–14 · 2024 Q4(b) 7分</span>
+    </div>
+
+    <!-- Page 1 -->
+    <article class="manga-page is-current" id="page-1" data-page="1" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.1</span>
+          <span>窗口 vs 视口变换、纵横比畸变与缩放平移公式</span>
+          <span class="slide-chip">L4 P3–5</span>
+        </div>
+        <span class="topic-chip">视窗管线基础</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-01.png" alt="CS426 Day 5 第1页：Window vs Viewport 变换公式与纵横比畸变">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P3–5 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>三大核心概念 (L4 P5)</strong>：<code>World Coordinate System</code>（定义待显示图形的世界坐标系）；<code>Window / Clipping Window</code>（世界坐标系中选定区域，定义 <strong>WHAT is to be viewed</strong>）；<code>Viewport</code>（输出设备映射区域，定义 <strong>WHERE it is displayed</strong>）。</li>
+            <li><strong>Window-to-Viewport 缩放与平移精确公式</strong>：
+              <code>s<sub>x</sub> = (x<sub>vmax</sub> − x<sub>vmin</sub>) / (x<sub>wmax</sub> − x<sub>wmin</sub>)</code>，
+              <code>s<sub>y</sub> = (y<sub>vmax</sub> − y<sub>vmin</sub>) / (y<sub>wmax</sub> − y<sub>wmin</sub>)</code>；<br>
+              <code>x<sub>v</sub> = x<sub>vmin</sub> + (x<sub>w</sub> − x<sub>wmin</sub>) · s<sub>x</sub></code>，
+              <code>y<sub>v</sub> = y<sub>vmin</sub> + (y<sub>w</sub> − y<sub>wmin</sub>) · s<sub>y</sub></code>。
+            </li>
+            <li><strong>Python 核验算例</strong>：窗口 <code>[10, 50] × [20, 60]</code> → 视口 <code>[100, 300] × [50, 150]</code>：<code>s<sub>x</sub> = 200/40 = 5</code>，<code>s<sub>y</sub> = 100/40 = 2.5</code>。点 <code>(30, 40)</code> 映射为 <code>(100 + 20×5, 50 + 20×2.5) = (200, 100)</code>。</li>
+          </ul>
+          <div class="exam-tip">防畸变口诀：当 <code>s<sub>x</sub> ≠ s<sub>y</sub></code> 时图像产生纵横比拉伸/压扁畸变；只有保持 <strong>s<sub>x</sub> = s<sub>y</sub></strong>（窗口与视口宽高比一致）才能无畸变显示！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 2 -->
+    <article class="manga-page" id="page-2" data-page="2" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.2</span>
+          <span>什么是裁剪？五大核心应用与四大图元分类全景</span>
+          <span class="slide-chip">L4 P3–7</span>
+        </div>
+        <span class="topic-chip">概念与分类</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-02.png" alt="CS426 Day 5 第2页：什么是裁剪、五大核心应用与四大图元裁剪">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P3–7 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>裁剪定义 (L4 P3–4)</strong>：屏幕可视作 2D 坐标系，只能显示范围 <code>(X<sub>0</sub>, Y<sub>0</sub>)</code> 到 <code>(X<sub>max</sub>, Y<sub>max</sub>)</code> 内的图元；<code>Clipping</code> 是识别图元位于指定视窗内/外部、并移除窗外线/物体/线段的变换过程。</li>
+            <li><strong>五大核心应用 (L4 P6 原词)</strong>：① Extracting part of a defined scene for viewing；② Identifying visible surfaces in 3D views；③ Separating the important part of an image；④ Displaying a multi-window environment；⑤ Drawing and painting operations selecting parts for <em>copying, moving, erasing, or duplicating</em>。</li>
+            <li><strong>四大图元裁剪类型 (L4 P7)</strong>：<code>Point Clipping</code>（点裁剪）、<code>Line Clipping</code>（直线裁剪）、<code>Area Clipping</code>（多边形裁剪）、<code>Text Clipping</code>（文本裁剪）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 3 -->
+    <article class="manga-page" id="page-3" data-page="3" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.3</span>
+          <span>2024 Q4(b) 必考（上）：点裁剪原理、四大不等式与标准示意图</span>
+          <span class="slide-chip">L4 P8–12</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q4(b) · 必画图</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-03.png" alt="CS426 Day 5 第3页：点裁剪四大不等式与坐标系示意图">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P8–12 · 2024 Q4(b) · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>点裁剪定义 (L4 P8–10)</strong>：判断二维点 <code>A = (p, q)</code> 落在视窗 <code>(x<sub>wmin</sub>, x<sub>wmax</sub>) × (y<sub>wmin</sub>, y<sub>wmax</sub>)</code> 内部还是外部的过程；窗内点直接显示（无需裁剪），窗外点必须移除。</li>
+            <li><strong>四项充要不等式 (Four Inequations · L4 P10–11)</strong>：
+              ① <code>x<sub>wmin</sub> ≤ p</code>；
+              ② <code>p ≤ x<sub>wmax</sub></code>（课件写法 <code>x<sub>wmax</sub> ≥ p</code>）；
+              ③ <code>y<sub>wmin</sub> ≤ q</code>；
+              ④ <code>q ≤ y<sub>wmax</sub></code>（课件写法 <code>y<sub>wmax</sub> ≥ q</code>）。
+            </li>
+            <li><strong>考场画图要点 (L4 P12)</strong>：画 X/Y 坐标轴、绿色窗口矩形并标齐四条边界 <code>x<sub>wmin</sub>, x<sub>wmax</sub>, y<sub>wmin</sub>, y<sub>wmax</sub></code>，标出 1 个窗内保留点 <code>A(p, q)</code> 与 4 个分别违反四条不等式的窗外剔除点。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 4 -->
+    <article class="manga-page" id="page-4" data-page="4" data-chapter="1">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.4</span>
+          <span>2024 Q4(b) 必考（下）：点裁剪 5 步标准算法 + 数值追踪 + 7 分模板</span>
+          <span class="slide-chip">L4 P13–14</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q4(b) · 7分满分</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-04.png" alt="CS426 Day 5 第4页：点裁剪5步标准算法与数值追踪">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P13–14 · 2024 Q4(b) 7分 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>标准 5 步算法 (L4 P13–14 逐字核验)</strong>：<br>
+              <code>Step 1</code>: Set window boundaries <code>(x<sub>wmin</sub>, x<sub>wmax</sub>)</code> and <code>(y<sub>wmin</sub>, y<sub>wmax</sub>)</code>.<br>
+              <code>Step 2</code>: Set coordinates of given point <code>(P, Q)</code>.<br>
+              <code>Step 3</code>: Check all 4 inequality conditions.<br>
+              <code>Step 4</code>: <code>If</code> <code>x<sub>wmin</sub> ≤ P ≤ x<sub>wmax</sub></code> AND <code>y<sub>wmin</sub> ≤ Q ≤ y<sub>wmax</sub></code> → <strong>Display the point</strong>; <code>Else</code> → <strong>Remove / clip the point</strong>.<br>
+              <code>Step 5</code>: Stop.
+            </li>
+            <li><strong>数值追踪验算（窗口 <code>[20, 80] × [20, 80]</code>）</strong>：<code>A(50, 45)</code> 四条件全满 → Display ✓；<code>B(10, 45)</code> 左越界、<code>C(95, 45)</code> 右越界、<code>D(50, 90)</code> 上越界、<code>E(50, 10)</code> 下越界 → 全部 Remove ✗。</li>
+          </ul>
+          <div class="exam-tip">2024 Q4(b) 7分满分四件套：① 点裁剪定义（1.5分）+ ② 四条不等式（2分）+ ③ 完整 Step 1–5 伪代码（2.5分）+ ④ 坐标系示意图（1分）！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 2 ==================== -->
+    <div class="chapter-banner" id="chapter-2">
+      <h2>第二章 · 三大直线裁剪算法（Cohen-Sutherland / Liang-Barsky / Midpoint）</h2>
+      <span>P5–P10 · L4 P15–41 · Assignment 5 必考</span>
+    </div>
+
+    <!-- Page 5 -->
+    <article class="manga-page" id="page-5" data-page="5" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.5</span>
+          <span>Cohen-Sutherland 九宫格 TBRL 4 位区域编码与 OR/AND 判定流</span>
+          <span class="slide-chip">L4 P15–23</span>
+        </div>
+        <span class="topic-chip">Assignment 5 必考</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-05.png" alt="CS426 Day 5 第5页：Cohen-Sutherland 九宫格 TBRL 编码与 OR/AND 判定">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P15–23 · Assignment 5 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>9 区域 4 位 TBRL 编码表（严格 Top-Bottom-Right-Left）</strong>：<br>
+              上排：<code>1001</code>（左上）| <code>1000</code>（上 <code>y &gt; y<sub>wmax</sub></code>）| <code>1010</code>（右上）<br>
+              中排：<code>0001</code>（左 <code>x &lt; x<sub>wmin</sub></code>）| <strong><code>0000</code>（窗口内部）</strong> | <code>0010</code>（右 <code>x &gt; x<sub>wmax</sub></code>）<br>
+              下排：<code>0101</code>（左下）| <code>0100</code>（下 <code>y &lt; y<sub>wmin</sub></code>）| <code>0110</code>（右下）
+            </li>
+            <li><strong>三分类位运算判定 (Steps 1–3)</strong>：
+              ① <code>OR = code(P<sub>1</sub>) | code(P<sub>2</sub>) == 0000</code> → <strong>Completely Visible（平凡接受）</strong>；<br>
+              ② 否则算 <code>AND = code(P<sub>1</sub>) &amp; code(P<sub>2</sub>)</code>：若 <code>AND ≠ 0000</code> → <strong>Completely Invisible（平凡拒绝）</strong>；<br>
+              ③ 若 <code>AND == 0000</code> → <strong>Partially Visible / Needs Clipping</strong>（进入边界求交）。
+            </li>
+          </ul>
+          <div class="exam-warn">高频失分警示：CS426FZ 课件与 Assignment 5 严格采用 <strong>TBRL（上-下-右-左）</strong>，即 <code>Top=1000, Bottom=0100, Right=0010, Left=0001</code>，千万不要和部分教材的 LRTB 混淆！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 6 -->
+    <article class="manga-page" id="page-6" data-page="6" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.6</span>
+          <span>Lecture 4 经典 6 线例题全表 + AND = 0000 擦角陷阱反例</span>
+          <span class="slide-chip">L4 P28–30</span>
+        </div>
+        <span class="topic-chip">高频考场陷阱</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-06.png" alt="CS426 Day 5 第6页：Cohen-Sutherland 课件6线例题与擦角陷阱">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P28–30 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Lecture 4 pp. 28–30 经典 6 线编码核对表</strong>：
+              <code>CD</code>(0000, 0000 → OR=0000 完全可见 ✓)；
+              <code>EF</code>(0100, 0100 → AND=0100≠0 完全不可见 ✗)；
+              <code>KL</code>(1000, 1000 → AND=1000≠0 完全不可见 ✗)；
+              <code>AB</code>(0000, 1010 → AND=0000 待裁剪)；
+              <code>GH</code>(0001, 0000 → AND=0000 待裁剪)；
+              <code>IJ</code>(0000, 0010 → AND=0000 待裁剪)。
+            </li>
+            <li><strong>擦角陷阱验证（窗口 <code>[20, 80] × [20, 80]</code>）</strong>：斜线 <code>Q<sub>1</sub>(10, 75)[0001] → Q<sub>2</sub>(30, 95)[1000]</code>，初始 <code>AND = 0000</code>，但斜率 <code>m = 1</code>，与左界 <code>x = 20</code> 交点 <code>Q<sub>1</sub>'(20, 85)</code> 编码仍为 <code>[1000]</code>！下一轮 <code>AND(1000, 1000) = 1000 ≠ 0</code> → <strong>完全拒绝</strong>！</li>
+          </ul>
+          <div class="exam-warn">核心铁律：<code>AND == 0000</code> 绝不等于“线段必定穿过窗口”，只代表“不能平凡拒绝，必须继续求交重编码复核”！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 7 -->
+    <article class="manga-page" id="page-7" data-page="7" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.7</span>
+          <span>Cohen-Sutherland 四边界求交公式与完整数值追踪手算</span>
+          <span class="slide-chip">L4 P24–27</span>
+        </div>
+        <span class="topic-chip">Assignment 5 核心代码</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-07.png" alt="CS426 Day 5 第7页：Cohen-Sutherland 四边界求交公式与手算例题">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P24–27 · Assignment 5 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>四边界求交公式 (L4 P24–27)</strong>：斜率 <code>m = (y<sub>1</sub> − y<sub>0</sub>) / (x<sub>1</sub> − x<sub>0</sub>)</code>。<br>
+              • 左/右边界（已知 <code>x = x<sub>wmin</sub></code> 或 <code>x<sub>wmax</sub></code>）：<code>y = y<sub>1</sub> + m(x − x<sub>1</sub>)</code>；<br>
+              • 上/下边界（已知 <code>y = y<sub>wmax</sub></code> 或 <code>y<sub>wmin</sub></code>）：<code>x = x<sub>1</sub> + (y − y<sub>1</sub>) / m</code>。
+            </li>
+            <li><strong>完整手算追踪（窗口 <code>[20, 80] × [20, 80]</code>，<code>P<sub>1</sub>(10, 30) → P<sub>2</sub>(40, 90)</code>）</strong>：<br>
+              ① 编码：<code>code(P<sub>1</sub>)=0001</code>，<code>code(P<sub>2</sub>)=1000</code> → <code>OR=1001</code>，<code>AND=0000</code>（需裁剪）；<br>
+              ② 斜率：<code>m = (90 − 30) / (40 − 10) = 60 / 30 = 2</code>；<br>
+              ③ 裁左界 <code>x = 20</code>：<code>y' = 30 + 2×(20 − 10) = 50</code> → <code>P<sub>1</sub>'(20, 50)[0000]</code>；<br>
+              ④ 裁上界 <code>y = 80</code>：<code>x' = 10 + (80 − 30)/2 = 35</code> → <code>P<sub>2</sub>'(35, 80)[0000]</code>；<br>
+              ⑤ 终判：<code>OR(0000, 0000) = 0000</code> → 保留可见段 <strong>(20, 50) → (35, 80)</strong>！
+            </li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 8 -->
+    <article class="manga-page" id="page-8" data-page="8" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.8</span>
+          <span>Liang-Barsky 参数直线裁剪（上）：参数方程、p<sub>k</sub>/q<sub>k</sub> 与 [t<sub>1</sub>, t<sub>2</sub>] 规则</span>
+          <span class="slide-chip">L4 P32–36</span>
+        </div>
+        <span class="topic-chip">参数化加速</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-08.png" alt="CS426 Day 5 第8页：Liang-Barsky 参数方程与 pk/qk 更新规则">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P32–36 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>参数直线方程</strong>：<code>x(t) = x<sub>1</sub> + t·Δx</code>，<code>y(t) = y<sub>1</sub> + t·Δy</code>（<code>0 ≤ t ≤ 1</code>，初值 <code>t<sub>1</sub> = 0, t<sub>2</sub> = 1</code>，其中 <code>Δx = x<sub>2</sub> − x<sub>1</sub>, Δy = y<sub>2</sub> − y<sub>1</sub></code>）。</li>
+            <li><strong>四条边界统一写作 <code>t·p<sub>k</sub> ≤ q<sub>k</sub></code>（k = 1..4）</strong>：<br>
+              • <code>k = 1 (Left)</code>：<code>p<sub>1</sub> = −Δx</code>，<code>q<sub>1</sub> = x<sub>1</sub> − x<sub>wmin</sub></code>；<br>
+              • <code>k = 2 (Right)</code>：<code>p<sub>2</sub> = +Δx</code>，<code>q<sub>2</sub> = x<sub>wmax</sub> − x<sub>1</sub></code>；<br>
+              • <code>k = 3 (Bottom)</code>：<code>p<sub>3</sub> = −Δy</code>，<code>q<sub>3</sub> = y<sub>1</sub> − y<sub>wmin</sub></code>；<br>
+              • <code>k = 4 (Top)</code>：<code>p<sub>4</sub> = +Δy</code>，<code>q<sub>4</sub> = y<sub>wmax</sub> − y<sub>1</sub></code>。
+            </li>
+            <li><strong>四条判定与更新铁律</strong>：
+              ① <code>p<sub>k</sub> = 0</code> 且 <code>q<sub>k</sub> &lt; 0</code> → 平行且在窗外，直接丢弃；
+              ② <code>p<sub>k</sub> &lt; 0</code>（进窗）→ <code>t<sub>1</sub> = max(t<sub>1</sub>, q<sub>k</sub>/p<sub>k</sub>)</code>；
+              ③ <code>p<sub>k</sub> &gt; 0</code>（出窗）→ <code>t<sub>2</sub> = min(t<sub>2</sub>, q<sub>k</sub>/p<sub>k</sub>)</code>；
+              ④ 若 <code>t<sub>1</sub> ≤ t<sub>2</sub></code> 保留 <code>[t<sub>1</sub>, t<sub>2</sub>]</code>（<code>t<sub>1</sub></code> 变说明 P<sub>1</sub> 在外，<code>t<sub>2</sub></code> 变说明 P<sub>2</sub> 在外）；若 <code>t<sub>1</sub> &gt; t<sub>2</sub></code> 则完全在窗外。
+            </li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 9 -->
+    <article class="manga-page" id="page-9" data-page="9" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.9</span>
+          <span>Liang-Barsky 参数裁剪（下）：完整手算例题 + 对决 Cohen-Sutherland</span>
+          <span class="slide-chip">L4 P32–36</span>
+        </div>
+        <span class="topic-chip">手算精讲</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-09.png" alt="CS426 Day 5 第9页：Liang-Barsky 完整数值手算与对决 Cohen-Sutherland">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P32–36 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>完整数值手算（窗口 <code>[20, 80] × [20, 80]</code>，<code>P<sub>1</sub>(10, 30) → P<sub>2</sub>(50, 110)</code>，<code>Δx = 40, Δy = 80</code>）</strong>：<br>
+              • <code>k=1 (左)</code>：<code>p<sub>1</sub> = −40, q<sub>1</sub> = −10, q<sub>1</sub>/p<sub>1</sub> = 0.25</code> → <code>p<sub>1</sub>&lt;0</code> → <code>t<sub>1</sub> = max(0, 0.25) = 0.25</code>；<br>
+              • <code>k=2 (右)</code>：<code>p<sub>2</sub> = +40, q<sub>2</sub> = +70, q<sub>2</sub>/p<sub>2</sub> = 1.75</code> → <code>p<sub>2</sub>&gt;0</code> → <code>t<sub>2</sub> = min(1, 1.75) = 1.00</code>；<br>
+              • <code>k=3 (下)</code>：<code>p<sub>3</sub> = −80, q<sub>3</sub> = +10, q<sub>3</sub>/p<sub>3</sub> = −0.125</code> → <code>p<sub>3</sub>&lt;0</code> → <code>t<sub>1</sub> = max(0.25, −0.125) = 0.25</code>；<br>
+              • <code>k=4 (上)</code>：<code>p<sub>4</sub> = +80, q<sub>4</sub> = +50, q<sub>4</sub>/p<sub>4</sub> = 0.625</code> → <code>p<sub>4</sub>&gt;0</code> → <code>t<sub>2</sub> = min(1.00, 0.625) = 0.625</code>。
+            </li>
+            <li><strong>终判与端点回代</strong>：<code>t<sub>1</sub> = 0.25 &lt; t<sub>2</sub> = 0.625</code> → <code>P<sub>1</sub>' = (10 + 0.25×40, 30 + 0.25×80) = (20, 50)</code>，<code>P<sub>2</sub>' = (10 + 0.625×40, 30 + 0.625×80) = (35, 80)</code>！（注：在 P.7 的 <code>P<sub>1</sub>(10,30)→P<sub>2</sub>(40,90)</code> 上，Liang-Barsky 算出 <code>t<sub>1</sub>=1/3, t<sub>2</sub>=5/6</code>，结果完全相同！）</li>
+            <li><strong>对比 Cohen-Sutherland 优势</strong>：无需迭代重算 TBRL 编码，也避免反复对最终无效的边界求交；最多 4 次比值即可一次性更新最终两端点，运行效率更高。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 10 -->
+    <article class="manga-page" id="page-10" data-page="10" data-chapter="2">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.10</span>
+          <span>Midpoint Subdivision 中点细分算法与三大直线裁剪终极对比</span>
+          <span class="slide-chip">L4 P37–41</span>
+        </div>
+        <span class="topic-chip">三算法总对比</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-10.png" alt="CS426 Day 5 第10页：Midpoint Subdivision 中点细分算法与三大直线裁剪算法对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P37–41 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>中点细分原理 (L4 P38–41)</strong>：先复用 Cohen-Sutherland 的 TBRL 编码与 OR/AND 划分 Visible / Invisible / Partially Visible；面对部分可见段<strong>不求斜率与除法交点</strong>，而是递归计算中点 <code>X<sub>m</sub> = (x<sub>1</sub> + x<sub>2</sub>)/2</code>、<code>Y<sub>m</sub> = (y<sub>1</sub> + y<sub>2</sub>)/2</code> 将线段折半二分，直至子段端点逼近窗口边界。</li>
+            <li><strong>硬件移位优势</strong>：除以 2 在二进制硬件中仅需<strong>算术右移 1 位（<code>&gt;&gt; 1</code>）</strong>，完全规避昂贵的乘除法电路，非常适合早期显卡与纯整数硬件流水线。</li>
+            <li><strong>数值追踪（窗口 <code>[20, 80] × [20, 80]</code>，<code>P<sub>1</sub>(0, 20)[0001] → P<sub>2</sub>(80, 60)[0000]</code>）</strong>：第 1 次中点 <code>M<sub>1</sub>(40, 40)[0000]</code> → 右半 <code>M<sub>1</sub>–P<sub>2</sub></code> 全可见；再对左半 <code>P<sub>1</sub>–M<sub>1</sub></code> 取中点 → <code>M<sub>2</sub>(20, 30)</code> 精准命中左边界 <code>x = 20</code>，得到可见段 <code>(20, 30) → (80, 60)</code>！</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 3 ==================== -->
+    <div class="chapter-banner" id="chapter-3">
+      <h2>第三章 · 多边形裁剪双雄（Sutherland-Hodgman &amp; Weiler-Atherton）</h2>
+      <span>P11–P14 · L4 P42–61</span>
+    </div>
+
+    <!-- Page 11 -->
+    <article class="manga-page" id="page-11" data-page="11" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.11</span>
+          <span>多边形裁剪入门与 Sutherland-Hodgman 四级串行流水线</span>
+          <span class="slide-chip">L4 P42–48</span>
+        </div>
+        <span class="topic-chip">四级流水线</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-11.png" alt="CS426 Day 5 第11页：多边形裁剪与 Sutherland-Hodgman 四级串行流水线">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P42–48 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>为何不能直接套用直线裁剪？</strong>：多边形是由首尾相连的边与顶点构成的<strong>封闭区域</strong>；直接逐边做直线裁剪会丢失窗口边界封口段，导致封闭轮廓断裂、填充颜料漏出。</li>
+            <li><strong>Sutherland-Hodgman 四级串行顺序 (L4 P45–48)</strong>：依次执行 <strong>Case 1: Left Clip → Case 2: Right Clip → Case 3: Top Clip → Case 4: Bottom Clip</strong>，且<strong>上一阶段的输出顶点表直接作为下一阶段的输入顶点表</strong>，最终自动输出封闭多边形。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 12 -->
+    <article class="manga-page" id="page-12" data-page="12" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.12</span>
+          <span>Sutherland-Hodgman 四种有向边情形精讲与左边界手算追踪</span>
+          <span class="slide-chip">L4 P49–53</span>
+        </div>
+        <span class="topic-chip">必背四式</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-12.png" alt="CS426 Day 5 第12页：Sutherland-Hodgman 四种有向边情形与左边界顶点表手算">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P49–53 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>单边界裁剪 4 种有向边 <code>(v<sub>1</sub> → v<sub>2</sub>)</code> 输出规则 (L4 P49–53)</strong>：<br>
+              1. <strong>Outside → Inside</strong>：输出交点 <code>v'<sub>1</sub></code> <strong>和</strong> 终点 <code>v<sub>2</sub></code>；<br>
+              2. <strong>Inside → Inside</strong>：仅输出终点 <code>v<sub>2</sub></code>；<br>
+              3. <strong>Inside → Outside</strong>：仅输出交点 <code>v'<sub>1</sub></code>；<br>
+              4. <strong>Outside → Outside</strong>：<strong>无输出（Nothing）</strong>。
+            </li>
+            <li><strong>左边界 <code>x ≥ 20</code> 完整手算追踪</strong>：初始多边形 <code>V<sub>1</sub>(10,40) → V<sub>2</sub>(50,80) → V<sub>3</sub>(50,20) → V<sub>4</sub>(10,20)</code>：<br>
+              • <code>V<sub>1</sub>→V<sub>2</sub></code> (Out→In)：输 <code>I<sub>1</sub>(20,50), V<sub>2</sub>(50,80)</code>；
+              • <code>V<sub>2</sub>→V<sub>3</sub></code> (In→In)：输 <code>V<sub>3</sub>(50,20)</code>；
+              • <code>V<sub>3</sub>→V<sub>4</sub></code> (In→Out)：输 <code>I<sub>2</sub>(20,20)</code>；
+              • <code>V<sub>4</sub>→V<sub>1</sub></code> (Out→Out)：无。<br>
+              最终输出表：<code>[ I<sub>1</sub>(20,50), V<sub>2</sub>(50,80), V<sub>3</sub>(50,20), I<sub>2</sub>(20,20) ]</code>。
+            </li>
+          </ul>
+          <div class="exam-tip">1 秒死记口诀：只要边<strong>跨越边界</strong>就输出交点 <code>v'<sub>1</sub></code>；只要<strong>终点 v<sub>2</sub> 在窗内</strong>就输出 <code>v<sub>2</sub></code>（外进内时先 <code>v'<sub>1</sub></code> 后 <code>v<sub>2</sub></code>）！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 13 -->
+    <article class="manga-page" id="page-13" data-page="13" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.13</span>
+          <span>凹多边形“多余连线”陷阱与 Weiler-Atherton 双表切轨机制</span>
+          <span class="slide-chip">L4 P54–57</span>
+        </div>
+        <span class="topic-chip">凹多边形解法</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-13.png" alt="CS426 Day 5 第13页：凹多边形多余连线陷阱与 Weiler-Atherton 双表算法步骤">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P54–57 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Sutherland-Hodgman 凹多边形局限</strong>：因算法只输出单一连续顶点表，当凹多边形被裁剪分裂为 2 个以上独立区域时，会在窗口边界留下连接两块的<strong>多余零宽连线（Spurious Edge）</strong>。</li>
+            <li><strong>Weiler-Atherton 核心 7 步流程 (L4 P55–57)</strong>：<br>
+              • <code>Step 1</code>：求出所有交点并标记 <strong>Entering（进入）</strong> / <strong>Exiting（离开）</strong>；<br>
+              • <code>Step 2–3</code>：建立 <strong>Subject Polygon 表</strong>（被裁多边形顶点）与 <strong>Clip Polygon 表</strong>（窗口顶点），按正确顺序插入全部交点；<br>
+              • <code>Step 4</code>：从未访问的 <code>Entering</code> 交点出发，沿 Subject 表前进至 <code>Exiting</code> 交点；<br>
+              • <code>Step 5</code>：在 <code>Exiting</code> 交点<strong>切换至 Clip 表</strong>前进，直到回到原 <code>Entering</code> 起点闭合；<br>
+              • <code>Step 6–7</code>：对剩余未访问的 <code>Entering</code> 交点重复上述追踪，全部访问完毕即 <code>Stop</code>。
+            </li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 14 -->
+    <article class="manga-page" id="page-14" data-page="14" data-chapter="3">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.14</span>
+          <span>Weiler-Atherton 课件例题 ABCDEFG 分裂实战与双算法终极对比</span>
+          <span class="slide-chip">L4 P58–61</span>
+        </div>
+        <span class="topic-chip">课件例题 &amp; 对比</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-14.png" alt="CS426 Day 5 第14页：Weiler-Atherton ABCDEFG 凹多边形分裂实战与 SH vs WA 对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P58–61 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Lecture 4 pp. 58–61 课件原题追踪</strong>：窗口 <code>C<sub>1</sub>C<sub>2</sub>C<sub>3</sub>C<sub>4</sub></code>，凹多边形 <code>ABCDEFG</code>，左边界四个交点依次为 <code>A'(In)</code>、<code>D'(Out)</code>、<code>E'(In)</code>、<code>F'(Out)</code>。<br>
+              • <strong>Iteration 1（区域 1）</strong>：从 <code>A'(In)</code> 沿 Subject 走到 <code>B → C → D'(Out)</code>，切 Clip 表回到 <code>A'</code> → 独立闭合列表 <strong><code>A', B, C, D', A'</code></strong>；<br>
+              • <strong>Iteration 2（区域 2）</strong>：从 <code>E'(In)</code> 沿 Subject 走到 <code>E → F → F'(Out)</code>，切 Clip 表回到 <code>E'</code> → 独立闭合列表 <strong><code>E', E, F, F', E'</code></strong>。
+            </li>
+            <li><strong>Sutherland-Hodgman vs Weiler-Atherton 终极对比</strong>：
+              ① 结构：4 级串行 vs Subject/Clip 双循环表切轨；
+              ② 凹多边形：S-H 产生多余连线 ✗ vs W-A 完美拆分为多个独立闭合区域 ✓；
+              ③ 裁剪窗口：S-H 仅支持凸窗口 vs W-A 支持任意凹/凸多边形窗口 ✓。
+            </li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- ==================== CHAPTER 4 ==================== -->
+    <div class="chapter-banner" id="chapter-4">
+      <h2>第四章 · 文本裁剪（2024 Q4a）与拓展收官</h2>
+      <span>P15–P18 · L4 P62–69 · 2024 Q4(a) 6分</span>
+    </div>
+
+    <!-- Page 15 -->
+    <article class="manga-page" id="page-15" data-page="15" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.15</span>
+          <span>2024 Q4(a) 必考（上）：文本裁剪定义与 All-or-None String 整串裁剪</span>
+          <span class="slide-chip">L4 P62–65</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q4(a) · 必画图</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-15.png" alt="CS426 Day 5 第15页：文本裁剪定义与 All-or-None String 整串裁剪">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P62–65 · 2024 Q4(a) · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Text Clipping 定义 (L4 P63)</strong>：移除位于视窗（view pane / window）外部的字符串部分。</li>
+            <li><strong>All-or-None String-Clipping 核心特征 (L4 P64–65)</strong>：
+              围绕<strong>整个字符串</strong>建立单一<strong>外接矩形（Bounding Rectangle）</strong>，将其四条边界与裁剪窗口比较；若整串完全在窗内则保留，只要与窗口边界发生任意重叠/越界则<strong>整串丢弃</strong>。
+            </li>
+            <li><strong>必背速度结论</strong>：<code>This method produces the fastest text clipping</code>（所有文本裁剪方式中<strong>速度最快</strong>！）。</li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 16 -->
+    <article class="manga-page" id="page-16" data-page="16" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.16</span>
+          <span>2024 Q4(a) 必考（下）：All-or-None Character 逐字裁剪与 6 分对比图</span>
+          <span class="slide-chip">L4 P66–67</span>
+        </div>
+        <span class="exam-chip">2024 真题 Q4(a) · 6分满分</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-16.png" alt="CS426 Day 5 第16页：All-or-None Character 逐字裁剪与 2024 Q4(a) 6分对比图">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P66–67 · 2024 Q4(a) 6分 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>All-or-None Character-Clipping 核心特征 (L4 P66–67)</strong>：作为整串拒弃的替代方案，分别检测<strong>每个独立字符的边界框（boundary limits of individual characters）</strong>；保留完全位于窗口内部的字符，<strong>仅丢弃跨界或位于窗口外部的字符</strong>。</li>
+            <li><strong>2024 Q4(a) 6 分满分对比图要点</strong>：以跨界单词 <code>STRING</code> 为例（<code>STRI</code> 在窗内、<code>N</code> 跨右边界、<code>G</code> 在窗外）：<br>
+              • String-Clipping：裁剪后窗口<strong>完全空白</strong>；<br>
+              • Character-Clipping：裁剪后窗口保留 <strong><code>STRI</code></strong>，仅丢弃 <code>N, G</code>！
+            </li>
+          </ul>
+          <div class="exam-tip">2024 Q4(a) 6分拿满公式：文本裁剪定义（1分）+ All-or-none string-clipping 外接矩形与“最快”特点（2分）+ All-or-none character-clipping 逐字边界框与保留窗内字符特点（2分）+ 两套 Before/After 示意图（1分）！</div>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 17 -->
+    <article class="manga-page" id="page-17" data-page="17" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.17</span>
+          <span>Individual Character 笔画级裁剪与三大文本策略全对比</span>
+          <span class="slide-chip">L4 P68–69</span>
+        </div>
+        <span class="topic-chip">三策略全表</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-17.png" alt="CS426 Day 5 第17页：Individual Character 笔画级裁剪与三大文本策略对比">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 P68–69 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>Individual Character Clipping 机制 (L4 P68–69)</strong>：将由直线段构成的<strong>轮廓字体（Outline Character Fonts）</strong>视为直线集合；当单个字符跨越窗口边界时，直接调用直线裁剪算法<strong>截断该字符位于窗外的笔画部分</strong>（例如跨界的 <code>N</code> 精准保留窗内左半边）。</li>
+            <li><strong>三种策略速度与精度阶梯</strong>：<br>
+              ① <code>All-or-None String</code>：整串外接矩形 → <strong>最快、精度最低</strong>；<br>
+              ② <code>All-or-None Character</code>：单字边界框 → <strong>速度与可读性均衡</strong>；<br>
+              ③ <code>Individual Character</code>：轮廓字体笔画线段 → <strong>最慢、精度最高</strong>。
+            </li>
+          </ul>
+        </div>
+      </details>
+    </article>
+
+    <!-- Page 18 -->
+    <article class="manga-page" id="page-18" data-page="18" data-chapter="4">
+      <div class="page-meta-bar">
+        <div class="page-badge">
+          <span class="page-num">P.18</span>
+          <span>曲线/外部裁剪拓展与 Day 5 全章考前通关总地图</span>
+          <span class="slide-chip">L4 全章总复习</span>
+        </div>
+        <span class="topic-chip">Day 5 通关收官</span>
+      </div>
+      <div class="comic-frame">
+        <img class="comic-img" src="./page-18.png" alt="CS426 Day 5 第18页：曲线与外部裁剪拓展及 Day 5 考前通关总图">
+      </div>
+      <details class="exam-details">
+        <summary>本页精准考点与公式核对卡（L4 全章总纲 · 展开查看）</summary>
+        <div class="exam-body">
+          <ul>
+            <li><strong>曲线裁剪 (Curve Clipping)</strong>：先用曲线的<strong>外接矩形（Bounding Box）</strong>与窗口做快速接受/拒绝初筛；仅当外接矩形跨越边界时，再求解曲线方程与窗口边界的交点并截断。</li>
+            <li><strong>外部裁剪 (Exterior Clipping)</strong>：与常规内部裁剪相反，<strong>保留位于裁剪窗口外部的图元部分</strong>、移除窗内部分；典型应用包括多窗口桌面遮挡重叠、画中画挖空、饼图/仪表盘局部标注留白。</li>
+            <li><strong>Day 5 四大裁剪终极考前口诀</strong>：<br>
+              • <strong>点（Q4b 7分）</strong>：4 不等式 + 5 步算法 + 坐标图；<br>
+              • <strong>线（Assg 5）</strong>：C-S（9区 TBRL + OR/AND + 斜率求交）· L-B（p<sub>k</sub>/q<sub>k</sub> 收缩 [t<sub>1</sub>, t<sub>2</sub>]）· Midpoint（右移 &gt;&gt;1 零除法）；<br>
+              • <strong>面（双雄）</strong>：S-H（Left→Right→Top→Bottom + 4 情形）· W-A（Subject/Clip 双表破凹多边形分裂）；<br>
+              • <strong>字（Q4a 6分）</strong>：String（最快）· Character（逐字）· Individual（轮廓笔画）。
+            </li>
+          </ul>
+          <div class="exam-tip">Day 5 全 18 页完美通关！点击右上角进入 Day 5 交互实验室，亲自拖动端点体验 TBRL 九宫格、Liang-Barsky 参数条与三种文本裁剪实时效果！</div>
+        </div>
+      </details>
+    </article>
+
+    <div class="flip-nav" id="flipNavBottom" aria-label="底部翻页控制栏">
+      <button type="button" class="ctrl-btn" id="prevBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipCounterBottom">第 1 / 18 页</span>
+      </div>
+      <button type="button" class="ctrl-btn" id="nextBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div class="footer-note">
+        <strong>CS426FZ Day 5 完整精讲版全 18 页完结</strong> · 100% 离线阅读 · 完整覆盖 Dr. Srikanta Pal Lecture 4 (pp. 1–69)、Assignment 5 &amp; 2024 Past Exam Q4(a)(b)
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="../day04/index.html">← Day 4 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总目录</a>
+        <a class="nav-link" href="../day06/index.html">Day 6 漫画 →</a>
+        <a class="nav-link nav-link-accent" href="../../lessons/day05-clipping-algorithms.html">去做 Day 5 交互测验 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var TOTAL_PAGES = 18;
+      var CHAPTER_NAMES = {
+        1: "一、视窗管线与点裁剪（P1–P4）",
+        2: "二、三大直线裁剪（P5–P10）",
+        3: "三、多边形裁剪双雄（P11–P14）",
+        4: "四、文本裁剪与收官（P15–P18）"
+      };
+
+      var currentPage = 1;
+      var currentMode = "strip";
+      var cardsExpanded = false;
+
+      var body = document.body;
+      var pages = Array.prototype.slice.call(document.querySelectorAll(".manga-page"));
+      var jumpBtns = Array.prototype.slice.call(document.querySelectorAll(".jump-btn"));
+      var chapBtns = Array.prototype.slice.call(document.querySelectorAll(".chap-btn"));
+      var detailCards = Array.prototype.slice.call(document.querySelectorAll(".exam-details"));
+
+      var btnModeStrip = document.getElementById("btnModeStrip");
+      var btnModeFlip = document.getElementById("btnModeFlip");
+      var btnZoomWidth = document.getElementById("btnZoomWidth");
+      var btnZoomFit = document.getElementById("btnZoomFit");
+      var btnToggleCards = document.getElementById("btnToggleCards");
+
+      var prevTop = document.getElementById("prevTop");
+      var nextTop = document.getElementById("nextTop");
+      var prevBottom = document.getElementById("prevBottom");
+      var nextBottom = document.getElementById("nextBottom");
+      var flipCounterTop = document.getElementById("flipCounterTop");
+      var flipCounterBottom = document.getElementById("flipCounterBottom");
+      var flipChapterHint = document.getElementById("flipChapterHint");
+      var topProgressBadge = document.getElementById("topProgressBadge");
+      var progressFill = document.getElementById("progressFill");
+
+      function getChapterForPage(pageNum) {
+        if (pageNum <= 4) {
+          return 1;
+        }
+        if (pageNum <= 10) {
+          return 2;
+        }
+        if (pageNum <= 14) {
+          return 3;
+        }
+        return 4;
+      }
+
+      function updateNavigationIndicators(pageNum) {
+        var chap = getChapterForPage(pageNum);
+        jumpBtns.forEach(function (btn) {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          btn.classList.toggle("active", p === pageNum);
+        });
+        chapBtns.forEach(function (btn) {
+          var c = parseInt(btn.getAttribute("data-chapter"), 10);
+          btn.classList.toggle("active", c === chap);
+        });
+        if (topProgressBadge) {
+          topProgressBadge.textContent = "当前：P." + pageNum + " / " + TOTAL_PAGES;
+        }
+        if (progressFill) {
+          progressFill.style.width = ((pageNum / TOTAL_PAGES) * 100).toFixed(2) + "%";
+        }
+        if (flipChapterHint) {
+          flipChapterHint.textContent = CHAPTER_NAMES[chap] + " · 支持键盘 ← / → 快速翻页";
+        }
+      }
+
+      function renderFlipState() {
+        pages.forEach(function (el) {
+          var p = parseInt(el.getAttribute("data-page"), 10);
+          el.classList.toggle("is-current", p === currentPage);
+        });
+        var label = "第 " + currentPage + " / " + TOTAL_PAGES + " 页";
+        flipCounterTop.textContent = label;
+        flipCounterBottom.textContent = label;
+        prevTop.disabled = currentPage <= 1;
+        prevBottom.disabled = currentPage <= 1;
+        nextTop.disabled = currentPage >= TOTAL_PAGES;
+        nextBottom.disabled = currentPage >= TOTAL_PAGES;
+        updateNavigationIndicators(currentPage);
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        body.classList.toggle("mode-strip", mode === "strip");
+        body.classList.toggle("mode-flip", mode === "flip");
+        btnModeStrip.classList.toggle("active", mode === "strip");
+        btnModeFlip.classList.toggle("active", mode === "flip");
+        renderFlipState();
+      }
+
+      function setZoom(zoom) {
+        body.classList.toggle("zoom-width", zoom === "width");
+        body.classList.toggle("zoom-fit", zoom === "fit");
+        btnZoomWidth.classList.toggle("active", zoom === "width");
+        btnZoomFit.classList.toggle("active", zoom === "fit");
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        if (pageNum < 1) {
+          pageNum = 1;
+        }
+        if (pageNum > TOTAL_PAGES) {
+          pageNum = TOTAL_PAGES;
+        }
+        currentPage = pageNum;
+        renderFlipState();
+
+        if (currentMode === "strip") {
+          var target = document.getElementById("page-" + currentPage);
+          if (target && shouldScroll) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else if (shouldScroll) {
+          var flipNav = document.getElementById("flipNavTop");
+          if (flipNav) {
+            flipNav.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+      }
+
+      btnModeStrip.addEventListener("click", function () {
+        setMode("strip");
+      });
+      btnModeFlip.addEventListener("click", function () {
+        setMode("flip");
+      });
+      btnZoomWidth.addEventListener("click", function () {
+        setZoom("width");
+      });
+      btnZoomFit.addEventListener("click", function () {
+        setZoom("fit");
+      });
+      btnToggleCards.addEventListener("click", function () {
+        cardsExpanded = !cardsExpanded;
+        detailCards.forEach(function (card) {
+          card.open = cardsExpanded;
+        });
+        btnToggleCards.classList.toggle("active", cardsExpanded);
+        btnToggleCards.textContent = cardsExpanded ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      prevTop.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextTop.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+      prevBottom.addEventListener("click", function () {
+        goToPage(currentPage - 1, true);
+      });
+      nextBottom.addEventListener("click", function () {
+        goToPage(currentPage + 1, true);
+      });
+
+      jumpBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var p = parseInt(btn.getAttribute("data-page"), 10);
+          goToPage(p, true);
+        });
+      });
+
+      chapBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var firstPage = parseInt(btn.getAttribute("data-first-page"), 10);
+          var chapNum = parseInt(btn.getAttribute("data-chapter"), 10);
+          if (currentMode === "strip") {
+            var banner = document.getElementById("chapter-" + chapNum);
+            currentPage = firstPage;
+            renderFlipState();
+            if (banner) {
+              banner.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          } else {
+            goToPage(firstPage, true);
+          }
+        });
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (currentMode !== "flip") {
+          return;
+        }
+        var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : "";
+        if (tag === "input" || tag === "textarea" || tag === "select") {
+          return;
+        }
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          goToPage(currentPage - 1, true);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          goToPage(currentPage + 1, true);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(TOTAL_PAGES, true);
+        }
+      });
+
+      if ("IntersectionObserver" in window) {
+        var observer = new IntersectionObserver(
+          function (entries) {
+            if (currentMode !== "strip") {
+              return;
+            }
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                var p = parseInt(entry.target.getAttribute("data-page"), 10);
+                if (!isNaN(p)) {
+                  currentPage = p;
+                  updateNavigationIndicators(p);
+                }
+              }
+            });
+          },
+          { rootMargin: "-22% 0px -58% 0px", threshold: 0.05 }
+        );
+        pages.forEach(function (el) {
+          observer.observe(el);
+        });
+      }
+
+      renderFlipState();
+    })();
+  </script>
+</body>
+</html>

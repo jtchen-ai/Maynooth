@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS426FZ 计算机图形学 · 7 天交互式备考总控台</title>
+  <link rel="stylesheet" href="./assets/course.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS426FZ Computer Graphics</span>
+        <span class="badge">7-Day Deep-Teach Hub</span>
+      </div>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./comics/index.html">🎨 7卷漫画总书架</a>
+        <a href="./reference/cs426-exam-cheatsheet.html">考前公式与画图速查表</a>
+        <a href="./lessons/day01-foundations-devices.html">开始 Day 1 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Maynooth University · MIEC</span>
+        <span class="badge badge-exam">Written Exam 60% · 2 Hours · Calculator Only</span>
+        <span class="badge">Q1 Compulsory + Any 2 of Q2–Q5</span>
+      </div>
+      <h1>CS426FZ 计算机图形学：7 天从零冲刺 85%+ 交互式课程</h1>
+      <p class="hook-text">
+        本课程严格基于 Dr. Srikanta Pal 的全部 6 讲课件、Assignments 1–5 以及 <code>2024-CS426FZ-January.pdf</code> 历年真题构建。每天聚焦 1 个高内聚模块，包含直觉交互沙盒、手算推导步进器、间隔回忆闪卡、防线索真题测验与费曼画图核查。
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center;">
+        <a class="btn" href="./comics/index.html" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#ffffff;border-color:#0284c7;padding:9px 18px;font-weight:700;box-shadow:0 4px 12px rgba(2,132,199,0.22);">🎨 哆啦A梦全彩漫画总书架 (7卷全)</a>
+        <a class="btn" href="./reference/cs426-exam-cheatsheet.html">📋 考前公式与画图速查表</a>
+        <a class="btn" href="./lessons/day01-foundations-devices.html">🚀 直接开始 Day 1 交互课 →</a>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>学习进度总览与考试策略</h2>
+      <p class="transition-in">完成每天测验达到 ≥85% 将自动记录掌握状态，可随时筛选未掌握或重点题型进行冲刺。</p>
+      <div class="controls-bar">
+        <div class="control-group">
+          <label for="dayFilter">按模块筛选天数</label>
+          <select id="dayFilter" aria-label="Filter days by category">
+            <option value="all">全部 7 天 (Day 1–Day 7)</option>
+            <option value="theory">概念与硬件画图 (Day 1, 6, 7)</option>
+            <option value="math">核心手算与算法 (Day 2, 3, 4, 5)</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-reset" id="resetProgressBtn" aria-label="Reset all 7-day progress">Reset All Progress</button>
+      </div>
+      <div class="readout-bar" id="progressSummary"></div>
+
+      <div class="callout callout-exam" style="margin-top:14px;">
+        <span class="callout-title">2024 真题结构与 2 小时考场抢分策略</span>
+        笔试共 5 题（每题 20 分），<strong>Q1 必答</strong>，从 Q2–Q5 任选 2 题作答（总分 60 分）。
+        <strong>推荐稳妥选做组合：Q1（必答）+ Q2（2D/3D 变换矩阵手算，步骤清晰零歧义）+ Q3（DDA/Bresenham/填充算法）或 Q5（光源/光追/Z-Buffer/纹理映射）</strong>。凡题目出现 <em>"Include suitable diagrams"</em>，务必画坐标轴、标注关键点与光路方向！
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>7 天独立交互式课程地图</h2>
+      <div id="dayGrid" class="grid-2"></div>
+    </section>
+
+    <section class="section-card">
+      <h2>考前速查与本地资料索引</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>可打印考前速查表（Cheatsheet）</h4>
+          <p>汇总 2D/3D 列向量齐次矩阵、DDA/Bresenham/Midpoint 决策公式、Cohen-Sutherland TBRL 编码、Liang-Barsky、光照反射公式与全部高频必画示意图。</p>
+          <p style="margin-top:10px;"><a class="btn btn-primary" href="./reference/cs426-exam-cheatsheet.html">打开速查表 →</a></p>
+        </div>
+        <div class="mini-card">
+          <h4>Deep-Teach 状态文档</h4>
+          <ul>
+            <li><strong>MISSION.md</strong>：7 天目标与闭卷评分标准</li>
+            <li><strong>SYLLABUS.md</strong>：7 天细粒度学习目标与认知类型标注</li>
+            <li><strong>RESOURCES.md</strong>：Lectures 1–6、Assignments 1–5 与真题映射</li>
+            <li><strong>GLOSSARY.md &amp; NOTES.md</strong>：掌握门控词汇表与每日打卡</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./assets/course.js"></script>
+  <script>
+    (function () {
+      const DAYS = [
+        {
+          key: "day01", cat: "theory", num: "Day 1",
+          title: "图形学基础、应用领域与显示硬件",
+          en: "Foundations, Applications & Display Hardware",
+          href: "./lessons/day01-foundations-devices.html",
+          comicHref: "./comics/day01/index.html",
+          sources: "Lecture 1 · Exam Q1(a)(b)(c)",
+          highlights: "Interactive vs Passive、Raster vs Vector、8 大应用（娱乐/GUI）、输入输出设备、CRT 光栅/随机扫描、Color CRT、DVST 双电子枪结构。"
+        },
+        {
+          key: "day02", cat: "math", num: "Day 2",
+          title: "色彩模型、图像表示、2D vs 3D 与二维变换",
+          en: "RGB/CMYK, Images, 2D vs 3D & 2D Transformations",
+          href: "./lessons/day02-color-images-2d-transforms.html",
+          comicHref: "./comics/day02/index.html",
+          sources: "Lecture 2 (pp.1–54) · Exam Q1(d), Q2(a)",
+          highlights: "RGB 加色 vs CMYK 减色向量、像素与图像格式、2D vs 3D 对比图、2D 平移/缩放/旋转（三角推导）与 4 种反射的 3×3 齐次矩阵。"
+        },
+        {
+          key: "day03", cat: "math", num: "Day 3",
+          title: "齐次坐标与三维几何变换手算专训",
+          en: "Homogeneous Coordinates & 3D Transformations",
+          href: "./lessons/day03-3d-transforms-homogeneous.html",
+          comicHref: "./comics/day03/index.html",
+          sources: "Lecture 2 (pp.55–89) · Exam Q2(b)(c)",
+          highlights: "列向量 4×4 齐次矩阵统一表达、3D 平移/缩放（真题原题 P/Q/R/T）、Rx/Ry/Rz 旋转符号陷阱、xy/xz/yz 平面反射（真题原题）。"
+        },
+        {
+          key: "day04", cat: "math", num: "Day 4",
+          title: "输出图元、区域填充与直线光栅化算法",
+          en: "Primitives, Region Filling & Line Drawing",
+          href: "./lessons/day04-primitives-lines-filling.html",
+          comicHref: "./comics/day04/index.html",
+          sources: "Lecture 3 · Assign 3–4 · Exam Q3(a)(b)(c)",
+          highlights: "Polyline vs Polygon、Seed Fill（Flood/Boundary）vs Scan-Line Fill 对比图、DDA 三斜率分支、Bresenham 真题 (9,18)→(14,22) 手算表、Mid-Point 算法。"
+        },
+        {
+          key: "day05", cat: "math", num: "Day 5",
+          title: "窗口视口与点、线、多边形、文本裁剪",
+          en: "Window/Viewport & All Clipping Algorithms",
+          href: "./lessons/day05-clipping-algorithms.html",
+          comicHref: "./comics/day05/index.html",
+          sources: "Lecture 4 · Assign 5 · Exam Q4(a)(b)",
+          highlights: "Point Clipping 四不等式、Cohen-Sutherland TBRL 9 区与交点公式、Liang-Barsky 参数 t1/t2、Midpoint 细分、Sutherland-Hodgman 四情形、Weiler-Atherton 与 3 种文本裁剪。"
+        },
+        {
+          key: "day06", cat: "theory", num: "Day 6",
+          title: "渲染管线、消隐、光照反射与着色模型",
+          en: "Rendering, Z-Buffer, Ray Tracing, Lighting & Shading",
+          href: "./lessons/day06-rendering-lighting-shading.html",
+          comicHref: "./comics/day06/index.html",
+          sources: "Lecture 5 · Assign 2 · Exam Q4(d), Q5(a–d)",
+          highlights: "Real-Time vs Offline、Z-Buffer 双数组、Scan-Line AEL、Ray Tracing 原理图、Texture/Bump Mapping、3 类光源、Ambient/Diffuse/Specular 公式、Flat/Gouraud/Phong 着色。"
+        },
+        {
+          key: "day07", cat: "theory", num: "Day 7",
+          title: "动画、相机、GPU/OpenGL 与 2024 真题全真冲刺",
+          en: "Animation, Cameras, GPU/OpenGL & 2024 Mock Capstone",
+          href: "./lessons/day07-animation-camera-gpu-exam.html",
+          comicHref: "./comics/day07/index.html",
+          sources: "Lecture 5–6 · Assign 1 · Full 2024 Past Exam",
+          highlights: "Morphing/Panning/Zooming/Fractals、薄透镜与针孔相机及 6 部件、显卡与 CUDA/OpenCL/OpenACC/OpenMP、OpenGL/Blender/Unity，附 2024 真题 2 小时计时演练。"
+        }
+      ];
+
+      function render() {
+        const filter = document.getElementById("dayFilter").value;
+        const prog = CourseEngine.loadProgress();
+        const masteredCount = DAYS.filter(function (d) { return prog[d.key] && prog[d.key].mastered; }).length;
+        const startedCount = DAYS.filter(function (d) { return !!prog[d.key]; }).length;
+
+        document.getElementById("progressSummary").innerHTML =
+          '<span class="pill">已掌握天数：' + masteredCount + ' / 7</span>' +
+          '<span class="pill">已测试天数：' + startedCount + ' / 7</span>' +
+          '<span class="pill">达标标准：单日测验 ≥ 85% + 费曼闭卷画图过关</span>';
+
+        const shown = DAYS.filter(function (d) { return filter === "all" || d.cat === filter; });
+        document.getElementById("dayGrid").innerHTML = shown.map(function (d) {
+          const st = prog[d.key];
+          const badge = st
+            ? (st.mastered ? '<span class="badge badge-done">已掌握 ' + st.pct + '%</span>' : '<span class="badge badge-exam">进行中 ' + st.pct + '%</span>')
+            : '<span class="badge">待学习</span>';
+          return '<article class="mini-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">' +
+            '<div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+                '<strong style="color:#1d4ed8;font-size:15px;">' + d.num + ' · ' + d.title + '</strong>' +
+                badge +
+              '</div>' +
+              '<div style="font-size:12.5px;color:#475569;margin-bottom:6px;">' + d.en + ' · <code>' + d.sources + '</code></div>' +
+              '<p style="font-size:13.5px;color:#0f172a;margin:0;">' + d.highlights + '</p>' +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+              '<a class="btn btn-primary" href="' + d.href + '">进入 ' + d.num + ' 交互式课程 →</a>' +
+              '<a class="btn" href="' + d.comicHref + '" style="background:#fef3c7;border-color:#f59e0b;color:#92400e;">📖 看当日漫画</a>' +
+            '</div>' +
+          '</article>';
+        }).join("");
+      }
+
+      document.getElementById("dayFilter").addEventListener("change", render);
+      document.getElementById("resetProgressBtn").addEventListener("click", function () {
+        CourseEngine.resetAllProgress();
+        document.getElementById("dayFilter").value = "all";
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>

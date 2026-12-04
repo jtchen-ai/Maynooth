@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS426FZ 计算机图形学 · 哆啦A梦 7 天全彩漫画总书架</title>
+  <style>
+    :root {
+      --bg-paper: #f7f1e3;
+      --bg-card: #fffdf8;
+      --bg-soft: #f2e8d5;
+      --ink: #1e293b;
+      --ink-muted: #556275;
+      --border: #d8ccb8;
+      --border-strong: #273244;
+      --dora-blue: #0284c7;
+      --dora-blue-dark: #0369a1;
+      --dora-blue-soft: #e0f2fe;
+      --indigo: #1d4ed8;
+      --indigo-soft: #eff6ff;
+      --bell-gold: #d97706;
+      --bell-soft: #fef3c7;
+      --exam-red: #dc2626;
+      --exam-soft: #fee2e2;
+      --ok-green: #059669;
+      --ok-soft: #d1fae5;
+      --shadow-card: 0 10px 26px rgba(30, 41, 59, 0.10), 0 2px 8px rgba(30, 41, 59, 0.06);
+      --shadow-hover: 0 16px 36px rgba(30, 41, 59, 0.16), 0 4px 12px rgba(2, 132, 199, 0.12);
+      --radius: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 6%, rgba(2, 132, 199, 0.10), transparent 34%),
+        radial-gradient(circle at 90% 10%, rgba(217, 119, 6, 0.11), transparent 34%),
+        var(--bg-paper);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--dora-blue); text-decoration: none; }
+    a:hover { text-decoration: none; }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 253, 248, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1.5px solid var(--border);
+      box-shadow: 0 2px 12px rgba(30, 41, 59, 0.06);
+    }
+
+    .topbar-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: var(--dora-blue-dark);
+      border: 1px solid #bae6fd;
+    }
+
+    .pill-progress {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--bell-soft);
+      color: #b45309;
+      border: 1px solid #fde68a;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 9px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--dora-blue-soft);
+      border-color: var(--dora-blue);
+      color: var(--dora-blue-dark);
+      transform: translateY(-1px);
+    }
+
+    .nav-link-accent {
+      background: var(--dora-blue);
+      color: #ffffff;
+      border-color: var(--dora-blue);
+    }
+
+    .nav-link-accent:hover {
+      background: var(--dora-blue-dark);
+      color: #ffffff;
+      border-color: var(--dora-blue-dark);
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 22px 18px 64px;
+    }
+
+    /* Series Hero Box */
+    .hero-shelf {
+      background: var(--bg-card);
+      border: 2px solid var(--border-strong);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 22px;
+    }
+
+    .hero-poster-wrap {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 45%, #0284c7 100%);
+      border-bottom: 2px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    .hero-poster-img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .hero-body {
+      padding: 20px 24px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .hero-copy {
+      flex: 1 1 520px;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .meta-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--ink);
+    }
+
+    .meta-chip-exam {
+      background: var(--exam-soft);
+      color: var(--exam-red);
+      border-color: #fecaca;
+    }
+
+    .meta-chip-gold {
+      background: var(--bell-soft);
+      color: #b45309;
+      border-color: #fde68a;
+    }
+
+    .hero-copy h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .hero-copy p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 220px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 800;
+      border: 1.5px solid var(--dora-blue);
+      background: var(--dora-blue);
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .cta-btn:hover {
+      background: var(--dora-blue-dark);
+      border-color: var(--dora-blue-dark);
+      transform: translateY(-1px);
+    }
+
+    .cta-btn-soft {
+      background: var(--bell-soft);
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    .cta-btn-soft:hover {
+      background: #fde68a;
+      border-color: #d97706;
+      color: #78350f;
+    }
+
+    /* Progress & Filter Panel */
+    .control-panel {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+      margin-bottom: 22px;
+    }
+
+    .progress-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .progress-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .progress-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stat-pill {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      padding: 3px 10px;
+      border-radius: 8px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    .stat-pill-ok {
+      background: var(--ok-soft);
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+
+    .progress-bar-track {
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background: #eadfce;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--dora-blue), #38bdf8, var(--ok-green));
+      transition: width 0.25s ease;
+    }
+
+    .filter-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .filter-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .filter-select {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 11px;
+      cursor: pointer;
+    }
+
+    .ctrl-btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--dora-blue);
+      color: var(--dora-blue-dark);
+      background: var(--dora-blue-soft);
+    }
+
+    .ctrl-btn-reset {
+      color: #b45309;
+      border-color: #fcd34d;
+      background: #fffbeb;
+    }
+
+    .ctrl-btn-reset:hover {
+      background: var(--bell-soft);
+      border-color: #d97706;
+      color: #92400e;
+    }
+
+    /* Volume Bookshelf Grid */
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .volume-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .volume-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+      border-color: var(--dora-blue);
+    }
+
+    .volume-card.is-done {
+      border-color: var(--ok-green);
+      box-shadow: 0 10px 26px rgba(5, 150, 105, 0.14);
+    }
+
+    .cover-stage {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 100%);
+      border-bottom: 1.5px solid var(--border);
+      overflow: hidden;
+    }
+
+    .cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: transform 0.28s ease;
+    }
+
+    .volume-card:hover .cover-img {
+      transform: scale(1.03);
+    }
+
+    .cover-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(2, 132, 199, 0.18), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(217, 119, 6, 0.18), transparent 45%),
+        #fbf5e8;
+      color: var(--ink);
+    }
+
+    .cover-fallback-vol {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--dora-blue-dark);
+      margin-bottom: 4px;
+    }
+
+    .cover-fallback-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .vol-ribbon {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.88);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+
+    .done-ribbon {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--ok-green);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(5, 150, 105, 0.35);
+      display: none;
+    }
+
+    .volume-card.is-done .done-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .volume-body {
+      padding: 15px 17px 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 9px;
+    }
+
+    .vol-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .chip-src {
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--dora-blue-soft);
+      color: var(--dora-blue-dark);
+      border: 1px solid #bae6fd;
+    }
+
+    .chip-exam {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--exam-soft);
+      color: var(--exam-red);
+      border: 1px solid #fecaca;
+    }
+
+    .vol-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .vol-en {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: -4px;
+    }
+
+    .vol-summary {
+      margin: 0;
+      font-size: 13.5px;
+      color: #334155;
+      line-height: 1.55;
+      flex: 1;
+    }
+
+    .kw-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .kw-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--bg-soft);
+      color: #475569;
+      border: 1px solid var(--border);
+    }
+
+    .vol-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      align-items: center;
+    }
+
+    .btn-read {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 800;
+      background: var(--dora-blue);
+      color: #ffffff;
+      border: 1.5px solid var(--dora-blue);
+      transition: all 0.15s ease;
+    }
+
+    .btn-read:hover {
+      background: var(--dora-blue-dark);
+      border-color: var(--dora-blue-dark);
+    }
+
+    .btn-lesson {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border: 1.5px solid #bfdbfe;
+      transition: all 0.15s ease;
+    }
+
+    .btn-lesson:hover {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: var(--indigo);
+    }
+
+    .btn-check {
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 800;
+      background: #ffffff;
+      color: var(--ink-muted);
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-check:hover {
+      border-color: var(--ok-green);
+      color: var(--ok-green);
+      background: var(--ok-soft);
+    }
+
+    .btn-check.checked {
+      background: var(--ok-soft);
+      border-color: var(--ok-green);
+      color: #065f46;
+    }
+
+    /* Study Workflow & Footer */
+    .workflow-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .step-chip {
+      padding: 5px 11px;
+      border-radius: 9px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px 18px;
+      background: var(--bg-card);
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    @media (max-width: 680px) {
+      .hero-body { padding: 16px; }
+      .hero-copy h1 { font-size: 20px; }
+      .hero-actions { width: 100%; }
+      .shelf-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <span class="brand-title">CS426 计算机图形学 · 哆啦A梦全彩漫画总书架</span>
+        <span class="pill-tag">全 7 卷教授级精讲</span>
+        <span class="pill-progress" id="topDoneBadge">阅读进度：0 / 7 卷</span>
+      </div>
+      <nav class="nav-links" aria-label="CS426 漫画书架主导航">
+        <a class="nav-link" href="../index.html">← 7 天课程总览</a>
+        <a class="nav-link" href="../reference/cs426-exam-cheatsheet.html">考前公式与画图速查表</a>
+        <a class="nav-link nav-link-accent" href="./day01/index.html">从 Day 1 开读 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-shelf" aria-label="CS426 漫画合集封面">
+      <div class="hero-poster-wrap">
+        <img class="hero-poster-img" src="./cover-cs426.png" alt="CS426 计算机图形学 哆啦A梦 × 大雄 7天全彩漫画总集封面">
+      </div>
+      <div class="hero-body">
+        <div class="hero-copy">
+          <div class="hero-meta-row">
+            <span class="meta-chip">Maynooth University · CS426FZ</span>
+            <span class="meta-chip meta-chip-gold">全彩 3:4 日漫风格 · 100% 离线阅读</span>
+            <span class="meta-chip meta-chip-exam">完整打通 Lectures 1–6 &amp; 2024 历年真题 Q1–Q5</span>
+          </div>
+          <h1>《大雄的图形学大冒险》7 天全彩教授级漫画典藏总集</h1>
+          <p>
+            每一卷严格按 Dr. Srikanta Pal 课件与 <code>2024-CS426FZ-January.pdf</code> 真题绘制，采用<strong>【古代/早期困境 → 哆啦A梦掏法宝 + 教授级黑板图解 → 现代生活方式巨变】</strong>三段式叙事。先翻漫画建立空间与算法直觉，再一键切入当日交互实验室演练矩阵手算与闭卷画图！
+          </p>
+        </div>
+        <div class="hero-actions">
+          <a class="cta-btn" id="continueReadingBtn" href="./day01/index.html">📖 开始阅读第 1 卷 →</a>
+          <a class="cta-btn cta-btn-soft" href="../reference/cs426-exam-cheatsheet.html">📋 打开考前画图速查表</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="control-panel" aria-label="漫画阅读进度与筛选">
+      <div class="progress-header">
+        <div class="progress-title">全 7 卷阅读打卡总进度（本地自动保存）</div>
+        <div class="progress-stats" id="progressStats"></div>
+      </div>
+      <div class="progress-bar-track" aria-hidden="true">
+        <div class="progress-bar-fill" id="progressBarFill"></div>
+      </div>
+      <div class="filter-toolbar">
+        <div class="filter-group">
+          <label class="filter-label" for="volFilter">按模块 / 状态筛选：</label>
+          <select class="filter-select" id="volFilter" aria-label="筛选 CS426 漫画分卷">
+            <option value="all">全部 7 卷 (Day 1 – Day 7)</option>
+            <option value="unread">仅看未读分卷</option>
+            <option value="done">仅看已读完分卷</option>
+            <option value="theory">概念与硬件画图 (Day 1, 6, 7)</option>
+            <option value="math">核心矩阵与光栅裁剪算法 (Day 2–5)</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <button type="button" class="ctrl-btn" id="markAllDoneBtn" aria-label="将全部7卷标记为已读">全部标为已读</button>
+          <button type="button" class="ctrl-btn ctrl-btn-reset" id="resetProgressBtn" aria-label="重置全部漫画阅读进度">Reset 重置进度</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="shelf-grid" id="shelfGrid" aria-label="CS426 七卷漫画列表"></section>
+
+    <footer class="workflow-card" aria-label="推荐备考闭环与底部导航">
+      <div class="workflow-steps">
+        <span class="step-chip">① 读当日彩色漫画 · 秒懂底层直觉</span>
+        <span>→</span>
+        <span class="step-chip">② 进交互沙盒 · 手算推导与测验 ≥85%</span>
+        <span>→</span>
+        <span class="step-chip">③ 刷速查表 · 闭卷默画高频原理图</span>
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="../index.html">← 返回 CS426 7天总控台</a>
+        <a class="nav-link nav-link-accent" href="../reference/cs426-exam-cheatsheet.html">考前速查表 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "cs426_manga_progress_v1";
+
+      var VOLUMES = [
+        {
+          key: "day01",
+          volNum: 1,
+          dayLabel: "Day 1",
+          cat: "theory",
+          title: "《大雄的视觉革命》图形学基础、八大应用与显示硬件",
+          en: "Foundations, 8 Applications, I/O & CRT / DVST Hardware",
+          cover: "./day01/page-01.png",
+          comicHref: "./day01/index.html",
+          lessonHref: "../lessons/day01-foundations-devices.html",
+          sourceTag: "Lecture 1 (pp.1–92)",
+          examTag: "2024 Q1(a)(b)(c) 必答",
+          summary: "从古代文字账本看不出立体图的窘境出发，拆解 Interactive vs Passive、Raster vs Vector、8 大应用领域（娱乐/GUI）、输入输出外设，以及 CRT 光栅/随机扫描、Color CRT 与必画考点 DVST 双电子枪结构。",
+          keywords: ["Raster vs Vector", "8大应用/GUI", "CRT & Color CRT", "DVST 必画图"]
+        },
+        {
+          key: "day02",
+          volNum: 2,
+          dayLabel: "Day 2",
+          cat: "math",
+          title: "色彩王国、2D vs 3D 与二维几何变换矩阵",
+          en: "RGB/CMYK, Image Formats, 2D vs 3D & 2D Transformations",
+          cover: "./day02/page-01.png",
+          comicHref: "./day02/index.html",
+          lessonHref: "../lessons/day02-color-images-2d-transforms.html",
+          sourceTag: "Lecture 2 (pp.1–54)",
+          examTag: "2024 Q1(d), Q2(a)",
+          summary: "对比 RGB 加色与 CMYK 减色向量及 JPEG/PNG/GIF/TIFF 图像格式，用对比图吃透 2D vs 3D，并一步步推导 2D 平移、缩放、逆/顺时针旋转三角公式及全部 4 种反射的 3×3 齐次矩阵。",
+          keywords: ["RGB vs CMYK", "2D vs 3D 对比", "CCW/CW 旋转", "4种 2D 反射"]
+        },
+        {
+          key: "day03",
+          volNum: 3,
+          dayLabel: "Day 3",
+          cat: "math",
+          title: "四次元齐次坐标与三维变换手算专训",
+          en: "4×4 Homogeneous Coordinates & 3D Transformations",
+          cover: "./day03/page-01.png",
+          comicHref: "./day03/index.html",
+          lessonHref: "../lessons/day03-3d-transforms-homogeneous.html",
+          sourceTag: "Lecture 2 (pp.55–89)",
+          examTag: "2024 Q2(b)(c) 原题",
+          summary: "揭秘为何 4×4 列向量齐次矩阵能统一平移与线性变换，带大雄逐顶点手算 3D 平移/缩放（真题 P/Q/R/T）、攻克 Rx/Ry/Rz 旋转符号陷阱，并画透 xy/xz/yz 三大平面反射矩阵。",
+          keywords: ["4×4 齐次矩阵", "3D 平移/缩放", "Ry 符号陷阱", "xy/xz/yz 反射"]
+        },
+        {
+          key: "day04",
+          volNum: 4,
+          dayLabel: "Day 4",
+          cat: "math",
+          title: "像素画线大作战：图元、填充与三大画线算法",
+          en: "Primitives, Seed/Scan-Line Fill, DDA, Bresenham & Mid-Point",
+          cover: "./day04/page-01.png",
+          comicHref: "./day04/index.html",
+          lessonHref: "../lessons/day04-primitives-lines-filling.html",
+          sourceTag: "Lecture 3 · Assign 3–4",
+          examTag: "2024 Q3(a)(b)(c)",
+          summary: "区分 Polyline 与 Polygon，图解 Seed Fill（Flood/Boundary）与 Scan-Line Fill；逐帧手推 DDA 三斜率分支、Bresenham 整数决策表（含真题 (9,18)→(14,22)）及 Mid-Point 画线算法。",
+          keywords: ["Seed vs Scan-Line", "DDA 三分支", "Bresenham 手算", "Mid-Point"]
+        },
+        {
+          key: "day05",
+          volNum: 5,
+          dayLabel: "Day 5",
+          cat: "math",
+          title: "任意门视窗：窗口视口与点线面字全裁剪",
+          en: "Window/Viewport, Cohen-Sutherland, Liang-Barsky & Polygon/Text Clipping",
+          cover: "./day05/page-01.png",
+          comicHref: "./day05/index.html",
+          lessonHref: "../lessons/day05-clipping-algorithms.html",
+          sourceTag: "Lecture 4 · Assign 5",
+          examTag: "2024 Q4(a)(b)",
+          summary: "厘清 Window 与 Viewport 映射，掌握 Point Clipping 四不等式、Cohen-Sutherland TBRL 9 区编码与交点、Liang-Barsky 参数裁剪、Midpoint 细分、Sutherland-Hodgman 四情形、Weiler-Atherton 及 3 种文本裁剪。",
+          keywords: ["TBRL 9区编码", "Liang-Barsky", "Sutherland-Hodgman", "3种文本裁剪"]
+        },
+        {
+          key: "day06",
+          volNum: 6,
+          dayLabel: "Day 6",
+          cat: "theory",
+          title: "光影魔法师：渲染消隐、光追、光照与着色模型",
+          en: "Z-Buffer, AEL, Ray Tracing, Lighting Equations & Flat/Gouraud/Phong",
+          cover: "./day06/page-01.png",
+          comicHref: "./day06/index.html",
+          lessonHref: "../lessons/day06-rendering-lighting-shading.html",
+          sourceTag: "Lecture 5 · Assign 2",
+          examTag: "2024 Q4(d), Q5(a–d)",
+          summary: "对比 Real-Time 与 Offline 渲染，拆解 Z-Buffer 双数组、Scan-Line AEL、Ray Tracing 光路、Texture/Bump Mapping 与 Motion Blur，讲透 3 类光源、Ambient/Diffuse/Specular 反射公式与 Flat/Gouraud/Phong 着色。",
+          keywords: ["Z-Buffer & Ray Tracing", "Texture vs Bump", "光照三反射公式", "Flat/Gouraud/Phong"]
+        },
+        {
+          key: "day07",
+          volNum: 7,
+          dayLabel: "Day 7",
+          cat: "theory",
+          title: "终极影院：动画特效、虚拟相机、GPU/OpenGL 与真题冲刺",
+          en: "Animation, Cameras, GPU/CUDA/OpenGL & 2024 Exam Capstone",
+          cover: "./day07/page-01.png",
+          comicHref: "./day07/index.html",
+          lessonHref: "../lessons/day07-animation-camera-gpu-exam.html",
+          sourceTag: "Lectures 5–6 · Assign 1",
+          examTag: "2024 Full Mock Capstone",
+          summary: "吃透 Morphing/Panning/Zooming/Fractals 动画原理、Thin-Lens 与 Pinhole 相机及 6 大部件、独显/集显与 CUDA/OpenCL/OpenACC/OpenMP 并行栈、OpenGL/Blender/Unity，附 2024 真题 Q1+选2 终极通关策略。",
+          keywords: ["Morphing & Fractals", "薄透镜与针孔相机", "GPU & OpenGL 栈", "2024 考场抢分"]
+        }
+      ];
+
+      function loadProgress() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return {};
+          }
+          var parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function saveProgress(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+          /* Ignore storage errors under strict private file:// contexts */
+        }
+      }
+
+      function isDone(prog, key) {
+        return !!(prog[key] && prog[key].done);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function render() {
+        var prog = loadProgress();
+        var filter = document.getElementById("volFilter").value;
+        var doneCount = VOLUMES.filter(function (v) { return isDone(prog, v.key); }).length;
+        var remainCount = VOLUMES.length - doneCount;
+        var pct = Math.round((doneCount / VOLUMES.length) * 100);
+
+        document.getElementById("topDoneBadge").textContent = "阅读进度：" + doneCount + " / " + VOLUMES.length + " 卷";
+        document.getElementById("progressBarFill").style.width = pct + "%";
+        document.getElementById("progressStats").innerHTML =
+          '<span class="stat-pill stat-pill-ok">已读完：' + doneCount + ' / 7 卷</span>' +
+          '<span class="stat-pill">待读：' + remainCount + ' 卷</span>' +
+          '<span class="stat-pill">完成度：' + pct + '%</span>';
+
+        var nextUnread = null;
+        for (var i = 0; i < VOLUMES.length; i++) {
+          if (!isDone(prog, VOLUMES[i].key)) {
+            nextUnread = VOLUMES[i];
+            break;
+          }
+        }
+        var contBtn = document.getElementById("continueReadingBtn");
+        if (nextUnread) {
+          contBtn.href = nextUnread.comicHref;
+          contBtn.textContent = (doneCount === 0 ? "📖 开始阅读第 1 卷 →" : "📖 继续读第 " + nextUnread.volNum + " 卷 (" + nextUnread.dayLabel + ") →");
+        } else {
+          contBtn.href = "./day07/index.html";
+          contBtn.textContent = "🏆 全 7 卷已通关！重温 Day 7 →";
+        }
+
+        var shown = VOLUMES.filter(function (v) {
+          if (filter === "unread") { return !isDone(prog, v.key); }
+          if (filter === "done") { return isDone(prog, v.key); }
+          if (filter === "theory" || filter === "math") { return v.cat === filter; }
+          return true;
+        });
+
+        var grid = document.getElementById("shelfGrid");
+        if (!shown.length) {
+          grid.innerHTML = '<div class="empty-state">当前筛选条件下暂无分卷，请切换筛选或继续探索其他章节。</div>';
+          return;
+        }
+
+        grid.innerHTML = shown.map(function (v) {
+          var done = isDone(prog, v.key);
+          var kwHtml = v.keywords.map(function (k) {
+            return '<span class="kw-pill">' + escapeHtml(k) + '</span>';
+          }).join("");
+
+          return '<article class="volume-card' + (done ? ' is-done' : '') + '" data-vol="' + v.key + '">' +
+            '<a class="cover-stage" href="' + v.comicHref + '" aria-label="打开 ' + v.dayLabel + ' 漫画阅读器">' +
+              '<img class="cover-img" src="' + v.cover + '" alt="CS426 ' + v.dayLabel + ' 漫画封面" data-day-label="' + escapeHtml(v.dayLabel) + '" data-vol-title="' + escapeHtml(v.title) + '">' +
+              '<span class="vol-ribbon">第 ' + v.volNum + ' 卷 · ' + v.dayLabel + '</span>' +
+              '<span class="done-ribbon">✓ 已读完</span>' +
+            '</a>' +
+            '<div class="volume-body">' +
+              '<div class="vol-tags">' +
+                '<span class="chip-src">' + escapeHtml(v.sourceTag) + '</span>' +
+                '<span class="chip-exam">' + escapeHtml(v.examTag) + '</span>' +
+              '</div>' +
+              '<h2 class="vol-title">' + escapeHtml(v.title) + '</h2>' +
+              '<div class="vol-en">' + escapeHtml(v.en) + '</div>' +
+              '<p class="vol-summary">' + escapeHtml(v.summary) + '</p>' +
+              '<div class="kw-list">' + kwHtml + '</div>' +
+              '<div class="vol-actions">' +
+                '<a class="btn-read" href="' + v.comicHref + '">📖 阅读本卷漫画</a>' +
+                '<a class="btn-lesson" href="' + v.lessonHref + '">🧪 交互课</a>' +
+                '<button type="button" class="btn-check' + (done ? ' checked' : '') + '" data-toggle-key="' + v.key + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="切换 ' + v.dayLabel + ' 漫画已读状态">' +
+                  (done ? '✅ 已读完' : '☐ 标已读') +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+        }).join("");
+
+        var imgs = grid.querySelectorAll(".cover-img");
+        imgs.forEach(function (img) {
+          img.addEventListener("error", function () {
+            var stage = img.parentNode;
+            if (!stage || stage.querySelector(".cover-fallback")) {
+              return;
+            }
+            img.style.display = "none";
+            var fb = document.createElement("div");
+            fb.className = "cover-fallback";
+            fb.innerHTML =
+              '<div class="cover-fallback-vol">' + escapeHtml(img.getAttribute("data-day-label") || "") + '</div>' +
+              '<div class="cover-fallback-sub">哆啦A梦全彩漫画封面预览</div>';
+            stage.insertBefore(fb, stage.firstChild);
+          });
+        });
+
+        var toggleBtns = grid.querySelectorAll("[data-toggle-key]");
+        toggleBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var k = btn.getAttribute("data-toggle-key");
+            var current = loadProgress();
+            if (isDone(current, k)) {
+              delete current[k];
+            } else {
+              current[k] = { done: true, updatedAt: Date.now() };
+            }
+            saveProgress(current);
+            render();
+          });
+        });
+      }
+
+      document.getElementById("volFilter").addEventListener("change", render);
+
+      document.getElementById("markAllDoneBtn").addEventListener("click", function () {
+        var next = {};
+        var now = Date.now();
+        VOLUMES.forEach(function (v) {
+          next[v.key] = { done: true, updatedAt: now };
+        });
+        saveProgress(next);
+        render();
+      });
+
+      document.getElementById("resetProgressBtn").addEventListener("click", function () {
+        saveProgress({});
+        document.getElementById("volFilter").value = "all";
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
