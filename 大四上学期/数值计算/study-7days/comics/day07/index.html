@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS417 彩色漫画 · Day 7《哆啦A梦 × 大雄：Chp6 ODE、BVP 与三年真题毕业大结局》</title>
+  <style>
+    :root {
+      --paper-bg: #fbf7ef;
+      --surface: #ffffff;
+      --surface-soft: #f5efe3;
+      --ink: #1e293b;
+      --ink-muted: #576375;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --teal-soft: #e6f7f5;
+      --teal-border: #7fd4cb;
+      --amber: #b45309;
+      --amber-soft: #fef6e4;
+      --amber-border: #f5c976;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #fca5a5;
+      --border: #e5dccb;
+      --shadow-card: 0 6px 24px rgba(30, 41, 59, 0.08);
+      --shadow-page: 0 12px 32px rgba(30, 41, 59, 0.14);
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Reading Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(15, 118, 110, 0.12);
+      z-index: 80;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0f766e, #f59e0b);
+      transition: width 0.12s ease;
+    }
+
+    /* Sticky Top Navigation & Reader Controls */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 253, 248, 0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 10px rgba(30, 41, 59, 0.04);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .pill-blue {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+
+    .pill-exam {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link, .tool-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover, .tool-btn:hover {
+      background: var(--teal-soft);
+      border-color: var(--teal-border);
+      color: var(--teal);
+      text-decoration: none;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover { color: var(--teal); }
+
+    .seg-btn.active {
+      background: var(--teal);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+
+    /* Main Reader Container */
+    .reader-wrap {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 22px 16px 64px;
+    }
+
+    .intro-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--teal);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .intro-banner h1 {
+      margin: 6px 0 6px;
+      font-size: 22px;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .intro-banner p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+
+    /* 5-Chapter Navigation Card */
+    .chapter-nav {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .chapter-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chapter-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .chapter-tab small {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .chapter-tab:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .chapter-tab.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    .chapter-tab.active small { color: rgba(255, 255, 255, 0.88); }
+
+    .jump-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .jump-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--paper-bg);
+      border: 1px solid transparent;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .jump-group.active-chapter {
+      border-color: var(--teal-border);
+      background: #f2fbfa;
+    }
+
+    .jump-group-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--teal);
+      min-width: 126px;
+      flex-shrink: 0;
+    }
+
+    .jump-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .jump-pill.exam-pill {
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .jump-pill:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .jump-pill.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    /* Chapter Divider Banner in Scroll Mode */
+    .chapter-divider {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: linear-gradient(90deg, #e6f7f5 0%, #fef6e4 100%);
+      border: 1px solid var(--teal-border);
+      border-left: 5px solid var(--teal);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-top: 4px;
+    }
+
+    .chapter-divider.hidden-divider { display: none; }
+
+    .chapter-divider-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--teal-dark);
+    }
+
+    .chapter-divider-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    /* Flip Mode Navigation Bar */
+    .flip-controls {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .flip-controls.visible { display: flex; }
+
+    .flip-btn {
+      border: 1px solid var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .flip-btn:hover:not(:disabled) {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .flip-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    /* Manga Page Card */
+    .manga-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .manga-page-card {
+      width: 100%;
+      max-width: 820px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 76px;
+    }
+
+    .manga-page-card.hidden-page { display: none; }
+
+    .page-meta {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .page-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .page-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      display: inline-block;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    .manga-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .manga-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: var(--shadow-page);
+      border: 1px solid rgba(30, 41, 59, 0.12);
+      background: #fffdf8;
+      transition: max-height 0.2s ease, width 0.2s ease;
+    }
+
+    body.zoom-fit .manga-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 150px);
+      object-fit: contain;
+    }
+
+    /* Collapsible Verified Exam Formula Card */
+    .exam-card {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 14px;
+      background: var(--paper-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-card summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .exam-card summary::-webkit-details-marker { display: none; }
+
+    .exam-card summary::after {
+      content: "展开 ▾";
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .exam-card[open] summary::after { content: "收起 ▴"; }
+
+    .exam-card[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: var(--teal-soft);
+    }
+
+    .exam-body {
+      padding: 13px 16px 15px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .exam-body p { margin: 0 0 8px; }
+    .exam-body ul { margin: 4px 0 8px; padding-left: 20px; }
+    .exam-body li { margin-bottom: 4px; }
+
+    .formula-line {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+      font-size: 15px;
+      overflow-x: auto;
+    }
+
+    .trap-note {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .trap-note strong { color: var(--danger); }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      background: var(--surface-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.94em;
+    }
+
+    .matrix-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      vertical-align: middle;
+    }
+
+    .mat {
+      display: inline-table;
+      border-collapse: collapse;
+      border-left: 2px solid var(--ink);
+      border-right: 2px solid var(--ink);
+      border-radius: 4px;
+      padding: 0 4px;
+      vertical-align: middle;
+    }
+
+    .mat td {
+      padding: 2px 7px;
+      text-align: center;
+      font-family: "Cambria Math", Georgia, serif;
+      font-size: 14.5px;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 820px;
+      margin: 30px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-card);
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--teal);
+      color: #ffffff;
+      border: 1px solid var(--teal);
+    }
+
+    .cta-btn:hover {
+      background: var(--teal-dark);
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    @media (max-width: 780px) {
+      .chapter-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .jump-group-label { min-width: 100%; }
+      .topbar-inner { padding: 8px 12px; }
+      .manga-page-card { padding: 12px; }
+      .intro-banner h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-title">CS417 彩色漫画 · Day 7（终章）</span>
+        <span class="pill-badge">Chp6 + BVP 完整 19 页</span>
+        <span class="pill-badge pill-amber">哆啦A梦 × 大雄</span>
+      </div>
+
+      <div class="controls-row">
+        <a class="nav-link" href="../day06/index.html">← Day 6 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总目录</a>
+        <a class="nav-link" href="../../index.html">7天总览</a>
+        <a class="nav-link" href="../../lessons/day07-odes-bvps-past-exams.html">Day 7 交互实验室</a>
+
+        <button type="button" class="tool-btn" id="toggleAllCardsBtn">展开全部考点卡</button>
+
+        <div class="seg-group" role="group" aria-label="阅读模式切换">
+          <button type="button" class="seg-btn active" id="modeScrollBtn">条漫连读</button>
+          <button type="button" class="seg-btn" id="modeFlipBtn">翻页模式</button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="画面缩放切换">
+          <button type="button" class="seg-btn active" id="zoomWidthBtn">舒适宽度</button>
+          <button type="button" class="seg-btn" id="zoomFitBtn">适应屏高</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="reader-wrap">
+    <section class="intro-banner">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <span class="pill-badge">离线高清 3:4 漫画 · 全 19 页教授级大结局</span>
+        <span class="pill-badge pill-blue">完整覆盖 Chp6.pdf 全 66 页课件 + BVP</span>
+        <span class="pill-badge pill-exam">全囊括 2024-Jan Q4 / 2023-Jan Q4 / 2023-Aut Q2(b) 真题</span>
+      </div>
+      <h1>Day 7《常微分方程 IVP / BVP 与三年真题大满贯》—— 哆啦A梦 × 大雄 19 页全彩漫画</h1>
+      <p>
+        从斜率场、Lipschitz 条件与积分因子出发，一路攻克 Euler、Theorem 6.4 降阶、显式梯形法、RK4（含 <strong>Chp6 p.51 红色勘误警报</strong>）、高阶单摆降阶、刚性方程后向欧拉，以及高频必考的二阶 BVP 中心差分组装 <strong>Ax = b</strong>，最终在“Best 3 of 4”考场战略与全周五大排雷中迎来 CS417 七天毕业大结局！所有算式与矩阵均经 Python 精确复核。
+      </p>
+    </section>
+
+    <section class="chapter-nav" aria-label="五章快速导航">
+      <div class="chapter-tabs" id="chapterTabs">
+        <button type="button" class="chapter-tab active" data-chapter="1" data-start-page="1">一、IVP 与欧拉法<small>P1–P4 · Chp6 P1–17</small></button>
+        <button type="button" class="chapter-tab" data-chapter="2" data-start-page="5">二、误差与 RK4<small>P5–P9 · Chp6 P18–51</small></button>
+        <button type="button" class="chapter-tab" data-chapter="3" data-start-page="10">三、高阶与刚性<small>P10–P13 · Chp6 P31–66</small></button>
+        <button type="button" class="chapter-tab" data-chapter="4" data-start-page="14">四、BVP 中心差分<small>P14–P16 · 23/24 Q4</small></button>
+        <button type="button" class="chapter-tab" data-chapter="5" data-start-page="17">五、冲刺与毕业<small>P17–P19 · 7天收官</small></button>
+      </div>
+
+      <nav class="jump-groups" id="jumpBar" aria-label="19页快速跳转">
+        <div class="jump-group active-chapter" data-chapter-group="1">
+          <span class="jump-group-label">一、IVP 与欧拉法</span>
+          <button type="button" class="jump-pill active" data-page="1">P1 · 斜率场</button>
+          <button type="button" class="jump-pill" data-page="2">P2 · Lipschitz &amp; 条件数</button>
+          <button type="button" class="jump-pill exam-pill" data-page="3">P3 · 积分因子 (23Aut Q2b)</button>
+          <button type="button" class="jump-pill exam-pill" data-page="4">P4 · 欧拉法 (23Jan Q4a)</button>
+        </div>
+        <div class="jump-group" data-chapter-group="2">
+          <span class="jump-group-label">二、误差与 RK4</span>
+          <button type="button" class="jump-pill" data-page="5">P5 · LTE vs GTE</button>
+          <button type="button" class="jump-pill" data-page="6">P6 · 显式梯形原理</button>
+          <button type="button" class="jump-pill exam-pill" data-page="7">P7 · 24Jan Q4a (15分)</button>
+          <button type="button" class="jump-pill exam-pill" data-page="8">P8 · RK4 &amp; p.51 勘误</button>
+          <button type="button" class="jump-pill exam-pill" data-page="9">P9 · 23Aut Q2b 双保险</button>
+        </div>
+        <div class="jump-group" data-chapter-group="3">
+          <span class="jump-group-label">三、高阶与刚性</span>
+          <button type="button" class="jump-pill" data-page="10">P10 · 高阶降阶通法</button>
+          <button type="button" class="jump-pill exam-pill" data-page="11">P11 · 单摆系统 (23Jan Q4b)</button>
+          <button type="button" class="jump-pill" data-page="12">P12 · 自治平衡与刚性</button>
+          <button type="button" class="jump-pill" data-page="13">P13 · 后向欧拉救星</button>
+        </div>
+        <div class="jump-group" data-chapter-group="4">
+          <span class="jump-group-label">四、BVP 中心差分</span>
+          <button type="button" class="jump-pill" data-page="14">P14 · BVP 四步组装</button>
+          <button type="button" class="jump-pill exam-pill" data-page="15">P15 · 24Jan Q4b (10分)</button>
+          <button type="button" class="jump-pill exam-pill" data-page="16">P16 · 23Jan Q4c (12分)</button>
+        </div>
+        <div class="jump-group" data-chapter-group="5">
+          <span class="jump-group-label">五、冲刺与毕业</span>
+          <button type="button" class="jump-pill exam-pill" data-page="17">P17 · Best 3 of 4 战术</button>
+          <button type="button" class="jump-pill exam-pill" data-page="18">P18 · 全周五大致命坑</button>
+          <button type="button" class="jump-pill" data-page="19">P19 · 7天大满贯结局</button>
+        </div>
+      </nav>
+    </section>
+
+    <div class="flip-controls" id="flipControlsTop" aria-label="顶部翻页导航">
+      <button type="button" class="flip-btn" id="prevPageTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelTop">第 1 / 19 页 · ODE 初值问题与斜率场</span>
+        <span class="flip-hint">支持键盘 ← / → / Home / End 快速翻页</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageTop">下一页 →</button>
+    </div>
+
+    <section class="manga-list" id="mangaList">
+      <!-- Chapter 1 Divider -->
+      <div class="chapter-divider" data-chapter-divider="1">
+        <span class="chapter-divider-title">第一章 · IVP 基础、唯一性、积分因子与欧拉法（P1 – P4）</span>
+        <span class="chapter-divider-sub">Chp6 P01–17 · 2023-Aut Q2(b)(i)(ii) · 2023-Jan Q4(a)</span>
+      </div>
+
+      <!-- Page 1 -->
+      <article class="manga-page-card" id="page-1" data-page-index="1" data-chapter="1" data-short-title="ODE 初值问题与斜率场">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P1 / 19</span>ODE 初值问题 (IVP)、Logistic 种群方程与斜率场</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P01–05</span>
+            <span class="pill-badge pill-amber">几何直觉</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-01.png" alt="第1页：ODE 初值问题与斜率场" loading="eager"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P01–05 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp6.pdf P01–05</span></p>
+            <div class="formula-line">
+              初值问题 (IVP)：<strong>y'(t) = f(t, y),  t ∈ [a, b],  y(a) = y<sub>a</sub></strong><br>
+              Logistic 种群模型：<strong>y' = cy(a − y)</strong>
+            </div>
+            <ul>
+              <li><strong>Logistic 动力学：</strong>当 0 &lt; y ≪ a 时增速与 y 成正比；在 <strong>y = a/2</strong> 处增速达最大；当 y &gt; a 时 y' &lt; 0，种群回落至容量上限 a。</li>
+              <li><strong>斜率场（Direction / Slope Field）：</strong>在 t-y 平面每点 (t, y) 画出斜率 f(t, y) 的短切线；从初值 (a, y<sub>a</sub>) 出发沿切线方向可唯一追踪解曲线，<strong>不同解曲线永不相交</strong>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 2 -->
+      <article class="manga-page-card" id="page-2" data-page-index="2" data-chapter="1" data-short-title="Lipschitz 条件与 IVP 条件数">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P2 / 19</span>Lipschitz 连续、解的存在唯一性（Thm 6.2）与 IVP“条件数”（Thm 6.3）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P07–13</span>
+            <span class="pill-badge pill-amber">核心定理</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-02.png" alt="第2页：Lipschitz 条件与 IVP 条件数" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P07–13 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp6.pdf P07–13</span>（Def 6.1, Ex 6.3, Ex 6.4, Thm 6.2, Thm 6.3）</p>
+            <div class="formula-line">
+              Lipschitz 条件：<strong>|f(t, y<sub>1</sub>) − f(t, y<sub>2</sub>)| ≤ L|y<sub>1</sub> − y<sub>2</sub>|</strong><br>
+              Theorem 6.3 敏感度（条件数）：<strong>|Y(t) − Z(t)| ≤ e<sup>L(t − a)</sup> |Y(a) − Z(a)|</strong>
+            </div>
+            <ul>
+              <li><strong>Ex 6.4：</strong><span class="mono">f(t, y) = ty + t³</span> 在 0 ≤ t ≤ 1 上满足 |ty<sub>1</sub> − ty<sub>2</sub>| ≤ |t||y<sub>1</sub> − y<sub>2</sub>| ≤ 1·|y<sub>1</sub> − y<sub>2</sub>|，故 <strong>L = 1</strong>。</li>
+              <li><strong>Ex 6.3 局部唯一陷阱：</strong><span class="mono">y' = y², y(0) = 1</span> 在 [0,2]×[−10,10] 上 L = 20，但解析解 <strong>y(t) = 1/(1 − t)</strong> 在 t = 1 处爆破，因此仅保证局部区间 [0, c] 唯一。</li>
+              <li><strong>IVP “条件数”：</strong>固定时刻 t 处的放大因子 <strong>e<sup>L(t−a)</sup></strong> 衡量初值微小扰动的指数放大程度。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 3 -->
+      <article class="manga-page-card" id="page-3" data-page-index="3" data-chapter="1" data-short-title="一阶线性 ODE 与积分因子真题">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P3 / 19</span>一阶线性 ODE 积分因子解析解 · 2023-Aut Q2(b)(i) 满分推导</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P14–17</span>
+            <span class="pill-badge pill-exam">真题：2023-Aut Q2(b)(i)</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-03.png" alt="第3页：一阶线性 ODE 与积分因子真题" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P14–17 · 2023-Aut Q2b(i) · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应真题与课件：</strong><span class="mono">2023-Aut Q2(b)(i) (6分)</span> &amp; <span class="mono">Chp6.pdf P14–17</span></p>
+            <div class="formula-line">
+              通法：对 y' − g(t)y = h(t) 同乘积分因子 <strong>e<sup>−∫g(t)dt</sup></strong> ⇒ <strong>(y · e<sup>−∫g(t)dt</sup>)' = h(t) e<sup>−∫g(t)dt</sup></strong>
+            </div>
+            <ul>
+              <li><strong>2023-Aut Q2(b)(i) 完整手算：</strong>给定 <span class="mono">y' − 2y = −3, y(0) = 1</span>：</li>
+              <li>① 两边同乘 <span class="mono">e<sup>−2t</sup></span> 得 <span class="mono">(y · e<sup>−2t</sup>)' = −3e<sup>−2t</sup></span>；</li>
+              <li>② 两边积分得 <span class="mono">y · e<sup>−2t</sup> = (3/2)e<sup>−2t</sup> + C</span> ⇒ <span class="mono">y(t) = 3/2 + Ce<sup>2t</sup></span>；</li>
+              <li>③ 代入 <span class="mono">y(0) = 1</span> 得 <span class="mono">C = −1/2</span>，故精确解 <strong>y(t) = 3/2 − (1/2)e<sup>2t</sup></strong>（验算 <span class="mono">y(0.1) ≈ 0.8892986</span>）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 4 -->
+      <article class="manga-page-card" id="page-4" data-page-index="4" data-chapter="1" data-short-title="欧拉法切线步进与真题手算">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P4 / 19</span>Euler 显式欧拉法切线步进 · 2023-Jan Q4(a) &amp; 2023-Aut Q2(b)(ii)</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P06</span>
+            <span class="pill-badge pill-exam">真题：2023-Jan Q4(a) · 2023-Aut Q2(b)(ii)</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-04.png" alt="第4页：欧拉法切线步进与真题手算" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P06 · 2023-Jan Q4a · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应真题与课件：</strong><span class="mono">2023-Jan Q4(a) (12分)</span> &amp; <span class="mono">2023-Aut Q2(b)(ii) (5分)</span></p>
+            <div class="formula-line">
+              Euler 递推公式：<strong>w<sub>0</sub> = y<sub>0</sub>,   w<sub>i+1</sub> = w<sub>i</sub> + h · f(t<sub>i</sub>, w<sub>i</sub>)</strong>
+            </div>
+            <ul>
+              <li><strong>2023-Jan Q4(a)：</strong><span class="mono">y' = 2(1 − y), y(0) = 1/2, h = 0.1</span> ⇒ <span class="mono">w<sub>i+1</sub> = w<sub>i</sub> + 0.2(1 − w<sub>i</sub>) = 0.8w<sub>i</sub> + 0.2</span>：
+                <span class="mono">w<sub>1</sub> = <strong>0.6</strong></span> → <span class="mono">w<sub>2</sub> = <strong>0.68</strong></span> → <span class="mono">w<sub>3</sub> = <strong>0.744</strong></span>（精确解 y(0.3) ≈ 0.7256）。</li>
+              <li><strong>2023-Aut Q2(b)(ii)：</strong><span class="mono">y' = 2y − 3, y(0) = 1, h = 0.1</span> ⇒ <span class="mono">w<sub>1</sub> = 1 + 0.1 × (2(1) − 3) = <strong>0.9</strong></span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 2 Divider -->
+      <div class="chapter-divider" data-chapter-divider="2">
+        <span class="chapter-divider-title">第二章 · 误差降阶定理、显式梯形法与经典四阶 RK4（P5 – P9）</span>
+        <span class="chapter-divider-sub">Chp6 P18–30, P45–51 · 2024-Jan Q4(a) · 2023-Aut Q2(b)(iii)</span>
+      </div>
+
+      <!-- Page 5 -->
+      <article class="manga-page-card" id="page-5" data-page-index="5" data-chapter="2" data-short-title="局部 LTE vs 全局 GTE 降阶定理">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P5 / 19</span>局部截断误差 (LTE) vs 全局截断误差 (GTE) · Theorem 6.4 降阶铁律</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P18–23</span>
+            <span class="pill-badge pill-amber">必考概念区分</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-05.png" alt="第5页：局部 LTE vs 全局 GTE 降阶定理" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P18–23 · Theorem 6.4 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp6.pdf P18–23</span>（Theorem 6.4, Corollary 6.5）</p>
+            <div class="formula-line">
+              Theorem 6.4：若单步 <strong>LTE e<sub>i</sub> ≤ C h<sup>k+1</sup></strong>，则走 N = (b−a)/h 步后全局误差：<br>
+              <strong>GTE = g<sub>i</sub> = |w<sub>i</sub> − y<sub>i</sub>| ≤ (C h<sup>k</sup> / L)(e<sup>L(t<sub>i</sub> − a)</sup> − 1) = O(h<sup>k</sup>)</strong>
+            </div>
+            <ul>
+              <li><strong>降阶机理：</strong>每步引入 O(h<sup>k+1</sup>)，共走 N = (b−a)/h 步累加吃掉 1 阶 h，并受 e<sup>L(t−a)</sup> 指数放大，最终 GTE 降为 <strong>O(h<sup>k</sup>)</strong>。</li>
+              <li><strong>2023-Jan Q4(a)(iii) Euler LTE 必背：</strong><span class="mono">e<sub>i+1</sub> = |y''(ξ<sub>i</sub>)| h² / 2 = <strong>O(h²)</strong></span> → 对应全局误差 <strong>GTE = O(h)</strong>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 6 -->
+      <article class="manga-page-card" id="page-6" data-page-index="6" data-chapter="2" data-short-title="显式梯形法：预测-校正原理">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P6 / 19</span>显式梯形法（Explicit Trapezoid / Heun）预测-校正与中点法</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P24–26, P45–46</span>
+            <span class="pill-badge pill-amber">二阶精度飞跃</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-06.png" alt="第6页：显式梯形法预测-校正原理" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P24–26, P45–46 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp6.pdf P24–26, P45–46</span></p>
+            <div class="formula-line">
+              显式梯形法：<strong>w<sub>i+1</sub> = w<sub>i</sub> + (h/2)[f(t<sub>i</sub>, w<sub>i</sub>) + f(t<sub>i</sub> + h, w<sub>i</sub> + h f(t<sub>i</sub>, w<sub>i</sub>))]</strong><br>
+              中点法 (Midpoint)：<strong>w<sub>i+1</sub> = w<sub>i</sub> + h f(t<sub>i</sub> + h/2, w<sub>i</sub> + (h/2)f(t<sub>i</sub>, w<sub>i</sub>))</strong>
+            </div>
+            <ul>
+              <li><strong>两步直觉：</strong>① 先用 Euler 预测终点 <span class="mono">w̃<sub>i+1</sub> = w<sub>i</sub> + h f(t<sub>i</sub>, w<sub>i</sub>)</span>；② 取起点与预测终点斜率平均完成校正。</li>
+              <li><strong>截断误差阶：</strong><strong>LTE = O(h³)</strong> → <strong>GTE = O(h²)</strong>（步长 h 减半，全局误差直接缩小 4 倍！）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 7 -->
+      <article class="manga-page-card" id="page-7" data-page-index="7" data-chapter="2" data-short-title="2024-Jan Q4(a) 梯形法两步手算">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P7 / 19</span>2024-Jan Q4(a) 15 分压轴真题：显式梯形法两步完整手算</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">真题：2024-Jan Q4(a) · 15 分</span>
+            <span class="pill-badge pill-amber">手算必练</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-07.png" alt="第7页：2024真题 Q4(a) 梯形法两步手算" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2024-Jan Q4a · 15分满分步骤 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong><span class="mono">y'(t) = t + y(t), y(0) = 1, h = 0.1</span>，写公式、算两步、写 LTE（解析解 <span class="mono">y(t) = 2e<sup>t</sup> − t − 1</span>）。</p>
+            <div class="formula-line">
+              Step 1 (t<sub>0</sub>=0 → 0.1)：k<sub>1</sub> = 1.0 → w̃<sub>1</sub> = 1.1 → k<sub>2</sub> = 1.2 ⇒ <strong>w<sub>1</sub> = 1 + 0.05(1.0 + 1.2) = 1.11</strong><br>
+              Step 2 (t<sub>1</sub>=0.1 → 0.2)：k<sub>1</sub> = 1.21 → w̃<sub>2</sub> = 1.231 → k<sub>2</sub> = 1.431 ⇒ <strong>w<sub>2</sub> = 1.11 + 0.05(1.21 + 1.431) = 1.24205</strong>
+            </div>
+            <ul>
+              <li><strong>精度核对：</strong>精确解 <span class="mono">y(0.2) = 2e<sup>0.2</sup> − 1.2 ≈ 1.242806</span>，两步误差仅 <span class="mono">7.56 × 10<sup>−4</sup></span>！</li>
+              <li><strong>(iii) LTE 公式：</strong><span class="mono">e<sub>i+1</sub> = O(h³)</span>（本题因 f 线性，主项为 <span class="mono">(h³/6)y'''(ξ<sub>i</sub>)</span>）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 8 -->
+      <article class="manga-page-card" id="page-8" data-page-index="8" data-chapter="2" data-short-title="高阶 Taylor 与 RK4（p.51 红牌勘误）">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P8 / 19</span>高阶 Taylor 法 vs 经典四阶 RK4（🚨 Chp6 p.51 印刷错误红牌勘误！）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P27–29, P47–51</span>
+            <span class="pill-badge pill-exam">🚨 p.51 致命勘误</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-08.png" alt="第8页：高阶 Taylor 与 RK4 含 p.51 红牌勘误" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P27–29, P47–51 · 红色勘误 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp6.pdf P27–29</span>（Taylor 法） &amp; <span class="mono">P47–51</span>（RK4）</p>
+            <div class="formula-line">
+              <strong>✓ 正确 RK4 公式 (Chp6 p.47)：w<sub>i+1</sub> = w<sub>i</sub> + (h/6)(s<sub>1</sub> + 2s<sub>2</sub> + 2s<sub>3</sub> + s<sub>4</sub>)</strong><br>
+              s<sub>1</sub> = f(t<sub>i</sub>, w<sub>i</sub>), &nbsp; s<sub>2</sub> = f(t<sub>i</sub> + h/2, w<sub>i</sub> + (h/2)s<sub>1</sub>), &nbsp; s<sub>3</sub> = f(t<sub>i</sub> + h/2, w<sub>i</sub> + (h/2)s<sub>2</sub>), &nbsp; s<sub>4</sub> = f(t<sub>i</sub> + h, w<sub>i</sub> + hs<sub>3</sub>)
+            </div>
+            <ul>
+              <li><strong>Taylor 法痛点：</strong>k 阶 Taylor 需手工求全导数 <span class="mono">f' = f<sub>t</sub> + f<sub>y</sub>·f</span> 及更高阶导数；RK4 免求导直接以 Simpson 1:4:1 思想实现 <strong>LTE O(h⁵) → GTE O(h⁴)</strong>！</li>
+            </ul>
+            <div class="trap-note">
+              <strong>🚨 红色勘误警报：</strong><code>Chp6.pdf</code> 第 51 页将 RK4 错印成了 <span class="mono">w<sub>i+1</sub> = w<sub>i</sub> + (h/4)(s<sub>1</sub> + 2s<sub>2</sub> + 2s<sub>3</sub> + 4s<sub>4</sub>)</span>（权和 9/4 ≠ 1，连 y'=1 都算错！）。考场务必严格背诵 <strong>p.47 的 (h/6)(s<sub>1</sub> + 2s<sub>2</sub> + 2s<sub>3</sub> + s<sub>4</sub>)</strong>！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 9 -->
+      <article class="manga-page-card" id="page-9" data-page-index="9" data-chapter="2" data-short-title="2023-Aut Q2(b) 双保险：梯形 vs RK4">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P9 / 19</span>2023-Aut Q2(b)(iii) 真题措辞双保险：显式梯形法 vs 经典 RK4</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">真题：2023-Aut Q2(b)(iii)</span>
+            <span class="pill-badge pill-amber">双保险满分策略</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-09.png" alt="第9页：2023-Aut Q2(b) 梯形法 vs RK4 双保险" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2023-Aut Q2b(iii) · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>题目背景：</strong>2023 秋季补考对 <span class="mono">y' = 2y − 3, y(0) = 1, h = 0.1</span>（真值 <span class="mono">y(0.1) ≈ 0.8892986</span>）混写了 <em>"Trapezoid Method of order four"</em>。</p>
+            <div class="formula-line">
+              ① 显式梯形 (2 阶)：k<sub>1</sub> = −1, w̃<sub>1</sub> = 0.9, k<sub>2</sub> = −1.2 ⇒ <strong>w<sub>1</sub> = 1 + 0.05(−1 − 1.2) = 0.8900</strong><br>
+              ② 经典 RK4 (4 阶)：s<sub>1</sub> = −1, s<sub>2</sub> = −1.1, s<sub>3</sub> = −1.11, s<sub>4</sub> = −1.222 ⇒ <strong>w<sub>1</sub> = 1 + (0.1/6)(−6.642) = 0.88930</strong>
+            </div>
+            <ul>
+              <li><strong>考场万全策略：</strong>简要注明题干歧义，主算四阶 RK4 得 <strong>0.88930</strong>（误差仅 <span class="mono">1.38 × 10<sup>−6</sup></span>，与 4 阶泰勒法一致），旁注二阶梯形法 <strong>0.8900</strong>，稳拿满分！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 3 Divider -->
+      <div class="chapter-divider" data-chapter-divider="3">
+        <span class="chapter-divider-title">第三章 · 高阶 ODE 降阶、单摆系统与刚性方程后向欧拉（P10 – P13）</span>
+        <span class="chapter-divider-sub">Chp6 P31–44, P52–66 · 2023-Jan Q4(b)</span>
+      </div>
+
+      <!-- Page 10 -->
+      <article class="manga-page-card" id="page-10" data-page-index="10" data-chapter="3" data-short-title="高阶 ODE 降阶通法">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P10 / 19</span>高阶 ODE 降阶为一阶方程组通法（状态变量拆分）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P31–37</span>
+            <span class="pill-badge pill-amber">Ex 6.14</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-10.png" alt="第10页：高阶 ODE 降阶通法" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P31–37 · Ex 6.14 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp6.pdf P31–37</span>（6.3.1 Higher order equations）</p>
+            <div class="formula-line">
+              令 <strong>y<sub>1</sub> = y,  y<sub>2</sub> = y',  …,  y<sub>n</sub> = y<sup>(n−1)</sup></strong> ⇒ <strong>y<sub>1</sub>' = y<sub>2</sub>,  …,  y<sub>n−1</sub>' = y<sub>n</sub>,  y<sub>n</sub>' = f(t, y<sub>1</sub>, …, y<sub>n</sub>)</strong>
+            </div>
+            <ul>
+              <li><strong>课件 Ex 6.14：</strong>三阶方程 <span class="mono">y''' = a(y'')² − y' + yy'' + sin t</span> 化为 <span class="mono">y<sub>1</sub>' = y<sub>2</sub>, y<sub>2</sub>' = y<sub>3</sub>, y<sub>3</sub>' = ay<sub>3</sub>² − y<sub>2</sub> + y<sub>1</sub>y<sub>3</sub> + sin t</span>。</li>
+              <li><strong>向量化推进：</strong>将状态打包为向量 <span class="mono">w = (w<sub>1</sub>, …, w<sub>n</sub>)<sup>T</sup></span>，所有一阶单步法（Euler / 梯形 / RK4）直接原样套用！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 11 -->
+      <article class="manga-page-card" id="page-11" data-page-index="11" data-chapter="3" data-short-title="2023-Jan Q4(b) 单摆系统与梯形法">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P11 / 19</span>2023-Jan Q4(b) 真题：非线性单摆方程降阶 + 显式梯形向量递推</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P38–43</span>
+            <span class="pill-badge pill-exam">真题：2023-Jan Q4(b) · 9 分</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-11.png" alt="第11页：2023真题 Q4(b) 单摆系统与梯形法" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P38–43 · 2023-Jan Q4b · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应真题与课件：</strong><span class="mono">2023-Jan Q4(b) (9分)</span> &amp; <span class="mono">Chp6.pdf P39–43</span></p>
+            <div class="formula-line">
+              (i) 降阶：<span class="mono">y'' + 2sin(y) = 0</span> 令 y<sub>1</sub> = y, y<sub>2</sub> = y' ⇒ <strong>y<sub>1</sub>' = y<sub>2</sub>,   y<sub>2</sub>' = −2sin(y<sub>1</sub>)</strong><br>
+              (ii) 显式梯形向量递推 (Chp6 p.41)：<br>
+              <strong>w<sub>i+1,1</sub> = w<sub>i,1</sub> + h w<sub>i,2</sub> − h² sin(w<sub>i,1</sub>)</strong><br>
+              <strong>w<sub>i+1,2</sub> = w<sub>i,2</sub> − h[sin(w<sub>i,1</sub>) + sin(w<sub>i,1</sub> + h w<sub>i,2</sub>)]</strong>
+            </div>
+            <ul>
+              <li><strong>阻尼摆扩展 (Chp6 p.42)：</strong><span class="mono">ly'' + g sin y + dy' = 0</span> 对应 <span class="mono">y<sub>2</sub>' = −(g/l)sin y<sub>1</sub> − (d/l)y<sub>2</sub></span>。</li>
+              <li><strong>符号核对：</strong><span class="mono">(h/2) × (−2) = −h</span>，切忌漏掉因子 2 或弄反负号！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 12 -->
+      <article class="manga-page-card" id="page-12" data-page-index="12" data-chapter="3" data-short-title="自治平衡点与刚性 ODE 爆炸">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P12 / 19</span>自治方程平衡点稳定性（f'(y₀) 判据）与刚性 ODE 显式爆炸之谜</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P52, P60–65</span>
+            <span class="pill-badge pill-amber">稳定性判据</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-12.png" alt="第12页：自治平衡点与刚性 ODE 爆炸之谜" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P52, P60–65 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp6.pdf P52, P60–65</span></p>
+            <div class="formula-line">
+              自治方程 y' = f(y) 平衡点 f(y<sub>0</sub>) = 0：<strong>f'(y<sub>0</sub>) &lt; 0 渐近稳定</strong> &nbsp;|&nbsp; <strong>f'(y<sub>0</sub>) &gt; 0 不稳定</strong><br>
+              前向欧拉发散条件：<strong>|1 + h · ∂f/∂y| &gt; 1</strong>
+            </div>
+            <ul>
+              <li><strong>Exercise 6.6 2(b)：</strong><span class="mono">y' = 10y − 10y²</span> 平衡点 <span class="mono">y = 0</span>（f'(0) = 10 不稳）、<span class="mono">y = 1</span>（f'(1) = −10 稳定且刚性）。</li>
+              <li><strong>爆炸实证：</strong><span class="mono">y' = 10(1 − y), y(0) = 0, h = 0.25</span>，放大因子 <span class="mono">1 − 10h = −1.5</span>，前向欧拉得 <strong>0 → 2.5 → −1.25 → 4.375 → −4.0625</strong> 剧烈发散！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 13 -->
+      <article class="manga-page-card" id="page-13" data-page-index="13" data-chapter="3" data-short-title="后向欧拉法：无条件稳定救星">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P13 / 19</span>隐式后向欧拉法（Backward Euler）：专治刚性方程的无条件稳定利器</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp6 P53–59, P63–65</span>
+            <span class="pill-badge pill-amber">隐式法 + 牛顿求解</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-13.png" alt="第13页：后向欧拉法无条件稳定救星" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp6 P53–59, P63–65 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp6.pdf P53–59, P63–65</span>（Ex 6.25, Exercise 6.6）</p>
+            <div class="formula-line">
+              后向欧拉隐式公式：<strong>w<sub>i+1</sub> = w<sub>i</sub> + h · f(t<sub>i+1</sub>, w<sub>i+1</sub>)</strong><br>
+              对 y' = 10(1 − y) 移项得：<strong>w<sub>i+1</sub> = (w<sub>i</sub> + 10h) / (1 + 10h)</strong>
+            </div>
+            <ul>
+              <li><strong>无条件稳定证明：</strong>压缩因子 <span class="mono">|g'(w)| = 1/(1 + 10h) &lt; 1</span> 对<strong>任意 h &gt; 0</strong> 成立！同取 h = 0.25，后向欧拉依次得 <strong>0 → 0.7143 → 0.9184 → 0.9767 → 0.9933</strong> 平滑收敛到 1！</li>
+              <li><strong>非线性刚性方程（Ex 6.25 / Ex 6.6 2b）：</strong>每步用牛顿法求解 <span class="mono">g(z) = z − w<sub>i</sub> − h f(t<sub>i+1</sub>, z) = 0</span>（初值 <span class="mono">z<sub>0</sub> = w<sub>i</sub></span>）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 4 Divider -->
+      <div class="chapter-divider" data-chapter-divider="4">
+        <span class="chapter-divider-title">第四章 · 二阶边值问题 (BVP) 中心差分组装 Ax = b（P14 – P16）</span>
+        <span class="chapter-divider-sub">跨章联动 Day 6 中心差分 · 2024-Jan Q4(b) · 2023-Jan Q4(c)</span>
+      </div>
+
+      <!-- Page 14 -->
+      <article class="manga-page-card" id="page-14" data-page-index="14" data-chapter="4" data-short-title="二阶 BVP 中心差分四步组装法">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P14 / 19</span>二阶边值问题 (BVP) 与中心差分四步组装法（边界移项变号警示）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Day 6 + Day 7 联动</span>
+            <span class="pill-badge pill-exam">高频压轴母题</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-14.png" alt="第14页：二阶 BVP 与中心差分四步组装法" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（BVP 中心差分四步法 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>核心思路：</strong>BVP 已知两端点 x(a)=x<sub>0</sub>, x(b)=x<sub>n</sub> 但缺起点斜率 x'(a)，无法用 IVP 步进，改为全局离散联立求解 <span class="mono">Ax = b</span>。</p>
+            <div class="formula-line">
+              二阶中心差分公式（Day 6 跨章联动）：<strong>x''(t<sub>i</sub>) ≈ (x<sub>i−1</sub> − 2x<sub>i</sub> + x<sub>i+1</sub>) / h²</strong>
+            </div>
+            <ul>
+              <li><strong>必胜四步法：</strong>① 剖分 <span class="mono">h = (b−a)/n</span>，标出已知端点 x<sub>0</sub>, x<sub>n</sub> 与未知内点 x<sub>1</sub>,…,x<sub>n−1</sub>；② 代入中心差分；③ 去分母化简为 <span class="mono">αx<sub>i−1</sub> + βx<sub>i</sub> + γx<sub>i+1</sub> = r<sub>i</sub></span>；④ <strong>把首行 αx<sub>0</sub>、末行 γx<sub>n</sub> 变号移到右端 b！</strong></li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 15 -->
+      <article class="manga-page-card" id="page-15" data-page-index="15" data-chapter="4" data-short-title="2024-Jan Q4(b) BVP 组装 Ax = b">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P15 / 19</span>BVP 真题（上）：2024-Jan Q4(b) x'' = x + 2eᵗ 中心差分组装 Ax = b</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">真题：2024-Jan Q4(b) · 10 分</span>
+            <span class="pill-badge pill-amber">边界移项 −9e</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-15.png" alt="第15页：2024真题 Q4(b) BVP 差分组装 Ax = b" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2024-Jan Q4b · 10分满分矩阵 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong><span class="mono">x''(t) = x(t) + 2e<sup>t</sup>, x(0) = 0, x(1) = e</span>，取 <span class="mono">h = 1/3</span> 组装 <span class="mono">Ax = b</span>。</p>
+            <div class="formula-line">
+              (i) 离散式：(x<sub>i−1</sub> − 2x<sub>i</sub> + x<sub>i+1</sub>)/h² = x<sub>i</sub> + 2e<sup>t<sub>i</sub></sup> &nbsp;⇒&nbsp; (ii) 同乘 9：9x<sub>i−1</sub> − 19x<sub>i</sub> + 9x<sub>i+1</sub> = 2e<sup>t<sub>i</sub></sup><br><br>
+              <span class="matrix-row">
+                <table class="mat"><tr><td>−19</td><td>9</td></tr><tr><td>9</td><td>−19</td></tr></table>
+                <table class="mat"><tr><td>x<sub>1</sub></td></tr><tr><td>x<sub>2</sub></td></tr></table>
+                <strong>=</strong>
+                <table class="mat"><tr><td>2e<sup>1/3</sup></td></tr><tr><td>2e<sup>2/3</sup> − 9e</td></tr></table>
+              </span>
+            </div>
+            <div class="trap-note">
+              <strong>高危失分坑：</strong>第 2 行 <span class="mono">9x<sub>1</sub> − 19x<sub>2</sub> + 9x<sub>3</sub> = 2e<sup>2/3</sup></span> 中已知 <span class="mono">+9x<sub>3</sub> = +9e</span> 移到右端<strong>必须变为 −9e</strong>！Python 验算数值解 x<sub>1</sub> ≈ 0.4717, x<sub>2</sub> ≈ 1.3060（精确解 te<sup>t</sup> 为 0.4652, 1.2985）。
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 16 -->
+      <article class="manga-page-card" id="page-16" data-page-index="16" data-chapter="4" data-short-title="2023-Jan Q4(c) BVP 组装与高斯消元">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P16 / 19</span>BVP 真题（下）：2023-Jan Q4(c) x'' = 9x 组装 + 高斯消元 4 位有效数字</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">真题：2023-Jan Q4(c) · 12 分</span>
+            <span class="pill-badge pill-amber">消元求值全流程</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-16.png" alt="第16页：2023真题 Q4(c) BVP 组装与高斯消元" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2023-Jan Q4c · 12分完整手算 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong><span class="mono">x''(t) = 9x(t), x(0) = 1, x(1) = e³</span>，取 <span class="mono">h = 1/3</span> 组装并高斯消元保留 4 位有效数字。</p>
+            <div class="formula-line">
+              (i) x<sub>i−1</sub> − (2 + 9h²)x<sub>i</sub> + x<sub>i+1</sub> = 0 &nbsp;⇒&nbsp; (ii) h = 1/3 (9h² = 1)：x<sub>i−1</sub> − 3x<sub>i</sub> + x<sub>i+1</sub> = 0<br><br>
+              <span class="matrix-row">
+                <table class="mat"><tr><td>−3</td><td>1</td></tr><tr><td>1</td><td>−3</td></tr></table>
+                <table class="mat"><tr><td>x<sub>1</sub></td></tr><tr><td>x<sub>2</sub></td></tr></table>
+                <strong>=</strong>
+                <table class="mat"><tr><td>−1</td></tr><tr><td>−e³</td></tr></table>
+              </span>
+            </div>
+            <ul>
+              <li><strong>(iii) 高斯消元：</strong><span class="mono">R<sub>2</sub> ← R<sub>2</sub> + (1/3)R<sub>1</sub></span> 得 <span class="mono">−(8/3)x<sub>2</sub> = −e³ − 1/3</span> ⇒ <strong>x<sub>2</sub> = (3e³ + 1)/8 ≈ 7.657</strong>（<span class="mono">e³ ≈ 20.0855</span>）；</li>
+              <li><strong>回代求 x<sub>1</sub>：</strong><strong>x<sub>1</sub> = (x<sub>2</sub> + 1)/3 = (e³ + 3)/8 ≈ 2.886</strong>（精确解 e<sup>3t</sup>：e ≈ 2.718, e² ≈ 7.389）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 5 Divider -->
+      <div class="chapter-divider" data-chapter-divider="5">
+        <span class="chapter-divider-title">第五章 · 三年真题“4 选 3”冲刺战略、五大排雷与 7 天毕业大结局（P17 – P19）</span>
+        <span class="chapter-divider-sub">CS417FZ 全周总复盘 · 考前终极指南</span>
+      </div>
+
+      <!-- Page 17 -->
+      <article class="manga-page-card" id="page-17" data-page-index="17" data-chapter="5" data-short-title="三年真题透视与 4 选 3 战术">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P17 / 19</span>CS417FZ 近三年真题透视 &amp; 官方 Best 3 of 4 考场时间战术</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">2023–2024 三卷透视</span>
+            <span class="pill-badge pill-amber">考场节奏战略</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-17.png" alt="第17页：三年真题透视与 4 选 3 考场战术" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（官方考规 &amp; Q1–Q4 高频地图 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              <strong>官方考规：</strong>闭卷 <strong>2 小时</strong> · 仅允许<strong>科学计算器</strong> · <strong>无对数表 / 无公式表</strong> · <strong>答 ≥ 3 题，取最高 3 题 (Best 3 of 4)</strong>！
+            </div>
+            <ul>
+              <li><strong>Q1（Chp0）：</strong>进制转换（含循环二进制）、Horner 嵌套与运算量、万有引力偏导误差界、防相近数相减改写、有效数字。</li>
+              <li><strong>Q2（Chp1）：</strong>二分步数不等式、FPI 局部收敛 <span class="mono">|g'(r)|</span> 与最快收敛判定、牛顿法 3 步手算。</li>
+              <li><strong>Q3（Chp2–4）：</strong>3×3 LU 分解与回代、Jacobi/G-S 严格对角占优或谱半径、牛顿差商插值、线性/线性化最小二乘。</li>
+              <li><strong>Q4（Chp5–6+BVP）：</strong>Euler / 显式梯形法、高阶单摆降阶、二阶 BVP 中心差分组装与消元、数值微积分与 Simpson。</li>
+              <li><strong>推荐节奏：</strong>前 105 分钟（<strong>35 分钟 × 3 题</strong>）稳拿最有把握的 3 题满血，最后 15 分钟复核有效数字与边界移项符号！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 18 -->
+      <article class="manga-page-card" id="page-18" data-page-index="18" data-chapter="5" data-short-title="全周 Days 1–7 五大致命考场陷阱">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P18 / 19</span>考前排雷：CS417 全周 Days 1–7 五大必避致命丢分陷阱</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">五大排雷铁律</span>
+            <span class="pill-badge pill-amber">Days 1–7 跨章避坑</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-18.png" alt="第18页：全周 Days 1–7 五大致命考场陷阱" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（全周五大致命陷阱清单 · 展开查看）</summary>
+          <div class="exam-body">
+            <ul>
+              <li><strong>坑 ①（Day 1 有效数字与相消）：</strong>判据 <span class="mono">|x* − x| ≤ 0.5 × 10<sup>−k</sup></span>（20.15 对 20.144932 误差 0.005068 &gt; 0.005，仅 <strong>3 位</strong>有效！）；<span class="mono">cos²x − sin²x → cos(2x)</span>。</li>
+              <li><strong>坑 ②（Day 2–3 收敛判定）：</strong>二分步数 <span class="mono">(b−a)/2<sup>n+1</sup> &lt; 0.5×10<sup>−p</sup></span>；线性迭代先查严格对角占优（SDD），不占优<strong>必须算谱半径 ρ(B) &lt; 1</strong>。</li>
+              <li><strong>坑 ③（Day 4–5 非线性最小二乘）：</strong>先线性化（如 <span class="mono">y = ln(a/(bx+1)) ⇒ e<sup>−y</sup> = (1/a) + (b/a)x = c<sub>0</sub> + c<sub>1</sub>x</span>），算完<strong>务必反解 a = 1/c<sub>0</sub>, b = c<sub>1</sub>/c<sub>0</sub></strong>！</li>
+              <li><strong>坑 ④（Day 6–7 误差阶与 RK4）：</strong>严分 LTE 与 GTE；RK4 必须用 <strong>(h/6)(s<sub>1</sub> + 2s<sub>2</sub> + 2s<sub>3</sub> + s<sub>4</sub>)</strong>，避开 Chp6 p.51 印刷错误 (h/4)(…+4s<sub>4</sub>)！</li>
+              <li><strong>坑 ⑤（Day 7 BVP 边界移项）：</strong>首末两行已知边界 <span class="mono">αx<sub>0</sub>, γx<sub>n</sub></span> 移至右端向量 b <strong>必须变号</strong>（如 <span class="mono">+9e → −9e</span>）！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 19 -->
+      <article class="manga-page-card" id="page-19" data-page-index="19" data-chapter="5" data-short-title="CS417 七天大满贯！毕业大结局">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P19 / 19</span>CS417 数值计算七天大满贯！全周知识星图与毕业大结局</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Days 1–7 全景收官</span>
+            <span class="pill-badge pill-amber">🎓 毕业通关</span>
+          </div>
+        </div>
+        <div class="manga-frame"><img class="manga-img" src="./page-19.png" alt="第19页：CS417 七天大满贯毕业大结局" loading="lazy"></div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（CS417 七天全景星图 · 展开查看）</summary>
+          <div class="exam-body">
+            <ul>
+              <li><strong>Day 1 (Chp0)：</strong>Horner 嵌套乘法、二进制转换、IEEE-754 浮点、偏导误差界、有效数字与防相消。</li>
+              <li><strong>Day 2 (Chp1)：</strong>二分法误差界与步数、FPI 局部收敛 <span class="mono">|g'(r)|</span>、牛顿法二次收敛与重根修正。</li>
+              <li><strong>Day 3 (Chp2)：</strong>高斯消元与 LU 分解、列主元、Jacobi / Gauss-Seidel 严格对角占优与谱半径。</li>
+              <li><strong>Day 4–5 (Chp3–4)：</strong>牛顿差商插值、Runge 现象与自然三次样条、最小二乘正规方程与 QR 分解。</li>
+              <li><strong>Day 6 (Chp5)：</strong>三点中心差分求导、复化梯形 / Simpson 误差阶、n 点高斯求积 2n−1 阶精度。</li>
+              <li><strong>Day 7 (Chp6 + BVP)：</strong>斜率场与 Lipschitz、积分因子、Euler / 梯形 / RK4、高阶降阶、刚性后向欧拉、BVP 中心差分 <span class="mono">Ax = b</span>！</li>
+            </ul>
+            <div class="trap-note">
+              <strong>🎓 恭喜完成 CS417 Numerical Computation 全 7 天漫画大冒险！</strong>快去 Day 7 交互实验室启动 2 小时限时模考，祝你闭卷考场稳拿 Best 3 高分通关！
+            </div>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <div class="flip-controls" id="flipControlsBottom" style="margin-top:18px;" aria-label="底部翻页导航">
+      <button type="button" class="flip-btn" id="prevPageBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelBottom">第 1 / 19 页 · ODE 初值问题与斜率场</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div>
+        <strong>CS417FZ Numerical Computation · Day 7 彩色漫画（完整 19 页大结局）</strong>
+        <div style="font-size:13px;color:var(--ink-muted);">纯本地离线阅读器 · 无任何外部 CDN 依赖 · 覆盖 Chp6 全 66 页课件、BVP 与近三年真题</div>
+      </div>
+      <div class="footer-actions">
+        <a class="nav-link" href="../day06/index.html">← Day 6 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总目录</a>
+        <a class="nav-link" href="../../index.html">7天总览</a>
+        <a class="cta-btn" href="../../lessons/day07-odes-bvps-past-exams.html">进入 Day 7 交互模考台 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const cards = Array.from(document.querySelectorAll(".manga-page-card"));
+      const dividers = Array.from(document.querySelectorAll(".chapter-divider"));
+      const chapterTabs = Array.from(document.querySelectorAll(".chapter-tab"));
+      const jumpGroups = Array.from(document.querySelectorAll(".jump-group"));
+      const jumpPills = Array.from(document.querySelectorAll(".jump-pill"));
+      const examDetails = Array.from(document.querySelectorAll(".exam-card"));
+      const progressFill = document.getElementById("progressFill");
+      const toggleAllCardsBtn = document.getElementById("toggleAllCardsBtn");
+      const modeScrollBtn = document.getElementById("modeScrollBtn");
+      const modeFlipBtn = document.getElementById("modeFlipBtn");
+      const zoomWidthBtn = document.getElementById("zoomWidthBtn");
+      const zoomFitBtn = document.getElementById("zoomFitBtn");
+      const flipControlsTop = document.getElementById("flipControlsTop");
+      const flipControlsBottom = document.getElementById("flipControlsBottom");
+      const prevTop = document.getElementById("prevPageTop");
+      const nextTop = document.getElementById("nextPageTop");
+      const prevBottom = document.getElementById("prevPageBottom");
+      const nextBottom = document.getElementById("nextPageBottom");
+      const labelTop = document.getElementById("flipLabelTop");
+      const labelBottom = document.getElementById("flipLabelBottom");
+
+      const totalPages = cards.length;
+      let mode = "scroll";
+      let currentPage = 1;
+      let allCardsOpen = false;
+
+      function getChapterForPage(pageNum) {
+        const card = cards[pageNum - 1];
+        return card ? Number(card.getAttribute("data-chapter")) : 1;
+      }
+
+      function updateProgressBar() {
+        if (mode === "flip") {
+          progressFill.style.width = ((currentPage / totalPages) * 100).toFixed(1) + "%";
+        } else {
+          const docH = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+          progressFill.style.width = pct.toFixed(1) + "%";
+        }
+      }
+
+      function updateNavigationState(pageNum) {
+        const ch = getChapterForPage(pageNum);
+        jumpPills.forEach(function (pill) {
+          pill.classList.toggle("active", Number(pill.getAttribute("data-page")) === pageNum);
+        });
+        chapterTabs.forEach(function (tab) {
+          tab.classList.toggle("active", Number(tab.getAttribute("data-chapter")) === ch);
+        });
+        jumpGroups.forEach(function (group) {
+          group.classList.toggle("active-chapter", Number(group.getAttribute("data-chapter-group")) === ch);
+        });
+        updateProgressBar();
+      }
+
+      function renderView(scrollToTop) {
+        modeScrollBtn.classList.toggle("active", mode === "scroll");
+        modeFlipBtn.classList.toggle("active", mode === "flip");
+        flipControlsTop.classList.toggle("visible", mode === "flip");
+        flipControlsBottom.classList.toggle("visible", mode === "flip");
+
+        if (mode === "scroll") {
+          cards.forEach(function (card) { card.classList.remove("hidden-page"); });
+          dividers.forEach(function (div) { div.classList.remove("hidden-divider"); });
+        } else {
+          cards.forEach(function (card, idx) {
+            card.classList.toggle("hidden-page", idx + 1 !== currentPage);
+          });
+          dividers.forEach(function (div) { div.classList.add("hidden-divider"); });
+          const activeCard = cards[currentPage - 1];
+          const shortTitle = activeCard ? activeCard.getAttribute("data-short-title") : "";
+          const statusText = "第 " + currentPage + " / " + totalPages + " 页 · " + shortTitle;
+          labelTop.textContent = statusText;
+          labelBottom.textContent = statusText;
+
+          const isFirst = currentPage <= 1;
+          const isLast = currentPage >= totalPages;
+          prevTop.disabled = isFirst;
+          prevBottom.disabled = isFirst;
+          nextTop.disabled = isLast;
+          nextBottom.disabled = isLast;
+
+          if (scrollToTop) {
+            flipControlsTop.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+        updateNavigationState(currentPage);
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        currentPage = Math.max(1, Math.min(totalPages, pageNum));
+        if (mode === "scroll") {
+          updateNavigationState(currentPage);
+          const target = document.getElementById("page-" + currentPage);
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          renderView(shouldScroll !== false);
+        }
+      }
+
+      toggleAllCardsBtn.addEventListener("click", function () {
+        allCardsOpen = !allCardsOpen;
+        examDetails.forEach(function (d) { d.open = allCardsOpen; });
+        toggleAllCardsBtn.textContent = allCardsOpen ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      modeScrollBtn.addEventListener("click", function () {
+        mode = "scroll";
+        renderView(false);
+        const target = document.getElementById("page-" + currentPage);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      modeFlipBtn.addEventListener("click", function () {
+        mode = "flip";
+        renderView(true);
+      });
+
+      zoomWidthBtn.addEventListener("click", function () {
+        document.body.classList.remove("zoom-fit");
+        zoomWidthBtn.classList.add("active");
+        zoomFitBtn.classList.remove("active");
+      });
+
+      zoomFitBtn.addEventListener("click", function () {
+        document.body.classList.add("zoom-fit");
+        zoomFitBtn.classList.add("active");
+        zoomWidthBtn.classList.remove("active");
+      });
+
+      chapterTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          goToPage(Number(tab.getAttribute("data-start-page")), true);
+        });
+      });
+
+      jumpPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          goToPage(Number(pill.getAttribute("data-page")), true);
+        });
+      });
+
+      function stepPage(delta) {
+        if (mode !== "flip") return;
+        goToPage(currentPage + delta, true);
+      }
+
+      prevTop.addEventListener("click", function () { stepPage(-1); });
+      nextTop.addEventListener("click", function () { stepPage(1); });
+      prevBottom.addEventListener("click", function () { stepPage(-1); });
+      nextBottom.addEventListener("click", function () { stepPage(1); });
+
+      document.addEventListener("keydown", function (e) {
+        if (mode !== "flip") return;
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stepPage(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stepPage(1);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(totalPages, true);
+        }
+      });
+
+      window.addEventListener("scroll", updateProgressBar, { passive: true });
+
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          if (mode !== "scroll") return;
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const idx = Number(entry.target.getAttribute("data-page-index"));
+              if (idx) {
+                currentPage = idx;
+                updateNavigationState(idx);
+              }
+            }
+          });
+        }, { rootMargin: "-20% 0px -55% 0px", threshold: 0.05 });
+
+        cards.forEach(function (card) { observer.observe(card); });
+      }
+
+      renderView(false);
+    })();
+  </script>
+</body>
+</html>

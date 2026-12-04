@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 4 · 多项式插值与自然三次样条 | CS417FZ Numerical Computation</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .dd-diag { background: var(--primary-soft) !important; color: var(--primary); font-weight: 700; }
+    .pill-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); font-weight: 600; }
+    .pill-success { background: var(--success-soft); border-color: var(--success-border); color: var(--success); font-weight: 600; }
+    .pill-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); font-weight: 600; }
+    .dd-wrap { overflow-x: auto; margin-top: 12px; }
+    .legend-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 8px; font-size: 13px; color: var(--text-muted); }
+    .swatch { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; }
+    .swatch-dash { border-top: 3px dashed #475569; height: 0; }
+    .check-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13.5px; color: var(--text); }
+    .check-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS417FZ · Day 4</span>
+        <span class="badge">Chp3 · Interpolation &amp; Splines</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="./day03-linear-systems-lu-iterative.html">← Day 3</a>
+        <a href="../index.html">7 天总控台</a>
+        <a href="../reference/cs417-exam-cheatsheet.html">公式速查表</a>
+        <a href="./day05-least-squares-qr.html">Day 5 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Block 1: Hero & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Day 4 / 7</span>
+        <span class="badge">Chp3.1 – Chp3.4 · Keypoints #10–#11</span>
+        <span class="badge badge-exam">三年真题全覆盖：2023-Jan Q2(f) · 2023-Aut Q4(c) · 2024-Jan Q3(c)</span>
+      </div>
+      <h1>多项式插值（Lagrange / Newton）、Runge 现象与自然三次样条</h1>
+      <p class="hook-text">
+        近三年 CS417FZ 期末卷年年必考离散数据插值预测：<strong>2023-Jan Q2(f)</strong> 工业风扇 55°C 寿命（5 分）、<strong>2023-Autumn Q4(c)</strong> 四点牛顿差商估 <span class="math">f(1.5)</span>（9 分）与 <strong>2024-Jan Q3(c)</strong> 大气 CO<sub>2</sub> 1950 浓度（10 分）。今天用一套可视化实验室吃透唯一性定理、拉格朗日与牛顿差商表免展开速算、Runge 边缘振荡及 <span class="math">C²</span> 自然三次样条检验。
+      </p>
+    </section>
+
+    <!-- Block 2: Signature Interactive Sandbox #1 -->
+    <section class="section-card">
+      <h2>1. 交互式可视化实验室：Runge 龙格振荡 vs 自然三次样条 &amp; 真题差商表</h2>
+      <p class="transition-in">先用眼睛直观看懂“为何高次全局多项式会在区间两端发散振荡，而分段三次样条始终稳如磐石”，再一键切换历年真题数据生成动态差商三角表。</p>
+
+      <div class="sandbox" id="interpSandbox">
+        <div class="mode-tabs" role="tablist" aria-label="Sandbox mode selector">
+          <button type="button" class="btn active" id="tabRunge" role="tab" aria-selected="true" aria-label="Switch to Runge vs Natural Cubic Spline mode">
+            模式 1：Runge 现象 vs 自然三次样条
+          </button>
+          <button type="button" class="btn" id="tabExam" role="tab" aria-selected="false" aria-label="Switch to Exam Data Interpolator mode">
+            模式 2：真题数据插值器 &amp; 自动差商表
+          </button>
+        </div>
+
+        <!-- Mode 1 Controls -->
+        <div id="rungeControls" class="controls-bar">
+          <div class="control-group" style="min-width:210px;">
+            <label for="rungeN">等距节点数 <span class="math">n</span>：<strong id="rungeNVal">11</strong>（多项式次数 <span id="rungeDegVal">10</span>）</label>
+            <input type="range" id="rungeN" min="3" max="15" step="1" value="11" aria-label="Number of evenly spaced nodes n">
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn" data-preset-n="5" aria-label="Set n to 5">n = 5</button>
+            <button type="button" class="btn" data-preset-n="9" aria-label="Set n to 9">n = 9</button>
+            <button type="button" class="btn" data-preset-n="13" aria-label="Set n to 13">n = 13</button>
+            <button type="button" class="btn" data-preset-n="15" aria-label="Set n to 15">n = 15 (剧烈振荡)</button>
+          </div>
+          <div class="check-row">
+            <label><input type="checkbox" id="showPoly" checked> 显示多项式 P<sub>n−1</sub>(x)</label>
+            <label><input type="checkbox" id="showSpline" checked> 显示自然样条 S(x)</label>
+          </div>
+          <button type="button" class="btn btn-reset" id="resetRungeBtn" aria-label="Reset Runge sandbox">Reset</button>
+        </div>
+
+        <!-- Mode 2 Controls -->
+        <div id="examControls" class="controls-bar" style="display:none;">
+          <div class="control-group" style="min-width:255px;">
+            <label for="examPreset">选择历年真题数据集</label>
+            <select id="examPreset" aria-label="Select CS417 past exam dataset">
+              <option value="co2">2024-Jan Q3(c): 大气 CO₂ (1850/1900/2000 → 1950)</option>
+              <option value="aut4">2023-Autumn Q4(c): 4 点牛顿差商 (−1,0,2,3 → 1.5)</option>
+              <option value="fan">2023-Jan Q2(f): 工业风扇寿命 (40/50/60 → 55°C)</option>
+            </select>
+          </div>
+          <div class="control-group" style="min-width:210px;">
+            <label for="queryX">查询插值点 <span class="math">x</span>：<strong id="queryXVal">1950</strong></label>
+            <input type="range" id="queryX" min="1850" max="2000" step="1" value="1950" aria-label="Query x value for interpolation">
+          </div>
+          <button type="button" class="btn btn-primary" id="jumpExamBtn" aria-label="Jump to exam target x">定位真题目标点</button>
+          <button type="button" class="btn btn-reset" id="resetExamBtn" aria-label="Reset exam interpolator">Reset</button>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="interpCanvas" width="860" height="390" style="width:860px;max-width:100%;" aria-label="Interactive polynomial interpolation and cubic spline plot"></canvas>
+        </div>
+
+        <div class="legend-row" id="canvasLegend"></div>
+        <div class="readout-bar" id="sandboxReadout"></div>
+
+        <!-- Dynamic Divided Difference Table Container (Mode 2) -->
+        <div id="examExtraPanel" style="display:none;margin-top:14px;">
+          <div class="formula-box" id="newtonFormulaBox" style="margin-bottom:10px;"></div>
+          <div class="dd-wrap" id="ddTableContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Block 3: Core Rules, Theorems, Comparison & Exam Pitfall Callouts -->
+    <section class="section-card">
+      <h2>2. 核心定理、三大方法精讲与考场避坑清单</h2>
+      <p class="transition-in">掌握了几何直观之后，我们把 Chp3 闭卷必背的 5 条核心理论和 3 个高频失分坑一次打包理清。</p>
+
+      <h3>2.1 多项式插值唯一性定理（Theorem 3.2 · Chp3 p.5 &amp; p.11）</h3>
+      <div class="formula-box">
+        <strong>Theorem 3.2 (Main Theorem of Polynomial Interpolation)：</strong>
+        给定平面上 <span class="math">n</span> 个横坐标<strong>互不相同</strong>（<span class="math">x<sub>i</sub> ≠ x<sub>j</sub></span>）的数据点
+        <span class="math">(x<sub>1</sub>, y<sub>1</sub>), …, (x<sub>n</sub>, y<sub>n</sub>)</span>，存在<strong>唯一</strong>一个次数
+        <span class="math">≤ n − 1</span> 的多项式 <span class="math">P(x)</span> 满足 <span class="math">P(x<sub>i</sub>) = y<sub>i</sub></span>（<span class="math">i = 1, …, n</span>）。
+      </div>
+      <div class="mini-card" style="margin-bottom:14px;">
+        <h4>三行满分证明（Fundamental Theorem of Algebra）</h4>
+        <p>
+          假设存在两个次数均 <span class="math">≤ n − 1</span> 的插值多项式 <span class="math">P̃(x)</span> 与 <span class="math">P(x)</span>。令差函数
+          <span class="math">G(x) = P̃(x) − P(x)</span>，则 <span class="math">deg(G) ≤ n − 1</span>；但在 <span class="math">n</span> 个互异节点处均有
+          <span class="math">G(x<sub>i</sub>) = y<sub>i</sub> − y<sub>i</sub> = 0</span>。一个次数不超过 <span class="math">n − 1</span> 的多项式却拥有
+          <span class="math">n</span> 个不同根，必有 <span class="math">G(x) ≡ 0</span>，故 <span class="math">P̃(x) ≡ P(x)</span>。
+          <strong>推论：Lagrange 形式 <span class="math">L<sub>n−1</sub>(x)</span> 与 Newton 形式 <span class="math">N<sub>n−1</sub>(x)</span> 永远代表同一个多项式！</strong>
+        </p>
+      </div>
+
+      <h3>2.2 Lagrange 插值形式与 2023-Jan Q2(f) 工业风扇真题</h3>
+      <div class="formula-box">
+        <span class="math">P<sub>n−1</sub>(x) = ∑<sub>j=1</sub><sup>n</sup> y<sub>j</sub> l<sub>j</sub>(x)</span>，其中基函数
+        <span class="math">l<sub>j</sub>(x) = ∏<sub>i=1, i≠j</sub><sup>n</sup> (x − x<sub>i</sub>) / (x<sub>j</sub> − x<sub>i</sub>)</span>，满足 Kronecker Delta 性质
+        <span class="math">l<sub>j</sub>(x<sub>k</sub>) = δ<sub>jk</sub> = { 1 (j = k), 0 (j ≠ k) }</span>，且恒有 <span class="math">∑<sub>j=1</sub><sup>n</sup> l<sub>j</sub>(x) ≡ 1</span>。
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="mini-card">
+          <h4>Lagrange 形式的致命缺点（Chp3 p.27）</h4>
+          <p>
+            只要新增或删去<strong>哪怕 1 个</strong>数据点 <span class="math">x<sub>n+1</sub></span>，所有 <span class="math">n</span> 个基函数
+            <span class="math">l<sub>1</sub>(x), …, l<sub>n</sub>(x)</span> 的分子与分母都必须<strong>全部推倒重算</strong>，无法增量复用！
+          </p>
+        </div>
+        <div class="mini-card">
+          <h4>真题速解：2023-Jan Q2(f) 工业风扇 55°C（5 分）</h4>
+          <p>
+            数据：<span class="math">(40, 75), (50, 63), (60, 54)</span>，直接将 <span class="math">x = 55</span> 代入基函数：
+            <br>• <span class="math">l<sub>1</sub>(55) = (55−50)(55−60) / [(40−50)(40−60)] = −25/200 = −1/8</span>
+            <br>• <span class="math">l<sub>2</sub>(55) = (55−40)(55−60) / [(50−40)(50−60)] = −75/(−100) = 3/4</span>
+            <br>• <span class="math">l<sub>3</sub>(55) = (55−40)(55−50) / [(60−40)(60−50)] = 75/200 = 3/8</span>
+            <br>验算：<span class="math">−1/8 + 3/4 + 3/8 = 1</span> ✓！
+            <br><strong><span class="math">P<sub>2</sub>(55) = 75(−1/8) + 63(3/4) + 54(3/8) = 465/8 = 58.125</span>（千小时）</strong>。
+          </p>
+        </div>
+      </div>
+
+      <h3>2.3 Newton 差商（Divided Differences）、余项与导数定理（Chp3.1–3.2）</h3>
+      <div class="formula-box">
+        <strong>牛顿基与多项式：</strong>
+        <span class="math">q<sub>1</sub>=1, q<sub>2</sub>=(x−x<sub>1</sub>), …, q<sub>n</sub>=∏<sub>i=1</sub><sup>n−1</sup>(x−x<sub>i</sub>)</span><br>
+        <span class="math">N<sub>n−1</sub>(x) = f[x<sub>1</sub>] + f[x<sub>1</sub>, x<sub>2</sub>](x − x<sub>1</sub>) + f[x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>](x − x<sub>1</sub>)(x − x<sub>2</sub>) + … + f[x<sub>1</sub>,…,x<sub>n</sub>]∏<sub>i=1</sub><sup>n−1</sup>(x − x<sub>i</sub>)</span><br>
+        <strong>递推定义（对节点排列完全对称）：</strong>
+        <span class="math">f[x<sub>1</sub>, …, x<sub>k</sub>] = (f[x<sub>1</sub>, …, x<sub>k−1</sub>] − f[x<sub>2</sub>, …, x<sub>k</sub>]) / (x<sub>1</sub> − x<sub>k</sub>)</span><br>
+        <strong>插值余项（Theorem 3.4）与高阶导数联系：</strong>
+        <span class="math">R<sub>n−1</sub>(x) = f(x) − P<sub>n−1</sub>(x) = (f<sup>(n)</sup>(ξ) / n!) ∏<sub>i=1</sub><sup>n</sup>(x − x<sub>i</sub>) = f[x, x<sub>1</sub>, …, x<sub>n</sub>] ∏<sub>i=1</sub><sup>n</sup>(x − x<sub>i</sub>)</span><br>
+        <span class="math">⇒ f[x<sub>1</sub>, …, x<sub>n+1</sub>] = f<sup>(n)</sup>(ξ) / n!</span>（<span class="math">ξ ∈ [x<sub>min</sub>, x<sub>max</sub>]</span>）
+      </div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="mini-card">
+          <h4>对称性秒杀例题（Chp3 p.32）</h4>
+          <p>
+            已知 <span class="math">f[3, −1, 2] = 4</span>，<span class="math">f[2, 5, −1] = 6</span>，求 <span class="math">f[5, 2, −1, 3]</span>：
+            <br>因为差商与参数顺序无关，两组三点恰共享 <span class="math">{−1, 2}</span>，两端分别为 <span class="math">3</span> 与 <span class="math">5</span>，故：
+            <br><span class="math">f[5, 2, −1, 3] = (f[3, −1, 2] − f[2, 5, −1]) / (3 − 5) = (4 − 6) / (−2) = 1</span>。
+          </p>
+        </div>
+        <div class="mini-card">
+          <h4>高阶差商导数秒杀技巧（Chp3 p.41）</h4>
+          <p>
+            设 <span class="math">f(x) = x<sup>7</sup> + x<sup>4</sup> + 3x + 1</span>，求 <span class="math">f[20, 21, …, 27]</span> 与 <span class="math">f[20, 21, …, 28]</span>：
+            <br>• <span class="math">20..27</span> 共 <strong>8 个点</strong>（即 <span class="math">n = 7</span> 阶差商）：<span class="math">f<sup>(7)</sup>(ξ)/7! = 7!/7! = 1</span>；
+            <br>• <span class="math">20..28</span> 共 <strong>9 个点</strong>（即 <span class="math">n = 8</span> 阶差商）：<span class="math">f<sup>(8)</sup>(ξ)/8! = 0/8! = 0</span>！
+            <br><em>口诀：m 次首一多项式的 m 阶差商（m+1 个点）恒等于 1，更高阶恒等于 0！</em>
+          </p>
+        </div>
+      </div>
+
+      <h3>2.4 Runge 现象与自然三次样条（Natural Cubic Splines · Chp3.2 &amp; 3.4）</h3>
+      <div class="formula-box">
+        <strong>分段三次样条定义：</strong>在每段 <span class="math">[x<sub>i</sub>, x<sub>i+1</sub>]</span>（<span class="math">i = 1, …, n−1</span>）上为三次多项式
+        <span class="math">S<sub>i</sub>(x) = y<sub>i</sub> + b<sub>i</sub>(x − x<sub>i</sub>) + c<sub>i</sub>(x − x<sub>i</sub>)² + d<sub>i</sub>(x − x<sub>i</sub>)³</span>，且在所有内节点 <span class="math">x<sub>2</sub>, …, x<sub>n−1</sub></span> 处满足
+        <strong><span class="math">C²</span> 连续</strong>：<span class="math">S<sub>i−1</sub>(x<sub>i</sub>) = S<sub>i</sub>(x<sub>i</sub>)</span>、<span class="math">S'<sub>i−1</sub>(x<sub>i</sub>) = S'<sub>i</sub>(x<sub>i</sub>)</span>、<span class="math">S''<sub>i−1</sub>(x<sub>i</sub>) = S''<sub>i</sub>(x<sub>i</sub>)</span>。<br>
+        <strong>自由度计数：</strong><span class="math">4(n − 1)</span> 个未知系数 − [<span class="math">2(n − 1)</span> 插值 + <span class="math">(n − 2)</span> 个 <span class="math">C¹</span> + <span class="math">(n − 2)</span> 个 <span class="math">C²</span> = <span class="math">4n − 6</span> 条件] = <strong>缺 2 个边界条件</strong>！<br>
+        <strong>自然边界条件（Natural Spline）：</strong><span class="math">S''(x<sub>1</sub>) = 0</span>（<span class="math">c<sub>1</sub> = 0</span>）且 <span class="math">S''(x<sub>n</sub>) = 0</span>（<span class="math">c<sub>n</sub> = 0</span>）。<br>
+        <strong>三对角主方程</strong>（令 <span class="math">δ<sub>i</sub> = x<sub>i+1</sub> − x<sub>i</sub></span>，<span class="math">Δ<sub>i</sub> = y<sub>i+1</sub> − y<sub>i</sub></span>）：
+        <span class="math">δ<sub>i−1</sub>c<sub>i−1</sub> + 2(δ<sub>i−1</sub> + δ<sub>i</sub>)c<sub>i</sub> + δ<sub>i</sub>c<sub>i+1</sub> = 3(Δ<sub>i</sub>/δ<sub>i</sub> − Δ<sub>i−1</sub>/δ<sub>i−1</sub>)</span><br>
+        系数矩阵<strong>严格对角占优</strong>（<span class="math">2(δ<sub>i−1</sub>+δ<sub>i</sub>) &gt; δ<sub>i−1</sub>+δ<sub>i</sub></span>）⇒ 必唯一可解（Theorem 3.7），且 Jacobi 与 Gauss-Seidel 均必收敛！<br>
+        求得 <span class="math">c<sub>i</sub></span> 后回代：<span class="math">d<sub>i</sub> = (c<sub>i+1</sub> − c<sub>i</sub>) / (3δ<sub>i</sub>)</span>，<span class="math">b<sub>i</sub> = Δ<sub>i</sub>/δ<sub>i</sub> − (δ<sub>i</sub>/3)(2c<sub>i</sub> + c<sub>i+1</sub>)</span>；误差阶 <span class="math">|f(x) − S(x)| = O(h²)</span>。
+      </div>
+
+      <h3>2.5 三大插值方法全景对比表</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>维度</th>
+            <th>Lagrange 插值</th>
+            <th>Newton 差商插值</th>
+            <th>自然三次样条（Natural Cubic Spline）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>函数结构</strong></td>
+            <td>单个 <span class="math">≤ n−1</span> 次多项式，基 <span class="math">l<sub>j</sub>(x)</span></td>
+            <td>同一唯一 <span class="math">≤ n−1</span> 次多项式，嵌套基 <span class="math">q<sub>k</sub>(x)</span></td>
+            <td><span class="math">n − 1</span> 段三次多项式拼接，全局 <span class="math">C²</span> 连续</td>
+          </tr>
+          <tr>
+            <td><strong>新增 1 个节点代价</strong></td>
+            <td>极差：所有 <span class="math">n</span> 个基函数全部重算</td>
+            <td>极优：原有差商表不变，仅追加 1 条斜边与 1 项</td>
+            <td>需重解三对角线性方程组（复杂度仅 <span class="math">O(n)</span>）</td>
+          </tr>
+          <tr>
+            <td><strong>高节点数与 Runge 风险</strong></td>
+            <td>等距高次端点剧烈震荡（Runge 现象）</td>
+            <td>与 Lagrange 同曲线，等距高次同样有 Runge 现象</td>
+            <td>无 Runge 振荡，随步长 <span class="math">h</span> 缩小稳定 <span class="math">O(h²)</span> 收敛</td>
+          </tr>
+          <tr>
+            <td><strong>CS417 考试定位</strong></td>
+            <td>3 点直接代值速算（如 2023-Jan Q2f）、证明性质</td>
+            <td><strong>首选大题工具</strong>（2024-Jan Q3c、2023-Aut Q4c）</td>
+            <td>验证分段函数是否构成样条、自由度计数与建立方程组</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">高频坑 #1：高阶差商分母必须横跨“首尾两节点”，绝不是相邻节点！</span>
+        算二阶差商 <span class="math">f[x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>]</span> 时，分母是 <strong><span class="math">x<sub>1</sub> − x<sub>3</sub></span></strong>（或按右减左写 <span class="math">(f[x<sub>2</sub>,x<sub>3</sub>] − f[x<sub>1</sub>,x<sub>2</sub>]) / (x<sub>3</sub> − x<sub>1</sub>)</span>）；
+        算三阶差商 <span class="math">f[x<sub>1</sub>, x<sub>2</sub>, x<sub>3</sub>, x<sub>4</sub>]</span> 时，分母是 <strong><span class="math">x<sub>1</sub> − x<sub>4</sub></span></strong>（如 2023-Autumn Q4c 中 <span class="math">3 − (−1) = 4</span>，最常误写成 <span class="math">3 − 2 = 1</span> 或 <span class="math">2 − 0 = 2</span>！）。口诀：<strong>“分子两项各自去掉的首、尾两下标，正好做分母相减，且保持同向！”</strong>
+      </div>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">考场抢分铁律 #2：看见 “(Do not simplify the polynomial)” 千万别展开！</span>
+        2024-Jan Q3(c) 题干白纸黑字提醒 <em>“(Do not simplify the polynomial)”</em>。不要浪费 10 分钟去展开 <span class="math">(x − 1850)(x − 1900)</span> 成 <span class="math">ax² + bx + c</span>——不仅不得额外分，还极易出现大数乘加错误！直接保留牛顿形式 <span class="math">N<sub>2</sub>(x) = 283 + 0.16(x−1850) + 0.0042(x−1850)(x−1900)</span>，把 <span class="math">x = 1950</span> 直接代入，10 秒算完零失误。
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">高频坑 #3：三次样条的段数、自由度与自然边界条件</span>
+        <span class="math">n</span> 个插值点只有 <strong><span class="math">n − 1</span> 段</strong>区间（不是 <span class="math">n</span> 段），因此共有 <span class="math">4(n − 1)</span> 个未知系数，减去 <span class="math">4n − 6</span> 个插值与内节点 <span class="math">C¹, C²</span> 条件后恰好剩 <strong>2 个自由度</strong>；自然样条约束的是两端点的<strong>二阶导为零</strong>（<span class="math">S''(x<sub>1</sub>) = S''(x<sub>n</sub>) = 0</span>，物理意义是两端曲率为零、无弯矩），切勿误背为一阶导为零！
+      </div>
+    </section>
+
+    <!-- Block 4: Worked Exam Derivation Stepper -->
+    <section class="section-card">
+      <h2>3. 真题手算推导步进器（2024-Jan Q3c · 2023-Aut Q4c · Chp3 样条验证）</h2>
+      <p class="transition-in">逐点击破近两年权重最高的两道牛顿差商大题与课件经典三次样条检验题，核对每一行差商分母与最终数值。</p>
+      <div id="day04Stepper"></div>
+    </section>
+
+    <!-- Block 5: Spaced-Recall Flashcards -->
+    <section class="section-card">
+      <h2>4. 间隔提取闪卡（Day 2–3 滚动复习 + Day 4 核心闭卷必背）</h2>
+      <p class="transition-in">刻意混合前两天的迭代收敛判据与今天的插值/样条考点，对抗遗忘曲线、打造考场瞬时提取能力。</p>
+      <div id="day04Flashcards"></div>
+    </section>
+
+    <!-- Block 6: Anti-Clue Exam Quiz -->
+    <section class="section-card">
+      <h2>5. 防线索真题风格小测（达 ≥ 85% 计入 Day 4 掌握）</h2>
+      <p class="transition-in">所有选项长度均等且映射真实易错点，覆盖唯一性、Lagrange 基、差商分母、高阶导数公式、Runge 现象与样条自由度。</p>
+      <div id="day04Quiz"></div>
+    </section>
+
+    <!-- Block 7: Feynman & Exam Drill Check -->
+    <section class="section-card">
+      <h2>6. 费曼输出与全真手算演练（证据级掌握验证）</h2>
+      <p class="transition-in">合上公式表，亲手完成双方法互验真题与教材课后样条判别题，再对照标准评分步骤自检。</p>
+      <div id="day04Feynman"></div>
+    </section>
+
+    <!-- Block 8: Primary Source & Navigation Footer -->
+    <section class="section-card">
+      <h2>7. 一手教材锚点与延伸提示</h2>
+      <p style="margin:0;font-size:14.5px;color:var(--text-muted);">
+        本课全部公式、例题与评分口径严格对齐 <code>Chp3.pdf</code>（§3.1 Lagrange 与 Newton 差商、§3.2 插值余项与 Runge 现象、§3.4 自然三次样条与课后 Homework 3.1–3.3）、<code>review_keypoints.pptx</code>（要点 #10–#11）及三年官方真题（<code>2023-Jan Q2(f)</code>、<code>2023-Autumn Q4(c)</code>、<code>2024-Jan Q3(c)</code>）。如果对差商表下标对齐、三对角样条矩阵推导或任意真题步骤有疑问，随时向导师提问深挖！
+      </p>
+      <div class="lesson-footer">
+        <a class="btn" href="./day03-linear-systems-lu-iterative.html">← Day 3：线性方程组 LU 与迭代法</a>
+        <a class="btn" href="../reference/cs417-exam-cheatsheet.html">打开考前公式速查表</a>
+        <a class="btn btn-primary" href="./day05-least-squares-qr.html">进入 Day 5：最小二乘与 QR 分解 →</a>
+      </div>
+    </section>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* ================================================================
+         1. NUMERICAL KERNELS (Newton DD + Natural Cubic Spline Thomas)
+         ================================================================ */
+      function rungeFn(x) {
+        return 1.0 / (1.0 + 12.0 * x * x);
+      }
+
+      function computeDividedDiffTable(xs, ys) {
+        const n = xs.length;
+        const table = [];
+        for (let i = 0; i < n; i++) {
+          table.push(new Array(n).fill(null));
+          table[i][0] = ys[i];
+        }
+        for (let j = 1; j < n; j++) {
+          for (let i = 0; i < n - j; i++) {
+            table[i][j] = (table[i][j - 1] - table[i + 1][j - 1]) / (xs[i] - xs[i + j]);
+          }
+        }
+        return table;
+      }
+
+      function evalNewtonFromTable(xs, table, x) {
+        const n = xs.length;
+        let val = table[0][n - 1];
+        for (let j = n - 2; j >= 0; j--) {
+          val = val * (x - xs[j]) + table[0][j];
+        }
+        return val;
+      }
+
+      function buildNaturalSpline(xs, ys) {
+        const n = xs.length;
+        const h = [];
+        const dy = [];
+        for (let i = 0; i < n - 1; i++) {
+          h.push(xs[i + 1] - xs[i]);
+          dy.push(ys[i + 1] - ys[i]);
+        }
+        const c = new Array(n).fill(0);
+        const m = n - 2;
+        if (m > 0) {
+          const a = new Array(m);
+          const b = new Array(m);
+          const u = new Array(m);
+          const rhs = new Array(m);
+          for (let k = 0; k < m; k++) {
+            a[k] = h[k];
+            b[k] = 2 * (h[k] + h[k + 1]);
+            u[k] = h[k + 1];
+            rhs[k] = 3 * (dy[k + 1] / h[k + 1] - dy[k] / h[k]);
+          }
+          for (let k = 1; k < m; k++) {
+            const factor = a[k] / b[k - 1];
+            b[k] -= factor * u[k - 1];
+            rhs[k] -= factor * rhs[k - 1];
+          }
+          const cInt = new Array(m);
+          cInt[m - 1] = rhs[m - 1] / b[m - 1];
+          for (let k = m - 2; k >= 0; k--) {
+            cInt[k] = (rhs[k] - u[k] * cInt[k + 1]) / b[k];
+          }
+          for (let k = 0; k < m; k++) {
+            c[k + 1] = cInt[k];
+          }
+        }
+        const bCoef = [];
+        const dCoef = [];
+        for (let i = 0; i < n - 1; i++) {
+          bCoef.push(dy[i] / h[i] - (h[i] / 3) * (2 * c[i] + c[i + 1]));
+          dCoef.push((c[i + 1] - c[i]) / (3 * h[i]));
+        }
+        return { a: ys.slice(0, n - 1), b: bCoef, c: c.slice(0, n - 1), d: dCoef };
+      }
+
+      function evalSpline(xs, sp, x) {
+        const n = xs.length;
+        let idx = n - 2;
+        if (x <= xs[0]) {
+          idx = 0;
+        } else {
+          for (let i = 0; i < n - 1; i++) {
+            if (x >= xs[i] && x <= xs[i + 1]) {
+              idx = i;
+              break;
+            }
+          }
+        }
+        const dx = x - xs[idx];
+        return sp.a[idx] + dx * (sp.b[idx] + dx * (sp.c[idx] + dx * sp.d[idx]));
+      }
+
+      function fmtNum(v, digits) {
+        const d = digits !== undefined ? digits : 6;
+        if (Math.abs(v) < 1e-12) return "0";
+        return Number(v.toFixed(d)).toString();
+      }
+
+      /* ================================================================
+         2. SIGNATURE INTERACTIVE SANDBOX (Runge Lab + Exam Interpolator)
+         ================================================================ */
+      const EXAM_PRESETS = {
+        co2: {
+          title: "2024-Jan Q3(c): 大气 CO₂ 浓度 (ppm)",
+          xs: [1850, 1900, 2000],
+          ys: [283, 291, 370],
+          xMin: 1850, xMax: 2000, step: 1, targetX: 1950,
+          actualPoint: { x: 1950, y: 310, label: "1950 实测 310 ppm" },
+          unit: "ppm",
+          xLabel: "年份 Year",
+          yLabel: "CO₂ (ppm)",
+          exactFormula: "N₂(x) = 283 + 0.16(x − 1850) + 0.0042(x − 1850)(x − 1900)",
+          fracLabels: { "0,1": "4/25 (0.16)", "1,1": "79/100 (0.79)", "0,2": "21/5000 (0.0042)" }
+        },
+        aut4: {
+          title: "2023-Autumn Q4(c): 4 点牛顿差商预测",
+          xs: [-1, 0, 2, 3],
+          ys: [-4, -1, 0, 3],
+          xMin: -1, xMax: 3, step: 0.05, targetX: 1.5,
+          actualPoint: null,
+          unit: "",
+          xLabel: "x",
+          yLabel: "f(x)",
+          exactFormula: "N₃(x) = −4 + 3(x + 1) − (5/6)(x + 1)x + (5/12)(x + 1)x(x − 2)",
+          fracLabels: { "0,1": "3", "1,1": "1/2 (0.5)", "2,1": "3", "0,2": "−5/6 (−0.833333)", "1,2": "5/6 (0.833333)", "0,3": "5/12 (0.416667)" }
+        },
+        fan: {
+          title: "2023-Jan Q2(f): 工业风扇预期寿命 (×1000 hrs)",
+          xs: [40, 50, 60],
+          ys: [75, 63, 54],
+          xMin: 40, xMax: 60, step: 0.5, targetX: 55,
+          actualPoint: null,
+          unit: "×1000 hrs",
+          xLabel: "温度 Temp (°C)",
+          yLabel: "寿命 (×1000 hrs)",
+          exactFormula: "N₂(x) = 75 − 1.2(x − 40) + 0.015(x − 40)(x − 50)  [≡ L₂(x)]",
+          fracLabels: { "0,1": "−6/5 (−1.2)", "1,1": "−9/10 (−0.9)", "0,2": "3/200 (0.015)" }
+        }
+      };
+
+      const state = {
+        mode: "runge",
+        rungeN: 11,
+        showPoly: true,
+        showSpline: true,
+        examKey: "co2",
+        queryX: 1950
+      };
+
+      const canvas = document.getElementById("interpCanvas");
+      const ctx = canvas.getContext("2d");
+      const W = 860;
+      const H = 390;
+
+      function setupCanvasHiDPI() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function drawPlotFrame(pad, xMin, xMax, yMin, yMax, xTitle, yTitle) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+
+        const plotW = W - pad.l - pad.r;
+        const plotH = H - pad.t - pad.b;
+        const toX = function (x) { return pad.l + ((x - xMin) / (xMax - xMin)) * plotW; };
+        const toY = function (y) { return pad.t + plotH - ((y - yMin) / (yMax - yMin)) * plotH; };
+
+        // Light gridlines
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        const xTicks = 5;
+        const yTicks = 5;
+        ctx.font = "12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.fillStyle = "#475569";
+
+        for (let i = 0; i <= xTicks; i++) {
+          const xv = xMin + (i / xTicks) * (xMax - xMin);
+          const px = toX(xv);
+          ctx.beginPath();
+          ctx.moveTo(px, pad.t);
+          ctx.lineTo(px, H - pad.b);
+          ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(fmtNum(xv, 2), px, H - pad.b + 7);
+        }
+
+        for (let i = 0; i <= yTicks; i++) {
+          const yv = yMin + (i / yTicks) * (yMax - yMin);
+          const py = toY(yv);
+          ctx.beginPath();
+          ctx.moveTo(pad.l, py);
+          ctx.lineTo(W - pad.r, py);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText(fmtNum(yv, 2), pad.l - 8, py);
+        }
+
+        // Zero axes if inside range
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.25;
+        if (xMin < 0 && xMax > 0) {
+          const zx = toX(0);
+          ctx.beginPath();
+          ctx.moveTo(zx, pad.t);
+          ctx.lineTo(zx, H - pad.b);
+          ctx.stroke();
+        }
+        if (yMin < 0 && yMax > 0) {
+          const zy = toY(0);
+          ctx.beginPath();
+          ctx.moveTo(pad.l, zy);
+          ctx.lineTo(W - pad.r, zy);
+          ctx.stroke();
+        }
+
+        // Plot border
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(pad.l, pad.t, plotW, plotH);
+
+        // Axis titles (>= 12px)
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(xTitle, pad.l + plotW / 2, H - 6);
+
+        ctx.save();
+        ctx.translate(16, pad.t + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(yTitle, 0, 0);
+        ctx.restore();
+
+        return { toX: toX, toY: toY, plotW: plotW, plotH: plotH };
+      }
+
+      function renderRungeMode() {
+        setupCanvasHiDPI();
+        const n = state.rungeN;
+        const xs = [];
+        const ys = [];
+        for (let i = 0; i < n; i++) {
+          const xv = -1 + (2 * i) / (n - 1);
+          xs.push(xv);
+          ys.push(rungeFn(xv));
+        }
+        const ddTable = computeDividedDiffTable(xs, ys);
+        const spline = buildNaturalSpline(xs, ys);
+
+        const samples = 400;
+        let maxErrP = 0;
+        let maxErrS = 0;
+        const ptsTrue = [];
+        const ptsPoly = [];
+        const ptsSpl = [];
+
+        for (let k = 0; k <= samples; k++) {
+          const x = -1 + (2 * k) / samples;
+          const ft = rungeFn(x);
+          const fp = evalNewtonFromTable(xs, ddTable, x);
+          const fs = evalSpline(xs, spline, x);
+          maxErrP = Math.max(maxErrP, Math.abs(ft - fp));
+          maxErrS = Math.max(maxErrS, Math.abs(ft - fs));
+          ptsTrue.push([x, ft]);
+          ptsPoly.push([x, fp]);
+          ptsSpl.push([x, fs]);
+        }
+
+        const yMin = -0.8;
+        const yMax = 1.8;
+        const pad = { l: 64, r: 24, t: 28, b: 50 };
+        const frame = drawPlotFrame(pad, -1, 1, yMin, yMax, "x ∈ [−1, 1]（等距节点）", "y");
+
+        // Clip inside plot area so extreme Runge overshoots stay neat
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.l, pad.t, frame.plotW, frame.plotH);
+        ctx.clip();
+
+        // True function (slate dashed)
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ptsTrue.forEach(function (pt, idx) {
+          const px = frame.toX(pt[0]);
+          const py = frame.toY(pt[1]);
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Equidistant Polynomial (crimson)
+        if (state.showPoly) {
+          ctx.strokeStyle = "#b91c1c";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ptsPoly.forEach(function (pt, idx) {
+            const px = frame.toX(pt[0]);
+            const py = frame.toY(Math.max(yMin - 0.3, Math.min(yMax + 0.3, pt[1])));
+            if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+        }
+
+        // Natural Cubic Spline (deep teal)
+        if (state.showSpline) {
+          ctx.strokeStyle = "#0f766e";
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ptsSpl.forEach(function (pt, idx) {
+            const px = frame.toX(pt[0]);
+            const py = frame.toY(pt[1]);
+            if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+        }
+
+        // Interpolation nodes
+        for (let i = 0; i < n; i++) {
+          const px = frame.toX(xs[i]);
+          const py = frame.toY(ys[i]);
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // Top-right banner caption inside plot
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("f(x) = 1 / (1 + 12x²)   ·   n = " + n + " 个等距节点", pad.l + 12, pad.t + 10);
+
+        // Legend & Readouts
+        document.getElementById("canvasLegend").innerHTML =
+          '<span><span class="swatch swatch-dash"></span>原函数 f(x) = 1/(1+12x²)</span>' +
+          '<span><span class="swatch" style="background:#b91c1c;"></span>等距 ' + (n - 1) + ' 次多项式 P<sub>' + (n - 1) + '</sub>(x)</span>' +
+          '<span><span class="swatch" style="background:#0f766e;"></span>自然三次样条 S(x)（C² 光滑）</span>' +
+          '<span>● 等距插值节点</span>';
+
+        const pClass = maxErrP > 0.5 ? "pill pill-danger" : "pill pill-warn";
+        const diagnosis = maxErrP > 0.5
+          ? "⚠ 典型 Runge 现象：中心吻合，但端点剧烈振荡发散！"
+          : (n <= 6 ? "低阶多项式与样条误差尚可，尝试拖大 n ≥ 11 观察发散！" : "多项式端点已开始抬头振荡，自然三次样条误差反而持续下降！");
+
+        document.getElementById("sandboxReadout").innerHTML =
+          '<span class="pill">节点数 n = ' + n + '（多项式次数 ' + (n - 1) + '）</span>' +
+          '<span class="' + pClass + '">多项式最大误差 ‖f − P‖∞ = ' + maxErrP.toFixed(4) + '</span>' +
+          '<span class="pill pill-success">自然三次样条误差 ‖f − S‖∞ = ' + maxErrS.toFixed(4) + '</span>' +
+          '<span class="pill">' + diagnosis + '</span>';
+      }
+
+      function renderExamMode() {
+        setupCanvasHiDPI();
+        const preset = EXAM_PRESETS[state.examKey];
+        const xs = preset.xs;
+        const ys = preset.ys;
+        const n = xs.length;
+        const ddTable = computeDividedDiffTable(xs, ys);
+        const spline = buildNaturalSpline(xs, ys);
+        const qx = state.queryX;
+        const pyVal = evalNewtonFromTable(xs, ddTable, qx);
+        const syVal = evalSpline(xs, spline, qx);
+
+        // Determine dynamic y range
+        let minY = Math.min.apply(null, ys);
+        let maxY = Math.max.apply(null, ys);
+        const samples = 240;
+        const ptsPoly = [];
+        const ptsSpl = [];
+        for (let k = 0; k <= samples; k++) {
+          const x = preset.xMin + (k / samples) * (preset.xMax - preset.xMin);
+          const fp = evalNewtonFromTable(xs, ddTable, x);
+          const fs = evalSpline(xs, spline, x);
+          ptsPoly.push([x, fp]);
+          ptsSpl.push([x, fs]);
+          minY = Math.min(minY, fp, fs);
+          maxY = Math.max(maxY, fp, fs);
+        }
+        if (preset.actualPoint) {
+          minY = Math.min(minY, preset.actualPoint.y);
+          maxY = Math.max(maxY, preset.actualPoint.y);
+        }
+        const ySpan = (maxY - minY) || 1;
+        const yMin = minY - ySpan * 0.16;
+        const yMax = maxY + ySpan * 0.18;
+
+        const pad = { l: 68, r: 28, t: 30, b: 50 };
+        const frame = drawPlotFrame(pad, preset.xMin, preset.xMax, yMin, yMax, preset.xLabel, preset.yLabel);
+
+        // Draw Natural Cubic Spline (amber dashed comparison)
+        ctx.strokeStyle = "#b45309";
+        ctx.lineWidth = 2.1;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ptsSpl.forEach(function (pt, idx) {
+          const px = frame.toX(pt[0]);
+          const py = frame.toY(pt[1]);
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw Interpolating Polynomial (deep teal)
+        ctx.strokeStyle = "#0f766e";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ptsPoly.forEach(function (pt, idx) {
+          const px = frame.toX(pt[0]);
+          const py = frame.toY(pt[1]);
+          if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        // Vertical crosshair at queryX
+        const qpx = frame.toX(qx);
+        const qpy = frame.toY(pyVal);
+        ctx.strokeStyle = "#b91c1c";
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(qpx, pad.t);
+        ctx.lineTo(qpx, H - pad.b);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Data nodes
+        for (let i = 0; i < n; i++) {
+          const px = frame.toX(xs[i]);
+          const py = frame.toY(ys[i]);
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "12px ui-monospace, Menlo, Consolas, monospace";
+          ctx.textAlign = i === 0 ? "left" : (i === n - 1 ? "right" : "center");
+          ctx.textBaseline = "bottom";
+          ctx.fillText("(" + xs[i] + ", " + ys[i] + ")", px + (i === 0 ? 6 : (i === n - 1 ? -6 : 0)), py - 9);
+        }
+
+        // Actual 1950 CO2 reference point if CO2 preset
+        if (preset.actualPoint) {
+          const apx = frame.toX(preset.actualPoint.x);
+          const apy = frame.toY(preset.actualPoint.y);
+          ctx.fillStyle = "#fffbeb";
+          ctx.strokeStyle = "#b45309";
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.arc(apx, apy, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#b45309";
+          ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "top";
+          ctx.fillText(preset.actualPoint.label, apx + 10, apy + 4);
+        }
+
+        // Query marker
+        ctx.fillStyle = "#b91c1c";
+        ctx.beginPath();
+        ctx.arc(qpx, qpy, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Callout label for query point (smart left/right placement)
+        const alignRight = qpx > W - 240;
+        const labelTxt = "P(" + fmtNum(qx, 2) + ") = " + fmtNum(pyVal, 5) + (preset.unit ? " " + preset.unit : "");
+        ctx.font = "bold 13px ui-monospace, Menlo, Consolas, monospace";
+        const tw = ctx.measureText(labelTxt).width + 14;
+        const bx = alignRight ? qpx - tw - 10 : qpx + 10;
+        const by = Math.max(pad.t + 6, Math.min(H - pad.b - 32, qpy - 28));
+        ctx.fillStyle = "#fef2f2";
+        ctx.strokeStyle = "#fca5a5";
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(bx, by, tw, 24);
+        ctx.strokeRect(bx, by, tw, 24);
+        ctx.fillStyle = "#b91c1c";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(labelTxt, bx + 7, by + 12);
+
+        // Plot title
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(preset.title, pad.l + 10, pad.t + 8);
+
+        // Legend & Readouts
+        document.getElementById("canvasLegend").innerHTML =
+          '<span><span class="swatch" style="background:#0f766e;"></span>插值多项式 P<sub>' + (n - 1) + '</sub>(x)（Newton ≡ Lagrange）</span>' +
+          '<span><span class="swatch" style="border-top:3px dashed #b45309;height:0;"></span>自然三次样条 S(x) 对比</span>' +
+          '<span>● 红色查询点 x = ' + fmtNum(qx, 2) + '</span>';
+
+        let extraPill = "";
+        if (preset.actualPoint && Math.abs(qx - preset.actualPoint.x) < 1e-6) {
+          const diff = pyVal - preset.actualPoint.y;
+          extraPill = '<span class="pill pill-warn">与实测 310 ppm 误差：' + (diff >= 0 ? '+' : '') + fmtNum(diff, 4) + ' ppm（相对误差 ' + (Math.abs(diff) / 310 * 100).toFixed(2) + '%）</span>';
+        } else if (state.examKey === "aut4" && Math.abs(qx - 1.5) < 1e-6) {
+          extraPill = '<span class="pill pill-success">精确分数：−13 / 32 = −0.40625 ✓</span>';
+        } else if (state.examKey === "fan" && Math.abs(qx - 55) < 1e-6) {
+          extraPill = '<span class="pill pill-success">精确分数：465 / 8 = 58.125 千小时 ✓</span>';
+        }
+
+        document.getElementById("sandboxReadout").innerHTML =
+          '<span class="pill pill-success">多项式值 P(' + fmtNum(qx, 2) + ') = ' + fmtNum(pyVal, 6) + (preset.unit ? ' ' + preset.unit : '') + '</span>' +
+          '<span class="pill">自然三次样条参考 S(' + fmtNum(qx, 2) + ') = ' + fmtNum(syVal, 6) + '</span>' +
+          extraPill;
+
+        // Newton formula & Divided Difference Triangle Table
+        document.getElementById("newtonFormulaBox").innerHTML =
+          '<strong>牛顿插值多项式（考场免展开形式）：</strong><span class="math">' + preset.exactFormula + '</span>';
+
+        let thead = '<tr><th>i</th><th>x<sub>i</sub></th><th>0 阶 f[x<sub>i</sub>]</th>';
+        for (let col = 1; col < n; col++) {
+          thead += '<th>' + col + ' 阶差商</th>';
+        }
+        thead += '</tr>';
+
+        let tbody = "";
+        for (let r = 0; r < n; r++) {
+          tbody += '<tr><td>' + (r + 1) + '</td><td><strong>' + xs[r] + '</strong></td>';
+          for (let c = 0; c < n; c++) {
+            if (r + c < n) {
+              const key = r + "," + c;
+              const txt = (preset.fracLabels && preset.fracLabels[key]) ? preset.fracLabels[key] : fmtNum(ddTable[r][c], 6);
+              const cls = r === 0 ? ' class="dd-diag"' : '';
+              tbody += '<td' + cls + '>' + txt + (r === 0 ? ' ★' : '') + '</td>';
+            } else {
+              tbody += '<td style="color:#94a3b8;">—</td>';
+            }
+          }
+          tbody += '</tr>';
+        }
+
+        document.getElementById("ddTableContainer").innerHTML =
+          '<table class="data-table" aria-label="Newton divided difference table"><thead>' + thead + '</thead><tbody>' + tbody + '</tbody></table>' +
+          '<div style="font-size:12.5px;color:#475569;margin-top:4px;">★ 浅青色高亮的第一行（顶斜边）即直接作为牛顿多项式 <span class="math">N<sub>' + (n - 1) + '</sub>(x)</span> 的各项系数！</div>';
+      }
+
+      function syncSandboxUI() {
+        const isRunge = state.mode === "runge";
+        document.getElementById("tabRunge").classList.toggle("active", isRunge);
+        document.getElementById("tabRunge").setAttribute("aria-selected", String(isRunge));
+        document.getElementById("tabExam").classList.toggle("active", !isRunge);
+        document.getElementById("tabExam").setAttribute("aria-selected", String(!isRunge));
+        document.getElementById("rungeControls").style.display = isRunge ? "flex" : "none";
+        document.getElementById("examControls").style.display = isRunge ? "none" : "flex";
+        document.getElementById("examExtraPanel").style.display = isRunge ? "none" : "block";
+
+        if (isRunge) {
+          document.getElementById("rungeN").value = state.rungeN;
+          document.getElementById("rungeNVal").textContent = state.rungeN;
+          document.getElementById("rungeDegVal").textContent = state.rungeN - 1;
+          document.getElementById("showPoly").checked = state.showPoly;
+          document.getElementById("showSpline").checked = state.showSpline;
+          renderRungeMode();
+        } else {
+          const p = EXAM_PRESETS[state.examKey];
+          const slider = document.getElementById("queryX");
+          slider.min = p.xMin;
+          slider.max = p.xMax;
+          slider.step = p.step;
+          slider.value = state.queryX;
+          document.getElementById("examPreset").value = state.examKey;
+          document.getElementById("queryXVal").textContent = fmtNum(state.queryX, 2);
+          renderExamMode();
+        }
+      }
+
+      // Bind Sandbox events
+      document.getElementById("tabRunge").addEventListener("click", function () {
+        state.mode = "runge";
+        syncSandboxUI();
+      });
+      document.getElementById("tabExam").addEventListener("click", function () {
+        state.mode = "exam";
+        syncSandboxUI();
+      });
+      document.getElementById("rungeN").addEventListener("input", function (e) {
+        state.rungeN = Number(e.target.value);
+        syncSandboxUI();
+      });
+      document.querySelectorAll("[data-preset-n]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.rungeN = Number(btn.getAttribute("data-preset-n"));
+          syncSandboxUI();
+        });
+      });
+      document.getElementById("showPoly").addEventListener("change", function (e) {
+        state.showPoly = e.target.checked;
+        syncSandboxUI();
+      });
+      document.getElementById("showSpline").addEventListener("change", function (e) {
+        state.showSpline = e.target.checked;
+        syncSandboxUI();
+      });
+      document.getElementById("resetRungeBtn").addEventListener("click", function () {
+        state.rungeN = 11;
+        state.showPoly = true;
+        state.showSpline = true;
+        syncSandboxUI();
+      });
+      document.getElementById("examPreset").addEventListener("change", function (e) {
+        state.examKey = e.target.value;
+        state.queryX = EXAM_PRESETS[state.examKey].targetX;
+        syncSandboxUI();
+      });
+      document.getElementById("queryX").addEventListener("input", function (e) {
+        state.queryX = Number(e.target.value);
+        syncSandboxUI();
+      });
+      document.getElementById("jumpExamBtn").addEventListener("click", function () {
+        state.queryX = EXAM_PRESETS[state.examKey].targetX;
+        syncSandboxUI();
+      });
+      document.getElementById("resetExamBtn").addEventListener("click", function () {
+        state.examKey = "co2";
+        state.queryX = EXAM_PRESETS.co2.targetX;
+        syncSandboxUI();
+      });
+
+      syncSandboxUI();
+
+      /* ================================================================
+         3. WORKED EXAM DERIVATION STEPPER
+         ================================================================ */
+      CourseEngine.initStepper("day04Stepper", [
+        {
+          label: "2024-Jan 差商表",
+          title: "2024-Jan Q3(c) 大气 CO₂：构造 3 点牛顿差商表（10 分）",
+          html:
+            '<p>题目给出三组年份与 CO₂ 浓度数据：<span class="math">(1850, 283), (1900, 291), (2000, 370)</span>，求二次牛顿插值多项式（<strong>Do not simplify</strong>）并预测 1950 年浓度。</p>' +
+            '<table class="data-table"><thead><tr><th>x<sub>i</sub></th><th>f[x<sub>i</sub>]</th><th>一阶差商</th><th>二阶差商</th></tr></thead><tbody>' +
+            '<tr><td><strong>1850</strong></td><td class="dd-diag">283 ★</td><td class="dd-diag">(291 − 283) / (1900 − 1850) = 8 / 50 = <strong>0.16</strong> ★</td><td class="dd-diag">(0.79 − 0.16) / (2000 − 1850) = 0.63 / 150 = <strong>0.0042</strong> ★</td></tr>' +
+            '<tr><td><strong>1900</strong></td><td>291</td><td>(370 − 291) / (2000 − 1900) = 79 / 100 = <strong>0.79</strong></td><td>—</td></tr>' +
+            '<tr><td><strong>2000</strong></td><td>370</td><td>—</td><td>—</td></tr>' +
+            '</tbody></table>' +
+            '<p style="margin-bottom:0;"><strong>关键校验：</strong>二阶差商分母是 <strong><span class="math">2000 − 1850 = 150</span></strong>（横跨首尾两年），不是 <span class="math">100</span> 或 <span class="math">50</span>！若按左减右写 <span class="math">(0.16 − 0.79)/(1850 − 2000) = (−0.63)/(−150) = 0.0042</span>，结果完全一致。</p>'
+        },
+        {
+          label: "2024-Jan 代值估 1950",
+          title: "2024-Jan Q3(c)：写出免展开牛顿多项式并代入 x = 1950",
+          html:
+            '<div class="formula-box">N<sub>2</sub>(x) = 283 + 0.16(x − 1850) + 0.0042(x − 1850)(x − 1900)</div>' +
+            '<p>题干明示 <em>Do not simplify the polynomial</em>，直接将 <span class="math">x = 1950</span> 代入计算：</p>' +
+            '<ul>' +
+              '<li><span class="math">x − 1850 = 1950 − 1850 = 100</span></li>' +
+              '<li><span class="math">x − 1900 = 1950 − 1900 = 50</span></li>' +
+              '<li><span class="math">N<sub>2</sub>(1950) = 283 + 0.16 × 100 + 0.0042 × 100 × 50 = 283 + 16 + 21 = <strong>320 ppm</strong></span></li>' +
+            '</ul>' +
+            '<p style="margin-bottom:0;"><strong>误差点评：</strong>题干给出 1950 年真实值为 310 ppm，预测绝对误差为 <span class="math">|320 − 310| = 10 ppm</span>（偏高 +10 ppm，相对误差 <span class="math">10/310 ≈ 3.23%</span>），反映了 20 世纪后期 CO₂ 加速上升（非纯二次曲线）。</p>'
+        },
+        {
+          label: "2023-Aut 4 点差商表",
+          title: "2023-Autumn Q4(c)（同 Chp3 HW3.2 Q3）：4 点差商表（9 分）",
+          html:
+            '<p>给定 <span class="math">(−1, −4), (0, −1), (2, 0), (3, 3)</span>，全程用精确分数可彻底避免中间舍入误差：</p>' +
+            '<table class="data-table"><thead><tr><th>x<sub>i</sub></th><th>0 阶</th><th>1 阶差商</th><th>2 阶差商</th><th>3 阶差商</th></tr></thead><tbody>' +
+            '<tr><td><strong>−1</strong></td><td class="dd-diag">−4 ★</td><td class="dd-diag">(−1−(−4))/(0−(−1)) = <strong>3</strong> ★</td><td class="dd-diag">(1/2 − 3)/(2 − (−1)) = <strong>−5/6</strong> ★</td><td class="dd-diag">(5/6 − (−5/6))/(3 − (−1)) = (10/6)/4 = <strong>5/12</strong> ★</td></tr>' +
+            '<tr><td><strong>0</strong></td><td>−1</td><td>(0−(−1))/(2−0) = <strong>1/2</strong></td><td>(3 − 1/2)/(3 − 0) = <strong>5/6</strong></td><td>—</td></tr>' +
+            '<tr><td><strong>2</strong></td><td>0</td><td>(3−0)/(3−2) = <strong>3</strong></td><td>—</td><td>—</td></tr>' +
+            '<tr><td><strong>3</strong></td><td>3</td><td>—</td><td>—</td><td>—</td></tr>' +
+            '</tbody></table>' +
+            '<p style="margin-bottom:0;"><strong>盯紧三处分母：</strong>二阶分别为 <span class="math">2 − (−1) = 3</span> 与 <span class="math">3 − 0 = 3</span>；三阶横跨首尾节点 <span class="math">3 − (−1) = 4</span>，算得 <span class="math">(5/6 + 5/6)/4 = 5/12</span>！</p>'
+        },
+        {
+          label: "2023-Aut 求 f(1.5)",
+          title: "2023-Autumn Q4(c)：组装 N₃(x) 并精确求 f(1.5)",
+          html:
+            '<div class="formula-box">N<sub>3</sub>(x) = −4 + 3(x + 1) − (5/6)(x + 1)x + (5/12)(x + 1)x(x − 2)</div>' +
+            '<p>代入 <span class="math">x = 1.5</span>（即 <span class="math">x + 1 = 2.5</span>，<span class="math">x = 1.5</span>，<span class="math">x − 2 = −0.5</span>）：</p>' +
+            '<ul>' +
+              '<li>第 1 项：<span class="math">−4</span></li>' +
+              '<li>第 2 项：<span class="math">3 × 2.5 = +7.5</span></li>' +
+              '<li>第 3 项：<span class="math">−(5/6) × 2.5 × 1.5 = −(5/6) × (15/4) = −25/8 = −3.125</span></li>' +
+              '<li>第 4 项：<span class="math">(5/12) × 2.5 × 1.5 × (−0.5) = (5/12) × (−15/8) = −25/32 = −0.78125</span></li>' +
+            '</ul>' +
+            '<p style="margin-bottom:0;"><strong>总计：</strong><span class="math">N<sub>3</sub>(1.5) = −4 + 7.5 − 3.125 − 0.78125 = <strong>−0.40625</strong></span>（精确分数 <strong><span class="math">−13/32</span></strong>）。用 Lagrange 验算 <span class="math">l(1.5) = [−3/32, 5/16, 15/16, −5/32]</span> 也得 <span class="math">−13/32</span> ✓！</p>'
+        },
+        {
+          label: "Chp3 样条检验与例题",
+          title: "自然三次样条 C² 连续检验（Chp3 p.62 Ex2）与求解演示（Ex 3.14）",
+          html:
+            '<p><strong>① 检验分段函数是否构成三次样条（Chp3 p.62）：</strong><br>' +
+            '<span class="math">S<sub>1</sub>(x) = x³ + x − 1</span>（<span class="math">[0, 1]</span>），<span class="math">S<sub>2</sub>(x) = −(x − 1)³ + 3(x − 1)² + 3(x − 1) + 1</span>（<span class="math">[1, 2]</span>）。在内节点 <span class="math">x = 1</span> 逐阶求导验证：</p>' +
+            '<ul>' +
+              '<li><strong>函数值 <span class="math">C⁰</span>：</strong><span class="math">S<sub>1</sub>(1) = 1 + 1 − 1 = 1</span>，<span class="math">S<sub>2</sub>(1) = 1</span> ⇒ 相等 ✓</li>' +
+              '<li><strong>一阶导 <span class="math">C¹</span>：</strong><span class="math">S\'<sub>1</sub>(x) = 3x² + 1 ⇒ S\'<sub>1</sub>(1) = 4</span>；<span class="math">S\'<sub>2</sub>(x) = −3(x−1)² + 6(x−1) + 3 ⇒ S\'<sub>2</sub>(1) = 3</span> ⇒ <strong>4 ≠ 3 ✗</strong>！</li>' +
+              '<li><strong>二阶导 <span class="math">C²</span>：</strong><span class="math">S\'\'<sub>1</sub>(1) = 6</span>，<span class="math">S\'\'<sub>2</sub>(1) = 6</span>（虽相等但 <span class="math">C¹</span> 已破坏）。</li>' +
+            '</ul>' +
+            '<p><strong>结论：</strong>因为 <span class="math">S\'<sub>1</sub>(1) ≠ S\'<sub>2</sub>(1)</span>，<strong>不构成三次样条！</strong></p>' +
+            '<p style="margin-bottom:0;"><strong>② Ex 3.14 速览（Chp3 p.60–61）：</strong>过 <span class="math">(0,3), (1,−2), (2,1)</span> 的自然三次样条有 <span class="math">δ<sub>1</sub>=δ<sub>2</sub>=1</span>、<span class="math">Δ<sub>1</sub>=−5, Δ<sub>2</sub>=3</span>，三对角方程 <span class="math">2(1+1)c<sub>2</sub> = 3(3−(−5)) = 24 ⇒ c<sub>2</sub> = 6</span>（且 <span class="math">c<sub>1</sub>=c<sub>3</sub>=0</span>），回代得 <span class="math">S<sub>1</sub>(x) = 3 − 7x + 2x³</span> 与 <span class="math">S<sub>2</sub>(x) = −2 − (x−1) + 6(x−1)² − 2(x−1)³</span>。</p>'
+        }
+      ]);
+
+      /* ================================================================
+         4. SPACED-RECALL FLASHCARDS (2 from Days 2-3 + 3 from Day 4)
+         ================================================================ */
+      CourseEngine.initFlashcards("day04Flashcards", [
+        {
+          tag: "Spaced Recall · Day 3",
+          q: "判断 Jacobi 或 Gauss-Seidel 迭代法是否收敛的“两步法（S1 → S2）”是什么？",
+          a: "<strong>S1（充分条件秒判）：</strong>检查系数矩阵 A 是否<strong>严格对角占优</strong>（对每行均有 |a<sub>ii</sub>| > ∑<sub>j≠i</sub>|a<sub>ij</sub>|），若是则 Jacobi 与 G-S 必收敛。<br><strong>S2（充要条件兜底）：</strong>若不满足 S1，写出迭代矩阵 B（Jacobi 为 −D<sup>−1</sup>(L+U)，G-S 为 −(D+L)<sup>−1</sup>U），计算特征值求谱半径 ρ(B) = max|λ<sub>i</sub>|，当且仅当 <strong>ρ(B) < 1</strong> 时收敛。"
+        },
+        {
+          tag: "Spaced Recall · Day 2",
+          q: "不动点迭代 x<sub>k+1</sub> = g(x<sub>k</sub>) 局部收敛到不动点 r 的判定条件是什么？何时达到二次收敛？",
+          a: "若 g 在 r 邻域连续可导且满足 <strong>|g'(r)| < 1</strong>，则迭代局部收敛，|g'(r)| 越小收敛越快（线性收敛速度由 S = |g'(r)| 决定）。当 <strong>g'(r) = 0</strong>（且 g''(r) ≠ 0）时，线性误差项消失，收敛阶跃升为<strong>二次收敛</strong>（这也是构造二次收敛 FPI 参数题的核心方程）。"
+        },
+        {
+          tag: "Day 4 · Chp3.1",
+          q: "同样给出唯一插值多项式，为何新增 1 个数据点时 Newton 差商形式完胜 Lagrange 形式？",
+          a: "Lagrange 基函数 l<sub>j</sub>(x) = ∏<sub>i≠j</sub>(x−x<sub>i</sub>)/(x<sub>j</sub>−x<sub>i</sub>) 耦合了全部节点，增删 1 个点必须<strong>把所有 n 个基函数全部推倒重算</strong>；而 Newton 形式 N<sub>n</sub>(x) = N<sub>n−1</sub>(x) + f[x<sub>1</sub>,…,x<sub>n+1</sub>]∏<sub>i=1</sub><sup>n</sup>(x−x<sub>i</sub>) 只需保留旧多项式与旧差商表，沿底边增量算出 1 条新差商并追加 1 项即可。"
+        },
+        {
+          tag: "Day 4 · Chp3.2",
+          q: "高阶差商与高阶导数的联系公式是什么？口算 f(x) = x⁷ + x⁴ + 3x + 1 的 f[20,…,27] 与 f[20,…,28]。",
+          a: "核心恒等式：<strong>f[x<sub>1</sub>, …, x<sub>n+1</sub>] = f<sup>(n)</sup>(ξ) / n!</strong>（注意 n+1 个节点对应 n 阶差商与 n 阶导数）。<br>• f[20,…,27] 有 8 个点（n = 7）⇒ f<sup>(7)</sup>(ξ)/7! = 7!/7! = <strong>1</strong>。<br>• f[20,…,28] 有 9 个点（n = 8）⇒ f<sup>(8)</sup>(ξ)/8! = 0/8! = <strong>0</strong>。"
+        },
+        {
+          tag: "Day 4 · Chp3.4",
+          q: "自然三次样条（Natural Cubic Spline）的内节点条件与两个边界条件是什么？为何解唯一？",
+          a: "① 在每段 [x<sub>i</sub>, x<sub>i+1</sub>] 上为三次多项式且满足插值；② 在所有 n−2 个内节点处 <strong>S, S', S'' 均连续（C²）</strong>；③ 两个自然边界条件为端点二阶导为零：<strong>S''(x<sub>1</sub>) = 0（c<sub>1</sub> = 0）且 S''(x<sub>n</sub>) = 0（c<sub>n</sub> = 0）</strong>。消去 b<sub>i</sub>, d<sub>i</sub> 后关于 c<sub>i</sub> 的三对角矩阵<strong>严格对角占优</strong>，故矩阵可逆、解唯一且 Jacobi/G-S 必收敛。"
+        }
+      ]);
+
+      /* ================================================================
+         5. ANTI-CLUE EXAM QUIZ (6 Balanced MCQs, varied answer positions)
+         ================================================================ */
+      CourseEngine.initQuiz("day04Quiz", [
+        {
+          stem: "Given 5 points with distinct x<sub>i</sub>, we construct Lagrange L<sub>4</sub>(x) and Newton N<sub>4</sub>(x) of degree ≤ 4. Which statement is true?",
+          options: [
+            "L₄(x) and N₄(x) match at all 5 nodes, yet usually differ between adjacent nodes.",
+            "N₄(x) gives a strictly smaller remainder bound than L₄(x) across the interval.",
+            "L₄(x) and N₄(x) represent the exact same polynomial function for every real x.",
+            "L₄(x) always has exact degree 4, whereas N₄(x) can drop to a lower degree."
+          ],
+          answer: 2,
+          explain: "由 Theorem 3.2（插值多项式唯一性定理），差函数 G(x) = L₄(x) − N₄(x) 次数 ≤ 4 却有 5 个互异零点，必恒等于 0。因此 Lagrange 与 Newton 只是同一唯一多项式的两种不同基底写法，处处相等且余项完全一致。"
+        },
+        {
+          stem: "For Lagrange basis functions l<sub>1</sub>(x), …, l<sub>n</sub>(x) defined on distinct nodes x<sub>1</sub>, …, x<sub>n</sub>, which property holds for all x?",
+          options: [
+            "Each l_j(x_k) equals 1 when j = k and 0 when j ≠ k, and ∑ l_j(x) ≡ 1 everywhere.",
+            "Each l_j(x_k) equals 0 when j = k and 1 when j ≠ k, and ∑ l_j(x) ≡ 0 everywhere.",
+            "Each l_j(x_k) equals y_k when j = k and 0 when j ≠ k, and ∑ l_j(x) ≡ x everywhere.",
+            "Each l_j(x_k) equals 1 when j = k and 0 when j ≠ k, while ∑ l_j(x) equals n at nodes."
+          ],
+          answer: 0,
+          explain: "由定义 l_j(x_k) = δ_{jk}（j=k 时为 1，j≠k 时为 0）；若对常函数 f(x) ≡ 1 作插值，其唯一插值多项式即为 ∑ 1·l_j(x) ≡ 1（Chp3 p.17 习题 1），因此所有拉格朗日基函数之和在任意 x 处恒为 1（考场绝佳验算技巧）。"
+        },
+        {
+          stem: "Suppose f[3, −1, 2] = 4 and f[2, 5, −1] = 6. Using divided-difference symmetry and recursion, what is f[5, 2, −1, 3]?",
+          options: [
+            "f[5, 2, −1, 3] = (6 − 4) / (3 − 5) = −1, since node order reverses the quotient sign.",
+            "f[5, 2, −1, 3] = (6 − 4) / (5 − 2) = 2/3, dividing by the two largest distinct nodes.",
+            "f[5, 2, −1, 3] = (4 − 6) / (2 − 3) = 2, dividing by the adjacent outer node difference.",
+            "f[5, 2, −1, 3] = (4 − 6) / (3 − 5) = 1, dividing by the two unshared endpoint nodes."
+          ],
+          answer: 3,
+          explain: "利用差商对称性（Chp3 p.32 例 1），两个二阶差商共享 {−1, 2}，未共享的两个端点分别为 3 与 5；分子用 f[3,−1,2] − f[2,5,−1] = 4 − 6 = −2，分母必须保持同向相减 3 − 5 = −2，故 (−2)/(−2) = 1。"
+        },
+        {
+          stem: "Let f(x) = x<sup>7</sup> + x<sup>4</sup> + 3x + 1. Using f[x<sub>1</sub>,…,x<sub>k+1</sub>] = f<sup>(k)</sup>(ξ)/k!, find f[20,21,…,27] and f[20,21,…,28].",
+          options: [
+            "f[20,…,27] = 7! and f[20,…,28] = 0, because the 7th derivative equals 7! directly.",
+            "f[20,…,27] = 1 and f[20,…,28] = 0, because 8 nodes give f^(7)/7! and 9 give f^(8)/8!.",
+            "f[20,…,27] = 0 and f[20,…,28] = 0, because both spans exceed the degree of x^7.",
+            "f[20,…,27] = 7 and f[20,…,28] = 1, because leading powers reduce by one per step."
+          ],
+          answer: 1,
+          explain: "数清节点数！20..27 共有 27 − 20 + 1 = 8 个节点，对应 7 阶差商 f^(7)(ξ)/7! = 7!/7! = 1；20..28 共有 9 个节点，对应 8 阶差商 f^(8)(ξ)/8! = 0/8! = 0（Chp3 p.41 经典考点）。"
+        },
+        {
+          stem: "What best characterizes the Runge Phenomenon when interpolating f(x) = 1 / (1 + 12x²) on [−1, 1] with evenly spaced nodes?",
+          options: [
+            "The high-degree polynomial matches near x = 0 but develops large oscillations near ±1.",
+            "The high-degree polynomial diverges first at x = 0 while staying uniformly accurate near ±1.",
+            "The natural cubic spline oscillates wildly near ±1 whereas the global polynomial stays flat.",
+            "The maximum error ‖f − P_n‖_∞ shrinks monotonically to zero whenever n is an odd integer."
+          ],
+          answer: 0,
+          explain: "Runge 现象（Chp3 p.44–45）指对 f(x) = 1/(1+12x²) 在等距节点上提高单多项式次数时，区间中段贴合良好，但区间两端 x ≈ ±1 附近误差呈指数级剧烈振荡（如 n = 15 时 ‖f−P‖∞ ≈ 1.87）；改用自然三次样条则彻底消除该振荡。"
+        },
+        {
+          stem: "For n distinct knots x<sub>1</sub> < … < x<sub>n</sub>, how do unknowns and conditions determine a Natural Cubic Spline?",
+          options: [
+            "4n unknowns minus 4n − 2 continuity equations leave 2 conditions: S'(x₁) = S'(x_n) = 0.",
+            "4(n − 1) unknowns minus 4n − 5 continuity equations leave 1 condition: S''(x_n) = 0.",
+            "4(n − 1) unknowns minus 4n − 6 interpolation/C² equations leave 2 conditions: S''(x₁) = S''(x_n) = 0.",
+            "3(n − 1) unknowns minus 3n − 4 interpolation/C¹ equations leave 1 condition: S''(x₁) = 0."
+          ],
+          answer: 2,
+          explain: "n 个节点划分出 n − 1 段三次多项式，共 4(n − 1) = 4n − 4 个未知系数；插值条件 2(n − 1) 个 + 内节点 C¹ 条件 (n − 2) 个 + 内节点 C² 条件 (n − 2) 个 = 4n − 6 个方程，恰好缺 2 个边界条件，自然样条取端点二阶导 S''(x₁) = S''(x_n) = 0。"
+        }
+      ], "day04");
+
+      /* ================================================================
+         6. FEYNMAN & EXAM DRILL CHECK
+         ================================================================ */
+      CourseEngine.initFeynman("day04Feynman", [
+        {
+          prompt: "【真题双解法互验 · 2023-Jan Q2(f)】已知工业风扇温度-寿命表：(40°C, 75), (50°C, 63), (60°C, 54)（单位：千小时）。请分别用 (1) Lagrange 插值形式 与 (2) Newton 差商形式 计算 55°C 时的预期寿命，并用自己的话证明为什么两者必然得到完全相同的数值。",
+          rubric:
+            '<strong>评分标准与完整手算核对：</strong><br>' +
+            '1. <strong>Lagrange 形式（2 分）：</strong><br>' +
+            '&nbsp;&nbsp;• <span class="math">l<sub>1</sub>(55) = (55−50)(55−60)/[(40−50)(40−60)] = −25/200 = −1/8</span><br>' +
+            '&nbsp;&nbsp;• <span class="math">l<sub>2</sub>(55) = (55−40)(55−60)/[(50−40)(50−60)] = −75/(−100) = 3/4</span><br>' +
+            '&nbsp;&nbsp;• <span class="math">l<sub>3</sub>(55) = (55−40)(55−50)/[(60−40)(60−50)] = 75/200 = 3/8</span><br>' +
+            '&nbsp;&nbsp;• <span class="math">L<sub>2</sub>(55) = 75(−1/8) + 63(3/4) + 54(3/8) = (−75 + 378 + 162)/8 = 465/8 = <strong>58.125</strong></span>（千小时）。<br>' +
+            '2. <strong>Newton 差商形式（2 分）：</strong><br>' +
+            '&nbsp;&nbsp;• <span class="math">f[40] = 75</span>，<span class="math">f[40,50] = (63−75)/10 = −1.2</span>，<span class="math">f[50,60] = (54−63)/10 = −0.9</span>；<br>' +
+            '&nbsp;&nbsp;• <span class="math">f[40,50,60] = (−0.9 − (−1.2))/(60 − 40) = 0.3/20 = <strong>0.015</strong></span>；<br>' +
+            '&nbsp;&nbsp;• <span class="math">N<sub>2</sub>(55) = 75 − 1.2(55−40) + 0.015(55−40)(55−50) = 75 − 18 + 1.125 = <strong>58.125</strong></span>（千小时）。<br>' +
+            '3. <strong>费曼唯一性解释（1 分）：</strong>按 Theorem 3.2，令 <span class="math">G(x) = L<sub>2</sub>(x) − N<sub>2</sub>(x)</span>，它是次数 ≤ 2 的多项式但在 40, 50, 60 三点均为 0；由代数基本定理 <span class="math">G(x) ≡ 0</span>，故两式本质上是同一个多项式，只是选用了不同的线性基。'
+        },
+        {
+          prompt: "【概念解释 + 课后样条判别 · Chp3 HW3.3 Q1(b)】(1) 用通俗语言解释什么是 Runge 现象，以及自然三次样条为什么能克服它；(2) 判断分段函数 S₁(x) = 2x³ + x² + 4x + 5（[0, 1]）与 S₂(x) = (x−1)³ + 7(x−1)² + 12(x−1) + 12（[1, 2]）是否构成三次样条，并进一步判断它是不是“自然”三次样条。",
+          rubric:
+            '<strong>评分标准与逐项核对：</strong><br>' +
+            '1. <strong>Runge 现象与样条机制（2 分）：</strong>在等距节点上强行用单一高次多项式拟合光滑函数（如 <span class="math">1/(1+12x²)</span>），虽在中段吻合，但节点多项式 <span class="math">∏(x−x<sub>i</sub>)</span> 与高阶导数在区间两端急剧放大，引起端点剧烈振荡发散；自然三次样条把区间拆分成低次（3 次）分段多项式并在内节点保持 <span class="math">C²</span> 光滑，避免高次耦合，误差稳定按 <span class="math">O(h²)</span> 收敛。<br>' +
+            '2. <strong>检验 HW3.3 Q1(b) 是否构成三次样条（2 分）：</strong>两段均为 3 次多项式，检查内节点 <span class="math">x = 1</span>：<br>' +
+            '&nbsp;&nbsp;• <span class="math">S<sub>1</sub>(1) = 2 + 1 + 4 + 5 = 12</span>，<span class="math">S<sub>2</sub>(1) = 12</span>（<span class="math">C⁰</span> ✓）<br>' +
+            '&nbsp;&nbsp;• <span class="math">S\'<sub>1</sub>(x) = 6x² + 2x + 4 ⇒ S\'<sub>1</sub>(1) = 12</span>；<span class="math">S\'<sub>2</sub>(x) = 3(x−1)² + 14(x−1) + 12 ⇒ S\'<sub>2</sub>(1) = 12</span>（<span class="math">C¹</span> ✓）<br>' +
+            '&nbsp;&nbsp;• <span class="math">S\'\'<sub>1</sub>(x) = 12x + 2 ⇒ S\'\'<sub>1</sub>(1) = 14</span>；<span class="math">S\'\'<sub>2</sub>(x) = 6(x−1) + 14 ⇒ S\'\'<sub>2</sub>(1) = 14</span>（<span class="math">C²</span> ✓）<br>' +
+            '&nbsp;&nbsp;⇒ <strong>结论：是合法的三次样条（Valid Cubic Spline）！</strong><br>' +
+            '3. <strong>加分追问——是否“自然”（1 分）：</strong>计算两端点二阶导 <span class="math">S\'\'<sub>1</sub>(0) = 2 ≠ 0</span> 且 <span class="math">S\'\'<sub>2</sub>(2) = 6(1) + 14 = 20 ≠ 0</span>，因此它<strong>不是</strong>自然三次样条。'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

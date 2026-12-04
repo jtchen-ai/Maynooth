@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS417FZ 数值计算 · 可打印考前公式与误差界速查表</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS417FZ Exam Cheatsheet</span>
+        <span class="badge badge-exam">闭卷考前速查 · 仅科学计算器 · 无公式表</span>
+      </div>
+      <nav class="nav-links" aria-label="Cheatsheet navigation">
+        <a href="../index.html">← 返回 7 天总控台</a>
+        <button type="button" class="btn btn-primary" onclick="window.print()" aria-label="Print cheatsheet">打印 / 导出 PDF</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="lesson-hero">
+      <h1>CS417FZ Numerical Computation 全 7 章闭卷必背公式与误差界速查表</h1>
+      <p class="hook-text">严格对齐 <code>Chp0</code>–<code>Chp6</code>、<code>review_keypoints.pptx</code> 与 2023–2024 三份真题的符号与评分标准。</p>
+    </section>
+
+    <section class="section-card">
+      <h2>1. 误差分析、有效数字、进制与消去改写（Day 1 · Chp0）</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>误差界与有效数字</h4>
+          <ul>
+            <li><strong>Horner 嵌套</strong>：<span class="math">P(x) = a<sub>0</sub> + x(a<sub>1</sub> + x(… + x·a<sub>n</sub>))</span>（n 次乘 + n 次加）。</li>
+            <li><strong>IEEE-754 Double</strong>：1 符号 + 11 指数 (bias 1023) + 52 尾数；<span class="math">ε<sub>mach</sub> = 2<sup>−52</sup> ≈ 2.22×10<sup>−16</sup></span>。</li>
+            <li><strong>多元绝对误差界</strong>：<span class="math">|Δy| ≤ ∑ |∂f/∂x<sub>i</sub>| · |Δx<sub>i</sub>|</span>；相对误差 <span class="math">ε<sub>r</sub> = |Δy| / |y|</span>（乘除式如 <span class="math">F = Gm<sub>1</sub>m<sub>2</sub>/r²</span>：<span class="math">|ΔF|/|F| = |Δm<sub>1</sub>|/m<sub>1</sub> + |Δm<sub>2</sub>|/m<sub>2</sub></span>）。</li>
+            <li><strong>有效数字</strong>：<span class="math">|x* − x| ≤ 0.5 × 10<sup>−k</sup></span> 则从首位非零到小数点后第 k 位全为有效数字。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>避免有效数字损失（相近数相减改写）</h4>
+          <ul>
+            <li><span class="math">cos²x − sin²x = cos(2x)</span>（x ≈ π/4 时避免抵消）。</li>
+            <li><span class="math">√(1+x) − √(1−x) = 2x / (√(1+x) + √(1−x))</span>。</li>
+            <li><span class="math">1 − cos x = 2 sin²(x/2) = sin²x / (1 + cos x)</span>。</li>
+            <li><span class="math">ln(1+x) − ln x = ln(1 + 1/x)</span>。</li>
+            <li><strong>二次方程</strong> <span class="math">ax² + bx + c = 0</span>（b&lt;0）：先算大跟 <span class="math">x<sub>1</sub> = (−b + √(b²−4ac))/(2a)</span>，再用 <span class="math">x<sub>2</sub> = c / (a·x<sub>1</sub>)</span>。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>2. 非线性求根与线性方程组（Days 2–3 · Chp1–Chp2）</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>求根收敛与步数公式</h4>
+          <ul>
+            <li><strong>Bisection 误差界</strong>：<span class="math">|r − c<sub>n</sub>| ≤ (b<sub>0</sub> − a<sub>0</sub>) / 2<sup>n+1</sup> &lt; 0.5 × 10<sup>−p</sup></span>（[0,1] 精确 6 位小数 → n = 20）。</li>
+            <li><strong>FPI 局部收敛</strong>：<span class="math">|g'(r)| &lt; 1</span> 必收敛，越小越快；<span class="math">g'(r) = 0</span> 达二次收敛（构造题令 <span class="math">φ'(r) = 0</span> 解参数）。</li>
+            <li><strong>Newton</strong>：<span class="math">x<sub>k+1</sub> = x<sub>k</sub> − f(x<sub>k</sub>)/f'(x<sub>k</sub>)</span>；单根二次收敛 <span class="math">M = |f''(r) / (2f'(r))|</span>。</li>
+            <li><strong>m 重根</strong>：普通牛顿退化为线性收敛 <span class="math">S = (m−1)/m</span>；<strong>修正牛顿</strong> <span class="math">x<sub>k+1</sub> = x<sub>k</sub> − m·f(x<sub>k</sub>)/f'(x<sub>k</sub>)</span> 恢复二次收敛。</li>
+            <li><strong>Secant</strong>：<span class="math">x<sub>i+1</sub> = x<sub>i</sub> − f(x<sub>i</sub>)(x<sub>i</sub>−x<sub>i−1</sub>)/(f(x<sub>i</sub>)−f(x<sub>i−1</sub>))</span>（超线性）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>LU、PA=LU、Jacobi、Gauss-Seidel &amp; SOR</h4>
+          <ul>
+            <li><strong>LU 存在条件</strong>（不换行）：所有顺序主子式非零；两步求解：<span class="math">Ly = b</span>（前代）→ <span class="math">Ux = y</span>（回代）。</li>
+            <li><strong>PA = LU</strong>：列主元消除零主元与小数吞噬，求解 <span class="math">Lc = Pb</span> → <span class="math">Ux = c</span>。</li>
+            <li><strong>Jacobi</strong>：<span class="math">x<sup>(k+1)</sup> = −D<sup>−1</sup>(L+U)x<sup>(k)</sup> + D<sup>−1</sup>b</span>（全用旧值）。</li>
+            <li><strong>Gauss-Seidel</strong>：<span class="math">x<sup>(k+1)</sup> = −(D+L)<sup>−1</sup>Ux<sup>(k)</sup> + (D+L)<sup>−1</sup>b</span>（立刻用最新值）。</li>
+            <li><strong>收敛判定两步法</strong>：(S1) 严格对角占优 <span class="math">|a<sub>ii</sub>| &gt; ∑<sub>j≠i</sub>|a<sub>ij</sub>|</span> → 必收敛；否则 (S2) 算迭代矩阵谱半径 <span class="math">ρ(B) = max|λ<sub>i</sub>| &lt; 1</span> 充要收敛。SOR 必要条件：<span class="math">0 &lt; ω &lt; 2</span>。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>3. 插值、样条、最小二乘与 QR（Days 4–5 · Chp3–Chp4）</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>插值与三次样条</h4>
+          <ul>
+            <li><strong>Lagrange</strong>：<span class="math">P<sub>n−1</sub>(x) = ∑ y<sub>j</sub> l<sub>j</sub>(x)</span>，<span class="math">l<sub>j</sub>(x) = ∏<sub>i≠j</sub> (x−x<sub>i</sub>)/(x<sub>j</sub>−x<sub>i</sub>)</span>。</li>
+            <li><strong>Newton 差商</strong>：<span class="math">f[x<sub>1</sub>,…,x<sub>k</sub>] = (f[x<sub>1</sub>,…,x<sub>k−1</sub>] − f[x<sub>2</sub>,…,x<sub>k</sub>]) / (x<sub>1</sub> − x<sub>k</sub>)</span>；
+              <span class="math">N<sub>n−1</sub>(x) = f[x<sub>1</sub>] + f[x<sub>1</sub>,x<sub>2</sub>](x−x<sub>1</sub>) + …</span>。</li>
+            <li><strong>插值误差</strong>：<span class="math">R<sub>n−1</sub>(x) = (f<sup>(n)</sup>(ξ)/n!) ∏(x−x<sub>i</sub>)</span>；高阶差商 <span class="math">f[x<sub>1</sub>,…,x<sub>n+1</sub>] = f<sup>(n)</sup>(ξ)/n!</span>。</li>
+            <li><strong>自然三次样条</strong>：每段三次多项式，节点处 <span class="math">S, S', S''</span> 连续，端点 <span class="math">S''(x<sub>1</sub>) = S''(x<sub>n</sub>) = 0</span>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>最小二乘、线性化与 QR</h4>
+          <ul>
+            <li><strong>正规方程</strong>：<span class="math">A<sup>T</sup>A x = A<sup>T</sup>b</span>（最小化 <span class="math">‖Ax−b‖<sub>2</sub>²</span>；列满秩时唯一解）。</li>
+            <li><strong>常见数据线性化</strong>：
+              <br>• <span class="math">y = c<sub>1</sub>e<sup>c<sub>2</sub>t</sup></span> → <span class="math">ln y = ln c<sub>1</sub> + c<sub>2</sub>t</span>
+              <br>• <span class="math">y = c<sub>1</sub>t<sup>c<sub>2</sub></sup></span> → <span class="math">ln y = ln c<sub>1</sub> + c<sub>2</sub>ln t</span>
+              <br>• <span class="math">y = ln(a/(bx+1))</span> → <span class="math">e<sup>−y</sup> = (1/a) + (b/a)x</span></li>
+            <li><strong>QR 最小二乘</strong>：<span class="math">A = Q̂R̂</span> → <span class="math">R̂x = Q̂<sup>T</sup>b</span>（Gram-Schmidt 构造正交单位列；Householder <span class="math">H = I − 2vv<sup>T</sup>/(v<sup>T</sup>v)</span>）。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>4. 数值微积分与常微分方程 IVP / BVP（Days 6–7 · Chp5–Chp6）</h2>
+      <table class="data-table">
+        <thead>
+          <tr><th>方法</th><th>公式</th><th>误差项 / 阶 / 代数精度</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>2 点前向微分</strong></td>
+            <td><span class="math">f'(x) ≈ [f(x+h) − f(x)] / h</span></td>
+            <td><span class="math">−(h/2)f''(c)</span>，O(h)</td>
+          </tr>
+          <tr>
+            <td><strong>3 点中心一阶导</strong></td>
+            <td><span class="math">f'(x) ≈ [f(x+h) − f(x−h)] / (2h)</span></td>
+            <td><span class="math">−(h²/6)f'''(c)</span>，O(h²)；最优步长 <span class="math">h<sub>best</sub>=(3ε<sub>mach</sub>/M)<sup>1/3</sup></span></td>
+          </tr>
+          <tr>
+            <td><strong>3 点中心二阶导</strong></td>
+            <td><span class="math">f''(x) ≈ [f(x−h) − 2f(x) + f(x+h)] / h²</span></td>
+            <td><span class="math">−(h²/12)f<sup>(4)</sup>(c)</span>，O(h²)（兼用于 BVP！）</td>
+          </tr>
+          <tr>
+            <td><strong>Trapezoid / Composite</strong></td>
+            <td><span class="math">(h/2)[f(a)+f(b)+2∑f(x<sub>i</sub>)]</span></td>
+            <td>单段 <span class="math">−(h³/12)f''(c)</span>；复化 <span class="math">−(b−a)h²/12·f''(c)</span>；精度 1</td>
+          </tr>
+          <tr>
+            <td><strong>Simpson / Composite</strong></td>
+            <td><span class="math">(h/3)[f(a)+f(b)+4∑f(x<sub>2i−1</sub>)+2∑f(x<sub>2i</sub>)]</span></td>
+            <td>单段 <span class="math">−(h⁵/90)f<sup>(4)</sup>(c)</span>；复化 <span class="math">−(b−a)h⁴/180·f<sup>(4)</sup>(c)</span>；精度 3</td>
+          </tr>
+          <tr>
+            <td><strong>Gaussian Quadrature</strong></td>
+            <td><span class="math">∫<sub>a</sub><sup>b</sup> f(x)dx ≈ ((b−a)/2) ∑ c<sub>i</sub> f(((b−a)/2)x<sub>i</sub> + (a+b)/2)</span></td>
+            <td>n 个 Legendre 根 → 代数精度 <strong>2n − 1</strong></td>
+          </tr>
+          <tr>
+            <td><strong>Euler (IVP)</strong></td>
+            <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + h f(t<sub>i</sub>, w<sub>i</sub>)</span></td>
+            <td>LTE: <span class="math">y''(ξ)h²/2 = O(h²)</span>；GTE: <span class="math">O(h)</span></td>
+          </tr>
+          <tr>
+            <td><strong>Explicit Trapezoid (IVP)</strong></td>
+            <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + (h/2)[f(t<sub>i</sub>,w<sub>i</sub>) + f(t<sub>i</sub>+h, w<sub>i</sub>+hf(t<sub>i</sub>,w<sub>i</sub>))]</span></td>
+            <td>LTE: <span class="math">O(h³)</span>；GTE: <span class="math">O(h²)</span></td>
+          </tr>
+          <tr>
+            <td><strong>RK4 (IVP)</strong></td>
+            <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + (h/6)(s<sub>1</sub>+2s<sub>2</sub>+2s<sub>3</sub>+s<sub>4</sub>)</span></td>
+            <td>LTE: <span class="math">O(h⁵)</span>；GTE: <span class="math">O(h⁴)</span></td>
+          </tr>
+          <tr>
+            <td><strong>Backward Euler (Stiff)</strong></td>
+            <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + h f(t<sub>i+1</sub>, w<sub>i+1</sub>)</span></td>
+            <td>隐式，适合刚性方程（<span class="math">|∂f/∂y|</span> 大），无条件稳定</td>
+          </tr>
+          <tr>
+            <td><strong>2 阶 BVP 中心差分</strong></td>
+            <td><span class="math">(x<sub>i−1</sub> − 2x<sub>i</sub> + x<sub>i+1</sub>)/h² = f(t<sub>i</sub>, x<sub>i</sub>)</span>，已知 <span class="math">x<sub>0</sub>, x<sub>n</sub></span> 移项到右端</td>
+            <td>组装三对角线性方程组 <span class="math">Ax = b</span> 后消元求解</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>

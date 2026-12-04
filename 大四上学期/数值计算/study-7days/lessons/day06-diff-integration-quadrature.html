@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 6 · 数值微分、数值积分与高斯求积 | CS417FZ Numerical Computation</title>
+  <link rel="stylesheet" href="../assets/course.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS417FZ Numerical Computation</span>
+        <span class="badge">Day 6 / 7 · Chp5</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">7 天总控台</a>
+        <a href="../reference/cs417-exam-cheatsheet.html">公式速查表</a>
+        <a href="./day05-least-squares-qr.html">← Day 5</a>
+        <a href="./day07-odes-bvps-past-exams.html">Day 7 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Hero & Outcome Hook -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Chp5 Numerical Differentiation &amp; Integration</span>
+        <span class="badge badge-exam">2023-Autumn Q4(a) · 15/33 Marks</span>
+        <span class="badge">review_keypoints #13–#14</span>
+      </div>
+      <h1>Day 6 · 数值微分、数值积分与高斯求积</h1>
+      <p class="hook-text">
+        考场只给一张离散函数表（如 <code>2023-Autumn Q4(a)</code> 的 <code>sin(x)</code> 五点表），如何精准求一阶导、二阶导与定积分并给出严格误差界？今天吃透 <strong>Keypoints #13–#14</strong>：掌握有限差分与截断-舍入 V 型最优步长 <strong>h<sub>best</sub></strong>，打通梯形/辛普森/复化公式与<strong>代数精度（Degree of Precision）</strong>，解锁以 2 点胜过 3 点的 <strong>Gaussian Quadrature</strong>，并为 Day 7 二阶 BVP 差分矩阵奠基。
+      </p>
+    </section>
+
+    <!-- 2. Numerical Differentiation: Core Formulas & V-Curve Sandbox -->
+    <section class="section-card">
+      <h2>1. 有限差分数值微分与“截断-舍入”平衡（Chp5.1 · Keypoint #13）</h2>
+      <p class="transition-in">先通过泰勒展开推导差分公式与截断误差，再用双精度 V 型曲线看清为什么步长 h 并非越小越好。</p>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>差分公式（Finite Difference）</th>
+            <th>计算表达式</th>
+            <th>截断误差项（Truncation Error）</th>
+            <th>精度阶与考场用途</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>2 点前向（Forward）</strong></td>
+            <td><span class="math">f'(x) ≈ [f(x+h) − f(x)] / h</span></td>
+            <td><span class="math">−(h / 2) f''(c)</span></td>
+            <td>O(h)，左端点估算 / Day 7 欧拉法基础</td>
+          </tr>
+          <tr>
+            <td><strong>2 点后向（Backward）</strong></td>
+            <td><span class="math">f'(x) ≈ [f(x) − f(x−h)] / h</span></td>
+            <td><span class="math">+(h / 2) f''(c)</span></td>
+            <td>O(h)，右端点估算 / Day 7 刚性后向欧拉</td>
+          </tr>
+          <tr>
+            <td><strong>3 点中心一阶导（Centered 1st）</strong></td>
+            <td><span class="math">f'(x) ≈ [f(x+h) − f(x−h)] / (2h)</span></td>
+            <td><span class="math">−(h² / 6) f'''(c)</span></td>
+            <td>O(h²)，对 ≤ 2 次多项式精确；<strong>2023-Aut Q4a(i) 必考</strong></td>
+          </tr>
+          <tr>
+            <td><strong>3 点端点公式（Endpoints）</strong></td>
+            <td>
+              <span class="math">f'(x<sub>0</sub>) ≈ (−3f<sub>0</sub> + 4f<sub>1</sub> − f<sub>2</sub>) / (2h)</span><br>
+              <span class="math">f'(x<sub>2</sub>) ≈ (f<sub>0</sub> − 4f<sub>1</sub> + 3f<sub>2</sub>) / (2h)</span>
+            </td>
+            <td><span class="math">+(h² / 3) f'''(c)</span></td>
+            <td>O(h²)，数表首末端点二阶求导（误差为中心公式 2 倍）</td>
+          </tr>
+          <tr>
+            <td><strong>3 点中心二阶导（Centered 2nd）</strong></td>
+            <td><span class="math">f''(x) ≈ [f(x−h) − 2f(x) + f(x+h)] / h²</span></td>
+            <td><span class="math">−(h² / 12) f<sup>(4)</sup>(c)</span></td>
+            <td>O(h²)，<strong>2023-Aut Q4a(ii)</strong>；<strong>明天 Day 7 二阶 BVP 直接复用！</strong></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-tip">
+        <span class="callout-title">插值余项统一记忆法（Chp5.1 pp. 14–18）</span>
+        用等距节点 <span class="math">x<sub>0</sub>, …, x<sub>n</sub></span> 构造插值多项式求导，在节点处误差统一为 <span class="math">f'(x<sub>i</sub>) − P<sub>n</sub>'(x<sub>i</sub>) = [f<sup>(n+1)</sup>(ζ) / (n+1)!] · h<sup>n</sup> ∏<sub>j≠i</sub>(i − j)</span>，且相邻节点误差符号<strong>正负交替</strong>（最右端 <span class="math">x<sub>n</sub></span> 必为正）。例如 <span class="math">n = 2</span> 时 <span class="math">∏(i−j)</span> 依次为 <span class="math">+2, −1, +2</span>，除以 <span class="math">3! = 6</span> 立刻得到 <span class="math">+h²/3, −h²/6, +h²/3</span>！
+      </div>
+
+      <h3>交互实验室 A：截断误差 vs 舍入误差的 V 型拐点（f(x) = e<sup>x</sup> 在 x = 0）</h3>
+      <p style="font-size:14.5px;margin:4px 0 10px;color:#475569;">
+        有限差分把相近的两个浮点值 <span class="math">f̂(x+h)</span> 与 <span class="math">f̂(x−h)</span> 相减（触发 Day 1 有效数字损失），再除以极小的 <span class="math">2h</span> 把舍入误差放大为 <span class="math">ε<sub>mach</sub> / h</span>。拖动下方步长滑块，观察双精度下实测误差如何沿着经典 <strong>V 型曲线</strong> 先降后升！
+      </p>
+
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="diffRule">差分公式对比模式</label>
+            <select id="diffRule" aria-label="Select finite difference formula mode">
+              <option value="both">同时对比：2-Point Forward vs 3-Point Centered</option>
+              <option value="centered">仅显示：3-Point Centered O(h²)</option>
+              <option value="forward">仅显示：2-Point Forward O(h)</option>
+            </select>
+          </div>
+          <div class="control-group" style="min-width:240px;">
+            <label for="diffExp">步长指数：h = 10<sup>−<span id="diffExpVal">5.00</span></sup></label>
+            <input type="range" id="diffExp" min="1" max="14" step="0.25" value="5" aria-label="Step size negative exponent">
+          </div>
+          <button type="button" class="btn btn-reset" id="diffResetBtn" aria-label="Reset differentiation V-curve">Reset</button>
+        </div>
+        <div class="canvas-stage">
+          <canvas id="diffCanvas" width="860" height="360" aria-label="Log-log plot of truncation versus rounding error for numerical differentiation"></canvas>
+        </div>
+        <div class="readout-bar" id="diffReadout"></div>
+      </div>
+
+      <div class="formula-box">
+        <strong>最优步长推导（Chp5.1.2 pp. 9–11）：</strong>
+        总误差上界 <span class="math">E(h) = (h² / 6) M + ε<sub>mach</sub> / h</span>（其中 <span class="math">M = max |f'''(c)|</span>）。
+        令 <span class="math">E'(h) = (M / 3) h − ε<sub>mach</sub> / h² = 0</span> ⇒
+        <span class="math">h<sub>best</sub> = (3 ε<sub>mach</sub> / M)<sup>1/3</sup> ≈ ε<sub>mach</sub><sup>1/3</sup> ≈ (2.22×10<sup>−16</sup>)<sup>1/3</sup> ≈ 10<sup>−5</sup></span>
+        （当 <span class="math">M = 1</span> 时精确为 <span class="math">8.73×10<sup>−6</sup></span>，最小误差约 <span class="math">10<sup>−11</sup></span>）。
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">高频考场陷阱 · 离散数表的舍入误差放大（2023-Autumn Q4a(ii)）</span>
+        在 <code>2023-Autumn Q4(a)(ii)</code> 中，4 位小数表算出的 <span class="math">sin''(1.2) ≈ −0.9200</span>，与真值 <span class="math">−sin(1.2) ≈ −0.9320</span> 相差 <strong>0.0120</strong>，远大于截断误差界 <span class="math">(h²/12)sin(1.3) ≈ 0.0008</span>！原因正是二阶差分除以 <span class="math">h² = 0.01</span>，把 4 位小数表的舍入误差 <span class="math">|ε| ≤ 5×10<sup>−5</sup></span> 放大了 <span class="math">4 / h² = 400</span> 倍（舍入误差界达 <span class="math">0.0200</span>）。写误差分析时，点出截断界与舍入界会让批卷老师眼前一亮！
+      </div>
+    </section>
+
+    <!-- 3. Numerical Integration: Newton-Cotes, Composite Rules & Gaussian Quadrature -->
+    <section class="section-card">
+      <h2>2. 数值积分：Newton-Cotes、复化公式、代数精度与高斯求积（Chp5.2 &amp; 5.5 · Keypoint #14）</h2>
+      <p class="transition-in">理解“用插值多项式积分代替原函数积分”的统一思想，再用交互实验室把梯形、抛物线辛普森与高斯-勒让德节点摆在同一张画布上直接比高低。</p>
+
+      <h3>交互实验室 B：复化梯形 vs 复化辛普森 vs 高斯求积几何与精度对比</h3>
+      <p style="font-size:14.5px;margin:4px 0 10px;color:#475569;">
+        试着选择 <strong>x⁴ on [−1, 1]</strong> 并切换到 <strong>Gaussian Quadrature</strong>：观察 <span class="math">n = 2</span>（精度 3）误差仍为 <code>0.1778</code>，而 <span class="math">n = 3</span>（精度 5）时经过 3 个 Legendre 节点的抛物线正负面积完全抵消、误差瞬间归零！也可切回 <strong>sin(x) on [1.0, 1.2]</strong> 复现 <code>2023-Autumn Q4(a)(iii)</code>。
+      </p>
+
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="intFunc">积分函数与区间</label>
+            <select id="intFunc" aria-label="Select integrand function">
+              <option value="sin_exam">sin(x) on [1.0, 1.2]（2023-Aut Q4a(iii)）</option>
+              <option value="invx">1/x on [1, 2]（Slide Ex.2 / Gauss 经典对比）</option>
+              <option value="exp">eˣ on [0, 1]</option>
+              <option value="x4">x⁴ on [−1, 1]（代数精度试金石！）</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="intRule">求积法则（Quadrature Rule）</label>
+            <select id="intRule" aria-label="Select quadrature rule">
+              <option value="simp">Composite Simpson（复化辛普森 · 精度 3）</option>
+              <option value="trap">Composite Trapezoid（复化梯形 · 精度 1）</option>
+              <option value="gauss">Gaussian Quadrature（高斯-勒让德 · 精度 2n−1）</option>
+            </select>
+          </div>
+          <div class="control-group" style="min-width:220px;">
+            <label for="intCount" id="intCountLabel">辛普森面板数 m = 1（总子区间 2m = 2）</label>
+            <input type="range" id="intCount" min="1" max="10" step="1" value="1" aria-label="Subintervals or Gauss node count">
+          </div>
+          <button type="button" class="btn btn-reset" id="intResetBtn" aria-label="Reset quadrature explorer">Reset</button>
+        </div>
+        <div class="canvas-stage">
+          <canvas id="intCanvas" width="860" height="360" aria-label="Visual comparison of Trapezoid, Simpson, and Gaussian Quadrature"></canvas>
+        </div>
+        <div class="readout-bar" id="intReadout"></div>
+      </div>
+
+      <h3>核心积分公式、误差项与代数精度总表</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>求积方法</th>
+            <th>公式与权重</th>
+            <th>误差项（Remainder / Error）</th>
+            <th>代数精度（Degree of Precision）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>单段梯形（Trapezoid, n=1）</strong></td>
+            <td><span class="math">(h/2)(y<sub>0</sub> + y<sub>1</sub>)</span>，<span class="math">h = b − a</span><br>Cotes 权重：<span class="math">1/2, 1/2</span></td>
+            <td><span class="math">−(h³ / 12) f''(c) = −[(b−a)³ / 12] f''(c)</span></td>
+            <td><strong>1</strong>（精确积至 1 次）</td>
+          </tr>
+          <tr>
+            <td><strong>单段辛普森（Simpson, n=2）</strong></td>
+            <td><span class="math">(h/3)(y<sub>0</sub> + 4y<sub>1</sub> + y<sub>2</sub>)</span>，<span class="math">h = (b−a)/2</span><br>Cotes 权重：<span class="math">1/6, 4/6, 1/6</span></td>
+            <td><span class="math">−(h⁵ / 90) f<sup>(4)</sup>(c) = −[(b−a)⁵ / 2880] f<sup>(4)</sup>(c)</span></td>
+            <td><strong>3</strong>（偶数阶对称白嫖 +1 精度！）</td>
+          </tr>
+          <tr>
+            <td><strong>复化梯形（Composite Trap）</strong></td>
+            <td><span class="math">(h/2)[f(a) + f(b) + 2 ∑<sub>i=1</sub><sup>m−1</sup> f(x<sub>i</sub>)]</span><br><span class="math">m</span> 等分，<span class="math">h = (b−a)/m</span></td>
+            <td><span class="math">−[(b−a) h² / 12] f''(c)</span>，全局 O(h²)</td>
+            <td><strong>1</strong></td>
+          </tr>
+          <tr>
+            <td><strong>复化辛普森（Composite Simp）</strong></td>
+            <td><span class="math">(h/3)[f(a) + f(b) + 4 ∑<sub>i=1</sub><sup>m</sup> f(x<sub>2i−1</sub>) + 2 ∑<sub>i=1</sub><sup>m−1</sup> f(x<sub>2i</sub>)]</span><br>必为<strong>偶数</strong> <span class="math">2m</span> 等分，<span class="math">h = (b−a)/(2m)</span></td>
+            <td><span class="math">−[(b−a) h⁴ / 180] f<sup>(4)</sup>(c)</span>，全局 O(h⁴)</td>
+            <td><strong>3</strong></td>
+          </tr>
+          <tr>
+            <td><strong>高斯求积（Gaussian, n 点）</strong></td>
+            <td>标准 <span class="math">[−1, 1]</span>：<span class="math">∑<sub>i=1</sub><sup>n</sup> c<sub>i</sub> f(x<sub>i</sub>)</span><br>一般 <span class="math">[a, b]</span>：<span class="math">((b−a)/2) ∑ c<sub>i</sub> f(((b−a)/2)x<sub>i</sub> + (a+b)/2)</span></td>
+            <td>节点取 n 次 Legendre 多项式 <span class="math">P<sub>n</sub>(x)</span> 的 n 个互异实根，误差含 <span class="math">f<sup>(2n)</sup>(c)</span></td>
+            <td><strong>2n − 1</strong>（2n 个自由度达到理论极限！）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>科特斯系数三大性质（Chp5.2）</h4>
+          <ul>
+            <li><strong>归一性</strong>：<span class="math">∑<sub>k=0</sub><sup>n</sup> C<sub>k</sub><sup>(n)</sup> = 1</span>（代 <span class="math">f(x)=1</span> 即证）。</li>
+            <li><strong>对称性</strong>：<span class="math">C<sub>k</sub><sup>(n)</sup> = C<sub>n−k</sub><sup>(n)</sup></span>（例 n=3：<span class="math">1/8, 3/8, 3/8, 1/8</span>）。</li>
+            <li><strong>稳定性临界</strong>：<span class="math">n ≤ 7</span> 全正稳定；<strong><span class="math">n ≥ 8</span> 出现负权重</strong>，舍入误差剧烈放大（故高阶改用复化低阶规则！）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>代数精度判定铁律（Degree of Precision）</h4>
+          <ul>
+            <li>定义：使求积误差<strong>恒为零</strong>的最高多项式次数 <span class="math">m</span>。</li>
+            <li>检验法：依次代入 <span class="math">f(x) = 1, x, x², x³, …</span>，直到 <strong>LHS ≠ RHS</strong>，前一个通过的次数即为代数精度。</li>
+            <li>Newton-Cotes 规律：奇数阶 <span class="math">n</span> 精度为 <strong>n</strong>；偶数阶 <span class="math">n</span> 因奇函数在对称区间积分为 0，精度跃升至 <strong>n + 1</strong>！</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>必背 Gauss-Legendre 节点与权重</h4>
+          <ul>
+            <li><strong>n = 1（精度 1）</strong>：<span class="math">x<sub>1</sub> = 0</span>，<span class="math">c<sub>1</sub> = 2</span> → <span class="math">2 f(0)</span>。</li>
+            <li><strong>n = 2（精度 3）</strong>：<span class="math">x<sub>1,2</sub> = ±1/√3 ≈ ±0.57735</span>，<span class="math">c<sub>1</sub> = c<sub>2</sub> = 1</span>。</li>
+            <li><strong>n = 3（精度 5）</strong>：<span class="math">x = 0, ±√(3/5) ≈ ±0.77460</span>，<span class="math">c = 8/9, 5/9, 5/9</span>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">四大高频考场陷阱（考前逐条排雷！）</span>
+        <ul style="margin:6px 0 0;padding-left:20px;">
+          <li><strong>陷阱 1 · 辛普森 <span class="math">h⁵/90</span> vs <span class="math">(b−a)⁵/2880</span></strong>：单段辛普森有 3 个点、2 段步长，所以 <span class="math">h = (b−a)/2</span>，代入得 <span class="math">h⁵/90 = (b−a)⁵ / (32 × 90) = (b−a)⁵ / 2880</span>！切忌把区间长度 <span class="math">b−a</span> 直接塞进 <span class="math">h⁵/90</span>（误差会错 32 倍）。</li>
+          <li><strong>陷阱 2 · 复化辛普森子区间数必须为偶数 <span class="math">2m</span></strong>：系数序列为 <span class="math">1, 4, 2, 4, …, 2, 4, 1</span>（奇数下标乘 4，内部偶数下标乘 2，首尾乘 1）。若是奇数个子区间无法直接套用！</li>
+          <li><strong>陷阱 3 · 高阶 Newton-Cotes 并非阶数越高越好</strong>：类似 Day 4 的 Runge 现象，当 <span class="math">n ≥ 8</span> 时 Cotes 权重变负导致数值不稳定，工程上永远优先用复化梯形/复化辛普森或高斯求积。</li>
+          <li><strong>陷阱 4 · 高斯求积区间变换漏乘雅可比系数 <span class="math">(b−a)/2</span></strong>：从 <span class="math">[a, b]</span> 换元 <span class="math">x = ((b−a)/2)t + (a+b)/2</span> 时，<span class="math">dx = ((b−a)/2) dt</span>，公式最外层千万别忘了乘以 <span class="math">(b−a)/2</span>！</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 4. Worked Exam Derivation Stepper -->
+    <section class="section-card">
+      <h2>3. 真题与核心例题逐行精讲步进器（Worked Derivation Stepper）</h2>
+      <p class="transition-in">一步步完整走完 2023-Autumn Q4(a) 全部 15 分真题、代数精度待定系数法（含课件印刷勘误排雷）以及 2 点高斯求积手算。</p>
+
+      <div class="callout callout-exam" style="margin-top:0;">
+        <span class="callout-title">2023-Autumn Q4(a) 原题数据表（h = 0.1，结果至少保留 4 位有效数字）</span>
+        <table class="data-table" style="margin:8px 0 0;background:#ffffff;">
+          <thead>
+            <tr><th>x</th><th>0.9</th><th>1.0</th><th>1.1</th><th>1.2</th><th>1.3</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>sin(x)</strong></td><td>0.7833</td><td>0.8414</td><td>0.8912</td><td>0.9320</td><td>0.9636</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="examStepper"></div>
+    </section>
+
+    <!-- 5. Spaced-Recall Flashcards -->
+    <section class="section-card">
+      <h2>4. 间隔复习与核心公式闭卷闪卡（Days 4–6 Spaced Recall）</h2>
+      <p class="transition-in">前 2 张跨天唤醒 Day 4 插值/样条与 Day 5 最小二乘/线性化，后 3 张锁定 Day 6 必背公式与误差界。</p>
+      <div id="day6Flashcards"></div>
+    </section>
+
+    <!-- 6. Anti-Clue Exam Quiz -->
+    <section class="section-card">
+      <h2>5. 防线索真题风格诊断测验（Mastery Gate ≥ 85%）</h2>
+      <p class="transition-in">6 道双语客观题全面覆盖 Chp5 全部高频考点与陷阱；全答完自动计分并写入学习总控台。</p>
+      <div id="day6Quiz"></div>
+    </section>
+
+    <!-- 7. Feynman & Exam Drill Check -->
+    <section class="section-card">
+      <h2>6. 费曼概念口述与手算实战检验（Feynman &amp; Transfer Drill）</h2>
+      <p class="transition-in">只有脱稿讲透原理并独立算出新题目，才算真正通过 Mastery Gate。</p>
+      <div id="day6Feynman"></div>
+
+      <div class="callout callout-tip" style="margin-top:16px;">
+        <span class="callout-title">一手权威参考与互动提醒</span>
+        本课全部定义、误差项与例题均核对自课程讲义 <code>Chp5.pdf</code>（基于 Timothy Sauer, <em>Numerical Analysis</em> Chapter 5）、<code>review_keypoints.pptx</code> (#13–#14) 与 <code>2023-CS417FZ-Autumn.pdf</code> Q4(a)。若对任何推导（如辛普森偶数阶对称抵消、待定系数求代数精度或高斯节点映射）存疑，请直接追问，不要带着模糊印象进入 Day 7！
+      </div>
+    </section>
+
+    <footer class="lesson-footer">
+      <a class="btn" href="./day05-least-squares-qr.html">← Day 5：最小二乘与 QR</a>
+      <a class="btn" href="../index.html">返回 7 天总控台</a>
+      <a class="btn btn-primary" href="./day07-odes-bvps-past-exams.html">下一站 Day 7：ODE 与 BVP 真题冲刺 →</a>
+    </footer>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* ================================================================
+         SANDBOX A: Truncation vs Rounding Error V-Curve (f(x)=e^x at x=0)
+         ================================================================ */
+      const diffCanvas = document.getElementById("diffCanvas");
+      const diffCtx = diffCanvas.getContext("2d");
+      const diffRuleEl = document.getElementById("diffRule");
+      const diffExpEl = document.getElementById("diffExp");
+      const diffExpValEl = document.getElementById("diffExpVal");
+      const diffReadoutEl = document.getElementById("diffReadout");
+      const diffResetBtn = document.getElementById("diffResetBtn");
+
+      const EPS = Number.EPSILON; // 2^-52 ≈ 2.220446e-16
+      const H_BEST_3 = Math.pow(3 * EPS, 1 / 3); // ≈ 8.733e-6
+
+      function fmtSci(v) {
+        if (!isFinite(v) || v === 0) return "0.00e+0";
+        return v.toExponential(2);
+      }
+
+      function evalDiffErrors(h) {
+        const d2 = (Math.exp(h) - 1.0) / h;
+        const d3 = (Math.exp(h) - Math.exp(-h)) / (2 * h);
+        const err2 = Math.abs(d2 - 1.0);
+        const err3 = Math.abs(d3 - 1.0);
+        const trunc3 = (h * h) / 6.0;
+        const round3 = EPS / h;
+        const trunc2 = h / 2.0;
+        const round2 = (2 * EPS) / h;
+        return {
+          err2: err2, err3: err3,
+          trunc3: trunc3, round3: round3, bound3: trunc3 + round3,
+          trunc2: trunc2, round2: round2, bound2: trunc2 + round2
+        };
+      }
+
+      function drawDiffCurve() {
+        const mode = diffRuleEl.value;
+        const p = parseFloat(diffExpEl.value);
+        diffExpValEl.textContent = p.toFixed(2);
+        const curH = Math.pow(10, -p);
+
+        const W = diffCanvas.width;
+        const H = diffCanvas.height;
+        const pad = { l: 74, r: 28, t: 30, b: 54 };
+        const pw = W - pad.l - pad.r;
+        const ph = H - pad.t - pad.b;
+
+        const minLogH = -14, maxLogH = -1;
+        const minLogE = -14, maxLogE = 0;
+
+        function mapX(logH) { return pad.l + ((logH - minLogH) / (maxLogH - minLogH)) * pw; }
+        function mapY(logE) {
+          const clamped = Math.max(minLogE, Math.min(maxLogE, logE));
+          return pad.t + ((maxLogE - clamped) / (maxLogE - minLogE)) * ph;
+        }
+
+        diffCtx.clearRect(0, 0, W, H);
+        diffCtx.fillStyle = "#ffffff";
+        diffCtx.fillRect(0, 0, W, H);
+
+        // Background zone tint: rounding-dominated vs truncation-dominated for 3-pt
+        const xOpt = mapX(Math.log10(H_BEST_3));
+        diffCtx.fillStyle = "rgba(185, 28, 28, 0.045)";
+        diffCtx.fillRect(pad.l, pad.t, xOpt - pad.l, ph);
+        diffCtx.fillStyle = "rgba(15, 118, 110, 0.045)";
+        diffCtx.fillRect(xOpt, pad.t, pad.l + pw - xOpt, ph);
+
+        // Gridlines & ticks
+        diffCtx.strokeStyle = "#e2e8f0";
+        diffCtx.lineWidth = 1;
+        diffCtx.font = "12px ui-monospace, Consolas, monospace";
+        diffCtx.fillStyle = "#475569";
+
+        diffCtx.textAlign = "center";
+        for (let xVal = -14; xVal <= -1; xVal += 1) {
+          const x = mapX(xVal);
+          diffCtx.beginPath();
+          diffCtx.moveTo(x, pad.t);
+          diffCtx.lineTo(x, pad.t + ph);
+          diffCtx.stroke();
+          if (xVal % 2 === 0 || xVal === -1 || xVal === -5) {
+            diffCtx.fillText("10^" + xVal, x, pad.t + ph + 18);
+          }
+        }
+        diffCtx.textAlign = "right";
+        for (let yVal = -14; yVal <= 0; yVal += 2) {
+          const y = mapY(yVal);
+          diffCtx.beginPath();
+          diffCtx.moveTo(pad.l, y);
+          diffCtx.lineTo(pad.l + pw, y);
+          diffCtx.stroke();
+          diffCtx.fillText("10^" + yVal, pad.l - 8, y + 4);
+        }
+
+        // Axes border
+        diffCtx.strokeStyle = "#94a3b8";
+        diffCtx.lineWidth = 1.5;
+        diffCtx.beginPath();
+        diffCtx.moveTo(pad.l, pad.t);
+        diffCtx.lineTo(pad.l, pad.t + ph);
+        diffCtx.lineTo(pad.l + pw, pad.t + ph);
+        diffCtx.stroke();
+
+        // Axis labels
+        diffCtx.fillStyle = "#0f172a";
+        diffCtx.font = "600 12.5px -apple-system, 'Microsoft YaHei', sans-serif";
+        diffCtx.textAlign = "center";
+        diffCtx.fillText("步长 h（对数坐标）   ← 舍入误差主导 (ε_mach / h)   |   截断误差主导 (O(h) / O(h²)) →", pad.l + pw / 2, H - 10);
+
+        diffCtx.save();
+        diffCtx.translate(18, pad.t + ph / 2);
+        diffCtx.rotate(-Math.PI / 2);
+        diffCtx.fillText("绝对误差 |f'(0) − 近似值|", 0, 0);
+        diffCtx.restore();
+
+        // Sample points for curves
+        const samples = [];
+        for (let k = 0; k <= 130; k++) {
+          const lh = minLogH + (k / 130) * (maxLogH - minLogH);
+          const hh = Math.pow(10, lh);
+          const r = evalDiffErrors(hh);
+          samples.push({ lh: lh, r: r });
+        }
+
+        function plotSeries(getVal, color, width, dash) {
+          diffCtx.save();
+          diffCtx.strokeStyle = color;
+          diffCtx.lineWidth = width;
+          if (dash) diffCtx.setLineDash(dash);
+          diffCtx.beginPath();
+          let started = false;
+          for (let i = 0; i < samples.length; i++) {
+            const v = Math.max(1e-14, getVal(samples[i].r));
+            const x = mapX(samples[i].lh);
+            const y = mapY(Math.log10(v));
+            if (!started) { diffCtx.moveTo(x, y); started = true; }
+            else diffCtx.lineTo(x, y);
+          }
+          diffCtx.stroke();
+          diffCtx.restore();
+        }
+
+        if (mode === "both" || mode === "forward") {
+          plotSeries(function (r) { return r.bound2; }, "rgba(180, 83, 9, 0.45)", 1.5, [5, 4]);
+          plotSeries(function (r) { return r.err2; }, "#b45309", 2.2, null);
+        }
+        if (mode === "both" || mode === "centered") {
+          plotSeries(function (r) { return r.bound3; }, "rgba(15, 118, 110, 0.5)", 1.5, [5, 4]);
+          plotSeries(function (r) { return r.err3; }, "#0f766e", 2.6, null);
+
+          // Highlight h_best marker
+          diffCtx.save();
+          diffCtx.strokeStyle = "#047857";
+          diffCtx.lineWidth = 1.4;
+          diffCtx.setLineDash([4, 4]);
+          diffCtx.beginPath();
+          diffCtx.moveTo(xOpt, pad.t);
+          diffCtx.lineTo(xOpt, pad.t + ph);
+          diffCtx.stroke();
+          diffCtx.restore();
+
+          diffCtx.fillStyle = "#ecfdf5";
+          diffCtx.strokeStyle = "#047857";
+          diffCtx.lineWidth = 1;
+          diffCtx.fillRect(xOpt - 78, pad.t + 6, 156, 22);
+          diffCtx.strokeRect(xOpt - 78, pad.t + 6, 156, 22);
+          diffCtx.fillStyle = "#047857";
+          diffCtx.font = "600 12px -apple-system, 'Microsoft YaHei', sans-serif";
+          diffCtx.textAlign = "center";
+          diffCtx.fillText("h_best ≈ 8.73×10⁻⁶", xOpt, pad.t + 21);
+        }
+
+        // Current h cursor line & dots
+        const curLogH = -p;
+        const cx = mapX(curLogH);
+        const curRes = evalDiffErrors(curH);
+
+        diffCtx.save();
+        diffCtx.strokeStyle = "#334155";
+        diffCtx.lineWidth = 1.6;
+        diffCtx.setLineDash([3, 3]);
+        diffCtx.beginPath();
+        diffCtx.moveTo(cx, pad.t);
+        diffCtx.lineTo(cx, pad.t + ph);
+        diffCtx.stroke();
+        diffCtx.restore();
+
+        if (mode === "both" || mode === "forward") {
+          const cy2 = mapY(Math.log10(Math.max(1e-14, curRes.err2)));
+          diffCtx.fillStyle = "#b45309";
+          diffCtx.beginPath();
+          diffCtx.arc(cx, cy2, 5.5, 0, Math.PI * 2);
+          diffCtx.fill();
+          diffCtx.strokeStyle = "#ffffff";
+          diffCtx.lineWidth = 1.8;
+          diffCtx.stroke();
+        }
+        if (mode === "both" || mode === "centered") {
+          const cy3 = mapY(Math.log10(Math.max(1e-14, curRes.err3)));
+          diffCtx.fillStyle = "#0f766e";
+          diffCtx.beginPath();
+          diffCtx.arc(cx, cy3, 6, 0, Math.PI * 2);
+          diffCtx.fill();
+          diffCtx.strokeStyle = "#ffffff";
+          diffCtx.lineWidth = 1.8;
+          diffCtx.stroke();
+        }
+
+        // Legend box (top-left inside plot)
+        const legX = pad.l + 12, legY = pad.t + 34;
+        diffCtx.fillStyle = "rgba(255,255,255,0.92)";
+        diffCtx.strokeStyle = "#cbd5e1";
+        diffCtx.lineWidth = 1;
+        diffCtx.fillRect(legX, legY, 240, 62);
+        diffCtx.strokeRect(legX, legY, 240, 62);
+
+        diffCtx.font = "12px -apple-system, 'Microsoft YaHei', sans-serif";
+        diffCtx.textAlign = "left";
+        diffCtx.fillStyle = "#0f766e";
+        diffCtx.fillRect(legX + 10, legY + 13, 18, 3);
+        diffCtx.fillStyle = "#0f172a";
+        diffCtx.fillText("3-Point Centered 实测（虚线=理论界）", legX + 34, legY + 19);
+
+        diffCtx.fillStyle = "#b45309";
+        diffCtx.fillRect(legX + 10, legY + 38, 18, 3);
+        diffCtx.fillStyle = "#0f172a";
+        diffCtx.fillText("2-Point Forward 实测（虚线=理论界）", legX + 34, legY + 44);
+
+        // Live pills
+        let regime = "";
+        if (p < 4.3) regime = "截断误差主导（可继续减小 h）";
+        else if (p <= 5.8) regime = "✓ 接近 3-pt 最优拐点 h_best ≈ 10⁻⁵";
+        else regime = "⚠ 舍入误差主导（相近数相减被 1/h 放大！）";
+
+        diffReadoutEl.innerHTML =
+          '<span class="pill">h = ' + fmtSci(curH) + '</span>' +
+          '<span class="pill">3-pt 截断界 h²/6 = ' + fmtSci(curRes.trunc3) + '</span>' +
+          '<span class="pill">3-pt 舍入界 ε/h = ' + fmtSci(curRes.round3) + '</span>' +
+          '<span class="pill" style="border-color:#5eead4;color:#0f766e;">3-pt 实测误差 = ' + fmtSci(curRes.err3) + '</span>' +
+          '<span class="pill" style="border-color:#fcd34d;color:#b45309;">2-pt 实测误差 = ' + fmtSci(curRes.err2) + '</span>' +
+          '<span class="pill"><strong>诊断：</strong>' + regime + '</span>';
+      }
+
+      diffRuleEl.addEventListener("change", drawDiffCurve);
+      diffExpEl.addEventListener("input", drawDiffCurve);
+      diffResetBtn.addEventListener("click", function () {
+        diffRuleEl.value = "both";
+        diffExpEl.value = "5";
+        drawDiffCurve();
+      });
+      drawDiffCurve();
+
+      /* ================================================================
+         SANDBOX B: Composite Trapezoid vs Simpson vs Gaussian Quadrature
+         ================================================================ */
+      const intCanvas = document.getElementById("intCanvas");
+      const intCtx = intCanvas.getContext("2d");
+      const intFuncEl = document.getElementById("intFunc");
+      const intRuleEl = document.getElementById("intRule");
+      const intCountEl = document.getElementById("intCount");
+      const intCountLabelEl = document.getElementById("intCountLabel");
+      const intReadoutEl = document.getElementById("intReadout");
+      const intResetBtn = document.getElementById("intResetBtn");
+
+      const INT_FUNCS = {
+        sin_exam: {
+          name: "sin(x)", a: 1.0, b: 1.2,
+          f: function (x) { return Math.sin(x); },
+          exact: Math.cos(1.0) - Math.cos(1.2),
+          maxD2: Math.sin(1.2),
+          maxD4: Math.sin(1.2),
+          maxD6: Math.sin(1.2),
+          yMin: 0.0, yMax: 1.08
+        },
+        invx: {
+          name: "1/x", a: 1.0, b: 2.0,
+          f: function (x) { return 1.0 / x; },
+          exact: Math.log(2),
+          maxD2: 2.0,
+          maxD4: 24.0,
+          maxD6: 720.0,
+          yMin: 0.0, yMax: 1.15
+        },
+        exp: {
+          name: "eˣ", a: 0.0, b: 1.0,
+          f: function (x) { return Math.exp(x); },
+          exact: Math.E - 1.0,
+          maxD2: Math.E,
+          maxD4: Math.E,
+          maxD6: Math.E,
+          yMin: 0.0, yMax: 2.95
+        },
+        x4: {
+          name: "x⁴", a: -1.0, b: 1.0,
+          f: function (x) { return x * x * x * x; },
+          exact: 0.4,
+          maxD2: 12.0,
+          maxD4: 24.0,
+          maxD6: 0.0,
+          yMin: -0.1, yMax: 1.15
+        }
+      };
+
+      const GAUSS_RULES = {
+        1: { xs: [0.0], ws: [2.0], prec: 1, cFactor: function (L) { return Math.pow(L, 3) / 24.0; }, dKey: "maxD2" },
+        2: { xs: [-1 / Math.sqrt(3), 1 / Math.sqrt(3)], ws: [1.0, 1.0], prec: 3, cFactor: function (L) { return Math.pow(L, 5) / 4320.0; }, dKey: "maxD4" },
+        3: { xs: [-Math.sqrt(3 / 5), 0.0, Math.sqrt(3 / 5)], ws: [5 / 9, 8 / 9, 5 / 9], prec: 5, cFactor: function (L) { return Math.pow(L, 7) / 2016000.0; }, dKey: "maxD6" }
+      };
+
+      function syncIntSliderBounds() {
+        const rule = intRuleEl.value;
+        let val = parseInt(intCountEl.value, 10);
+        if (rule === "gauss") {
+          intCountEl.min = "1";
+          intCountEl.max = "3";
+          if (val > 3) val = 2;
+          if (val < 1) val = 1;
+          intCountEl.value = String(val);
+        } else {
+          intCountEl.min = "1";
+          intCountEl.max = "10";
+          if (val > 10) val = 10;
+          if (val < 1) val = 1;
+          intCountEl.value = String(val);
+        }
+      }
+
+      function lagrangeEval(xs, ys, x) {
+        let sum = 0;
+        for (let i = 0; i < xs.length; i++) {
+          let li = 1;
+          for (let j = 0; j < xs.length; j++) {
+            if (j !== i) li *= (x - xs[j]) / (xs[i] - xs[j]);
+          }
+          sum += ys[i] * li;
+        }
+        return sum;
+      }
+
+      function drawIntegration() {
+        const fn = INT_FUNCS[intFuncEl.value];
+        const rule = intRuleEl.value;
+        const count = parseInt(intCountEl.value, 10);
+        const a = fn.a, b = fn.b, L = b - a;
+
+        if (rule === "trap") {
+          intCountLabelEl.textContent = "梯形子区间数 m = " + count + "（h = " + (L / count).toFixed(4) + "）";
+        } else if (rule === "simp") {
+          intCountLabelEl.textContent = "辛普森面板数 m = " + count + "（总子区间 2m = " + (2 * count) + "，h = " + (L / (2 * count)).toFixed(4) + "）";
+        } else {
+          intCountLabelEl.textContent = "高斯节点数 n = " + count + "（代数精度 2n−1 = " + (2 * count - 1) + "）";
+        }
+
+        const W = intCanvas.width;
+        const H = intCanvas.height;
+        const pad = { l: 64, r: 28, t: 30, b: 48 };
+        const pw = W - pad.l - pad.r;
+        const ph = H - pad.t - pad.b;
+
+        function mapX(x) { return pad.l + ((x - a) / L) * pw; }
+        function mapY(y) { return pad.t + ((fn.yMax - y) / (fn.yMax - fn.yMin)) * ph; }
+        const yZero = mapY(0);
+
+        intCtx.clearRect(0, 0, W, H);
+        intCtx.fillStyle = "#ffffff";
+        intCtx.fillRect(0, 0, W, H);
+
+        // Grid & ticks
+        intCtx.strokeStyle = "#e2e8f0";
+        intCtx.lineWidth = 1;
+        intCtx.font = "12px ui-monospace, Consolas, monospace";
+        intCtx.fillStyle = "#475569";
+
+        intCtx.textAlign = "center";
+        for (let i = 0; i <= 4; i++) {
+          const xv = a + (i / 4) * L;
+          const px = mapX(xv);
+          intCtx.beginPath();
+          intCtx.moveTo(px, pad.t);
+          intCtx.lineTo(px, pad.t + ph);
+          intCtx.stroke();
+          intCtx.fillText(xv.toFixed(2), px, pad.t + ph + 18);
+        }
+        intCtx.textAlign = "right";
+        for (let i = 0; i <= 4; i++) {
+          const yv = fn.yMin + (i / 4) * (fn.yMax - fn.yMin);
+          const py = mapY(yv);
+          intCtx.beginPath();
+          intCtx.moveTo(pad.l, py);
+          intCtx.lineTo(pad.l + pw, py);
+          intCtx.stroke();
+          intCtx.fillText(yv.toFixed(2), pad.l - 8, py + 4);
+        }
+
+        // Compute approximation, bound, and draw rule geometry
+        let approx = 0;
+        let bound = 0;
+        let prec = 1;
+
+        if (rule === "trap") {
+          const h = L / count;
+          prec = 1;
+          bound = (L * h * h / 12.0) * fn.maxD2;
+          let s = 0.5 * (fn.f(a) + fn.f(b));
+          for (let i = 0; i < count; i++) {
+            const x0 = a + i * h, x1 = x0 + h;
+            const y0 = fn.f(x0), y1 = fn.f(x1);
+            if (i > 0) s += y0;
+            // Shaded trapezoid
+            intCtx.fillStyle = "rgba(15, 118, 110, 0.18)";
+            intCtx.beginPath();
+            intCtx.moveTo(mapX(x0), yZero);
+            intCtx.lineTo(mapX(x0), mapY(y0));
+            intCtx.lineTo(mapX(x1), mapY(y1));
+            intCtx.lineTo(mapX(x1), yZero);
+            intCtx.closePath();
+            intCtx.fill();
+
+            intCtx.strokeStyle = "#0f766e";
+            intCtx.lineWidth = 2;
+            intCtx.beginPath();
+            intCtx.moveTo(mapX(x0), mapY(y0));
+            intCtx.lineTo(mapX(x1), mapY(y1));
+            intCtx.stroke();
+
+            intCtx.strokeStyle = "rgba(15, 118, 110, 0.45)";
+            intCtx.lineWidth = 1;
+            intCtx.beginPath();
+            intCtx.moveTo(mapX(x0), yZero);
+            intCtx.lineTo(mapX(x0), mapY(y0));
+            intCtx.stroke();
+          }
+          approx = h * s;
+          // Nodes
+          for (let i = 0; i <= count; i++) {
+            const xi = a + i * h;
+            intCtx.fillStyle = "#0f766e";
+            intCtx.beginPath();
+            intCtx.arc(mapX(xi), mapY(fn.f(xi)), 4.5, 0, Math.PI * 2);
+            intCtx.fill();
+          }
+        } else if (rule === "simp") {
+          const panels = count;
+          const nSub = 2 * panels;
+          const h = L / nSub;
+          prec = 3;
+          bound = (L * Math.pow(h, 4) / 180.0) * fn.maxD4;
+          let sum = fn.f(a) + fn.f(b);
+          for (let i = 1; i < nSub; i++) {
+            sum += (i % 2 === 1 ? 4 : 2) * fn.f(a + i * h);
+          }
+          approx = (h / 3.0) * sum;
+
+          // Draw parabolic Simpson arc for each panel [x_{2k}, x_{2k+2}]
+          for (let k = 0; k < panels; k++) {
+            const x0 = a + (2 * k) * h;
+            const x1 = x0 + h;
+            const x2 = x0 + 2 * h;
+            const xs = [x0, x1, x2];
+            const ys = [fn.f(x0), fn.f(x1), fn.f(x2)];
+
+            intCtx.fillStyle = "rgba(4, 120, 87, 0.17)";
+            intCtx.beginPath();
+            intCtx.moveTo(mapX(x0), yZero);
+            const steps = 36;
+            for (let s = 0; s <= steps; s++) {
+              const x = x0 + (s / steps) * (x2 - x0);
+              const y = lagrangeEval(xs, ys, x);
+              intCtx.lineTo(mapX(x), mapY(y));
+            }
+            intCtx.lineTo(mapX(x2), yZero);
+            intCtx.closePath();
+            intCtx.fill();
+
+            intCtx.strokeStyle = "#047857";
+            intCtx.lineWidth = 2.1;
+            intCtx.beginPath();
+            for (let s = 0; s <= steps; s++) {
+              const x = x0 + (s / steps) * (x2 - x0);
+              const y = lagrangeEval(xs, ys, x);
+              if (s === 0) intCtx.moveTo(mapX(x), mapY(y));
+              else intCtx.lineTo(mapX(x), mapY(y));
+            }
+            intCtx.stroke();
+
+            // Panel vertical boundary
+            intCtx.save();
+            intCtx.strokeStyle = "rgba(4, 120, 87, 0.45)";
+            intCtx.setLineDash([4, 3]);
+            intCtx.beginPath();
+            intCtx.moveTo(mapX(x0), yZero);
+            intCtx.lineTo(mapX(x0), mapY(ys[0]));
+            intCtx.stroke();
+            intCtx.restore();
+          }
+          // Draw nodes: odd nodes (weight 4) amber, even nodes (weight 1 or 2) emerald
+          for (let i = 0; i <= nSub; i++) {
+            const xi = a + i * h;
+            intCtx.fillStyle = (i % 2 === 1) ? "#b45309" : "#047857";
+            intCtx.beginPath();
+            intCtx.arc(mapX(xi), mapY(fn.f(xi)), 4.5, 0, Math.PI * 2);
+            intCtx.fill();
+          }
+        } else {
+          // Gaussian Quadrature
+          const g = GAUSS_RULES[count];
+          prec = g.prec;
+          bound = g.cFactor(L) * fn[g.dKey];
+          const mappedXs = [];
+          const mappedYs = [];
+          let sum = 0;
+          for (let i = 0; i < g.xs.length; i++) {
+            const tx = 0.5 * L * g.xs[i] + 0.5 * (a + b);
+            const ty = fn.f(tx);
+            mappedXs.push(tx);
+            mappedYs.push(ty);
+            sum += g.ws[i] * ty;
+          }
+          approx = 0.5 * L * sum;
+
+          // Draw Lagrange interpolating polynomial Q(x) through the Gauss nodes (Chp5.5 p.51-52)
+          intCtx.fillStyle = "rgba(180, 83, 9, 0.16)";
+          intCtx.beginPath();
+          intCtx.moveTo(mapX(a), yZero);
+          const steps = 120;
+          for (let s = 0; s <= steps; s++) {
+            const x = a + (s / steps) * L;
+            const y = lagrangeEval(mappedXs, mappedYs, x);
+            intCtx.lineTo(mapX(x), mapY(y));
+          }
+          intCtx.lineTo(mapX(b), yZero);
+          intCtx.closePath();
+          intCtx.fill();
+
+          intCtx.strokeStyle = "#b45309";
+          intCtx.lineWidth = 2.2;
+          intCtx.beginPath();
+          for (let s = 0; s <= steps; s++) {
+            const x = a + (s / steps) * L;
+            const y = lagrangeEval(mappedXs, mappedYs, x);
+            if (s === 0) intCtx.moveTo(mapX(x), mapY(y));
+            else intCtx.lineTo(mapX(x), mapY(y));
+          }
+          intCtx.stroke();
+
+          // Stems & node badges
+          for (let i = 0; i < mappedXs.length; i++) {
+            const px = mapX(mappedXs[i]);
+            const py = mapY(mappedYs[i]);
+            intCtx.save();
+            intCtx.strokeStyle = "#b45309";
+            intCtx.lineWidth = 1.6;
+            intCtx.setLineDash([4, 3]);
+            intCtx.beginPath();
+            intCtx.moveTo(px, yZero);
+            intCtx.lineTo(px, py);
+            intCtx.stroke();
+            intCtx.restore();
+
+            intCtx.fillStyle = "#b45309";
+            intCtx.beginPath();
+            intCtx.arc(px, py, 6, 0, Math.PI * 2);
+            intCtx.fill();
+            intCtx.strokeStyle = "#ffffff";
+            intCtx.lineWidth = 1.8;
+            intCtx.stroke();
+
+            intCtx.fillStyle = "#0f172a";
+            intCtx.font = "600 12px ui-monospace, Consolas, monospace";
+            intCtx.textAlign = "center";
+            const labelY = Math.max(pad.t + 16, py - 12);
+            intCtx.fillText("x" + (i + 1) + "=" + mappedXs[i].toFixed(3), px, labelY);
+          }
+        }
+
+        // Exact function curve on top
+        intCtx.strokeStyle = "#0f172a";
+        intCtx.lineWidth = 2.5;
+        intCtx.beginPath();
+        for (let s = 0; s <= 180; s++) {
+          const x = a + (s / 180) * L;
+          const px = mapX(x);
+          const py = mapY(fn.f(x));
+          if (s === 0) intCtx.moveTo(px, py);
+          else intCtx.lineTo(px, py);
+        }
+        intCtx.stroke();
+
+        // Axes & x-axis zero line
+        intCtx.strokeStyle = "#94a3b8";
+        intCtx.lineWidth = 1.5;
+        intCtx.beginPath();
+        intCtx.moveTo(pad.l, pad.t);
+        intCtx.lineTo(pad.l, pad.t + ph);
+        intCtx.lineTo(pad.l + pw, pad.t + ph);
+        intCtx.stroke();
+        if (fn.yMin < 0) {
+          intCtx.strokeStyle = "#64748b";
+          intCtx.lineWidth = 1;
+          intCtx.beginPath();
+          intCtx.moveTo(pad.l, yZero);
+          intCtx.lineTo(pad.l + pw, yZero);
+          intCtx.stroke();
+        }
+
+        // Caption label inside canvas
+        intCtx.fillStyle = "#0f172a";
+        intCtx.font = "600 12.5px -apple-system, 'Microsoft YaHei', sans-serif";
+        intCtx.textAlign = "center";
+        const caption = rule === "trap"
+          ? "黑色实线 = 原函数 " + fn.name + "   |   青色折线 = 分段线性梯形近似"
+          : (rule === "simp"
+            ? "黑色实线 = 原函数 " + fn.name + "   |   绿色弧线 = 抛物线近似（橙点权重 4，绿点权重 2/1）"
+            : "黑色实线 = 原函数 " + fn.name + "   |   橙色曲线 = 过 Legendre 节点的插值多项式 Q(x)");
+        intCtx.fillText(caption, pad.l + pw / 2, H - 10);
+
+        const trueErr = Math.abs(fn.exact - approx);
+        const exactZero = trueErr < 1e-14;
+        intReadoutEl.innerHTML =
+          '<span class="pill">精确积分 = ' + fn.exact.toFixed(7) + '</span>' +
+          '<span class="pill">数值近似 = ' + approx.toFixed(7) + '</span>' +
+          '<span class="pill" style="border-color:' + (exactZero ? '#6ee7b7;color:#047857' : '#fcd34d;color:#b45309') + ';">真实误差 = ' + (exactZero ? '0（代数精确！）' : fmtSci(trueErr)) + '</span>' +
+          '<span class="pill">理论误差界 ≤ ' + (bound === 0 ? '0' : fmtSci(bound)) + '</span>' +
+          '<span class="pill" style="border-color:#5eead4;color:#0f766e;"><strong>代数精度 = ' + prec + '</strong></span>';
+      }
+
+      intFuncEl.addEventListener("change", drawIntegration);
+      intRuleEl.addEventListener("change", function () { syncIntSliderBounds(); drawIntegration(); });
+      intCountEl.addEventListener("input", drawIntegration);
+      intResetBtn.addEventListener("click", function () {
+        intFuncEl.value = "sin_exam";
+        intRuleEl.value = "simp";
+        syncIntSliderBounds();
+        intCountEl.value = "1";
+        drawIntegration();
+      });
+      syncIntSliderBounds();
+      drawIntegration();
+
+      /* ================================================================
+         WORKED EXAM DERIVATION STEPPER (5 Steps)
+         ================================================================ */
+      CourseEngine.initStepper("examStepper", [
+        {
+          label: "Q4a(i) 一阶导与误差",
+          title: "2023-Autumn Q4(a)(i)：三点中心公式求 sin'(1.1) 并估计误差（9 Marks）",
+          html:
+            '<p><strong>1. 代入三点中心一阶导公式（h = 0.1）：</strong></p>' +
+            '<div class="formula-box">sin\'(1.1) ≈ [sin(1.2) − sin(1.0)] / (2 × 0.1) = (0.9320 − 0.8414) / 0.2 = 0.0906 / 0.2 = <strong>0.4530</strong></div>' +
+            '<p>（核对真值：<span class="math">cos(1.1) ≈ 0.4536</span>，真实误差约 <span class="math">0.0006</span>。）</p>' +
+            '<p><strong>2. 截断误差估计（满分必须写清区间与导数阶！）：</strong></p>' +
+            '<ul>' +
+              '<li><span class="math">f(x) = sin(x) ⇒ f\'\'\'(x) = −cos(x)</span>，截断误差 <span class="math">E<sub>T</sub> = −(h²/6) f\'\'\'(c) = (h²/6) cos(c)</span>，其中 <span class="math">c ∈ (1.0, 1.2)</span>。</li>' +
+              '<li><strong>紧误差界（推荐）</strong>：因 <span class="math">cos(x)</span> 在 <span class="math">[1.0, 1.2]</span> 递减，<span class="math">|E<sub>T</sub>| ≤ (0.1² / 6) · cos(1.0) = (0.01 / 6) × 0.540302 ≈ <strong>0.0009005</strong></span>。</li>' +
+              '<li><strong>保守通用界</strong>：若用 <span class="math">|cos(c)| ≤ 1</span>，得 <span class="math">|E<sub>T</sub>| ≤ 0.01 / 6 ≈ <strong>0.001667</strong></span>（同样严格成立）。</li>' +
+              '<li><strong>附：数表舍入误差界</strong>：4 位小数表误差 <span class="math">|ε| ≤ 0.00005</span>，经差分放大 <span class="math">|E<sub>R</sub>| ≤ (2 × 0.00005) / 0.2 = <strong>0.0005</strong></span>，总误差界 <span class="math">≤ 0.00140</span>。</li>' +
+            '</ul>'
+        },
+        {
+          label: "Q4a(ii) 二阶导与放大",
+          title: "2023-Autumn Q4(a)(ii)：三点中心公式求 sin''(1.2)（3 Marks）",
+          html:
+            '<p><strong>1. 代入三点中心二阶导公式（h = 0.1，以 x = 1.2 为中心取 1.1, 1.2, 1.3）：</strong></p>' +
+            '<div class="formula-box">sin\'\'(1.2) ≈ [sin(1.1) − 2 sin(1.2) + sin(1.3)] / (0.1)² = (0.8912 − 2 × 0.9320 + 0.9636) / 0.01 = −0.0092 / 0.01 = <strong>−0.9200</strong></div>' +
+            '<p><strong>2. 误差拆解与 Day 7 预告：</strong></p>' +
+            '<ul>' +
+              '<li>真值 <span class="math">−sin(1.2) ≈ −0.9320</span>，实测误差 <span class="math">0.0120</span>。</li>' +
+              '<li>为何截断误差仅 <span class="math">(h²/12)sin(1.3) ≈ 0.0008</span>，真实误差却大 15 倍？因为 4 位小数表的舍入误差 <span class="math">0.0001</span> 被 <span class="math">1/h² = 100</span> 剧烈放大（舍入界 <span class="math">4×5×10<sup>−5</sup>/0.01 = 0.0200</span>）！</li>' +
+              '<li><strong>衔接 Day 7</strong>：记住系数模板 <span class="math">(y<sub>i−1</sub> − 2y<sub>i</sub> + y<sub>i+1</sub>) / h²</span>，明天求解二阶边值问题（BVP）组装三对角矩阵 <span class="math">Ax = b</span> 全靠它！</li>' +
+            '</ul>'
+        },
+        {
+          label: "Q4a(iii) 辛普森积分",
+          title: "2023-Autumn Q4(a)(iii)：辛普森公式求 ∫ sin(x)dx on [1.0, 1.2]（3 Marks）",
+          html:
+            '<p><strong>1. 确定步长与三节点：</strong> 区间 <span class="math">[1.0, 1.2]</span> 长度 <span class="math">b − a = 0.2</span>，中点为 <span class="math">1.1</span>，故步长 <span class="math">h = (1.2 − 1.0) / 2 = 0.1</span>。</p>' +
+            '<div class="formula-box">∫<sub>1.0</sub><sup>1.2</sup> sin(x)dx ≈ (0.1 / 3) [sin(1.0) + 4 sin(1.1) + sin(1.2)]<br>' +
+            '= (0.1 / 3) [0.8414 + 4 × 0.8912 + 0.9320] = (0.1 / 3) × 5.3382 = <strong>0.17794 → 0.1779</strong>（4 位有效数字）</div>' +
+            '<p><strong>2. 精确核对与双形式误差界检验：</strong></p>' +
+            '<ul>' +
+              '<li>解析真值：<span class="math">[−cos x]<sub>1.0</sub><sup>1.2</sup> = cos(1.0) − cos(1.2) ≈ 0.540302 − 0.362358 = <strong>0.177945</strong></span>，吻合到小数点后第 5 位！</li>' +
+              '<li>误差界验证：<span class="math">(h⁵ / 90) sin(1.2) = (10<sup>−5</sup> / 90) × 0.9320 ≈ 1.04 × 10<sup>−7</sup></span>；等价写成 <span class="math">((b−a)⁵ / 2880) sin(1.2) = (0.00032 / 2880) × 0.9320 ≈ 1.04 × 10<sup>−7</sup></span>，两者严格相等！</li>' +
+            '</ul>'
+        },
+        {
+          label: "代数精度与待定系数",
+          title: "代数精度检验（含 Chp5 课件印刷勘误排雷）+ HW 5.2 待定系数法",
+          html:
+            '<p><strong>Part A · 课件 Example 1（Chp5 p.30）重大勘误提醒：</strong></p>' +
+            '<ul>' +
+              '<li>课件原题印作 <span class="math">∫<sub>−1</sub><sup>1</sup> f(x)dx ≈ (1/2)f(−1) + f(0) + (1/2)f(2)</span>，但紧接着解 <span class="math">f(x)=x</span> 时写了“右端 = 0”、<span class="math">f(x)=x²</span> 时写了“右端 = 1”——可见<strong>课件原意是右端点 <span class="math">f(1)</span></strong>（即 2 段复化梯形）。</li>' +
+              '<li><strong>若是 <span class="math">f(1)</span></strong>：<span class="math">f=1</span>（2=2 ✓）、<span class="math">f=x</span>（0=0 ✓）、<span class="math">f=x²</span>（2/3 ≠ 1 ✗）⇒ <strong>代数精度 = 1</strong>。</li>' +
+              '<li><strong>若考卷照抄 <span class="math">f(2)</span></strong>：<span class="math">f=1</span>（2=2 ✓），但 <span class="math">f=x</span> 时右端 <span class="math">−1/2 + 0 + 1 = +1/2 ≠ 0</span> 立刻失败 ⇒ 严格按字面<strong>代数精度 = 0</strong>！考场务必按卷面节点老实代入检验。</li>' +
+            '</ul>' +
+            '<p><strong>Part B · Homework 5.2 Q1(a) 待定系数求最高代数精度：</strong> 求 <span class="math">A, B, x<sub>1</sub></span> 使 <span class="math">∫<sub>−h</sub><sup>h</sup> f(x)dx ≈ A f(−h) + B f(x<sub>1</sub>)</span> 精度最高。</p>' +
+            '<div class="formula-box">3 个未知数 → 令 f = 1, x, x² 精确成立：<br>' +
+            '① A + B = 2h； ② −Ah + B x<sub>1</sub> = 0； ③ A h² + B x<sub>1</sub>² = 2h³ / 3。<br>' +
+            '由 ② 得 Ah = B x<sub>1</sub>，代入 ③ 得 B x<sub>1</sub>(h + x<sub>1</sub>) = 2h³/3；由 ①② 得 B(h + x<sub>1</sub>) = 2h² ⇒ <strong>x<sub>1</sub> = h/3, B = 3h/2, A = h/2</strong>。</div>' +
+            '<p>再测 <span class="math">f(x) = x³</span>：左端 = <span class="math">0</span>，右端 = <span class="math">(h/2)(−h³) + (3h/2)(h³/27) = −4h⁴/9 ≠ 0</span> ⇒ 最高代数精度 = <strong>2</strong>！</p>'
+        },
+        {
+          label: "2 点高斯求积 [1,2]",
+          title: "2 点高斯-勒让德求积手算 ∫₁² (1/x) dx（仅 2 个点超越 3 点辛普森！）",
+          html:
+            '<p><strong>1. 区间变换 <span class="math">[1, 2] → [−1, 1]</span>（记住外乘雅可比 <span class="math">(b−a)/2</span>）：</strong></p>' +
+            '<div class="formula-box">x = ((2 − 1)/2) t + (1 + 2)/2 = 0.5 t + 1.5，dx = 0.5 dt<br>' +
+            '∫<sub>1</sub><sup>2</sup> (1/x) dx ≈ 0.5 · [ 1 · f(1.5 − 1/(2√3)) + 1 · f(1.5 + 1/(2√3)) ]</div>' +
+            '<p><strong>2. 计算节点与求积（精确分数化简！）：</strong></p>' +
+            '<ul>' +
+              '<li><span class="math">x<sub>1</sub> = 1.5 − 0.288675 = 1.211325</span>，<span class="math">x<sub>2</sub> = 1.5 + 0.288675 = 1.788675</span>。</li>' +
+              '<li>巧算：<span class="math">x<sub>1</sub> + x<sub>2</sub> = 3</span>，<span class="math">x<sub>1</sub> x<sub>2</sub> = 9/4 − 1/12 = 13/6</span> ⇒ <span class="math">0.5 · (x<sub>1</sub>+x<sub>2</sub>)/(x<sub>1</sub>x<sub>2</sub>) = 0.5 × 3 / (13/6) = <strong>9/13 ≈ 0.692308</strong></span>。</li>' +
+              '<li><strong>威力对比</strong>：真值 <span class="math">ln 2 ≈ 0.693147</span>。2 点高斯误差仅 <strong>8.39 × 10<sup>−4</sup></strong>，竟然胜过用 3 个点的单段辛普森（<span class="math">25/36 ≈ 0.694444</span>，误差 <strong>1.30 × 10<sup>−3</sup></strong>）！</li>' +
+            '</ul>'
+        }
+      ]);
+
+      /* ================================================================
+         SPACED-RECALL FLASHCARDS (5 Cards: 2 Days 4-5 + 3 Day 6)
+         ================================================================ */
+      CourseEngine.initFlashcards("day6Flashcards", [
+        {
+          tag: "Day 4 间隔复习 · Chp3",
+          q: "什么是 Runge 龙格振荡现象？为什么自然三次样条（Natural Cubic Spline）能彻底避免它，并写出其两条边界条件。",
+          a: "对等距节点做高次全局多项式插值时，端点附近插值误差呈剧烈振荡发散（如 f(x)=1/(1+25x²)）。自然三次样条改用<strong>分段低次（3 次）多项式</strong>拼接，在内部节点保持 S, S', S'' 连续（C² 光滑），并在两端施加自由边界条件 <strong>S''(x₁) = 0, S''(xₙ) = 0</strong>，从而兼顾光滑性与稳定性。"
+        },
+        {
+          tag: "Day 5 间隔复习 · Chp4",
+          q: "默写最小二乘正规方程，并写出 2023-Autumn Q3(b) 中非线性模型 y = ln(a / (bx + 1)) 的数据线性化变换。",
+          a: "正规方程：<strong>A<sup>T</sup>A x = A<sup>T</sup>b</strong>（列满秩时最小化 ‖Ax − b‖₂² 的唯一解）。对 y = ln(a/(bx+1)) 两边取 e 的负幂：<strong>e<sup>−y</sup> = (bx + 1)/a = (1/a) + (b/a)x</strong>；令 Y = e<sup>−y</sup>, c₀ = 1/a, c₁ = b/a 做线性拟合，再反解 a = 1/c₀, b = c₁/c₀。"
+        },
+        {
+          tag: "Day 6 核心 · Chp5.1",
+          q: "闭卷默写三点中心一阶导与二阶导的公式、截断误差项，以及 3-pt 一阶导的最优步长公式。",
+          a: "一阶导：<strong>[f(x+h) − f(x−h)] / (2h)</strong>，误差 <strong>−(h²/6) f'''(c)</strong>；二阶导：<strong>[f(x−h) − 2f(x) + f(x+h)] / h²</strong>，误差 <strong>−(h²/12) f<sup>(4)</sup>(c)</strong>（Day 7 BVP 必用）。平衡截断与舍入得最优步长 <strong>h<sub>best</sub> = (3 ε<sub>mach</sub> / M)<sup>1/3</sup> ≈ 10<sup>−5</sup></strong>。"
+        },
+        {
+          tag: "Day 6 核心 · Chp5.2",
+          q: "默写单段与复化 Trapezoid / Simpson 的误差项（注意 h⁵/90 与 (b−a)⁵/2880 的换算）和各自代数精度。",
+          a: "<strong>Trapezoid（精度 1）</strong>：单段 −(h³/12)f''(c)，复化 −[(b−a)h²/12]f''(c)。<strong>Simpson（精度 3）</strong>：单段 −(h⁵/90)f<sup>(4)</sup>(c) = −[(b−a)⁵/2880]f<sup>(4)</sup>(c)（因 h=(b−a)/2，90×2⁵=2880）；复化（必为 2m 偶段）误差 −[(b−a)h⁴/180]f<sup>(4)</sup>(c)。"
+        },
+        {
+          tag: "Day 6 核心 · Chp5.5",
+          q: "默写 n = 1, 2, 3 高斯-勒让德求积节点、权重、代数精度公式，以及 [a, b] → [−1, 1] 变换公式。",
+          a: "<strong>代数精度 = 2n − 1</strong>。n=1：x=0, c=2；n=2：x=±1/√3, c=1, 1；n=3：x=0, ±√(3/5), c=8/9, 5/9, 5/9。区间映射：<strong>∫<sub>a</sub><sup>b</sup> f(x)dx ≈ ((b−a)/2) ∑ c<sub>i</sub> f(((b−a)/2)x<sub>i</sub> + (a+b)/2)</strong>（切记外乘雅可比 (b−a)/2！）。"
+        }
+      ]);
+
+      /* ================================================================
+         ANTI-CLUE EXAM QUIZ (6 Bilingual MCQs, Equal Lengths, Varied Keys)
+         Answer keys: [2, 0, 3, 1, 0, 2]
+         ================================================================ */
+      CourseEngine.initQuiz("day6Quiz", [
+        {
+          stem: "使用三点中心差分公式 f'(x) ≈ [f(x+h) − f(x−h)] / (2h) 近似一阶导数时，其截断误差项与收敛阶分别为？(Truncation error & order of 3-pt centered 1st derivative)",
+          options: [
+            "−(h / 2) f''(c)，属于一阶收敛 O(h)",
+            "−(h² / 12) f⁽⁴⁾(c)，属于二阶收敛 O(h²)",
+            "−(h² / 6) f'''(c)，属于二阶收敛 O(h²)",
+            "+(h² / 3) f'''(c)，属于二阶收敛 O(h²)"
+          ],
+          answer: 2,
+          explain: "由泰勒展开 f(x+h) − f(x−h) = 2hf'(x) + (h³/3)f'''(c)，两边除以 2h 得截断误差为 −(h²/6)f'''(c)，二阶收敛 O(h²)。−(h/2)f''(c) 是 2 点前向差分误差；−(h²/12)f⁽⁴⁾(c) 是 3 点中心二阶导误差；+(h²/3)f'''(c) 是 3 点端点差分误差。"
+        },
+        {
+          stem: "对三点中心差分的总误差上界 E(h) = (h²/6)M + ε<sub>mach</sub>/h 求极小值，可得最优步长 h<sub>best</sub> 及 IEEE-754 双精度下的典型量级为？(Optimal h<sub>best</sub>)",
+          options: [
+            "h<sub>best</sub> = (3ε<sub>mach</sub>/M)<sup>1/3</sup>，双精度下约 10<sup>−5</sup>",
+            "h<sub>best</sub> = (2ε<sub>mach</sub>/M)<sup>1/2</sup>，双精度下约 10<sup>−8</sup>",
+            "h<sub>best</sub> = (6ε<sub>mach</sub>/M)<sup>1/3</sup>，双精度下约 10<sup>−4</sup>",
+            "h<sub>best</sub> = (ε<sub>mach</sub>/M)<sup>1/4</sup>，双精度下约 10<sup>−4</sup>"
+          ],
+          answer: 0,
+          explain: "对 E(h) = (M/6)h² + ε<sub>mach</sub>h<sup>−1</sup> 求导置零得 (M/3)h = ε<sub>mach</sub>/h²，解出 h<sub>best</sub> = (3ε<sub>mach</sub>/M)<sup>1/3</sup>。代入双精度 ε<sub>mach</sub> ≈ 2.22×10<sup>−16</sup> 得 h<sub>best</sub> ≈ 10<sup>−5</sup>。指数 1/2 对应的是 O(h) 两点前向差分，而系数 6 是漏掉了对 h² 求导产生的因子 2。"
+        },
+        {
+          stem: "用单段辛普森公式（3 个节点 x₀=a, x₁=(a+b)/2, x₂=b，步长 h=(b−a)/2）近似 ∫<sub>a</sub><sup>b</sup> f(x)dx 时，若改用区间总长 (b−a) 写截断误差项，哪项正确？(Simpson's h⁵/90 vs (b−a)⁵/2880)",
+          options: [
+            "−[(b−a)⁵ / 90] · f⁽⁴⁾(c)，因为直接把步长 h 替换成总长 (b−a)",
+            "−[(b−a)⁵ / 180] · f⁽⁴⁾(c)，因为单段由左右两个对称半区间组成",
+            "−[(b−a)⁵ / 720] · f⁽⁴⁾(c)，因为 (b−a) = 2h 且 90 × 8 等于 720",
+            "−[(b−a)⁵ / 2880] · f⁽⁴⁾(c)，因为 h = (b−a)/2 且 90 × 2⁵ = 2880"
+          ],
+          answer: 3,
+          explain: "单段辛普森将 [a, b] 分为 2 段，因此 h = (b−a)/2。代入 −(h⁵/90)f⁽⁴⁾(c) 得 −[(b−a)⁵ / (32 × 90)] f⁽⁴⁾(c) = −[(b−a)⁵ / 2880] f⁽⁴⁾(c)。分母 180 属于复化公式的 (b−a)h⁴/180，分母 90 则是忘记把 h 换成 (b−a)/2 的典型失误。"
+        },
+        {
+          stem: "关于闭型牛顿-科特斯（Newton-Cotes）n 阶插值型求积公式的代数精度与科特斯系数性质，下列陈述哪项完全正确？(Degree of Precision & Cotes weights)",
+          options: [
+            "任意 n 阶公式的代数精度恒等于 n，且所有 n 的科特斯系数均非负稳定",
+            "偶数阶 n 的代数精度因对称抵消升至 n+1，但当 n ≥ 8 时会出现负权重",
+            "奇数阶 n 的代数精度因对称抵消升至 n+1，且当 n ≥ 6 时会出现负权重",
+            "任意 n 阶公式的代数精度恒等于 2n−1，且系数之和随阶数 n 线性增长"
+          ],
+          answer: 1,
+          explain: "Newton-Cotes 公式对奇数 n 精度为 n，对偶数 n 因节点多项式关于区间中点呈奇函数导致余项积分为 0，精度自动升为 n+1（如 Simpson n=2 得精度 3）。所有阶数系数之和恒为 1，但 n ≥ 8 开始出现负权重导致不稳定；精度 2n−1 属于高斯求积而非 Newton-Cotes。"
+        },
+        {
+          stem: "应用复化辛普森公式（Composite Simpson's Rule）计算 ∫<sub>a</sub><sup>b</sup> f(x)dx 时，关于子区间划分与节点权重序列的要求，哪项正确？(Composite Simpson weights)",
+          options: [
+            "子区间总数必须为偶数 2m，系数按 1, 4, 2, 4, …, 4, 1 交替再乘以 h/3",
+            "子区间总数可为任意正整数 m，系数按 1, 2, 2, 2, …, 2, 1 分布再乘以 h/2",
+            "子区间总数必须为奇数 2m+1，系数按 1, 4, 2, 4, …, 2, 1 交替再乘以 h/3",
+            "子区间总数必须为偶数 2m，系数按 1, 3, 3, 2, …, 3, 1 交替再乘以 h/3"
+          ],
+          answer: 0,
+          explain: "复化辛普森由 m 块 2-子区间面板拼接而成，总子区间数必为偶数 2m，步长 h=(b−a)/(2m)。每块面板权重 (1,4,1) 拼接后，相邻公共端点权重 1+1=2，因此整体权重序列为 1, 4, 2, 4, …, 2, 4, 1 再乘以 h/3。1,2,…,2,1 乘 h/2 是复化梯形，1,3,3,1 是 n=3 的 Simpson 3/8 法则。"
+        },
+        {
+          stem: "使用 n 点高斯-勒让德求积（Gaussian Quadrature）计算一般区间 ∫<sub>a</sub><sup>b</sup> f(x)dx 时，其最高代数精度与区间变换的雅可比系数分别是？(Gaussian precision & mapping)",
+          options: [
+            "代数精度为 n+1，映射到 [−1, 1] 时公式外乘系数 (b−a)",
+            "代数精度为 2n，映射到 [−1, 1] 时公式外乘系数 (b−a)/n",
+            "代数精度为 2n−1，映射到 [−1, 1] 时公式外乘系数 (b−a)/2",
+            "代数精度为 2n−2，映射到 [−1, 1] 时公式外乘系数 (a+b)/2"
+          ],
+          answer: 2,
+          explain: "n 点高斯求积同时优化 n 个节点与 n 个权重，共有 2n 个自由度，可令 1, x, …, x<sup>2n−1</sup> 全部精确成立，故最高代数精度为 2n−1（节点为 n 次 Legendre 多项式根）。线性换元 x = ((b−a)/2)t + (a+b)/2 带来 dx = ((b−a)/2)dt，故外乘雅可比系数为 (b−a)/2。"
+        }
+      ], "day06");
+
+      /* ================================================================
+         FEYNMAN & EXAM DRILL CHECK (2 Prompts)
+         ================================================================ */
+      CourseEngine.initFeynman("day6Feynman", [
+        {
+          prompt: "【概念与推导】用自己的话解释“为什么步长 h 越小反而会让数值微分误差爆炸？”，并从三点中心差分总误差上界 E(h) = (h²/6)M + ε<sub>mach</sub>/h 出发，独立推导出 h<sub>best</sub> = (3 ε<sub>mach</sub> / M)<sup>1/3</sup> 及其在双精度下的量级。",
+          rubric:
+            '<strong>评分要点（4 条全中即过关）：</strong>' +
+            '<ol style="margin:6px 0 0;padding-left:20px;">' +
+              '<li><strong>误差双来源机制</strong>：截断误差 <span class="math">(h²/6)M</span> 随 <span class="math">h → 0</span> 减小，但浮点计算的 <span class="math">f̂(x+h) − f̂(x−h)</span> 属于两个极其接近的数相减（有效数字损失 / Catastrophic Cancellation），且绝对舍入误差 <span class="math">~ε<sub>mach</sub></span> 再除以极小的 <span class="math">2h</span> 被放大为 <span class="math">ε<sub>mach</sub>/h</span>，当 <span class="math">h</span> 过小时舍入项反向冲天，形成 V 型曲线。</li>' +
+              '<li><strong>求导置零</strong>：<span class="math">E\'(h) = (M/3)h − ε<sub>mach</sub>/h² = 0</span>（验证二阶导 <span class="math">E\'\'(h) = M/3 + 2ε<sub>mach</sub>/h³ &gt; 0</span> 为全局极小值）。</li>' +
+              '<li><strong>显式解</strong>：<span class="math">h³ = 3ε<sub>mach</sub>/M ⇒ h<sub>best</sub> = (3ε<sub>mach</sub>/M)<sup>1/3</sup></span>。</li>' +
+              '<li><strong>双精度量级</strong>：IEEE-754 双精度 <span class="math">ε<sub>mach</sub> = 2<sup>−52</sup> ≈ 2.22×10<sup>−16</sup></span>，故 <span class="math">h<sub>best</sub> ≈ ε<sub>mach</sub><sup>1/3</sup> ≈ 10<sup>−5</sup></span>（如 <span class="math">M=1</span> 时约 <span class="math">8.73×10<sup>−6</sup></span>）。</li>' +
+            '</ol>'
+        },
+        {
+          prompt: "【迁移实战】(a) 检验求积公式 ∫<sub>−1</sub><sup>1</sup> f(x)dx ≈ (1/2)f(−1) + f(0) + (1/2)f(2) 的代数精度（请指出它与课件 Chp5 p.30 原意 f(1) 的关键区别！）；(b) 用 2 点高斯-勒让德求积计算 ∫<sub>0</sub><sup>2</sup> x³ dx，并从代数精度角度验证结果为何精确。",
+          rubric:
+            '<strong>评分要点：</strong>' +
+            '<ul style="margin:6px 0 0;padding-left:20px;">' +
+              '<li><strong>(a) 字面公式含 f(2)</strong>：<br>' +
+                '• <span class="math">f(x) = 1</span>：左端 = <span class="math">2</span>，右端 = <span class="math">1/2 + 1 + 1/2 = 2</span> ✓。<br>' +
+                '• <span class="math">f(x) = x</span>：左端 = <span class="math">0</span>，右端 = <span class="math">(1/2)(−1) + 0 + (1/2)(2) = +1/2 ≠ 0</span> ✗！<br>' +
+                '故按字面 <span class="math">f(2)</span> 严格计算，<strong>代数精度 = 0</strong>。<br>' +
+                '<strong>对照课件 Chp5 p.30 勘误</strong>：课件本意是将 <span class="math">f(2)</span> 写为对称节点 <span class="math">f(1)</span>，此时 <span class="math">f(x)=x</span> 右端为 <span class="math">0</span>（✓），<span class="math">f(x)=x²</span> 左端 <span class="math">2/3</span> vs 右端 <span class="math">1/2 + 0 + 1/2 = 1</span>（✗），因此修正版 <strong>代数精度 = 1</strong>。</li>' +
+              '<li><strong>(b) 2 点高斯求积 ∫<sub>0</sub><sup>2</sup> x³ dx</strong>：<br>' +
+                '• 区间变换 <span class="math">[0, 2] → [−1, 1]</span>：<span class="math">x = ((2−0)/2)t + (0+2)/2 = t + 1</span>，雅可比系数 <span class="math">(2−0)/2 = 1</span>。<br>' +
+                '• 代入 <span class="math">t<sub>1,2</sub> = ±1/√3</span>，<span class="math">c<sub>1</sub> = c<sub>2</sub> = 1</span>：<br>' +
+                '<span class="math">I ≈ 1 · [(1 − 1/√3)³ + (1 + 1/√3)³] = 2[1 + 3(1/√3)²] = 2(1 + 1) = <strong>4</strong></span>。<br>' +
+                '• 精确校验：解析解 <span class="math">[x⁴/4]<sub>0</sub><sup>2</sup> = 16/4 = 4</span>，误差 <strong>严格为 0</strong>！因为 2 点高斯求积代数精度为 <span class="math">2n − 1 = 2(2) − 1 = 3</span>，而 <span class="math">x³</span> 恰好是 3 次多项式。</li>' +
+            '</ul>'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

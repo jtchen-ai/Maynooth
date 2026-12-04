@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 5 · 最小二乘法、数据线性化与 QR 正交分解 — CS417FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .dual-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .pill-ok { background: var(--success-soft); border-color: var(--success-border); color: var(--success); font-weight: 600; }
+    .pill-warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); font-weight: 600; }
+    .pill-danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); font-weight: 600; }
+    .matrix-eq { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; overflow-x: auto; }
+    .svg-box { background: var(--surface); border: 1px solid var(--border-light); border-radius: 10px; padding: 10px; margin: 12px 0; display: flex; justify-content: center; }
+    .slider-val { font-family: var(--font-mono); color: var(--primary); font-weight: 700; }
+    .status-banner { margin-top: 10px; padding: 9px 12px; border-radius: 8px; font-size: 13.5px; border: 1px solid var(--primary-border); background: var(--primary-soft); color: var(--text); }
+    .status-banner.opt { border-color: var(--success-border); background: var(--success-soft); }
+    .status-banner.warn { border-color: var(--warn-border); background: var(--warn-soft); }
+    .status-banner.err { border-color: var(--danger-border); background: var(--danger-soft); }
+    .compact-list { margin: 6px 0 0; padding-left: 20px; }
+    .compact-list li { margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS417FZ · Day 5 / 7</span>
+        <span class="badge">Chp4 Least Squares &amp; QR</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">总控台 Hub</a>
+        <a href="../reference/cs417-exam-cheatsheet.html">公式速查表</a>
+        <a href="./day04-interpolation-splines.html">← Day 4 插值</a>
+        <a href="./day06-diff-integration-quadrature.html">Day 6 微积分 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- BLOCK 1: HERO & OUTCOME HOOK -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Chp4 · 最小二乘与正交分解</span>
+        <span class="badge badge-exam">真题锚点：2023-Jan Q3(d) 10分 · 2023-Aut Q3(b) 9分 &amp; Q4(b) 9分</span>
+        <span class="badge">目标耗时：15–20 分钟</span>
+      </div>
+      <h1>Day 5：最小二乘法、数据线性化与 QR 正交分解</h1>
+      <p class="hook-text">
+        当观测数据含噪声且方程个数多于未知数（<span class="math">m &gt; n</span>）时，Day 4 的精确插值会剧烈振荡。本章通过<strong>正规方程</strong> <span class="math">A<sup>T</sup>Ax = A<sup>T</sup>b</span>（几何正交投影）、<strong>非线性数据线性化</strong>与数值更稳定的 <strong>Gram-Schmidt / Householder QR 分解</strong>，直接攻克近三年真题中的软饮需求曲线拟合、对数分式线性化与向量投影三大高频计算题。
+      </p>
+    </section>
+
+    <!-- BLOCK 2: SIGNATURE INTERACTIVE SANDBOX -->
+    <section class="section-card">
+      <h2>1. 残差平方和最小化实验室（Interactive Least-Squares &amp; Residual-Square Minimizer）</h2>
+      <p class="transition-in">先亲手拖动试探参数观察每个数据点的残差正方形 <span class="math">r<sub>i</sub><sup>2</sup></span> 如何伸缩，再一键对齐正规方程全局最优解，让公式变得“显而易见”。</p>
+
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group" style="min-width:250px;">
+            <label for="lsPreset">选择数据集预设（真题与课件原例）</label>
+            <select id="lsPreset" aria-label="Select least squares dataset preset">
+              <option value="softdrink">2023-Jan Q3(d): 4 城市软饮需求 S = c₁ + c₂P</option>
+              <option value="linearize">2023-Aut Q3(b): y = ln(a/(bx+1)) 线性化模型</option>
+              <option value="ex43">课件 Ex 4.3: (1,2), (−1,1), (1,3)</option>
+            </select>
+          </div>
+          <div class="control-group" style="min-width:210px;">
+            <label for="lsMode">拟合模式 / 坐标系视图</label>
+            <select id="lsMode" aria-label="Select fitting mode">
+              <option value="linear">线性拟合 (手动拖参 + 残差正方形 rᵢ²)</option>
+              <option value="quadratic">二次多项式拟合 (对比 SSE 与满列秩)</option>
+              <option value="curve">原始非线性曲线视图 (仅 Q3b 线性化)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="controls-bar" id="sliderRow">
+          <div class="control-group" style="flex:1;min-width:180px;">
+            <label for="c1Slider">试探截距 <span class="math">c₁</span> = <span id="c1Val" class="slider-val">8200</span></label>
+            <input type="range" id="c1Slider" min="6000" max="13000" step="10" value="8200" aria-label="Trial intercept c1">
+          </div>
+          <div class="control-group" style="flex:1;min-width:180px;">
+            <label for="c2Slider">试探斜率 <span class="math">c₂</span> = <span id="c2Val" class="slider-val">-6500</span></label>
+            <input type="range" id="c2Slider" min="-12000" max="-4000" step="10" value="-6500" aria-label="Trial slope c2">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+            <button type="button" class="btn btn-primary" id="snapOptBtn" aria-label="Snap to Normal-Equation Optimum">对齐正规方程最优解</button>
+            <button type="button" class="btn active" id="toggleSqBtn" aria-label="Toggle residual squares display">显示 rᵢ² 正方形</button>
+            <button type="button" class="btn btn-reset" id="resetLsBtn" aria-label="Reset least squares sandbox">Reset</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="lsCanvas" width="880" height="390" aria-label="Least squares interactive canvas showing data points, fitted line or curve, and residual squares"></canvas>
+        </div>
+
+        <div class="status-banner" id="lsStatus"></div>
+        <div class="readout-bar" id="lsReadout"></div>
+      </div>
+    </section>
+
+    <!-- BLOCK 3: CORE RULES, GEOMETRIC PROJECTION SVG & LINEARIZATION TABLE -->
+    <section class="section-card">
+      <h2>2. 正规方程、几何正交投影与非线性数据线性化（Chp4.1–4.2）</h2>
+      <p class="transition-in">刚才你看到 <span class="math">∑ r<sub>i</sub><sup>2</sup></span> 达到全局最小时 <span class="math">‖Φ<sup>T</sup>r‖<sub>2</sub> = 0</span>；现在把这一几何事实转化为闭卷必考的三大公式模块。</p>
+
+      <h3>2.1 矛盾方程组与正规方程（Normal Equations）</h3>
+      <p>
+        对于超定（矛盾）线性系统 <span class="math">Φc ≈ f</span>（或 <span class="math">Ax ≈ b</span>，<span class="math">m &gt; n</span>），残差向量 <span class="math">r = Φc − f</span>。最小化残差欧氏范数的平方 <span class="math">‖r‖<sub>2</sub><sup>2</sup> = (Φc − f)<sup>T</sup>(Φc − f) = c<sup>T</sup>Φ<sup>T</sup>Φc − 2c<sup>T</sup>Φ<sup>T</sup>f + f<sup>T</sup>f</span>，令其关于参数向量 <span class="math">c</span> 的梯度为零：
+      </p>
+      <div class="formula-box">
+        ∂/∂c ‖Φc − f‖<sub>2</sub><sup>2</sup> = 2(Φ<sup>T</sup>Φc − Φ<sup>T</sup>f) = 0 &nbsp; ⇔ &nbsp; <strong>Φ<sup>T</sup>Φc = Φ<sup>T</sup>f</strong> &nbsp;（等价写法：<strong>A<sup>T</sup>Ax = A<sup>T</sup>b</strong>）
+      </div>
+
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>解的唯一性判据（Chp4.1）</h4>
+          <p>若矩阵 <span class="math">A ∈ ℝ<sup>m×n</sup></span> <strong>满列秩</strong>（各列线性无关，必有 <span class="math">n ≤ m</span>），则 <span class="math">A<sup>T</sup>A</span> 对称正定且可逆，正规方程有唯一解：<span class="math">x = (A<sup>T</sup>A)<sup>−1</sup>A<sup>T</sup>b</span>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>多项式拟合唯一性</h4>
+          <p>拟合 <span class="math">n</span> 次多项式 <span class="math">y = c<sub>0</sub> + c<sub>1</sub>t + ⋯ + c<sub>n</sub>t<sup>n</sup></span>：只要节点中至少有 <span class="math">n + 1</span> 个互异 <span class="math">t<sub>i</sub></span>，非零 <span class="math">n</span> 次多项式至多 <span class="math">n</span> 个根，故 <span class="math">Φc = 0 ⇒ c = 0</span>，<span class="math">Φ</span> 满列秩。</p>
+        </div>
+        <div class="mini-card">
+          <h4>一般基函数与样条拟合</h4>
+          <p>模型 <span class="math">y = ∑ c<sub>k</sub>φ<sub>k</sub>(x)</span>（含 1D/2D 三次样条基 <span class="math">φ<sub>i</sub>(x<sub>j</sub>) = δ<sub>ij</sub></span>）：正规矩阵元为内积 <span class="math">(Φ<sup>T</sup>Φ)<sub>ij</sub> = ∑ φ<sub>i</sub>(x<sub>k</sub>)φ<sub>j</sub>(x<sub>k</sub>)</span>，右端 <span class="math">(Φ<sup>T</sup>f)<sub>i</sub> = ∑ φ<sub>i</sub>(x<sub>k</sub>)y<sub>k</sub></span>。</p>
+        </div>
+      </div>
+
+      <h3>2.2 几何直观：列空间正交投影（Lemma 4.1 · 直击 2023-Aut Q4b）</h3>
+      <p>
+        线性组合 <span class="math">Ax</span> 只能落在列空间 <span class="math">col(A) = span{A<sub>1</sub>, …, A<sub>n</sub>} ⊆ ℝ<sup>m</sup></span> 内。要让 <span class="math">b</span> 到 <span class="math">col(A)</span> 的距离 <span class="math">‖b − Ax‖<sub>2</sub></span> 最小，<span class="math">Ax</span> 必须是 <span class="math">b</span> 在 <span class="math">col(A)</span> 上的<strong>正交投影</strong> <span class="math">Proj<sub>A</sub>b = A(A<sup>T</sup>A)<sup>−1</sup>A<sup>T</sup>b</span>，此时残差 <span class="math">r = b − Ax</span> 垂直于 <span class="math">col(A)</span> 的每一列：<span class="math">A<sup>T</sup>r = A<sup>T</sup>(b − Ax) = 0</span>。
+      </p>
+
+      <div class="svg-box">
+        <svg viewBox="0 0 700 245" width="700" height="245" role="img" aria-label="Geometric diagram showing orthogonal projection of vector b onto column space col(A) with perpendicular residual r">
+          <defs>
+            <marker id="arrTeal" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+              <path d="M0,0 L8,3.5 L0,7 Z" fill="#0f766e"/>
+            </marker>
+            <marker id="arrSlate" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+              <path d="M0,0 L8,3.5 L0,7 Z" fill="#0f172a"/>
+            </marker>
+            <marker id="arrAmber" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+              <path d="M0,0 L8,3.5 L0,7 Z" fill="#b45309"/>
+            </marker>
+          </defs>
+          <!-- Column Space Plane -->
+          <polygon points="55,205 180,125 485,125 360,205" fill="#f0fdfa" stroke="#5eead4" stroke-width="2"/>
+          <text x="80" y="192" font-size="13" font-weight="700" fill="#0f766e">col(A) = span{v₁, v₂} ⊆ ℝᵐ</text>
+          <!-- Origin -->
+          <circle cx="170" cy="175" r="4" fill="#0f172a"/>
+          <text x="150" y="193" font-size="12.5" fill="#475569">O</text>
+          <!-- Vector b -->
+          <line x1="170" y1="175" x2="310" y2="38" stroke="#0f172a" stroke-width="2.6" marker-end="url(#arrSlate)"/>
+          <text x="220" y="92" font-size="14" font-weight="700" fill="#0f172a">b (观测向量 x)</text>
+          <!-- Projection Ax -->
+          <line x1="170" y1="175" x2="310" y2="168" stroke="#0f766e" stroke-width="2.6" marker-end="url(#arrTeal)"/>
+          <text x="200" y="160" font-size="13.5" font-weight="700" fill="#0f766e">Ax = Proj_A b</text>
+          <!-- Residual r = b - Ax -->
+          <line x1="310" y1="168" x2="310" y2="41" stroke="#b45309" stroke-width="2.5" stroke-dasharray="6,4" marker-end="url(#arrAmber)"/>
+          <text x="322" y="102" font-size="13.5" font-weight="700" fill="#b45309">r = b − Ax ⊥ col(A)</text>
+          <!-- Right angle square -->
+          <polyline points="295,169 295,153 310,152" fill="none" stroke="#b45309" stroke-width="2"/>
+          <text x="278" y="150" font-size="12" font-weight="700" fill="#b45309">90°</text>
+          <!-- Summary box on right -->
+          <rect x="498" y="26" width="186" height="190" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="512" y="52" font-size="13.5" font-weight="700" fill="#0f172a">正交等价链（Lemma 4.1）</text>
+          <text x="512" y="80" font-size="12.5" fill="#0f766e" font-weight="700">1. r ⊥ col(A)</text>
+          <text x="512" y="102" font-size="12.5" fill="#0f172a">⇔ Aᵀ(b − Ax) = 0</text>
+          <text x="512" y="124" font-size="12.5" fill="#0f172a">⇔ AᵀAx = Aᵀb</text>
+          <text x="512" y="152" font-size="12.5" fill="#b45309" font-weight="700">2. 2023-Aut Q4(b) 真题：</text>
+          <text x="512" y="173" font-size="12" fill="#475569">令 A = [v₁, v₂]，求 c₁, c₂</text>
+          <text x="512" y="193" font-size="12" fill="#475569">即解 AᵀAc = Aᵀx！</text>
+        </svg>
+      </div>
+
+      <h3>2.3 非线性数据线性化速查表（Chp4.2.2 + 2023-Autumn Q3b）</h3>
+      <p>当模型参数出现在指数、幂次或分母中无法直接列出 <span class="math">Φc = f</span> 时，通过代数变形构造线性变量 <span class="math">z = c<sub>1</sub> + c<sub>2</sub>u</span>，解出线性参数后再<strong>反解原始参数</strong>：</p>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>非线性模型</th>
+            <th>线性化变形（取对数 / 取指数倒数）</th>
+            <th>线性最小二乘变量</th>
+            <th>必做：原始参数反解公式</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>指数模型</strong><br><span class="math">y = c<sub>1</sub>e<sup>c<sub>2</sub>t</sup></span></td>
+            <td><span class="math">ln y = ln c<sub>1</sub> + c<sub>2</sub>t = k + c<sub>2</sub>t</span></td>
+            <td><span class="math">u = t, &nbsp; z = ln y</span></td>
+            <td><span class="math">c<sub>1</sub> = e<sup>k</sup></span>，<span class="math">c<sub>2</sub></span> 直接保留</td>
+          </tr>
+          <tr>
+            <td><strong>幂律模型</strong><br><span class="math">y = c<sub>1</sub>t<sup>c<sub>2</sub></sup></span></td>
+            <td><span class="math">ln y = ln c<sub>1</sub> + c<sub>2</sub> ln t = k + c<sub>2</sub> ln t</span></td>
+            <td><span class="math">u = ln t, &nbsp; z = ln y</span></td>
+            <td><span class="math">c<sub>1</sub> = e<sup>k</sup></span>，<span class="math">c<sub>2</sub></span> 直接保留</td>
+          </tr>
+          <tr>
+            <td><strong>乘积指数模型</strong><br><span class="math">y = c<sub>1</sub> t e<sup>c<sub>2</sub>t</sup></span></td>
+            <td><span class="math">ln y − ln t = ln c<sub>1</sub> + c<sub>2</sub>t = k + c<sub>2</sub>t</span></td>
+            <td><span class="math">u = t, &nbsp; z = ln y − ln t</span></td>
+            <td><span class="math">c<sub>1</sub> = e<sup>k</sup></span>，<span class="math">c<sub>2</sub></span> 直接保留</td>
+          </tr>
+          <tr style="background:#fffbeb;">
+            <td><strong>对数分式（2023-Aut Q3b）</strong><br><span class="math">y = ln(a / (bx + 1))</span></td>
+            <td><span class="math">e<sup>y</sup> = a / (bx + 1) ⇒ e<sup>−y</sup> = (1/a) + (b/a)x</span></td>
+            <td><span class="math">u = x, &nbsp; z = e<sup>−y</sup></span><br>拟合 <span class="math">z = c<sub>1</sub> + c<sub>2</sub>x</span></td>
+            <td><strong><span class="math">a = 1 / c<sub>1</sub></span>，<span class="math">b = c<sub>2</sub> / c<sub>1</sub></span></strong></td>
+          </tr>
+          <tr>
+            <td><strong>倒数线性（课件 Ex 3）</strong><br><span class="math">y = 1 / (a + bx)</span></td>
+            <td><span class="math">1 / y = a + bx</span></td>
+            <td><span class="math">u = x, &nbsp; z = 1 / y</span></td>
+            <td><span class="math">a, b</span> 直接对应截距与斜率</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">考场高频陷阱 #1：线性化后忘记反解原始参数！</span>
+        算出 <span class="math">k</span> 或 <span class="math">(c<sub>1</sub>, c<sub>2</sub>)</span> 只是完成了三分之二！例如 <code>2023-Autumn Q3(b)</code> 解出 <span class="math">c<sub>1</sub> = 45/14, c<sub>2</sub> = 9/14</span> 后，<strong>必须再算一步</strong> <span class="math">a = 1/c<sub>1</sub> = 14/45 ≈ 0.3111</span> 与 <span class="math">b = c<sub>2</sub>/c<sub>1</sub> = 1/5 = 0.2000</span>，并按题干要求保留 4 位小数。另外注意：线性化最小化的是变换空间的残差平方和 <span class="math">‖z − ẑ‖<sub>2</sub><sup>2</sup></span>，而非原始非线性残差 <span class="math">‖y − ŷ‖<sub>2</sub><sup>2</sup></span>。
+      </div>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">考场高频陷阱 #2：正规方程的数值病态隐患（引出 Chp4.3 QR 分解）</span>
+        为什么课件 4.3 开头强调 <span class="math">A<sup>T</sup>Ax = A<sup>T</sup>b</span> 常常 <em>not well-conditioned</em>？因为矩阵相乘会<strong>平方条件数</strong>：<span class="math">κ<sub>2</sub>(A<sup>T</sup>A) = [κ<sub>2</sub>(A)]<sup>2</sup></span>！例如取 <span class="math">A = [[1, 1], [10<sup>−4</sup>, 0], [0, 10<sup>−4</sup>]]</span>，原始矩阵 <span class="math">κ<sub>2</sub>(A) ≈ 1.41 × 10<sup>4</sup></span>，而 <span class="math">κ<sub>2</sub>(A<sup>T</sup>A) ≈ 2.00 × 10<sup>8</sup></span>（直接多损失约 4–8 位有效数字）。<strong>QR 分解避免显式构造 <span class="math">A<sup>T</sup>A</span>，直接把问题化为上三角回代！</strong>
+      </div>
+    </section>
+
+    <!-- BLOCK 4: QR FACTORIZATION (GRAM-SCHMIDT & HOUSEHOLDER) -->
+    <section class="section-card">
+      <h2>3. QR 正交分解：Gram-Schmidt 与 Householder 反射（Chp4.3）</h2>
+      <p class="transition-in">为了绕开 <span class="math">A<sup>T</sup>A</span> 的条件数平方灾难，我们用正交矩阵把 <span class="math">A</span> 分解为 <span class="math">A = QR</span>，利用正交变换保长度不变性直接求解最小二乘。</p>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>方法 A：Gram-Schmidt 正交化（Chp4.3.1–4.3.2）</h4>
+          <p>给定线性无关列向量 <span class="math">A<sub>1</sub>, …, A<sub>n</sub> ∈ ℝ<sup>m</sup></span>，逐列减去在已有标准正交基 <span class="math">q<sub>1</sub>, …, q<sub>j−1</sub></span> 上的投影 <span class="math">Proj<sub>q<sub>i</sub></sub>A<sub>j</sub> = (q<sub>i</sub><sup>T</sup>A<sub>j</sub>)q<sub>i</sub></span>：</p>
+          <ul class="compact-list">
+            <li><span class="math">r<sub>ij</sub> = q<sub>i</sub><sup>T</sup>A<sub>j</sub></span>（<span class="math">i = 1, …, j−1</span>）</li>
+            <li><span class="math">y<sub>j</sub> = A<sub>j</sub> − ∑<sub>i=1</sub><sup>j−1</sup> r<sub>ij</sub>q<sub>i</sub></span></li>
+            <li><span class="math">r<sub>jj</sub> = ‖y<sub>j</sub>‖<sub>2</sub></span>，&nbsp;<span class="math">q<sub>j</sub> = y<sub>j</sub> / r<sub>jj</sub></span></li>
+          </ul>
+          <p style="margin-top:8px;"><strong>Reduced QR</strong>：<span class="math">A = Q̂ R̂</span>（<span class="math">Q̂</span> 为 <span class="math">m×n</span> 列标准正交，<span class="math">R̂</span> 为 <span class="math">n×n</span> 上三角）。<strong>Full QR</strong>：补齐 <span class="math">m−n</span> 个线性无关向量正交化得到方阵 <span class="math">Q ∈ ℝ<sup>m×m</sup></span>（<span class="math">Q<sup>T</sup>Q = QQ<sup>T</sup> = I</span>），<span class="math">R</span> 底部补 <span class="math">m−n</span> 行零。</p>
+          <p style="margin-top:6px;"><strong>Modified Gram-Schmidt (MGS)</strong>：内循环中用实时更新的残量 <span class="math">y</span> 代替原始 <span class="math">A<sub>j</sub></span> 计算 <span class="math">r<sub>ij</sub> = q<sub>i</sub><sup>T</sup>y</span>，精确算术下完全等价，浮点下正交精度显著更优。</p>
+        </div>
+
+        <div class="mini-card">
+          <h4>方法 B：QR 解最小二乘 &amp; Householder 反射（Chp4.3.3）</h4>
+          <p><strong>Lemma 4.2（正交保长性）</strong>：对任意正交方阵 <span class="math">Q</span>，有 <span class="math">‖Qx‖<sub>2</sub> = ‖x‖<sub>2</sub></span>。因此：</p>
+          <div class="formula-box" style="margin:8px 0;padding:8px 12px;font-size:14.5px;">
+            min ‖Ax − b‖<sub>2</sub> = min ‖Rx − Q<sup>T</sup>b‖<sub>2</sub> &nbsp; ⇔ &nbsp; <strong>R̂x = Q̂<sup>T</sup>b</strong>
+          </div>
+          <p>只需一次矩阵乘法 <span class="math">d̂ = Q̂<sup>T</sup>b</span> 加<strong>上三角回代</strong>，且最小残差范数为 <span class="math">‖d̃‖<sub>2</sub></span>（<span class="math">Q<sup>T</sup>b</span> 的后 <span class="math">m−n</span> 个分量）。</p>
+          <p style="margin-top:8px;"><strong>Householder 反射矩阵（Theorem 4.4）</strong>：若 <span class="math">‖x‖<sub>2</sub> = ‖w‖<sub>2</sub></span>，令 <span class="math">v = w − x</span>，<span class="math">P = vv<sup>T</sup> / (v<sup>T</sup>v)</span>，则：</p>
+          <div class="formula-box" style="margin:8px 0;padding:8px 12px;font-size:14.5px;">
+            <strong>H = I − 2 vv<sup>T</sup> / (v<sup>T</sup>v)</strong> &nbsp; 满足 &nbsp; H<sup>T</sup> = H = H<sup>−1</sup>, &nbsp; Hx = w
+          </div>
+          <p>逐列左乘 <span class="math">H<sub>k</sub> = diag(I<sub>k−1</sub>, Ĥ<sub>k</sub>)</span> 消去第 <span class="math">k</span> 列对角线下方元素（不破坏已有零元），得 <span class="math">H<sub>n</sub>⋯H<sub>1</sub>A = R ⇒ A = (H<sub>1</sub>⋯H<sub>n</sub>)R = QR</span>。</p>
+        </div>
+      </div>
+
+      <div class="svg-box">
+        <svg viewBox="0 0 700 220" width="700" height="220" role="img" aria-label="Householder reflection diagram showing x reflected to w across hyperplane orthogonal to v = w - x">
+          <defs>
+            <marker id="hTeal" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+              <path d="M0,0 L8,3.5 L0,7 Z" fill="#0f766e"/>
+            </marker>
+            <marker id="hSlate" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+              <path d="M0,0 L8,3.5 L0,7 Z" fill="#0f172a"/>
+            </marker>
+            <marker id="hAmber" markerWidth="8" markerHeight="8" refX="7" refY="3.5" orient="auto">
+              <path d="M0,0 L8,3.5 L0,7 Z" fill="#b45309"/>
+            </marker>
+          </defs>
+          <!-- Mirror hyperplane perpendicular to v = w - x -->
+          <line x1="65" y1="190" x2="365" y2="35" stroke="#0f766e" stroke-width="2" stroke-dasharray="7,4"/>
+          <text x="275" y="42" font-size="12.5" font-weight="700" fill="#0f766e">镜像超平面 (⊥ v = w − x)</text>
+          <!-- Origin -->
+          <circle cx="145" cy="149" r="4" fill="#0f172a"/>
+          <text x="128" y="166" font-size="12.5" fill="#475569">O</text>
+          <!-- Vector x -->
+          <line x1="145" y1="149" x2="320" y2="165" stroke="#0f172a" stroke-width="2.5" marker-end="url(#hSlate)"/>
+          <text x="328" y="170" font-size="13.5" font-weight="700" fill="#0f172a">x (‖x‖₂ = ‖w‖₂)</text>
+          <!-- Vector w = Hx -->
+          <line x1="145" y1="149" x2="245" y2="25" stroke="#0f766e" stroke-width="2.5" marker-end="url(#hTeal)"/>
+          <text x="172" y="25" font-size="13.5" font-weight="700" fill="#0f766e">w = Hx = ‖x‖₂ e₁</text>
+          <!-- Vector v = w - x connecting x to w -->
+          <line x1="320" y1="165" x2="247" y2="29" stroke="#b45309" stroke-width="2.2" stroke-dasharray="4,3" marker-end="url(#hAmber)"/>
+          <text x="292" y="96" font-size="12.5" font-weight="700" fill="#b45309">v = w − x</text>
+          <!-- Right angle marker at midpoint (282.5, 95) -->
+          <circle cx="282" cy="96" r="3" fill="#b45309"/>
+          <!-- Right-hand explanation card -->
+          <rect x="445" y="22" width="240" height="176" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+          <text x="460" y="48" font-size="13.5" font-weight="700" fill="#0f172a">Householder 几何核心（Lemma 4.3）</text>
+          <text x="460" y="75" font-size="12.5" fill="#0f172a">• ‖x‖₂ = ‖w‖₂ ⇒ (w − x) ⊥ (w + x)</text>
+          <text x="460" y="100" font-size="12.5" fill="#0f766e">• P = vvᵀ/(vᵀv) 是向 v 方向的投影</text>
+          <text x="460" y="125" font-size="12.5" fill="#0f172a">• Hx = x − 2Px 把 x 跨镜面翻转到 w</text>
+          <text x="460" y="150" font-size="12.5" fill="#b45309">• 性质：对称 Hᵀ=H，正交 H⁻¹=H</text>
+          <text x="460" y="175" font-size="12" fill="#475569">• 乘积 Q = H₁H₂⋯Hₙ 仍正交（不一定对称）</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- BLOCK 5: WORKED EXAM DERIVATION STEPPER -->
+    <section class="section-card">
+      <h2>4. 历年真题与课件核心手算步进器（Worked Derivation Stepper）</h2>
+      <p class="transition-in">逐屏演练 3 道真题与 2 道 QR/Householder 经典题的完整满分步骤，所有矩阵与数值均经 Python 精确校验。</p>
+      <div id="day05Stepper"></div>
+    </section>
+
+    <!-- BLOCK 6: SPACED-RECALL FLASHCARDS -->
+    <section class="section-card">
+      <h2>5. 间隔回忆闪卡（Day 3–4 跨日巩固 + Day 5 核心闭卷口诀）</h2>
+      <p class="transition-in">先不看提示回忆前两天易混定理与今日三大核心公式，再翻面核对以强化长期提取记忆。</p>
+      <div id="day05Flashcards"></div>
+    </section>
+
+    <!-- BLOCK 7: ANTI-CLUE EXAM QUIZ -->
+    <section class="section-card">
+      <h2>6. 考场防线索自测（6 道双语真题风选择题 · 达 ≥85% 记为掌握）</h2>
+      <p class="transition-in">每题选项长度与结构严格均衡，专注识别真题陷阱：满列秩、正交残差、参数反解、QR 方程与 Householder 性质。</p>
+      <div id="day05Quiz"></div>
+    </section>
+
+    <!-- BLOCK 8: FEYNMAN & EXAM DRILL CHECK -->
+    <section class="section-card">
+      <h2>7. 费曼概念检验与闭卷手算迁移（Feynman &amp; Transfer Drill）</h2>
+      <p class="transition-in">能独立讲清因果机制并在新数据上零失误手算反解参数，才算真正攻克 Chp4。</p>
+      <div id="day05Feynman"></div>
+
+      <div class="callout callout-tip" style="margin-top:16px;">
+        <span class="callout-title">一手课程来源与延伸复习提示</span>
+        本课严格对照 <code>Chp4.pdf</code>（Timothy Sauer, <em>Numerical Analysis</em> 第 4 章：4.1 Normal Equations, 4.2.2 Data Linearization, 4.3.1–4.3.3 Gram-Schmidt &amp; Householder QR）、<code>review_keypoints.pptx</code> (#12) 以及 <code>2023-CS417FZ-January Q3(d)</code>、<code>2023-CS417FZ-Autumn Q3(b) &amp; Q4(b)</code>。若对任意推导步骤有疑问，可随时回到步进器或向导师追问对应细节。
+      </div>
+    </section>
+
+    <footer class="lesson-footer">
+      <a class="btn" href="./day04-interpolation-splines.html">← Day 4：插值与三次样条</a>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="btn" href="../index.html">返回 7 天总控台</a>
+        <a class="btn" href="../reference/cs417-exam-cheatsheet.html">考前公式速查表</a>
+      </div>
+      <a class="btn btn-primary" href="./day06-diff-integration-quadrature.html">Day 6：数值微分与积分 →</a>
+    </footer>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* ==================== 1. INTERACTIVE LEAST SQUARES SANDBOX ==================== */
+      const PRESETS = {
+        softdrink: {
+          title: "2023-Jan Q3(d): 4-City Soft Drink Demand",
+          xLabel: "Price P (USD)",
+          yLabel: "Sales S / week",
+          points: [
+            { x: 0.45, y: 6100, tag: "City 4" },
+            { x: 0.59, y: 3980, tag: "City 1" },
+            { x: 0.80, y: 2200, tag: "City 2" },
+            { x: 0.95, y: 1850, tag: "City 3" }
+          ],
+          xMin: 0.35, xMax: 1.05, yMin: 500, yMax: 7200,
+          c1Range: [6000, 13000, 10, 8200],
+          c2Range: [-12000, -4000, 10, -6500],
+          isLinearized: false
+        },
+        linearize: {
+          title: "2023-Aut Q3(b): z = e^(−y) = c₁ + c₂x (Linearized from y = ln(a/(bx+1)))",
+          xLabel: "x",
+          yLabel: "z = e^(-y)",
+          points: [
+            { x: -2, y: 2, yOrig: Math.log(1 / 2), tag: "(-2, z=2)" },
+            { x: 0,  y: 3, yOrig: Math.log(1 / 3), tag: "(0, z=3)" },
+            { x: 1,  y: 4, yOrig: Math.log(1 / 4), tag: "(1, z=4)" }
+          ],
+          xMin: -2.6, xMax: 1.8, yMin: 0.8, yMax: 5.0,
+          yOrigMin: -1.8, yOrigMax: -0.2,
+          c1Range: [1.5, 5.0, 0.01, 2.50],
+          c2Range: [-0.3, 1.8, 0.01, 1.10],
+          isLinearized: true
+        },
+        ex43: {
+          title: "Slide Ex 4.3: (1, 2), (−1, 1), (1, 3)",
+          xLabel: "t",
+          yLabel: "y",
+          points: [
+            { x: -1, y: 1, tag: "(-1, 1)" },
+            { x: 1,  y: 2, tag: "(1, 2)" },
+            { x: 1,  y: 3, tag: "(1, 3)" }
+          ],
+          xMin: -1.6, xMax: 1.6, yMin: 0.0, yMax: 3.8,
+          c1Range: [0.2, 3.2, 0.05, 1.10],
+          c2Range: [-0.5, 2.2, 0.05, 1.40],
+          isLinearized: false
+        }
+      };
+
+      const canvas = document.getElementById("lsCanvas");
+      const ctx = canvas.getContext("2d");
+      const presetEl = document.getElementById("lsPreset");
+      const modeEl = document.getElementById("lsMode");
+      const c1El = document.getElementById("c1Slider");
+      const c2El = document.getElementById("c2Slider");
+      const c1ValEl = document.getElementById("c1Val");
+      const c2ValEl = document.getElementById("c2Val");
+      const snapBtn = document.getElementById("snapOptBtn");
+      const sqBtn = document.getElementById("toggleSqBtn");
+      const resetBtn = document.getElementById("resetLsBtn");
+      const statusEl = document.getElementById("lsStatus");
+      const readoutEl = document.getElementById("lsReadout");
+      const sliderRow = document.getElementById("sliderRow");
+
+      let showSquares = true;
+
+      function solveLinearNE(pts) {
+        const m = pts.length;
+        let sx = 0, sx2 = 0, sy = 0, sxy = 0;
+        for (let i = 0; i < m; i++) {
+          sx += pts[i].x;
+          sx2 += pts[i].x * pts[i].x;
+          sy += pts[i].y;
+          sxy += pts[i].x * pts[i].y;
+        }
+        const det = m * sx2 - sx * sx;
+        const c1 = (sx2 * sy - sx * sxy) / det;
+        const c2 = (-sx * sy + m * sxy) / det;
+        let sse = 0;
+        for (let i = 0; i < m; i++) {
+          const r = c1 + c2 * pts[i].x - pts[i].y;
+          sse += r * r;
+        }
+        return { a11: m, a12: sx, a22: sx2, b1: sy, b2: sxy, det: det, c1: c1, c2: c2, sse: sse, rmse: Math.sqrt(sse / m) };
+      }
+
+      function solveQuadNE(pts) {
+        const m = pts.length;
+        const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+        const b = [0, 0, 0];
+        for (let i = 0; i < m; i++) {
+          const row = [1, pts[i].x, pts[i].x * pts[i].x];
+          for (let r = 0; r < 3; r++) {
+            b[r] += row[r] * pts[i].y;
+            for (let c = 0; c < 3; c++) M[r][c] += row[r] * row[c];
+          }
+        }
+        // 3x3 Gaussian elimination with partial pivoting
+        const A = M.map(function (row, idx) { return row.concat([b[idx]]); });
+        for (let col = 0; col < 3; col++) {
+          let piv = col;
+          for (let r = col + 1; r < 3; r++) {
+            if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+          }
+          if (Math.abs(A[piv][col]) < 1e-10) return { singular: true };
+          const tmp = A[col]; A[col] = A[piv]; A[piv] = tmp;
+          for (let r = col + 1; r < 3; r++) {
+            const f = A[r][col] / A[col][col];
+            for (let k = col; k < 4; k++) A[r][k] -= f * A[col][k];
+          }
+        }
+        const x = [0, 0, 0];
+        for (let r = 2; r >= 0; r--) {
+          let s = A[r][3];
+          for (let k = r + 1; k < 3; k++) s -= A[r][k] * x[k];
+          x[r] = s / A[r][r];
+        }
+        let sse = 0;
+        for (let i = 0; i < m; i++) {
+          const err = (x[0] + x[1] * pts[i].x + x[2] * pts[i].x * pts[i].x) - pts[i].y;
+          sse += err * err;
+        }
+        return { singular: false, c: x, sse: sse, rmse: Math.sqrt(sse / m) };
+      }
+
+      function configureSlidersForPreset() {
+        const p = PRESETS[presetEl.value];
+        c1El.min = p.c1Range[0]; c1El.max = p.c1Range[1]; c1El.step = p.c1Range[2]; c1El.value = p.c1Range[3];
+        c2El.min = p.c2Range[0]; c2El.max = p.c2Range[1]; c2El.step = p.c2Range[2]; c2El.value = p.c2Range[3];
+        // Update curve mode option availability cleanly
+        const curveOpt = modeEl.querySelector('option[value="curve"]');
+        if (p.isLinearized) {
+          curveOpt.disabled = false;
+        } else {
+          curveOpt.disabled = true;
+          if (modeEl.value === "curve") modeEl.value = "linear";
+        }
+      }
+
+      function fmtNum(v, d) {
+        if (!isFinite(v)) return "N/A";
+        return Number(v).toFixed(d === undefined ? 2 : d);
+      }
+
+      function drawSandbox() {
+        const p = PRESETS[presetEl.value];
+        const mode = modeEl.value;
+        const opt = solveLinearNE(p.points);
+        const quad = solveQuadNE(p.points);
+        const c1 = Number(c1El.value);
+        const c2 = Number(c2El.value);
+        const dec = presetEl.value === "softdrink" ? 2 : 4;
+
+        c1ValEl.textContent = fmtNum(c1, dec === 2 ? 1 : 2);
+        c2ValEl.textContent = fmtNum(c2, dec === 2 ? 1 : 2);
+        const slidersDisabled = (mode === "quadratic");
+        c1El.disabled = slidersDisabled;
+        c2El.disabled = slidersDisabled;
+        snapBtn.disabled = slidersDisabled;
+
+        // HiDPI crisp scaling
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const W = 880, H = 390;
+        if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
+          canvas.width = W * dpr;
+          canvas.height = H * dpr;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+
+        const padL = 78, padR = 32, padT = 36, padB = 52;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+        const isCurveView = (mode === "curve" && p.isLinearized);
+        const yMin = isCurveView ? p.yOrigMin : p.yMin;
+        const yMax = isCurveView ? p.yOrigMax : p.yMax;
+        const xMin = p.xMin, xMax = p.xMax;
+
+        function toX(x) { return padL + ((x - xMin) / (xMax - xMin)) * plotW; }
+        function toY(y) { return padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH; }
+
+        // Gridlines & ticks
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.font = "12px ui-monospace, Consolas, monospace";
+        ctx.fillStyle = "#475569";
+        for (let i = 0; i <= 5; i++) {
+          const gx = padL + (plotW * i) / 5;
+          const xv = xMin + ((xMax - xMin) * i) / 5;
+          ctx.beginPath(); ctx.moveTo(gx, padT); ctx.lineTo(gx, padT + plotH); ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.fillText(xv.toFixed(2), gx, padT + plotH + 18);
+
+          const gy = padT + (plotH * i) / 5;
+          const yv = yMax - ((yMax - yMin) * i) / 5;
+          ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(padL + plotW, gy); ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(presetEl.value === "softdrink" && !isCurveView ? Math.round(yv).toString() : yv.toFixed(2), padL - 8, gy + 4);
+        }
+
+        // Plot frame
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(padL, padT, plotW, plotH);
+
+        // Axis labels (>=12px)
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(p.xLabel, padL + plotW / 2, H - 10);
+        ctx.save();
+        ctx.translate(18, padT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(isCurveView ? "y = ln(a / (bx + 1))" : p.yLabel, 0, 0);
+        ctx.restore();
+
+        // Title bar
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#0f766e";
+        ctx.font = "bold 13.5px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.fillText(p.title, padL, 22);
+
+        // Clipped plot region
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padL, padT, plotW, plotH);
+        ctx.clip();
+
+        // 1) Draw reference optimal linear curve (dashed emerald)
+        if (!isCurveView) {
+          ctx.strokeStyle = "#047857";
+          ctx.lineWidth = 2;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.moveTo(toX(xMin), toY(opt.c1 + opt.c2 * xMin));
+          ctx.lineTo(toX(xMax), toY(opt.c1 + opt.c2 * xMax));
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          // Optimal nonlinear curve y = ln(a* / (b* x + 1))
+          const aOpt = 1 / opt.c1, bOpt = opt.c2 / opt.c1;
+          ctx.strokeStyle = "#047857";
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          let started = false;
+          for (let s = 0; s <= 120; s++) {
+            const xv = xMin + ((xMax - xMin) * s) / 120;
+            const denom = bOpt * xv + 1;
+            if (denom > 0.05 && aOpt > 0) {
+              const yv = Math.log(aOpt / denom);
+              if (!started) { ctx.moveTo(toX(xv), toY(yv)); started = true; }
+              else ctx.lineTo(toX(xv), toY(yv));
+            }
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 2) Draw active trial or quadratic curve + residual squares
+        let curSSE = 0;
+        let gradNorm = 0;
+        let atOpt = false;
+
+        if (mode === "linear") {
+          // Trial line
+          ctx.strokeStyle = "#0f766e";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(toX(xMin), toY(c1 + c2 * xMin));
+          ctx.lineTo(toX(xMax), toY(c1 + c2 * xMax));
+          ctx.stroke();
+
+          let g0 = 0, g1 = 0;
+          for (let i = 0; i < p.points.length; i++) {
+            const pt = p.points[i];
+            const yhat = c1 + c2 * pt.x;
+            const res = yhat - pt.y;
+            curSSE += res * res;
+            g0 += res;
+            g1 += res * pt.x;
+            const px = toX(pt.x);
+            const pyData = toY(pt.y);
+            const pyHat = toY(yhat);
+            const hPx = Math.abs(pyHat - pyData);
+
+            // Residual square
+            if (showSquares && hPx > 1.5) {
+              const sqX = (px + hPx <= padL + plotW - 4) ? px : (px - hPx);
+              const sqY = Math.min(pyData, pyHat);
+              ctx.fillStyle = "rgba(180, 83, 9, 0.16)";
+              ctx.strokeStyle = "#b45309";
+              ctx.lineWidth = 1.4;
+              ctx.fillRect(sqX, sqY, hPx, hPx);
+              ctx.strokeRect(sqX, sqY, hPx, hPx);
+            }
+            // Vertical residual bar
+            ctx.strokeStyle = "#b45309";
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(px, pyData);
+            ctx.lineTo(px, pyHat);
+            ctx.stroke();
+          }
+          gradNorm = Math.sqrt(g0 * g0 + g1 * g1);
+          atOpt = Math.abs(curSSE - opt.sse) <= Math.max(1e-4, opt.sse * 0.002);
+        } else if (mode === "quadratic") {
+          if (!quad.singular) {
+            ctx.strokeStyle = "#0f766e";
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            for (let s = 0; s <= 120; s++) {
+              const xv = xMin + ((xMax - xMin) * s) / 120;
+              const yv = quad.c[0] + quad.c[1] * xv + quad.c[2] * xv * xv;
+              if (s === 0) ctx.moveTo(toX(xv), toY(yv));
+              else ctx.lineTo(toX(xv), toY(yv));
+            }
+            ctx.stroke();
+            curSSE = quad.sse;
+            for (let i = 0; i < p.points.length; i++) {
+              const pt = p.points[i];
+              const yhat = quad.c[0] + quad.c[1] * pt.x + quad.c[2] * pt.x * pt.x;
+              const px = toX(pt.x), pyData = toY(pt.y), pyHat = toY(yhat);
+              const hPx = Math.abs(pyHat - pyData);
+              if (showSquares && hPx > 1.5) {
+                const sqX = (px + hPx <= padL + plotW - 4) ? px : (px - hPx);
+                ctx.fillStyle = "rgba(15, 118, 110, 0.16)";
+                ctx.strokeStyle = "#0f766e";
+                ctx.fillRect(sqX, Math.min(pyData, pyHat), hPx, hPx);
+                ctx.strokeRect(sqX, Math.min(pyData, pyHat), hPx, hPx);
+              }
+            }
+          }
+        } else if (isCurveView) {
+          const aTry = 1 / c1, bTry = c2 / c1;
+          ctx.strokeStyle = "#0f766e";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          let started = false;
+          for (let s = 0; s <= 120; s++) {
+            const xv = xMin + ((xMax - xMin) * s) / 120;
+            const denom = bTry * xv + 1;
+            if (denom > 0.05 && aTry > 0) {
+              const yv = Math.log(aTry / denom);
+              if (!started) { ctx.moveTo(toX(xv), toY(yv)); started = true; }
+              else ctx.lineTo(toX(xv), toY(yv));
+            }
+          }
+          ctx.stroke();
+          let sseZ = 0;
+          for (let i = 0; i < p.points.length; i++) {
+            const pt = p.points[i];
+            const rz = (c1 + c2 * pt.x) - pt.y;
+            sseZ += rz * rz;
+            const denom = bTry * pt.x + 1;
+            if (denom > 0.01 && aTry > 0) {
+              const yhat = Math.log(aTry / denom);
+              const px = toX(pt.x), pyData = toY(pt.yOrig), pyHat = toY(yhat);
+              ctx.strokeStyle = "#b45309";
+              ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(px, pyData); ctx.lineTo(px, pyHat); ctx.stroke();
+            }
+          }
+          curSSE = sseZ;
+          atOpt = Math.abs(curSSE - opt.sse) <= 0.002;
+        }
+
+        // 3) Draw Data Points on top
+        for (let i = 0; i < p.points.length; i++) {
+          const pt = p.points[i];
+          const px = toX(pt.x);
+          const py = toY(isCurveView ? pt.yOrig : pt.y);
+          ctx.beginPath();
+          ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#0f172a";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.textAlign = px > padL + plotW - 90 ? "right" : "left";
+          const dx = px > padL + plotW - 90 ? -10 : 10;
+          const dy = (presetEl.value === "ex43" && i === 1) ? 16 : -9;
+          ctx.fillText(pt.tag, px + dx, py + dy);
+        }
+
+        ctx.restore();
+
+        // Legend in top-right corner
+        ctx.font = "12px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#047857";
+        ctx.fillText("---- 正规方程线性最优解", padL + plotW, 22);
+
+        // Status banner & Readout pills
+        const neMatStr = "ΦᵀΦ = [[" + opt.a11 + ", " + fmtNum(opt.a12, 2) + "], [" + fmtNum(opt.a12, 2) + ", " + fmtNum(opt.a22, 4) + "]]";
+        const neRhsStr = "Φᵀf = [" + fmtNum(opt.b1, 2) + ", " + fmtNum(opt.b2, 2) + "]ᵀ";
+
+        if (mode === "quadratic") {
+          if (quad.singular) {
+            statusEl.className = "status-banner err";
+            statusEl.innerHTML = "<strong>满列秩预警（Singular ΦᵀΦ）：</strong>Ex 4.3 仅含 2 个互异横坐标 t ∈ {−1, 1}，此时列向量 1 与 t² 在节点上恒相等（列线性相关），故二次多项式正规矩阵 ΦᵀΦ 不可逆、解不唯一！这正验证了 Chp4.1 的多项式唯一性定理。";
+            readoutEl.innerHTML =
+              '<span class="pill pill-danger">二次矩阵 ΦᵀΦ：奇异 (det = 0)</span>' +
+              '<span class="pill">线性最优 c* = [' + fmtNum(opt.c1, 4) + ', ' + fmtNum(opt.c2, 4) + ']ᵀ</span>' +
+              '<span class="pill">' + neMatStr + '</span>';
+          } else {
+            statusEl.className = "status-banner opt";
+            statusEl.innerHTML = "<strong>二次多项式正规方程（3×3）：</strong>y = " + fmtNum(quad.c[0], 2) + " + (" + fmtNum(quad.c[1], 2) + ")x + (" + fmtNum(quad.c[2], 2) + ")x²。" +
+              (p.points.length === 3 ? "（3 个互异点配 3 个未知数 → 退化为 Day 4 精确插值，SSE = 0！）" : "（对比线性 SSE* = " + fmtNum(opt.sse, 2) + "，二次 SSE 降至 " + fmtNum(quad.sse, 2) + "）");
+            readoutEl.innerHTML =
+              '<span class="pill pill-ok">二次 SSE = ' + fmtNum(quad.sse, 4) + '</span>' +
+              '<span class="pill pill-ok">二次 RMSE = ' + fmtNum(quad.rmse, 4) + '</span>' +
+              '<span class="pill">线性最优 SSE* = ' + fmtNum(opt.sse, 4) + '</span>';
+          }
+          return;
+        }
+
+        if (atOpt) {
+          statusEl.className = "status-banner opt";
+          statusEl.innerHTML = "<strong>✓ 已命中正规方程全局最优解！</strong> 残差正方形总面积 SSE 达全局下界，正交条件 Φᵀr = 0 成立。" +
+            (p.isLinearized ? " 反解原始参数：<strong>a = 1/c₁ = " + fmtNum(1 / opt.c1, 4) + "</strong>，<strong>b = c₂/c₁ = " + fmtNum(opt.c2 / opt.c1, 4) + "</strong>。" : "");
+        } else {
+          statusEl.className = "status-banner warn";
+          statusEl.innerHTML = "当前为手动试探参数：残差平方和 SSE = <strong>" + fmtNum(curSSE, dec) + "</strong>，高于全局最优值 SSE* = <strong>" + fmtNum(opt.sse, dec) + "</strong>。继续微调滑块或点击「对齐正规方程最优解」观察残差正方形收缩！";
+        }
+
+        let pills =
+          '<span class="pill">' + neMatStr + '</span>' +
+          '<span class="pill">' + neRhsStr + '</span>' +
+          '<span class="pill ' + (atOpt ? 'pill-ok' : 'pill-warn') + '">当前 SSE = ' + fmtNum(curSSE, dec) + '（最优 ' + fmtNum(opt.sse, dec) + '）</span>' +
+          '<span class="pill">RMSE = ' + fmtNum(Math.sqrt(curSSE / p.points.length), dec) + '</span>';
+
+        if (mode === "linear") {
+          pills += '<span class="pill ' + (gradNorm < 1e-2 ? 'pill-ok' : '') + '">‖Φᵀr‖₂ = ' + fmtNum(gradNorm, 4) + '</span>';
+        }
+        if (p.isLinearized) {
+          pills += '<span class="pill pill-ok">反解 a = 1/c₁ = ' + fmtNum(1 / c1, 4) + ', b = c₂/c₁ = ' + fmtNum(c2 / c1, 4) + '</span>';
+        } else {
+          pills += '<span class="pill">最优 c* = [' + fmtNum(opt.c1, dec) + ', ' + fmtNum(opt.c2, dec) + ']ᵀ</span>';
+        }
+        readoutEl.innerHTML = pills;
+      }
+
+      presetEl.addEventListener("change", function () { configureSlidersForPreset(); drawSandbox(); });
+      modeEl.addEventListener("change", drawSandbox);
+      c1El.addEventListener("input", drawSandbox);
+      c2El.addEventListener("input", drawSandbox);
+      snapBtn.addEventListener("click", function () {
+        const opt = solveLinearNE(PRESETS[presetEl.value].points);
+        c1El.value = opt.c1;
+        c2El.value = opt.c2;
+        drawSandbox();
+      });
+      sqBtn.addEventListener("click", function () {
+        showSquares = !showSquares;
+        sqBtn.classList.toggle("active", showSquares);
+        sqBtn.textContent = showSquares ? "显示 rᵢ² 正方形" : "隐藏 rᵢ² 正方形";
+        drawSandbox();
+      });
+      resetBtn.addEventListener("click", function () {
+        modeEl.value = "linear";
+        showSquares = true;
+        sqBtn.classList.add("active");
+        sqBtn.textContent = "显示 rᵢ² 正方形";
+        configureSlidersForPreset();
+        drawSandbox();
+      });
+      configureSlidersForPreset();
+      drawSandbox();
+
+      /* ==================== 2. WORKED EXAM DERIVATION STEPPER ==================== */
+      CourseEngine.initStepper("day05Stepper", [
+        {
+          label: "2023-Jan Q3d(i)",
+          title: "2023-Jan Q3(d)(i) [10分]：4 城市软饮需求曲线 — 构造正规方程",
+          html:
+            '<p><strong>题目：</strong>拟合需求直线 <span class="math">S = c<sub>1</sub> + c<sub>2</sub>P</span>，数据为 <span class="math">(0.59, 3980), (0.80, 2200), (0.95, 1850), (0.45, 6100)</span>。</p>' +
+            '<p><strong>1. 写出超定系统 <span class="math">Φc = f</span>：</strong></p>' +
+            '<div class="matrix-eq">' +
+              'Φ = <table class="matrix"><tr><td>1</td><td>0.59</td></tr><tr><td>1</td><td>0.80</td></tr><tr><td>1</td><td>0.95</td></tr><tr><td>1</td><td>0.45</td></tr></table>,' +
+              '&nbsp; c = <table class="matrix"><tr><td>c₁</td></tr><tr><td>c₂</td></tr></table>,' +
+              '&nbsp; f = <table class="matrix"><tr><td>3980</td></tr><tr><td>2200</td></tr><tr><td>1850</td></tr><tr><td>6100</td></tr></table>' +
+            '</div>' +
+            '<p><strong>2. 计算关键求和项（考场用计算器逐项核对）：</strong></p>' +
+            '<ul class="compact-list">' +
+              '<li><span class="math">∑ 1 = 4</span>，&nbsp;<span class="math">∑ P<sub>i</sub> = 0.59 + 0.80 + 0.95 + 0.45 = 2.79</span></li>' +
+              '<li><span class="math">∑ P<sub>i</sub><sup>2</sup> = 0.3481 + 0.6400 + 0.9025 + 0.2025 = 2.0931</span></li>' +
+              '<li><span class="math">∑ S<sub>i</sub> = 3980 + 2200 + 1850 + 6100 = 14130</span></li>' +
+              '<li><span class="math">∑ P<sub>i</sub>S<sub>i</sub> = 2348.2 + 1760 + 1757.5 + 2745 = 8610.7</span></li>' +
+            '</ul>' +
+            '<div class="matrix-eq"><strong>正规方程 Φ<sup>T</sup>Φc = Φ<sup>T</sup>f：</strong>' +
+              '<table class="matrix"><tr><td>4</td><td>2.79</td></tr><tr><td>2.79</td><td>2.0931</td></tr></table>' +
+              '<table class="matrix"><tr><td>c₁</td></tr><tr><td>c₂</td></tr></table> = ' +
+              '<table class="matrix"><tr><td>14130</td></tr><tr><td>8610.7</td></tr></table>' +
+            '</div>'
+        },
+        {
+          label: "2023-Jan Q3d(ii)",
+          title: "2023-Jan Q3(d)(ii)：解 2×2 正规方程并检验残差正交",
+          html:
+            '<p><strong>1. 计算行列式（Cramer 法则或高斯消元）：</strong></p>' +
+            '<div class="formula-box">det(Φ<sup>T</sup>Φ) = 4 × 2.0931 − (2.79)<sup>2</sup> = 8.3724 − 7.7841 = <strong>0.5883</strong> ≠ 0（唯一解）</div>' +
+            '<p><strong>2. 求解系数 <span class="math">c<sub>1</sub>, c<sub>2</sub></span>：</strong></p>' +
+            '<ul class="compact-list">' +
+              '<li><span class="math">c<sub>1</sub> = (2.0931 × 14130 − 2.79 × 8610.7) / 0.5883 = 5551.65 / 0.5883 ≈ <strong>9436.77</strong></span>（精确分数 <span class="math">18505500 / 1961</span>）</li>' +
+              '<li><span class="math">c<sub>2</sub> = (4 × 8610.7 − 2.79 × 14130) / 0.5883 = −4979.90 / 0.5883 ≈ <strong>−8464.90</strong></span>（精确分数 <span class="math">−49799000 / 5883</span>）</li>' +
+            '</ul>' +
+            '<p><strong>3. 最终需求曲线与自检：</strong><span class="math">S = 9436.77 − 8464.90 P</span>（斜率为负符合“价格越高销量越低”的经济直觉！）。4 城市残差 <span class="math">r = [462.48, 464.85, −454.89, −472.44]<sup>T</sup></span>，满足 <span class="math">∑ r<sub>i</sub> = 0</span> 且 <span class="math">∑ P<sub>i</sub>r<sub>i</sub> = 0</span>，<span class="math">RMSE = 463.70</span>。</p>'
+        },
+        {
+          label: "2023-Aut Q3b",
+          title: "2023-Autumn Q3(b) [9分]：线性化拟合 y = ln(a / (bx + 1))（4 位小数）",
+          html:
+            '<p><strong>题目：</strong>用线性化最小二乘法拟合 <span class="math">y = ln(a / (bx + 1))</span> 到 3 点 <span class="math">(−2, ln(1/2)), (0, ln(1/3)), (1, ln(1/4))</span>，结果保留 4 位小数。</p>' +
+            '<p><strong>Step 1 — 关键代数线性化：</strong>两边取指数再取倒数，把未知数从对数与分母中解放出来：</p>' +
+            '<div class="formula-box">e<sup>y</sup> = a / (bx + 1) &nbsp; ⇒ &nbsp; <strong>z = e<sup>−y</sup> = (1/a) + (b/a)x = c<sub>1</sub> + c<sub>2</sub>x</strong></div>' +
+            '<p><strong>Step 2 — 变换数据表：</strong> <span class="math">e<sup>−ln(1/k)</sup> = k</span>，于是 <span class="math">(x, z) = (−2, 2), (0, 3), (1, 4)</span>！</p>' +
+            '<p><strong>Step 3 — 构造并求解正规方程：</strong> <span class="math">Φ = [[1, −2], [1, 0], [1, 1]]</span>，<span class="math">z = [2, 3, 4]<sup>T</sup></span>：</p>' +
+            '<div class="matrix-eq">' +
+              '<table class="matrix"><tr><td>3</td><td>−1</td></tr><tr><td>−1</td><td>5</td></tr></table>' +
+              '<table class="matrix"><tr><td>c₁</td></tr><tr><td>c₂</td></tr></table> = ' +
+              '<table class="matrix"><tr><td>2+3+4</td></tr><tr><td>−4+0+4</td></tr></table> = ' +
+              '<table class="matrix"><tr><td>9</td></tr><tr><td>0</td></tr></table>' +
+              '&nbsp; ⇒ &nbsp; c₁ = 5c₂, &nbsp; 14c₂ = 9 &nbsp; ⇒ &nbsp; <strong>c₁ = 45/14, &nbsp; c₂ = 9/14</strong>' +
+            '</div>' +
+            '<p><strong>Step 4 — 必做反解（保留 4 位小数）：</strong></p>' +
+            '<div class="formula-box">a = 1 / c<sub>1</sub> = 14 / 45 ≈ <strong>0.3111</strong>，&nbsp; b = c<sub>2</sub> / c<sub>1</sub> = (9/14) / (45/14) = 1 / 5 = <strong>0.2000</strong></div>' +
+            '<p>最终拟合曲线：<span class="math">y = ln(0.3111 / (0.2000x + 1))</span>（检验定义域：<span class="math">x ∈ {−2, 0, 1}</span> 时 <span class="math">0.2x + 1 ∈ {0.6, 1.0, 1.2} &gt; 0</span>，完全合法！）。</p>'
+        },
+        {
+          label: "2023-Aut Q4b",
+          title: "2023-Autumn Q4(b) [9分]：向量空间最小二乘投影 min |x − (c₁v₁ + c₂v₂)|²",
+          html:
+            '<p><strong>题目：</strong>已知 <span class="math">v<sub>1</sub> = [1, 1, 0]<sup>T</sup>, v<sub>2</sub> = [0, 1, −1]<sup>T</sup>, x = [1, 2, 1]<sup>T</sup></span>，求 <span class="math">c<sub>1</sub>, c<sub>2</sub></span> 最小化 <span class="math">|x − (c<sub>1</sub>v<sub>1</sub> + c<sub>2</sub>v<sub>2</sub>)|<sup>2</sup></span>。</p>' +
+            '<p><strong>1. 矩阵化：</strong>令 <span class="math">A = [v<sub>1</sub>, v<sub>2</sub>]</span>，<span class="math">c = [c<sub>1</sub>, c<sub>2</sub>]<sup>T</sup></span>，问题即 <span class="math">min ‖Ac − x‖<sub>2</sub><sup>2</sup></span>，正规方程 <span class="math">A<sup>T</sup>Ac = A<sup>T</sup>x</span>：</p>' +
+            '<div class="matrix-eq">' +
+              'A<sup>T</sup>A = <table class="matrix"><tr><td>v₁ᵀv₁</td><td>v₁ᵀv₂</td></tr><tr><td>v₂ᵀv₁</td><td>v₂ᵀv₂</td></tr></table> = ' +
+              '<table class="matrix"><tr><td>2</td><td>1</td></tr><tr><td>1</td><td>2</td></tr></table>,' +
+              '&nbsp; A<sup>T</sup>x = <table class="matrix"><tr><td>v₁ᵀx</td></tr><tr><td>v₂ᵀx</td></tr></table> = ' +
+              '<table class="matrix"><tr><td>3</td></tr><tr><td>1</td></tr></table>' +
+            '</div>' +
+            '<p><strong>2. 解 2×2 方程组：</strong> <span class="math">2c<sub>1</sub> + c<sub>2</sub> = 3</span> 与 <span class="math">c<sub>1</sub> + 2c<sub>2</sub> = 1</span> → <span class="math">det = 4 − 1 = 3</span>：</p>' +
+            '<div class="formula-box"><strong>c<sub>1</sub> = (2×3 − 1×1) / 3 = 5/3</strong>，&nbsp; <strong>c<sub>2</sub> = (2×1 − 1×3) / 3 = −1/3</strong></div>' +
+            '<p><strong>3. 正交验算（考场 10 秒防错法）：</strong>投影 <span class="math">Ac = [5/3, 4/3, 1/3]<sup>T</sup></span>，残差 <span class="math">r = x − Ac = [−2/3, 2/3, 2/3]<sup>T</sup></span>。检查内积：<span class="math">v<sub>1</sub><sup>T</sup>r = −2/3 + 2/3 + 0 = 0</span>，<span class="math">v<sub>2</sub><sup>T</sup>r = 0 + 2/3 − 2/3 = 0</span>！最小距离平方 <span class="math">‖r‖<sub>2</sub><sup>2</sup> = 4/3</span>。</p>'
+        },
+        {
+          label: "Gram-Schmidt QR",
+          title: "课件 Ex 4.12：Gram-Schmidt 求 Reduced QR 与 Full QR（已 Python 校对）",
+          html:
+            '<p><strong>矩阵：</strong><span class="math">A = [A<sub>1</sub>, A<sub>2</sub>]</span>，其中 <span class="math">A<sub>1</sub> = [1, 2, 2]<sup>T</sup></span>，<span class="math">A<sub>2</sub> = [−4, 3, 2]<sup>T</sup></span>。</p>' +
+            '<ul class="compact-list">' +
+              '<li><strong>第 1 列：</strong><span class="math">r<sub>11</sub> = ‖A<sub>1</sub>‖<sub>2</sub> = √(1+4+4) = 3</span>，&nbsp;<span class="math">q<sub>1</sub> = A<sub>1</sub>/3 = [1/3, 2/3, 2/3]<sup>T</sup></span>。</li>' +
+              '<li><strong>第 2 列：</strong><span class="math">r<sub>12</sub> = q<sub>1</sub><sup>T</sup>A<sub>2</sub> = (−4 + 6 + 4)/3 = 2</span>；<br>' +
+                '<span class="math">y<sub>2</sub> = A<sub>2</sub> − 2q<sub>1</sub> = [−4 − 2/3, 3 − 4/3, 2 − 4/3]<sup>T</sup> = [−14/3, 5/3, 2/3]<sup>T</sup></span>；<br>' +
+                '<span class="math">r<sub>22</sub> = ‖y<sub>2</sub>‖<sub>2</sub> = √(196 + 25 + 4)/3 = 15/3 = 5</span>；&nbsp;<span class="math">q<sub>2</sub> = y<sub>2</sub>/5 = [−14/15, 1/3, 2/15]<sup>T</sup></span>。</li>' +
+            '</ul>' +
+            '<div class="matrix-eq"><strong>Reduced QR（A = Q̂R̂）：</strong>' +
+              '<table class="matrix"><tr><td>1/3</td><td>−14/15</td></tr><tr><td>2/3</td><td>1/3</td></tr><tr><td>2/3</td><td>2/15</td></tr></table>' +
+              '<table class="matrix"><tr><td>3</td><td>2</td></tr><tr><td>0</td><td>5</td></tr></table> = A' +
+            '</div>' +
+            '<p><strong>Full QR：</strong>补齐线性无关向量 <span class="math">A<sub>3</sub> = [1, 0, 0]<sup>T</sup></span>，减去 <span class="math">(1/3)q<sub>1</sub></span> 与 <span class="math">(−14/15)q<sub>2</sub></span> 后归一化得 <span class="math">q<sub>3</sub> = [2/15, 2/3, −11/15]<sup>T</sup></span>，<span class="math">R</span> 底部补一行 <span class="math">[0, 0]</span>。验证：<span class="math">q<sub>1</sub><sup>T</sup>q<sub>2</sub> = q<sub>1</sub><sup>T</sup>q<sub>3</sub> = q<sub>2</sub><sup>T</sup>q<sub>3</sub> = 0</span>。</p>'
+        },
+        {
+          label: "Householder 反射",
+          title: "课件 Ex 1：构造 Householder 矩阵 H 使 H[3, 0, 4]ᵀ = [0, 5, 0]ᵀ",
+          html:
+            '<p><strong>1. 验证长度相等：</strong><span class="math">x = [3, 0, 4]<sup>T</sup></span>，<span class="math">w = [0, 5, 0]<sup>T</sup></span>，有 <span class="math">‖x‖<sub>2</sub> = √(9 + 0 + 16) = 5 = ‖w‖<sub>2</sub></span>。</p>' +
+            '<p><strong>2. 计算反射法向量 <span class="math">v</span> 与内积 <span class="math">v<sup>T</sup>v</span>：</strong></p>' +
+            '<div class="formula-box">v = w − x = [−3, 5, −4]<sup>T</sup>，&nbsp; v<sup>T</sup>v = (−3)<sup>2</sup> + 5<sup>2</sup> + (−4)<sup>2</sup> = 9 + 25 + 16 = <strong>50</strong></div>' +
+            '<p><strong>3. 代入 <span class="math">H = I − 2 vv<sup>T</sup> / (v<sup>T</sup>v) = I − (1/25) vv<sup>T</sup></span>：</strong></p>' +
+            '<div class="matrix-eq">' +
+              'H = I − (1/25) <table class="matrix"><tr><td>9</td><td>−15</td><td>12</td></tr><tr><td>−15</td><td>25</td><td>−20</td></tr><tr><td>12</td><td>−20</td><td>16</td></tr></table>' +
+              ' = (1/25) <table class="matrix"><tr><td>16</td><td>15</td><td>−12</td></tr><tr><td>15</td><td>0</td><td>20</td></tr><tr><td>−12</td><td>20</td><td>9</td></tr></table>' +
+            '</div>' +
+            '<p><strong>4. 验算：</strong><span class="math">Hx = (1/25)[48−48, 45+80, −36+36]<sup>T</sup> = [0, 5, 0]<sup>T</sup> = w</span>，且显然 <span class="math">H<sup>T</sup> = H</span>、<span class="math">H<sup>2</sup> = I</span>（对称正交）。</p>'
+        }
+      ]);
+
+      /* ==================== 3. SPACED-RECALL FLASHCARDS ==================== */
+      CourseEngine.initFlashcards("day05Flashcards", [
+        {
+          tag: "Day 3 间隔回忆 · Chp2 LU",
+          q: "方阵 A 存在无需行交换的 LU 分解（A = LU）的充分必要条件是什么？2023-Jan Q3(b) 中 A = [[a+1, 2], [2, 1]] 时 a 取何值？",
+          a: "所有前 n−1 个顺序主子式非零（消元过程中每个主元均不为 0）。对 2×2 矩阵 [[a+1, 2], [2, 1]]，只需第一个主元 a + 1 ≠ 0，即 <strong>a ≠ −1</strong>。"
+        },
+        {
+          tag: "Day 4 间隔回忆 · Chp3 Newton 差商",
+          q: "写出 k 阶 Newton 差商 f[x₁, …, x_{k+1}] 的递推公式，及其与 k 阶导数的关系。",
+          a: "递推：<span class=\"math\">f[x₁,…,x_{k+1}] = (f[x₂,…,x_{k+1}] − f[x₁,…,x_k]) / (x_{k+1} − x₁)</span>；导数定理：存在 ξ 介于节点间使 <span class=\"math\">f[x₁,…,x_{k+1}] = f^(k)(ξ) / k!</span>，且差商与节点排列顺序无关（对称性）。"
+        },
+        {
+          tag: "Day 5 核心 · Chp4.1 正规方程",
+          q: "超定系统 Ax ≈ b 的正规方程、解唯一的充要条件、列空间投影矩阵及残差正交条件分别是什么？",
+          a: "正规方程：<span class=\"math\">AᵀAx = Aᵀb</span>；唯一解 ⇔ A 满列秩（列线性无关，此时 AᵀA 对称正定可逆）；投影：<span class=\"math\">Proj_A b = A(AᵀA)⁻¹Aᵀb</span>；正交条件：<span class=\"math\">Aᵀ(b − Ax) = Aᵀr = 0</span>。"
+        },
+        {
+          tag: "Day 5 核心 · Chp4.2.2 数据线性化",
+          q: "口述 4 种常考非线性模型的线性化变换及参数反解：y=c₁e^(c₂t), y=c₁t^(c₂), y=c₁te^(c₂t), y=ln(a/(bx+1))。",
+          a: "① <span class=\"math\">ln y = k + c₂t</span> (c₁=e^k)；② <span class=\"math\">ln y = k + c₂ ln t</span> (c₁=e^k)；③ <span class=\"math\">ln y − ln t = k + c₂t</span> (c₁=e^k)；④ <span class=\"math\">e^(−y) = (1/a) + (b/a)x = c₁ + c₂x</span> (<strong>a = 1/c₁, b = c₂/c₁</strong>)。"
+        },
+        {
+          tag: "Day 5 核心 · Chp4.3 QR & Householder",
+          q: "用 Reduced QR (A = Q̂R̂) 求解最小二乘需解哪个方程？Householder 反射矩阵 H 的公式与核心性质是什么？",
+          a: "由 <span class=\"math\">‖Qx‖₂ = ‖x‖₂</span> 得最小二乘等价于上三角回代 <strong><span class=\"math\">R̂x = Q̂ᵀb</span></strong>（不平方条件数）。Householder：<span class=\"math\">v = w − x</span>（‖x‖₂=‖w‖₂），<strong><span class=\"math\">H = I − 2vvᵀ/(vᵀv)</span></strong>，对称正交（Hᵀ = H = H⁻¹）且 Hx = w。"
+        }
+      ]);
+
+      /* ==================== 4. ANTI-CLUE EXAM QUIZ (6 BALANCED MCQs) ==================== */
+      CourseEngine.initQuiz("day05Quiz", [
+        {
+          stem: "For an overdetermined system Ax ≈ b (A is m × n with m ≥ n), what is the exact condition guaranteeing that the normal equations AᵀAx = Aᵀb have a unique solution?",
+          options: [
+            "The rows of A are linearly independent so AAᵀ is invertible.",
+            "The columns of A are linearly independent so AᵀA is invertible.",
+            "The matrix A is square and symmetric so AᵀA equals A squared.",
+            "The matrix A is strictly diagonally dominant across all m rows."
+          ],
+          answer: 1,
+          explain: "正确答案为 B。由 Chp4.1 引理，当且仅当 A 的列线性无关（满列秩，必有 n ≤ m）时，AᵀAx = 0 ⇒ ‖Ax‖₂² = 0 ⇒ Ax = 0 ⇒ x = 0，故 AᵀA 对称正定且可逆，解唯一。A 项把列无关混淆为行无关（当 m > n 时行必然线性相关）；C、D 项均非正规方程解唯一的必要条件。"
+        },
+        {
+          stem: "At the least-squares minimizer x* of min ‖b − Ax‖₂², which geometric orthogonality identity ALWAYS holds for the residual vector r = b − Ax*?",
+          options: [
+            "The residual vector satisfies bᵀr = 0, perpendicular to observation b.",
+            "The residual vector satisfies r = 0, solving every equation exactly.",
+            "The residual vector satisfies (Ax*)ᵀb = 0, perpendicular to vector b.",
+            "The residual vector satisfies Aᵀr = 0, perpendicular to column space col(A)."
+          ],
+          answer: 3,
+          explain: "正确答案为 D。Lemma 4.1 指出 Ax* 是 b 在 col(A) 上的正交投影，因此残差 r = b − Ax* 垂直于 A 的每一列，即 Aᵀr = 0（这正是正规方程 AᵀAx* = Aᵀb）。A 项错误，实际 bᵀr = (Ax* + r)ᵀr = ‖r‖₂² ≠ 0；B 项仅在一致系统成立；C 项把正交对象误写为 Ax* 与 b。"
+        },
+        {
+          stem: "In 2023-Autumn Q3(b), linearizing y = ln(a / (bx + 1)) into e^(−y) = c₁ + c₂x yields c₁ = 45/14 and c₂ = 9/14. What are the recovered original parameters (a, b)?",
+          options: [
+            "a = 1/c₁ = 14/45 ≈ 0.3111 and b = c₂/c₁ = 1/5 = 0.2000.",
+            "a = c₁ = 45/14 ≈ 3.2143 and b = c₂ = 9/14 ≈ 0.6429.",
+            "a = 1/c₁ = 14/45 ≈ 0.3111 and b = c₁/c₂ = 5/1 = 5.0000.",
+            "a = e^(c₁) ≈ 24.8855 and b = c₂/c₁ = 1/5 = 0.2000."
+          ],
+          answer: 0,
+          explain: "正确答案为 A。由 e^y = a/(bx+1) 取倒数得 e^(−y) = (1/a) + (b/a)x = c₁ + c₂x，对照系数得 c₁ = 1/a ⇒ a = 1/c₁ = 14/45 ≈ 0.3111，c₂ = b/a ⇒ b = a·c₂ = c₂/c₁ = 9/45 = 0.2000。B 项忘记反解；C 项把 b = c₂/c₁ 颠倒成了 c₁/c₂；D 项误套用了指数模型的 a = e^k。"
+        },
+        {
+          stem: "During Gram-Schmidt QR factorization of linearly independent columns A₁, …, Aₙ into A = Q̂R̂, how are the upper-triangular entries rᵢⱼ (i < j) and rⱼⱼ defined?",
+          options: [
+            "Off-diagonal rᵢⱼ = AᵢᵀAⱼ and diagonal rⱼⱼ = ‖Aⱼ‖₂ before projection.",
+            "Off-diagonal rᵢⱼ = qⱼᵀAᵢ and diagonal rⱼⱼ = ‖qⱼ‖₂ after normalization.",
+            "Off-diagonal rᵢⱼ = qᵢᵀAⱼ and diagonal rⱼⱼ = ‖yⱼ‖₂ after orthogonalization.",
+            "Off-diagonal rᵢⱼ = −qᵢᵀAⱼ and diagonal rⱼⱼ = ‖yⱼ‖₂² squared Euclidean norm."
+          ],
+          answer: 2,
+          explain: "正确答案为 C。Gram-Schmidt 把第 j 列分解为 Aⱼ = ∑_{i=1}^{j−1} (qᵢᵀAⱼ)qᵢ + yⱼ，其中 rᵢⱼ = qᵢᵀAⱼ 是 Aⱼ 在单位基 qᵢ 上的投影系数，rⱼⱼ = ‖yⱼ‖₂ 是正交残量 yⱼ 的欧氏范数（使 qⱼ = yⱼ/rⱼⱼ 为单位向量）。A 项未用正交基 qᵢ；B 项索引颠倒；D 项符号与平方均错。"
+        },
+        {
+          stem: "Given the reduced QR factorization A = Q̂R̂ of a full-column-rank matrix A, which system solves min ‖Ax − b‖₂ and why is it numerically preferred over normal equations?",
+          options: [
+            "Solve R̂ᵀx = Q̂b, which halves the memory needed to store matrix A.",
+            "Solve R̂x = Q̂ᵀb, which avoids forming AᵀA and squaring condition number κ(A).",
+            "Solve Q̂x = R̂ᵀb, which guarantees strict diagonal dominance for Jacobi steps.",
+            "Solve R̂ᵀR̂x = Q̂ᵀb, which eliminates back substitution on upper-triangular R̂."
+          ],
+          answer: 1,
+          explain: "正确答案为 B。由正交保长性 Lemma 4.2（‖Qx‖₂ = ‖x‖₂），最小化 ‖Ax − b‖₂ 等价于解上三角系统 R̂x = Q̂ᵀb；由于全程不计算 AᵀA，不会产生 κ(AᵀA) = κ(A)² 的精度损失。A、C 项矩阵维度与转置均不匹配；D 项把 R̂ᵀR̂ 又乘回去了，失去 QR 的稳定性优势。"
+        },
+        {
+          stem: "For vectors x and w with ‖x‖₂ = ‖w‖₂ and v = w − x, which statement accurately describes the Householder reflector H = I − 2vvᵀ / (vᵀv)?",
+          options: [
+            "H is an idempotent projection matrix (H² = H) satisfying Hx = 0.",
+            "H is a skew-symmetric matrix (Hᵀ = −H) satisfying Hx = −w.",
+            "H is a symmetric orthogonal matrix (Hᵀ = H = H⁻¹) satisfying Hx = w.",
+            "H is an upper-triangular matrix (H = R) satisfying Hx = v."
+          ],
+          answer: 2,
+          explain: "正确答案为 C（Theorem 4.4）。令 P = vvᵀ/(vᵀv)，则 Pᵀ = P 且 P² = P，因此 H = I − 2P 满足 Hᵀ = H 且 H² = I − 4P + 4P² = I（即 H⁻¹ = H），且 Hx = x − 2(vᵀx)/(vᵀv)·v = w（因为 ‖x‖₂ = ‖w‖₂ ⇒ 2vᵀx = −vᵀv）。A 项混淆了投影矩阵 P 与反射矩阵 H；B、D 项违背对称正交性。"
+        }
+      ], "day05");
+
+      /* ==================== 5. FEYNMAN & EXAM DRILL CHECK ==================== */
+      CourseEngine.initFeynman("day05Feynman", [
+        {
+          prompt: "【概念费曼检验】请用自己的话从几何角度解释：为什么 Aᵀ(b − Ax) = 0 一定对应 ‖Ax − b‖₂² 的全局最小值？并说明当 A 的各列接近线性相关时，为什么用 QR 分解解 R̂x = Q̂ᵀb 比直接解正规方程 AᵀAx = Aᵀb 数值更安全？",
+          rubric:
+            '<strong>评分要点（须涵盖以下 3 个因果环节）：</strong>' +
+            '<ol class="compact-list">' +
+              '<li><strong>几何正交性：</strong>所有候选拟合值 Ax 构成子空间 col(A)。由勾股定理，对任意 Ax ∈ col(A)，设 Ax* 为正交投影（满足 r* = b − Ax* ⊥ col(A)，即 Aᵀr* = 0），则 ‖b − Ax‖₂² = ‖r*‖₂² + ‖Ax* − Ax‖₂² ≥ ‖r*‖₂²，仅当 Ax = Ax* 时取全局最小。</li>' +
+              '<li><strong>条件数平方灾难：</strong>直接构造 AᵀA 会使条件数变为原来的平方 κ₂(AᵀA) = [κ₂(A)]²。当列近乎共线（κ₂(A) 较大）时，浮点舍入误差会被二次放大，甚至在机器精度内丢失满秩信息。</li>' +
+              '<li><strong>QR 正交保长优势：</strong>正交矩阵 Q 不改变欧氏范数（‖Qx‖₂ = ‖x‖₂，κ₂(Q) = 1），把最小二乘转化为上三角回代 R̂x = Q̂ᵀb，矩阵条件数维持在 κ₂(R̂) = κ₂(A)，避免精度塌方。</li>' +
+            '</ol>'
+        },
+        {
+          prompt: "【闭卷迁移手算】用数据线性化最小二乘法将模型 y = a · x · e^(bx) 拟合到 3 个数据点 (1, e), (2, 2e³), (3, 3e⁴)：写出线性化变量 z、正规方程 ΦᵀΦc = Φᵀz、线性解 (k, b) 以及反解出的原始参数 a 和 b（保留 4 位小数）。",
+          rubric:
+            '<strong>标准满分步骤（已 Python 校验）：</strong>' +
+            '<ol class="compact-list">' +
+              '<li><strong>线性化变形：</strong>两边取自然对数得 <span class="math">ln y = ln a + ln x + bx</span> ⇒ <strong><span class="math">z = ln y − ln x = ln a + bx = k + bx</span></strong>（其中 <span class="math">k = ln a</span>）。</li>' +
+              '<li><strong>计算变换后数据 <span class="math">z<sub>i</sub> = ln(y<sub>i</sub>/x<sub>i</sub>)</span>：</strong><br>' +
+                'x = 1: <span class="math">z₁ = ln(e/1) = 1</span>；&nbsp; x = 2: <span class="math">z₂ = ln(2e³/2) = 3</span>；&nbsp; x = 3: <span class="math">z₃ = ln(3e⁴/3) = 4</span>。</li>' +
+              '<li><strong>正规方程：</strong><span class="math">Φ = [[1, 1], [1, 2], [1, 3]]</span>，<span class="math">z = [1, 3, 4]ᵀ</span> ⇒ ' +
+                '<span class="math">ΦᵀΦ = [[3, 6], [6, 14]]</span>（det = 42 − 36 = 6），<span class="math">Φᵀz = [1+3+4, 1+6+12]ᵀ = [8, 19]ᵀ</span>。</li>' +
+              '<li><strong>求解线性参数：</strong><span class="math">k = (14×8 − 6×19) / 6 = −2/6 = <strong>−1/3</strong></span>，&nbsp;<span class="math">b = (−6×8 + 3×19) / 6 = 9/6 = <strong>3/2 = 1.5000</strong></span>。</li>' +
+              '<li><strong>反解原始参数：</strong><strong><span class="math">a = e^k = e^(−1/3) ≈ 0.7165</span></strong>，<strong><span class="math">b = 1.5000</span></strong> → 拟合曲线 <span class="math">y = 0.7165 x e^(1.5000x)</span>。</li>' +
+            '</ol>'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

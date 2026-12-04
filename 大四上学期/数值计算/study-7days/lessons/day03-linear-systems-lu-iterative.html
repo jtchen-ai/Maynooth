@@ -1,0 +1,1862 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 3：线性方程组 LU 分解、列主元 PA=LU 与迭代收敛性 · CS417FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .dual-canvas-note {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin: 6px 0 0;
+    }
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .step-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      margin-right: 6px;
+    }
+    .pill-ok {
+      background: var(--success-soft);
+      border-color: var(--success-border);
+      color: var(--success);
+      font-weight: 600;
+    }
+    .pill-err {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .pill-warn {
+      background: var(--warn-soft);
+      border-color: var(--warn-border);
+      color: var(--warn);
+      font-weight: 600;
+    }
+    .matrix-row-inline {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS417FZ Numerical Computation</span>
+        <span class="badge">Day 3 / 7 · Chp2</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">总控台</a>
+        <a href="../reference/cs417-exam-cheatsheet.html">公式速查表</a>
+        <a href="./day02-roots-bisection-fpi-newton.html">← Day 2</a>
+        <a href="./day04-interpolation-splines.html">Day 4 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Chp2 · Systems of Linear Equations</span>
+        <span class="badge badge-exam">近三年 Q3 必考（2023-Jan / 2023-Aut / 2024-Jan）</span>
+        <span class="badge">Direct + Iterative Solvers</span>
+      </div>
+      <h1>Day 3：线性方程组 — LU 分解、列主元 PA=LU 与迭代收敛性</h1>
+      <p class="hook-text">
+        近三年 CS417FZ 期末 <strong>Q3</strong> 均以 <strong>3×3 LU 分解 + 两步回代（Ly=b, Ux=y）</strong>与 <strong>Jacobi / Gauss-Seidel 收敛判据</strong>为核心拿分点。学完本课，你将零失误写出全部三道真题的 L/U 因子，避开乘子符号与“大数吃小数（Swamping）”陷阱，并熟练执行 <strong>严格对角占优 (S1) → 谱半径 ρ(B) &lt; 1 (S2)</strong> 两步收敛证明与 SOR 加速分析。
+      </p>
+    </section>
+
+    <!-- Block 1: Interactive Sandbox #1 — LU Factorization & Two-Step Solver -->
+    <section class="section-card">
+      <h2>1. 直觉实验室 #1：LU 分解与两步回代可视化步进器</h2>
+      <p class="transition-in">先亲眼看见消元乘子如何“搬进”单位下三角矩阵 L、上三角 U 如何生成，以及 10<sup>−20</sup> 小主元如何吞噬整行数据。</p>
+
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group" style="min-width:260px;">
+            <label for="luPreset">选择真题 / 经典陷阱矩阵</label>
+            <select id="luPreset" aria-label="Select LU factorization preset">
+              <option value="jan2024">2024-Jan Q3(a)：[[1,1,1],[2,1,3],[-1,-2,2]]</option>
+              <option value="jan2023">2023-Jan Q3(a)：[[3,1,2],[6,3,4],[3,1,5]]</option>
+              <option value="aut2023">2023-Autumn Q3(a)(i)：[[4,-1,1],[-4,6,0],[0,2.5,3.5]]</option>
+              <option value="swamp">Swamping 陷阱 (Chp2 p.41)：[[10^-20, 1], [1, 2]]</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" id="luStepBtn" aria-label="Step Gaussian elimination">单步消元 Step</button>
+          <button type="button" class="btn" id="luShowLUBtn" aria-label="Show final L and U">显示完整 L &amp; U</button>
+          <button type="button" class="btn" id="luSolveYBtn" aria-label="Solve Ly equals b">前代 Ly = b</button>
+          <button type="button" class="btn" id="luSolveXBtn" aria-label="Solve Ux equals y">回代 Ux = y</button>
+          <button type="button" class="btn btn-reset" id="luResetBtn" aria-label="Reset LU sandbox">Reset</button>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="luCanvas" width="900" height="350" aria-label="Interactive LU factorization and two-step solver canvas"></canvas>
+        </div>
+        <div class="readout-bar" id="luReadout"></div>
+        <p class="dual-canvas-note">
+          配色语义：<strong style="color:#0f766e;">深青色框</strong> = 当前主元 Pivot；<strong style="color:#b45309;">琥珀色框</strong> = 当前待消元项与搬入 L 的乘子 m<sub>ij</sub>；<strong style="color:#047857;">翡翠绿框</strong> = 已更新的 U 行或已解出的 y / x 分量。
+        </p>
+      </div>
+    </section>
+
+    <!-- Block 2: Direct Methods Core Rules, Complexity, LU Existence & PA=LU -->
+    <section class="section-card">
+      <h2>2. 直接法核心定理：LU 分解、无换行存在条件与列主元 PA = LU</h2>
+      <p class="transition-in">掌握直接法只需抓住三条主线：为什么 LU 比反复高斯消元快、乘子怎么放进 L，以及何时必须换行。</p>
+
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>运算量对比（Chp2 p.33）</h4>
+          <p>若需对同一个 n×n 系数矩阵 A 求解 k 个右端项 <span class="math">Ax = b<sub>1</sub>, …, b<sub>k</sub></span>：</p>
+          <ul>
+            <li><strong>经典高斯消元 k 次</strong>：<span class="math">≈ 2kn³ / 3</span> 次浮点运算。</li>
+            <li><strong>LU 分解一次 + k 次前/回代</strong>：分解 <span class="math">≈ 2n³ / 3</span>，每次三角回代 <span class="math">≈ 2n²</span>，总计 <span class="math">≈ 2n³ / 3 + 2kn²</span>。</li>
+            <li>结论：当 k 较大或矩阵固定而右端项变化时，LU 将每次求解从 O(n³) 降为 <strong>O(n²)</strong>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>单位下三角 L 的构造法则（Chp2 pp.26–32）</h4>
+          <ul>
+            <li>记 <span class="math">L<sub>ij</sub>(−c)</span> 为对角线全 1、仅 (i, j) 位为 −c 的初等下三角矩阵，左乘 A 等价于 <strong>“第 i 行减去 c × 第 j 行”</strong>。</li>
+            <li>逆矩阵仅翻转符号：<span class="math">L<sub>ij</sub>(−c)<sup>−1</sup> = L<sub>ij</sub>(+c)</span>。</li>
+            <li>按列从左到右消元时，乘子 <span class="math">m<sub>ij</sub> = a<sub>ij</sub><sup>(j)</sup> / a<sub>jj</sub><sup>(j)</sup></span> 直接原样填入 <strong>L 的 (i, j) 位</strong>，L 主对角线恒为 <strong>1</strong>！</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>无换行 LU 分解存在条件（Chp2 p.35 &amp; 2023-Jan Q3(b) 真题精讲）</h3>
+      <div class="formula-box">
+        <strong>Theorem (Chp2 p.35)：</strong>若矩阵 A 的<strong>所有顺序主子式（Leading Principal Minors）</strong>均非零，即 <span class="math">Δ<sub>k</sub> = det(A<sub>1:k, 1:k</sub>) ≠ 0 (k = 1, …, n)</span>，则 A 可在不换行的条件下通过高斯消元化为上三角阵 U，因而存在唯一单位下三角 LU 分解 <span class="math">A = LU</span>（且 A 非奇异）。
+      </div>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">2023-Jan Q3(b) 高频考题拆解：A = [[a+1, 2], [2, 1]]，a 取何值时 A 存在无换行 LU 分解？</span>
+        写出未定系数分解 <span class="math">[[1, 0], [l<sub>21</sub>, 1]] · [[u<sub>11</sub>, u<sub>12</sub>], [0, u<sub>22</sub>]] = [[a+1, 2], [2, 1]]</span>：
+        <br>① <strong>第一顺序主子式（主元条件）</strong>：<span class="math">Δ<sub>1</sub> = u<sub>11</sub> = a + 1 ≠ 0 ⇒ a ≠ −1</span>。此时 <span class="math">l<sub>21</sub> = 2 / (a+1)</span>、<span class="math">u<sub>22</sub> = 1 − 4/(a+1) = (a−3)/(a+1)</span> 均有定义——<strong>这是 2×2 矩阵存在无换行 LU 分解的充要条件</strong>（当 a = 3 时 U = [[4, 2], [0, 0]] 虽奇异，但 LU = A 依然成立）。
+        <br>② <strong>第二顺序主子式（套用 Chp2 p.35 充分定理 / 要求 A 可逆）</strong>：<span class="math">Δ<sub>2</sub> = det(A) = (a+1)·1 − 4 = a − 3 ≠ 0 ⇒ a ≠ 3</span>。
+        <br><strong>考场满分写法：</strong>同时写清“消元无零主元要求 <span class="math">Δ<sub>1</sub> = a + 1 ≠ 0 (a ≠ −1)</span>；若按课程定理要求所有顺序主子式非零（保证 A 非奇异且唯一 LU），还需 <span class="math">Δ<sub>2</sub> = a − 3 ≠ 0 (a ≠ 3)</span>”，无论阅卷采用哪一档标准都稳拿满分！
+      </div>
+
+      <h3>列主元消元（Partial Pivoting）与 PA = LU 分解（Chp2.4）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>为什么必须选主元？</h4>
+          <ul>
+            <li><strong>零主元崩溃</strong>：如 <span class="math">[[0, 1], [1, 0]]</span> 第一步无法除以 0。</li>
+            <li><strong>大数吃小数（Swamping，Chp2 p.41）</strong>：系统 <span class="math">10<sup>−20</sup>x<sub>1</sub> + x<sub>2</sub> = 1, x<sub>1</sub> + 2x<sub>2</sub> = 4</span> 精确解 <span class="math">x ≈ [2, 1]<sup>T</sup></span>；若不换行，乘子高达 <span class="math">10<sup>20</sup></span>，IEEE-754 双精度下 <span class="math">2 − 10<sup>20</sup> = −10<sup>20</sup></span>、<span class="math">4 − 10<sup>20</sup> = −10<sup>20</sup></span>，第二行信息彻底被吞噬，算出荒谬结果 <span class="math">x = [0, 1]<sup>T</sup></span>！</li>
+            <li><strong>列主元策略</strong>：消第 k 列前，在 <span class="math">k ≤ p ≤ n</span> 中选 <span class="math">|a<sub>pk</sub>|</span> 最大行与第 k 行交换，确保所有乘子 <span class="math">|m<sub>ik</sub>| ≤ 1</span>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>置换矩阵 P 与 PA = LU 求解步骤（Chp2 pp.45–53）</h4>
+          <ul>
+            <li><strong>置换矩阵 P</strong>：每行每列恰有一个 1、其余为 0；交换两行的初等置换矩阵满足 <span class="math">P<sub>ij</sub><sup>−1</sup> = P<sub>ij</sub></span>（<span class="math">P<sub>ij</sub>² = I</span>）。</li>
+            <li><strong>两步求解公式</strong>：由 <span class="math">Ax = b ⇒ PAx = Pb ⇒ LUx = Pb</span>：
+              <br>Step 1：前代求解 <strong><span class="math">Lc = Pb</span></strong>（务必先置换右端向量 b！）；
+              <br>Step 2：回代求解 <strong><span class="math">Ux = c</span></strong>。</li>
+            <li><em>Chp2 Ex 2.16 验证</em>：<span class="math">A = [[2,1,5],[4,4,−4],[1,3,1]]</span> 经两次列主元换行得 <span class="math">P = [[0,1,0],[0,0,1],[1,0,0]]</span>、<span class="math">L = [[1,0,0],[0.25,1,0],[0.5,−0.5,1]]</span>、<span class="math">U = [[4,4,−4],[0,2,2],[0,0,8]]</span>，且 <span class="math">PA = LU</span> 误差为 0。</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">高频失分陷阱：L 矩阵乘子符号翻反！</span>
+        做行变换时请统一默念“<strong>减去 m<sub>ij</sub> 倍主元行</strong>”：<span class="math">m<sub>ij</sub> = a<sub>ij</sub> / a<sub>jj</sub></span> 直接写入 <span class="math">L<sub>ij</sub></span>。例如在 <code>2024-Jan Q3(a)</code> 中，第 3 行首元为 −1、主元为 1，我们做“第 3 行 <strong>加 1 × 第 1 行</strong>”，即减去 <strong>(−1) × 第 1 行</strong>，因此 <span class="math">L<sub>31</sub> = −1</span>（绝不是 +1！）。考场写完 L、U 后花 15 秒口算验算 <span class="math">L·U = A</span>，零失误！
+      </div>
+    </section>
+
+    <!-- Block 3: Iterative Methods — Jacobi, Gauss-Seidel, SOR & Two-Step Convergence -->
+    <section class="section-card">
+      <h2>3. 迭代法全家桶：Jacobi、Gauss-Seidel、SOR 与两步收敛判据</h2>
+      <p class="transition-in">当矩阵规模巨大且稀疏时，迭代法只需每步 O(nnz) 乘法；核心考点是写对迭代格式与严密证明收敛性。</p>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">符号冲突预警：A = D + L + U 中的 L、U ≠ LU 分解的 L、U！</span>
+        在迭代法矩阵分裂 <span class="math">A = D + L + U</span> 中（Chp2 p.57）：<strong>D</strong> 是主对角阵，<strong>L</strong> 是<strong>严格下三角部分（主对角线全为 0）</strong>，<strong>U</strong> 是<strong>严格上三角部分（主对角线全为 0）</strong>。切勿与前面 <span class="math">A = LU</span> 分解中“主对角线全 1 的单位下三角 L”混为一谈！
+      </div>
+
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>方法</th>
+            <th>矩阵形式 x<sup>(k+1)</sup> = B x<sup>(k)</sup> + f</th>
+            <th>分量更新规则（手算公式）</th>
+            <th>关键特性与条件</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Jacobi 迭代</strong><br>(Chp2 p.58)</td>
+            <td><span class="math">B<sub>J</sub> = −D<sup>−1</sup>(L + U)</span><br><span class="math">f<sub>J</sub> = D<sup>−1</sup>b</span></td>
+            <td><span class="math">x<sub>i</sub><sup>(k+1)</sup> = (b<sub>i</sub> − ∑<sub>j≠i</sub> a<sub>ij</sub> x<sub>j</sub><sup>(k)</sup>) / a<sub>ii</sub></span><br>全部使用<strong>上一轮旧值</strong> x<sup>(k)</sup></td>
+            <td>易并行；需 <span class="math">a<sub>ii</sub> ≠ 0</span>；收敛充要条件 <span class="math">ρ(B<sub>J</sub>) &lt; 1</span>。</td>
+          </tr>
+          <tr>
+            <td><strong>Gauss-Seidel</strong><br>(Chp2 p.61)</td>
+            <td><span class="math">B<sub>G</sub> = −(D + L)<sup>−1</sup>U</span><br><span class="math">f<sub>G</sub> = (D + L)<sup>−1</sup>b</span></td>
+            <td><span class="math">x<sub>i</sub><sup>(k+1)</sup> = (b<sub>i</sub> − ∑<sub>j&lt;i</sub> a<sub>ij</sub>x<sub>j</sub><sup>(k+1)</sup> − ∑<sub>j&gt;i</sub> a<sub>ij</sub>x<sub>j</sub><sup>(k)</sup>) / a<sub>ii</sub></span><br><strong>立刻使用本轮最新值</strong></td>
+            <td>等价写法 <span class="math">x<sup>(k+1)</sup> = D<sup>−1</sup>(b − Ux<sup>(k)</sup> − Lx<sup>(k+1)</sup>)</span>；通常快于 Jacobi，但并非绝对。</td>
+          </tr>
+          <tr>
+            <td><strong>SOR 松弛法</strong><br>(Chp2 pp.66–75)</td>
+            <td><span class="math">B<sub>ω</sub> = (D + ωL)<sup>−1</sup>[(1−ω)D − ωU]</span><br><span class="math">f<sub>ω</sub> = ω(D + ωL)<sup>−1</sup>b</span></td>
+            <td><span class="math">x<sup>(k+1)</sup> = (1−ω)x<sup>(k)</sup> + ω D<sup>−1</sup>(b − Ux<sup>(k)</sup> − Lx<sup>(k+1)</sup>)</span></td>
+            <td><span class="math">0 &lt; ω &lt; 1</span> 欠松弛；<span class="math">ω = 1</span> 即 G-S；<span class="math">ω &gt; 1</span> 超松弛。<br><strong>Kahan 必要条件：<span class="math">0 &lt; ω &lt; 2</span></strong>。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>考场核心技能：线性迭代收敛判定“两步法”（Chp2 p.72）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4><span class="step-badge">S1</span>严格对角占优（充分条件）</h4>
+          <p>逐行检验是否对 <strong>每一个 i = 1, …, n</strong> 均满足严格不等式：</p>
+          <p style="margin:6px 0;"><span class="math">|a<sub>ii</sub>| &gt; ∑<sub>j≠i</sub> |a<sub>ij</sub>|</span></p>
+          <ul>
+            <li><strong>若 S1 成立</strong>：A 非奇异，且 <strong>Jacobi 与 Gauss-Seidel 对任意初值 x<sup>(0)</sup> 均必收敛</strong>（Theorem 2.10 &amp; 2.11）。</li>
+            <li>真题实例：<code>2023-Jan Q3(c)</code>（3&gt;2, 5&gt;4, 8&gt;7）与 <code>2023-Autumn Q3(a)(ii)</code>（4&gt;2, 6&gt;4, 3.5&gt;2.5）均在 S1 一步秒杀！</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4><span class="step-badge">S2</span>谱半径 ρ(B) &lt; 1（充要条件）</h4>
+          <p>若 S1 <strong>不成立</strong>，绝对不能立刻判发散！必须计算迭代矩阵 B 的特征值与<strong>谱半径（Spectral Radius）</strong>：</p>
+          <p style="margin:6px 0;"><span class="math">ρ(B) = max<sub>1≤i≤n</sub> |λ<sub>i</sub>| &lt; 1</span></p>
+          <ul>
+            <li><strong>误差递推证明（Chp2 p.69）</strong>：<span class="math">e<sup>(k)</sup> = x<sup>(k)</sup> − x* = B<sup>k</sup>(x<sup>(0)</sup> − x*) → 0 (∀x<sup>(0)</sup>) ⇔ ρ(B) &lt; 1</span>。</li>
+            <li>反例警醒：<span class="math">A = [[2,1],[3,2]]</span> 不满足 S1（|2| &lt; |3|），但 <span class="math">ρ(B<sub>J</sub>) = √3/2 ≈ 0.866 &lt; 1</span>、<span class="math">ρ(B<sub>G</sub>) = 0.75 &lt; 1</span>，<strong>两者依然收敛</strong>！</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="formula-grid">
+        <div class="mini-card">
+          <h4>范数误差估计（Chp2 p.73）</h4>
+          <p>若存在某种矩阵范数使 <span class="math">‖B‖ = q &lt; 1</span>，则迭代收敛且：</p>
+          <ul>
+            <li>后验界：<span class="math">‖x* − x<sup>(k)</sup>‖ ≤ (q / (1 − q)) · ‖x<sup>(k)</sup> − x<sup>(k−1)</sup>‖</span></li>
+            <li>先验界：<span class="math">‖x* − x<sup>(k)</sup>‖ ≤ (q<sup>k</sup> / (1 − q)) · ‖x<sup>(1)</sup> − x<sup>(0)</sup>‖</span></li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>收敛性独立提醒（Chp2 p.65 Remark）</h4>
+          <p>Jacobi 与 Gauss-Seidel 的收敛性<strong>互不蕴含</strong>：</p>
+          <ul>
+            <li><span class="math">[[1,2,−2],[1,1,1],[2,2,1]]</span>：<span class="math">ρ(B<sub>J</sub>)=0</span> 收敛，但 <span class="math">ρ(B<sub>G</sub>)=2</span> 发散！</li>
+            <li><span class="math">[[2,−1,1],[2,2,2],[−1,−1,2]]</span>：<span class="math">ρ(B<sub>J</sub>)≈1.118</span> 发散，但 <span class="math">ρ(B<sub>G</sub>)=0.5</span> 收敛！</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Block 4: Interactive Sandbox #2 — Jacobi vs Gauss-Seidel vs SOR Trajectory Plotter -->
+    <section class="section-card">
+      <h2>4. 直觉实验室 #2：Jacobi vs Gauss-Seidel vs SOR 收敛轨迹与谱半径对比</h2>
+      <p class="transition-in">拖动松弛因子 ω，对比三种迭代在 2024/2023 三道真题及收敛 2×2 系统上的轨线与对数误差斜率。</p>
+
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group" style="min-width:270px;">
+            <label for="iterPreset">选择线性系统预设</label>
+            <select id="iterPreset" aria-label="Select iterative solver preset">
+              <option value="jan2024b">2024-Jan Q3(b) 发散题：[[2,3],[2,-1]], b=[0,2] (ρ_J=√3)</option>
+              <option value="jan2023c">2023-Jan Q3(c) 3×3 严格对角占优 (Jacobi 考题)</option>
+              <option value="aut2023a">2023-Autumn Q3(a) 3×3 严格对角占优 (G-S 考题)</option>
+              <option value="conv2x2">收敛 2×2 对照：[[4,1],[1,3]], b=[9,5] (x*=[2,1])</option>
+            </select>
+          </div>
+          <div class="control-group" style="min-width:190px;">
+            <label for="omegaSlider">SOR 松弛因子 ω：<strong id="omegaVal">1.10</strong> (<span id="omegaMode">超松弛</span>)</label>
+            <input type="range" id="omegaSlider" min="0.50" max="1.90" step="0.02" value="1.10" aria-label="SOR relaxation factor omega">
+          </div>
+          <button type="button" class="btn btn-primary" id="iterStepBtn" aria-label="Advance one iteration">单步 +1</button>
+          <button type="button" class="btn" id="iterRunBtn" aria-label="Run twelve iterations">运行 12 步</button>
+          <button type="button" class="btn btn-reset" id="iterResetBtn" aria-label="Reset iterative sandbox">Reset</button>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="iterCanvas" width="900" height="360" aria-label="Jacobi versus Gauss-Seidel versus SOR convergence plot"></canvas>
+        </div>
+        <div class="readout-bar" id="iterReadout"></div>
+        <p class="dual-canvas-note">
+          观察技巧：① 切换到 <code>2024-Jan Q3(b)</code> 时，Jacobi（ρ=1.732）与 G-S（ρ=3.0）全部向外螺旋爆炸；但把 <strong>ω 拖到 0.66（欠松弛）</strong>，竟然能让 ρ(B<sub>ω</sub>) 降到 <strong>0.34 &lt; 1</strong> 反向拉回收敛！② 右图误差曲线的对数斜率恰好等于 <span class="math">log<sub>10</sub> ρ(B)</span>。
+        </p>
+      </div>
+    </section>
+
+    <!-- Block 5: Worked Exam Derivation Stepper -->
+    <section class="section-card">
+      <h2>5. 三年真题手算推导步进器（逐行核对得分点）</h2>
+      <p class="transition-in">按步骤点过 2024-Jan Q3(a)(b) 与 2023-Jan Q3(a)(b)(c) 的完整标准板书，确保考场每一步无跳跃、无符号错。</p>
+      <div id="examStepper"></div>
+    </section>
+
+    <!-- Block 6: Spaced-Recall Flashcards (2 from Days 1-2 + 3 from Day 3) -->
+    <section class="section-card">
+      <h2>6. 间隔回忆闪卡（Days 1–2 滚动复习 + Day 3 核心判据）</h2>
+      <p class="transition-in">检索练习比反复重读记忆效率高 3 倍：前两张巩固 Day 2 求根公式，后三张锁死今日矩阵与收敛判据。</p>
+      <div id="day03Flashcards"></div>
+    </section>
+
+    <!-- Block 7: Anti-Clue Mastery Quiz (6 Balanced Bilingual MCQs) -->
+    <section class="section-card">
+      <h2>7. 考场防线索达标测验（目标 ≥ 85%，即至少答对 5 / 6 题）</h2>
+      <p class="transition-in">所有选项刻意保持等长、均对应真实考场误区；提交后请仔细阅读错因解析，未达标可点击 Reset 重测。</p>
+      <div id="day03Quiz"></div>
+    </section>
+
+    <!-- Block 8: Feynman & Exam Drill Check -->
+    <section class="section-card">
+      <h2>8. 费曼自检与闭卷真题实战（独立手算过关）</h2>
+      <p class="transition-in">能用自己的话讲清反例、并在脱离提示下完整解出 2023-Autumn Q3(a)，才算真正掌握 Chp2。</p>
+      <div id="day03Feynman"></div>
+    </section>
+
+    <!-- Primary Sources & Teacher Reminder -->
+    <section class="section-card">
+      <h2>参考主源与延伸阅读</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>本课严格对齐的主源材料</h4>
+          <ul>
+            <li><strong>Chp2.pdf</strong>：§2.1 高斯消元、§2.2 LU 分解与存在性定理（p.35）、§2.4 列主元与 PA=LU（pp.40–53）、§2.5 Jacobi / G-S / SOR 与两步收敛判据（pp.57–75）。</li>
+            <li><strong>历年官方真题</strong>：<code>2024-Jan Q3(a)(b)</code>、<code>2023-Jan Q3(a)(b)(c)</code>、<code>2023-Autumn Q3(a)(i)(ii)</code>。</li>
+            <li><strong>教材对照</strong>：Timothy Sauer, <em>Numerical Analysis</em> (2nd/3rd ed.), Chapter 2 (Systems of Equations).</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>导师学习提示（下一步）</h4>
+          <p>如果你在 <code>PA = LU</code> 行置换时乘子跟着换行的细节、或求 2×2 / 3×3 特征多项式算谱半径时有任何卡壳，随时停下来提问；也可以打开 <a href="../reference/cs417-exam-cheatsheet.html">考前公式速查表</a> 默写一遍 Chp2 全套公式，然后进入 Day 4 多项式插值与三次样条。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="lesson-footer">
+      <a class="btn" href="./day02-roots-bisection-fpi-newton.html">← Day 2：非线性方程求根</a>
+      <a class="btn" href="../index.html">返回 7 天总控台</a>
+      <a class="btn btn-primary" href="./day04-interpolation-splines.html">Day 4：多项式插值与三次样条 →</a>
+    </footer>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* =====================================================================
+         Utility: Exact formatting & linear algebra helpers
+         ===================================================================== */
+      function fmtNum(v) {
+        if (Math.abs(v) < 1e-12) return "0";
+        if (Math.abs(v) >= 1e6 || (Math.abs(v) > 0 && Math.abs(v) < 1e-4)) {
+          return v.toExponential(1);
+        }
+        const r = Math.round(v * 10000) / 10000;
+        if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
+        // Clean fractions for common thirds/halves/quarters/fifths/eighths
+        const denoms = [2, 3, 4, 5, 6, 7, 8, 10, 12];
+        for (let i = 0; i < denoms.length; i++) {
+          const d = denoms[i];
+          const n = Math.round(v * d);
+          if (Math.abs(v - n / d) < 1e-8) {
+            return n + "/" + d;
+          }
+        }
+        return r.toFixed(3).replace(/0+$/, "").replace(/\.$/, "");
+      }
+
+      function cloneMat(M) {
+        return M.map(function (row) { return row.slice(); });
+      }
+
+      function matMul(A, B) {
+        const n = A.length;
+        const C = [];
+        for (let i = 0; i < n; i++) {
+          C[i] = [];
+          for (let j = 0; j < n; j++) {
+            let s = 0;
+            for (let k = 0; k < n; k++) s += A[i][k] * B[k][j];
+            C[i][j] = s;
+          }
+        }
+        return C;
+      }
+
+      function matVec(A, x) {
+        return A.map(function (row) {
+          let s = 0;
+          for (let j = 0; j < row.length; j++) s += row[j] * x[j];
+          return s;
+        });
+      }
+
+      function normInfVec(v) {
+        let m = 0;
+        for (let i = 0; i < v.length; i++) {
+          const a = Math.abs(v[i]);
+          if (a > m) m = a;
+        }
+        return m;
+      }
+
+      function normInfMatDiff(A, B) {
+        let m = 0;
+        for (let i = 0; i < A.length; i++) {
+          for (let j = 0; j < A[i].length; j++) {
+            const d = Math.abs(A[i][j] - B[i][j]);
+            if (d > m) m = d;
+          }
+        }
+        return m;
+      }
+
+      /* Exact spectral radius for 2x2 and 3x3 real matrices (handles complex eigenvalues!) */
+      function spectralRadius(M) {
+        const n = M.length;
+        if (n === 2) {
+          const tr = M[0][0] + M[1][1];
+          const det = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+          const disc = tr * tr - 4 * det;
+          if (disc >= 0) {
+            const s = Math.sqrt(disc);
+            return Math.max(Math.abs((tr + s) / 2), Math.abs((tr - s) / 2));
+          }
+          return Math.sqrt(Math.max(0, det));
+        }
+        if (n === 3) {
+          // det(lambda I - M) = lambda^3 + a lambda^2 + b lambda + c = 0
+          const tr = M[0][0] + M[1][1] + M[2][2];
+          const m01 = M[0][0] * M[1][1] - M[0][1] * M[1][0];
+          const m02 = M[0][0] * M[2][2] - M[0][2] * M[2][0];
+          const m12 = M[1][1] * M[2][2] - M[1][2] * M[2][1];
+          const det =
+            M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1]) -
+            M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0]) +
+            M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+          const a = -tr;
+          const b = m01 + m02 + m12;
+          const c = -det;
+          const p = b - (a * a) / 3;
+          const q = (2 * a * a * a) / 27 - (a * b) / 3 + c;
+          const halfQ = q / 2;
+          const thirdP = p / 3;
+          const disc = halfQ * halfQ + thirdP * thirdP * thirdP;
+          const shift = -a / 3;
+          if (disc > 1e-14) {
+            const sd = Math.sqrt(disc);
+            const u = Math.cbrt(-halfQ + sd);
+            const v = Math.cbrt(-halfQ - sd);
+            const r1 = Math.abs(u + v + shift);
+            const re = -(u + v) / 2 + shift;
+            const im = (Math.sqrt(3) / 2) * (u - v);
+            const r2 = Math.hypot(re, im);
+            return Math.max(r1, r2);
+          } else {
+            if (Math.abs(p) < 1e-14) {
+              return Math.abs(shift);
+            }
+            const r = Math.sqrt(Math.max(0, -thirdP));
+            const arg = Math.max(-1, Math.min(1, -halfQ / (r * r * r)));
+            const phi = Math.acos(arg);
+            let maxMag = 0;
+            for (let k = 0; k < 3; k++) {
+              const root = 2 * r * Math.cos((phi + 2 * Math.PI * k) / 3) + shift;
+              if (Math.abs(root) > maxMag) maxMag = Math.abs(root);
+            }
+            return maxMag;
+          }
+        }
+        return 0;
+      }
+
+      function setupHiDPI(canvas, logicalW, logicalH) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = logicalW * dpr;
+        canvas.height = logicalH * dpr;
+        canvas.style.width = logicalW + "px";
+        canvas.style.height = logicalH + "px";
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return ctx;
+      }
+
+      /* =====================================================================
+         SANDBOX #1: Interactive LU Factorization & Two-Step Solver
+         ===================================================================== */
+      const LU_PRESETS = {
+        jan2024: {
+          label: "2024-Jan Q3(a)",
+          swamp: false,
+          A: [[1, 1, 1], [2, 1, 3], [-1, -2, 2]],
+          b: [3, 0, -5],
+          varNames: ["x0", "x1", "x2"]
+        },
+        jan2023: {
+          label: "2023-Jan Q3(a)",
+          swamp: false,
+          A: [[3, 1, 2], [6, 3, 4], [3, 1, 5]],
+          b: [3, 3, 6],
+          varNames: ["x0", "x1", "x2"]
+        },
+        aut2023: {
+          label: "2023-Autumn Q3(a)(i)",
+          swamp: false,
+          A: [[4, -1, 1], [-4, 6, 0], [0, 2.5, 3.5]],
+          b: [3, -4, -3.5],
+          varNames: ["x1", "x2", "x3"]
+        },
+        swamp: {
+          label: "Swamping Trap (Chp2 p.41)",
+          swamp: true,
+          A: [[1e-20, 1], [1, 2]],
+          b: [1, 4],
+          varNames: ["x1", "x2"]
+        }
+      };
+
+      function buildLUStates(presetKey) {
+        const p = LU_PRESETS[presetKey];
+        const n = p.A.length;
+        const states = [];
+
+        if (p.swamp) {
+          // Compare naive no-pivot (float64 disaster) vs partial pivoting PA=LU
+          states.push({
+            stage: "init",
+            title: "初始系统（小主元 10^-20 潜伏在 Row 1）",
+            note: "精确解 x* ≈ [2, 1]^T；若直接以 10^-20 为主元消元，乘子高达 10^20！",
+            L: [[1, 0], [0, 1]],
+            U: [[1e-20, 1], [1, 2]],
+            P: [[1, 0], [0, 1]],
+            pivot: [0, 0],
+            target: [1, 0],
+            multText: "待消元：对比【不换行】与【PA=LU 列主元】",
+            y: null,
+            x: null,
+            swampCompare: false
+          });
+          states.push({
+            stage: "elim",
+            title: "危险对比：不换行 Swamping vs 列主元 PA = LU",
+            note: "不换行时 2 − 10^20 舍入为 −10^20，Row 2 彻底被吞噬！列主元先交换 Row 1 ↔ Row 2，乘子仅 10^-20。",
+            L: [[1, 0], [1e-20, 1]],
+            U: [[1, 2], [0, 1]],
+            P: [[0, 1], [1, 0]],
+            pivot: [0, 0],
+            target: [1, 0],
+            multText: "列主元 P=[[0,1],[1,0]], m21 = 10^-20 / 1 = 10^-20 (≤ 1!)",
+            y: null,
+            x: null,
+            swampCompare: true
+          });
+          states.push({
+            stage: "lu_done",
+            title: "PA = LU 分解完成（列主元完全消除 Swamping）",
+            note: "PA = [[1, 2], [10^-20, 1]] = L · U，所有乘子 |m| ≤ 1，数值极其稳定。",
+            L: [[1, 0], [1e-20, 1]],
+            U: [[1, 2], [0, 1]],
+            P: [[0, 1], [1, 0]],
+            pivot: null,
+            target: null,
+            multText: "已得到 P, L, U；下一步用 Pb = [4, 1]^T 解 Lc = Pb",
+            y: null,
+            x: null,
+            swampCompare: true
+          });
+          states.push({
+            stage: "solve_y",
+            title: "Step 1 前代：解 Lc = Pb（注意右端先乘 P！）",
+            note: "Pb = [4, 1]^T ⇒ c1 = 4, c2 = 1 − 10^-20 · 4 ≈ 1。对比不换行时 b2' = 4 − 10^20 ≈ −10^20！",
+            L: [[1, 0], [1e-20, 1]],
+            U: [[1, 2], [0, 1]],
+            P: [[0, 1], [1, 0]],
+            pivot: null,
+            target: null,
+            multText: "Lc = Pb ⇒ c = [4, 1]^T",
+            y: [4, 1],
+            x: null,
+            swampCompare: true
+          });
+          states.push({
+            stage: "solve_x",
+            title: "Step 2 回代：解 Ux = c（PA=LU 精确命中 [2, 1]^T）",
+            note: "列主元得 x2 = 1, x1 = 4 − 2(1) = 2（精确！）；而不换行算出 x = [0, 1]^T，残差高达 2.0！",
+            L: [[1, 0], [1e-20, 1]],
+            U: [[1, 2], [0, 1]],
+            P: [[0, 1], [1, 0]],
+            pivot: null,
+            target: null,
+            multText: "Ux = c ⇒ x = [2, 1]^T（不换行错解：[0, 1]^T）",
+            y: [4, 1],
+            x: [2, 1],
+            swampCompare: true
+          });
+          return states;
+        }
+
+        const U = cloneMat(p.A);
+        const L = [];
+        for (let i = 0; i < n; i++) {
+          L[i] = [];
+          for (let j = 0; j < n; j++) L[i][j] = i === j ? 1 : 0;
+        }
+        states.push({
+          stage: "init",
+          title: "初始矩阵 A（L 初始化为单位阵 I，U = A）",
+          note: "目标：通过下消把 U 化为上三角，同时把每步正乘子 m_ij = u_ij / u_jj 存入 L 的 (i, j) 位。",
+          L: cloneMat(L),
+          U: cloneMat(U),
+          pivot: [0, 0],
+          target: null,
+          updatedRow: -1,
+          multText: "准备消去第 1 列（主元 u11 = " + fmtNum(U[0][0]) + "）",
+          y: null,
+          x: null
+        });
+
+        for (let j = 0; j < n - 1; j++) {
+          for (let i = j + 1; i < n; i++) {
+            const pivotVal = U[j][j];
+            const targetVal = U[i][j];
+            const m = targetVal / pivotVal;
+            L[i][j] = m;
+            for (let k = j; k < n; k++) {
+              U[i][k] = U[i][k] - m * U[j][k];
+              if (Math.abs(U[i][k]) < 1e-12) U[i][k] = 0;
+            }
+            states.push({
+              stage: "elim",
+              title: "消去位置 (" + (i + 1) + ", " + (j + 1) + ")：Row " + (i + 1) + " ← Row " + (i + 1) + " − (" + fmtNum(m) + ") × Row " + (j + 1),
+              note: "计算乘子 m" + (i + 1) + (j + 1) + " = " + fmtNum(targetVal) + " / " + fmtNum(pivotVal) + " = " + fmtNum(m) + "，原样写入 L(" + (i + 1) + "," + (j + 1) + ")！",
+              L: cloneMat(L),
+              U: cloneMat(U),
+              pivot: [j, j],
+              target: [i, j],
+              updatedRow: i,
+              multVal: m,
+              multText: "m" + (i + 1) + (j + 1) + " = " + fmtNum(targetVal) + " / " + fmtNum(pivotVal) + " = " + fmtNum(m) + " → 填入 L[" + (i + 1) + "," + (j + 1) + "]",
+              y: null,
+              x: null
+            });
+          }
+        }
+
+        // Complete LU state
+        states.push({
+          stage: "lu_done",
+          title: "LU 分解完成！检验 L · U = A",
+          note: "L 主对角线全为 1，下三角存满消元乘子；U 为上三角。现在可对任意右端项 b 执行 O(n^2) 两步求解。",
+          L: cloneMat(L),
+          U: cloneMat(U),
+          pivot: null,
+          target: null,
+          updatedRow: -1,
+          multText: "分解完成：‖L·U − A‖∞ = 0",
+          y: null,
+          x: null
+        });
+
+        // Forward substitution Ly = b
+        const y = new Array(n).fill(0);
+        for (let i = 0; i < n; i++) {
+          let sum = 0;
+          for (let j = 0; j < i; j++) sum += L[i][j] * y[j];
+          y[i] = (p.b[i] - sum) / L[i][i];
+        }
+        states.push({
+          stage: "solve_y",
+          title: "Step 1 前代（Forward Substitution）：解 Ly = b",
+          note: "从上到下依次解出 y = [" + y.map(fmtNum).join(", ") + "]^T（因 L 对角线为 1，全程无需除法！）。",
+          L: cloneMat(L),
+          U: cloneMat(U),
+          pivot: null,
+          target: null,
+          updatedRow: -1,
+          multText: "Ly = b ⇒ y = [" + y.map(fmtNum).join(", ") + "]^T",
+          y: y.slice(),
+          x: null
+        });
+
+        // Backward substitution Ux = y
+        const x = new Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+          let sum = 0;
+          for (let j = i + 1; j < n; j++) sum += U[i][j] * x[j];
+          x[i] = (y[i] - sum) / U[i][i];
+        }
+        states.push({
+          stage: "solve_x",
+          title: "Step 2 回代（Backward Substitution）：解 Ux = y",
+          note: "从下到上依次回代得最终解 x = [" + x.map(fmtNum).join(", ") + "]^T，代入原方程验证 Ax − b = 0！",
+          L: cloneMat(L),
+          U: cloneMat(U),
+          pivot: null,
+          target: null,
+          updatedRow: -1,
+          multText: "Ux = y ⇒ x = [" + x.map(fmtNum).join(", ") + "]^T",
+          y: y.slice(),
+          x: x.slice()
+        });
+
+        return states;
+      }
+
+      let luKey = "jan2024";
+      let luStates = buildLUStates(luKey);
+      let luIdx = 0;
+
+      function drawMatrixBox(ctx, title, M, x0, y0, cellW, cellH, opts) {
+        const rows = M.length;
+        const cols = M[0].length;
+        const w = cols * cellW;
+        const h = rows * cellH;
+        opts = opts || {};
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(title, x0 + w / 2, y0 - 8);
+
+        // Background
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x0, y0, w, h);
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cx = x0 + c * cellW;
+            const cy = y0 + r * cellH;
+            let fill = "#ffffff";
+            let stroke = "#e2e8f0";
+            let textColor = "#0f172a";
+            let bold = false;
+
+            if (opts.updatedRow === r) {
+              fill = "#ecfdf5";
+              stroke = "#6ee7b7";
+            }
+            if (opts.pivot && opts.pivot[0] === r && opts.pivot[1] === c) {
+              fill = "#f0fdfa";
+              stroke = "#0f766e";
+              textColor = "#0f766e";
+              bold = true;
+            }
+            if (opts.target && opts.target[0] === r && opts.target[1] === c) {
+              fill = "#fffbeb";
+              stroke = "#b45309";
+              textColor = "#b45309";
+              bold = true;
+            }
+            if (opts.highlightLower && r > c && Math.abs(M[r][c]) > 1e-12) {
+              if (!opts.target || opts.target[0] !== r || opts.target[1] !== c) {
+                fill = "#f0fdfa";
+                textColor = "#0f766e";
+              }
+            }
+
+            ctx.fillStyle = fill;
+            ctx.fillRect(cx + 1, cy + 1, cellW - 2, cellH - 2);
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = (opts.pivot && opts.pivot[0] === r && opts.pivot[1] === c) || (opts.target && opts.target[0] === r && opts.target[1] === c) ? 2 : 1;
+            ctx.strokeRect(cx + 1, cy + 1, cellW - 2, cellH - 2);
+
+            ctx.fillStyle = textColor;
+            ctx.font = (bold ? "700 " : "500 ") + "13px ui-monospace, Consolas, monospace";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(fmtNum(M[r][c]), cx + cellW / 2, cy + cellH / 2);
+          }
+        }
+
+        // Brackets
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 8, y0);
+        ctx.lineTo(x0, y0);
+        ctx.lineTo(x0, y0 + h);
+        ctx.lineTo(x0 + 8, y0 + h);
+        ctx.moveTo(x0 + w - 8, y0);
+        ctx.lineTo(x0 + w, y0);
+        ctx.lineTo(x0 + w, y0 + h);
+        ctx.lineTo(x0 + w - 8, y0 + h);
+        ctx.stroke();
+      }
+
+      function drawVectorBox(ctx, title, vec, x0, y0, cellW, cellH, accentColor, bgColor) {
+        const rows = vec.length;
+        const h = rows * cellH;
+        ctx.fillStyle = accentColor || "#0f172a";
+        ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(title, x0 + cellW / 2, y0 - 8);
+
+        for (let r = 0; r < rows; r++) {
+          const cy = y0 + r * cellH;
+          ctx.fillStyle = bgColor || "#ffffff";
+          ctx.fillRect(x0 + 1, cy + 1, cellW - 2, cellH - 2);
+          ctx.strokeStyle = "#cbd5e1";
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x0 + 1, cy + 1, cellW - 2, cellH - 2);
+          ctx.fillStyle = accentColor || "#0f172a";
+          ctx.font = "700 13.5px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(fmtNum(vec[r]), x0 + cellW / 2, cy + cellH / 2);
+        }
+
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x0 + 7, y0);
+        ctx.lineTo(x0, y0);
+        ctx.lineTo(x0, y0 + h);
+        ctx.lineTo(x0 + 7, y0 + h);
+        ctx.moveTo(x0 + cellW - 7, y0);
+        ctx.lineTo(x0 + cellW, y0);
+        ctx.lineTo(x0 + cellW, y0 + h);
+        ctx.lineTo(x0 + cellW - 7, y0 + h);
+        ctx.stroke();
+      }
+
+      function renderLUSandbox() {
+        const canvas = document.getElementById("luCanvas");
+        const ctx = setupHiDPI(canvas, 900, 350);
+        const preset = LU_PRESETS[luKey];
+        const st = luStates[luIdx];
+        const n = preset.A.length;
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 900, 350);
+
+        // Top banner
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(16, 12, 868, 56);
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(16, 12, 868, 56);
+
+        ctx.fillStyle = "#0f766e";
+        ctx.font = "700 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("[" + preset.label + "]  " + st.title, 28, 20);
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "400 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.fillText(st.note, 28, 43);
+
+        if (preset.swamp) {
+          // Special layout: Left = Without Pivoting (Swamping), Right = Partial Pivoting PA = LU
+          const cw = 80, ch = 42;
+          // Left card: No Pivot
+          ctx.fillStyle = "#fef2f2";
+          ctx.fillRect(20, 84, 390, 246);
+          ctx.strokeStyle = "#fca5a5";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(20, 84, 390, 246);
+
+          ctx.fillStyle = "#b91c1c";
+          ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("✗ 不换行（No Pivoting · IEEE-754 双精度灾难）", 34, 96);
+
+          const badU = st.swampCompare ? [[1e-20, 1], [0, -1e20]] : [[1e-20, 1], [1, 2]];
+          const badB = st.swampCompare ? [1, -1e20] : [1, 4];
+          drawMatrixBox(ctx, "U (无换行)", badU, 42, 148, cw, ch, { pivot: [0, 0], target: st.swampCompare ? [1, 1] : [1, 0] });
+          drawVectorBox(ctx, "b'", badB, 224, 148, 76, ch, "#b91c1c", "#ffffff");
+
+          ctx.fillStyle = "#7f1d1d";
+          ctx.font = "600 13px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "left";
+          if (st.stage === "solve_x") {
+            ctx.fillText("回代结果：x2 = 1, x1 = (1−1)/10^-20 = 0", 34, 256);
+            ctx.fillText("错解 x = [0, 1]^T → ‖Ax − b‖∞ = 2.0 !", 34, 280);
+          } else if (st.swampCompare) {
+            ctx.fillText("m21 = 1 / 10^-20 = 10^20 (巨大乘子!)", 34, 256);
+            ctx.fillText("2 − 10^20 ≈ −10^20, 4 − 10^20 ≈ −10^20", 34, 280);
+            ctx.fillText("Row 2 的 2 与 4 精度被彻底吞噬！", 34, 304);
+          } else {
+            ctx.fillText("主元 10^-20 极小，点击【单步消元】查看吞噬！", 34, 268);
+          }
+
+          // Right card: Partial Pivoting PA = LU
+          ctx.fillStyle = "#f0fdfa";
+          ctx.fillRect(426, 84, 454, 246);
+          ctx.strokeStyle = "#5eead4";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(426, 84, 454, 246);
+
+          ctx.fillStyle = "#0f766e";
+          ctx.font = "700 14px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("✓ 列主元 PA = LU（交换 Row 1 ↔ Row 2）", 440, 96);
+
+          drawMatrixBox(ctx, "L (|m|≤1)", st.L, 444, 148, 74, ch, { highlightLower: true, target: st.swampCompare ? [1, 0] : null });
+          drawMatrixBox(ctx, "U (稳定)", st.U, 608, 148, 74, ch, { pivot: [0, 0] });
+          const rhsVec = st.x ? st.x : (st.y ? st.y : [4, 1]);
+          const rhsTitle = st.x ? "解 x" : (st.y ? "c (Lc=Pb)" : "Pb");
+          drawVectorBox(ctx, rhsTitle, rhsVec, 774, 148, 74, ch, "#047857", "#ecfdf5");
+
+          ctx.fillStyle = "#0f766e";
+          ctx.font = "600 13px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "left";
+          if (st.x) {
+            ctx.fillText("Ux = c ⇒ x2 = 1, x1 = 4 − 2(1) = 2", 440, 256);
+            ctx.fillText("精确解 x = [2, 1]^T → ‖Ax − b‖∞ = 0 !", 440, 280);
+          } else if (st.y) {
+            ctx.fillText("前代 Lc = Pb ⇒ c1 = 4, c2 = 1 − 4×10^-20 ≈ 1", 440, 266);
+          } else {
+            ctx.fillText("P = [[0,1],[1,0]], m21 = 10^-20 / 1 = 10^-20", 440, 266);
+          }
+        } else {
+          // Standard 3x3 layout: L, U, b/y/x + transfer arrow
+          const cw = 68, ch = 44;
+          const topY = 122;
+          drawMatrixBox(ctx, "L（单位下三角）", st.L, 48, topY, cw, ch, {
+            highlightLower: true,
+            target: st.target
+          });
+
+          // Dot symbol
+          ctx.fillStyle = "#475569";
+          ctx.font = "700 22px Georgia, serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("·", 276, topY + (n * ch) / 2);
+
+          drawMatrixBox(ctx, "U（消元演化 → 上三角）", st.U, 300, topY, cw, ch, {
+            pivot: st.pivot,
+            target: st.target,
+            updatedRow: st.updatedRow
+          });
+
+          // Right-hand side: b -> y -> x
+          drawVectorBox(ctx, "b", preset.b, 552, topY, 64, ch, "#0f172a", "#f8fafc");
+
+          if (st.y) {
+            ctx.fillStyle = "#0f766e";
+            ctx.font = "700 18px sans-serif";
+            ctx.fillText("→", 636, topY + (n * ch) / 2);
+            drawVectorBox(ctx, "y (Ly=b)", st.y, 656, topY, 72, ch, "#0f766e", "#f0fdfa");
+          } else {
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "500 13px sans-serif";
+            ctx.textAlign = "left";
+            ctx.fillText("点击【前代 Ly=b】", 648, topY + 46);
+            ctx.fillText("与【回代 Ux=y】", 648, topY + 68);
+            ctx.fillText("可视化两步求解", 648, topY + 90);
+          }
+
+          if (st.x) {
+            ctx.fillStyle = "#047857";
+            ctx.font = "700 18px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText("→", 748, topY + (n * ch) / 2);
+            drawVectorBox(ctx, "解 x (Ux=y)", st.x, 768, topY, 80, ch, "#047857", "#ecfdf5");
+          }
+
+          // Curved arrow showing multiplier moving from U(i,j) to L(i,j) during elim
+          if (st.stage === "elim" && st.target) {
+            const tr = st.target[0], tc = st.target[1];
+            const fromX = 300 + tc * cw + cw / 2;
+            const fromY = topY + tr * ch + ch;
+            const toX = 48 + tc * cw + cw / 2;
+            const toY = topY + tr * ch + ch;
+            ctx.save();
+            ctx.strokeStyle = "#b45309";
+            ctx.lineWidth = 2.2;
+            ctx.setLineDash([5, 3]);
+            ctx.beginPath();
+            ctx.moveTo(fromX, fromY + 4);
+            ctx.quadraticCurveTo((fromX + toX) / 2, topY + n * ch + 52, toX, toY + 6);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            // Arrowhead at (toX, toY + 6)
+            ctx.fillStyle = "#b45309";
+            ctx.beginPath();
+            ctx.moveTo(toX, toY + 2);
+            ctx.lineTo(toX - 6, toY + 13);
+            ctx.lineTo(toX + 6, toY + 13);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.font = "700 13px ui-monospace, Consolas, monospace";
+            ctx.textAlign = "center";
+            ctx.fillText("乘子 m" + (tr + 1) + (tc + 1) + " = " + fmtNum(st.multVal) + " 直接存入 L", (fromX + toX) / 2, topY + n * ch + 44);
+            ctx.restore();
+          } else {
+            // Bottom algebraic summary strip
+            ctx.fillStyle = "#475569";
+            ctx.font = "600 13px ui-monospace, Consolas, monospace";
+            ctx.textAlign = "left";
+            if (st.stage === "solve_y") {
+              const eqs = [];
+              for (let r = 0; r < n; r++) {
+                eqs.push("y" + (r + 1) + " = " + fmtNum(st.y[r]));
+              }
+              ctx.fillText("前代 Ly = b 逐行解出： " + eqs.join("   |   "), 48, 302);
+            } else if (st.stage === "solve_x") {
+              const eqs = [];
+              for (let r = 0; r < n; r++) {
+                eqs.push(preset.varNames[r] + " = " + fmtNum(st.x[r]));
+              }
+              ctx.fillStyle = "#047857";
+              ctx.fillText("回代 Ux = y 最终精确解： " + eqs.join("   |   "), 48, 302);
+            } else {
+              ctx.fillText("提示：每一步保持 A = L · U 不变（不变量检验见下方读数胶囊）。", 48, 302);
+            }
+          }
+        }
+
+        // Update readout pills
+        const readout = document.getElementById("luReadout");
+        let luErrText = "";
+        let resText = "";
+        if (preset.swamp) {
+          const PA = matMul(st.P, preset.A);
+          const LU = matMul(st.L, st.U);
+          const errPA = normInfMatDiff(PA, LU);
+          luErrText = '<span class="pill pill-ok">‖PA − LU‖∞ = ' + errPA.toExponential(1) + '</span>';
+          if (st.x) {
+            resText = '<span class="pill pill-ok">PA=LU 残差 ‖Ax − b‖∞ = 0</span>' +
+                      '<span class="pill pill-err">不换行错解残差 = 2.0</span>';
+          }
+        } else {
+          const LU = matMul(st.L, st.U);
+          const errLU = normInfMatDiff(LU, preset.A);
+          luErrText = '<span class="pill pill-ok">不变量 ‖L·U − A‖∞ = ' + (errLU < 1e-12 ? "0" : errLU.toExponential(1)) + '</span>';
+          if (st.x) {
+            const Ax = matVec(preset.A, st.x);
+            const diff = Ax.map(function (v, idx) { return v - preset.b[idx]; });
+            const res = normInfVec(diff);
+            resText = '<span class="pill pill-ok">残差 ‖Ax − b‖∞ = ' + (res < 1e-12 ? "0" : res.toExponential(1)) + '</span>';
+          }
+        }
+        readout.innerHTML =
+          '<span class="pill">阶段：' + (luIdx + 1) + ' / ' + luStates.length + '</span>' +
+          '<span class="pill">' + st.multText + '</span>' +
+          luErrText + resText;
+      }
+
+      document.getElementById("luPreset").addEventListener("change", function (e) {
+        luKey = e.target.value;
+        luStates = buildLUStates(luKey);
+        luIdx = 0;
+        renderLUSandbox();
+      });
+      document.getElementById("luStepBtn").addEventListener("click", function () {
+        if (luIdx < luStates.length - 1) luIdx++;
+        else luIdx = 0;
+        renderLUSandbox();
+      });
+      document.getElementById("luShowLUBtn").addEventListener("click", function () {
+        const idx = luStates.findIndex(function (s) { return s.stage === "lu_done"; });
+        if (idx >= 0) luIdx = idx;
+        renderLUSandbox();
+      });
+      document.getElementById("luSolveYBtn").addEventListener("click", function () {
+        const idx = luStates.findIndex(function (s) { return s.stage === "solve_y"; });
+        if (idx >= 0) luIdx = idx;
+        renderLUSandbox();
+      });
+      document.getElementById("luSolveXBtn").addEventListener("click", function () {
+        const idx = luStates.findIndex(function (s) { return s.stage === "solve_x"; });
+        if (idx >= 0) luIdx = idx;
+        renderLUSandbox();
+      });
+      document.getElementById("luResetBtn").addEventListener("click", function () {
+        luIdx = 0;
+        renderLUSandbox();
+      });
+      renderLUSandbox();
+
+      /* =====================================================================
+         SANDBOX #2: Jacobi vs Gauss-Seidel vs SOR Convergence Trajectory Plotter
+         ===================================================================== */
+      const ITER_PRESETS = {
+        jan2024b: {
+          label: "2024-Jan Q3(b) 发散题",
+          A: [[2, 3], [2, -1]],
+          b: [0, 2],
+          exact: [0.75, -0.5],
+          x0: [0, 0],
+          defaultOmega: 0.66,
+          plotRange: { xmin: -5, xmax: 5, ymin: -5, ymax: 5 }
+        },
+        jan2023c: {
+          label: "2023-Jan Q3(c) 3×3",
+          A: [[3, 1, -1], [2, -5, 2], [1, 6, 8]],
+          b: [3, 5, 8],
+          exact: [250 / 187, -19 / 187, 10 / 11],
+          x0: [0, 0, 0],
+          defaultOmega: 0.88
+        },
+        aut2023a: {
+          label: "2023-Autumn Q3(a) 3×3",
+          A: [[4, -1, 1], [-4, 6, 0], [0, 2.5, 3.5]],
+          b: [3, -4, -3.5],
+          exact: [1, 0, -1],
+          x0: [0, 0, 0],
+          defaultOmega: 1.08
+        },
+        conv2x2: {
+          label: "收敛 2×2 [[4,1],[1,3]]",
+          A: [[4, 1], [1, 3]],
+          b: [9, 5],
+          exact: [2, 1],
+          x0: [0, 0],
+          defaultOmega: 1.04,
+          plotRange: { xmin: -0.4, xmax: 2.8, ymin: -0.4, ymax: 2.3 }
+        }
+      };
+
+      function invertLowerTriangular(M) {
+        const n = M.length;
+        const inv = [];
+        for (let i = 0; i < n; i++) {
+          inv[i] = new Array(n).fill(0);
+          inv[i][i] = 1 / M[i][i];
+          for (let j = 0; j < i; j++) {
+            let s = 0;
+            for (let k = j; k < i; k++) s += M[i][k] * inv[k][j];
+            inv[i][j] = -s / M[i][i];
+          }
+        }
+        return inv;
+      }
+
+      function computeIterationMatrices(A, omega) {
+        const n = A.length;
+        const D = [], L = [], U = [];
+        for (let i = 0; i < n; i++) {
+          D[i] = new Array(n).fill(0);
+          L[i] = new Array(n).fill(0);
+          U[i] = new Array(n).fill(0);
+          for (let j = 0; j < n; j++) {
+            if (i === j) D[i][j] = A[i][j];
+            else if (i > j) L[i][j] = A[i][j];
+            else U[i][j] = A[i][j];
+          }
+        }
+        // BJ = -D^-1 (L + U)
+        const BJ = [];
+        for (let i = 0; i < n; i++) {
+          BJ[i] = [];
+          for (let j = 0; j < n; j++) {
+            BJ[i][j] = i === j ? 0 : -A[i][j] / A[i][i];
+          }
+        }
+        // BG = -(D + L)^-1 U
+        const DL = [];
+        const negU = [];
+        for (let i = 0; i < n; i++) {
+          DL[i] = [];
+          negU[i] = [];
+          for (let j = 0; j < n; j++) {
+            DL[i][j] = D[i][j] + L[i][j];
+            negU[i][j] = -U[i][j];
+          }
+        }
+        const BG = matMul(invertLowerTriangular(DL), negU);
+
+        // Bw = (D + wL)^-1 [(1 - w)D - wU]
+        const DwL = [];
+        const rhsW = [];
+        for (let i = 0; i < n; i++) {
+          DwL[i] = [];
+          rhsW[i] = [];
+          for (let j = 0; j < n; j++) {
+            DwL[i][j] = D[i][j] + omega * L[i][j];
+            rhsW[i][j] = (1 - omega) * D[i][j] - omega * U[i][j];
+          }
+        }
+        const Bw = matMul(invertLowerTriangular(DwL), rhsW);
+        return {
+          rhoJ: spectralRadius(BJ),
+          rhoG: spectralRadius(BG),
+          rhoW: spectralRadius(Bw)
+        };
+      }
+
+      function stepJacobi(A, b, x) {
+        const n = A.length;
+        const nx = new Array(n);
+        for (let i = 0; i < n; i++) {
+          let s = b[i];
+          for (let j = 0; j < n; j++) {
+            if (j !== i) s -= A[i][j] * x[j];
+          }
+          nx[i] = s / A[i][i];
+        }
+        return nx;
+      }
+
+      function stepGS(A, b, x) {
+        const n = A.length;
+        const nx = x.slice();
+        for (let i = 0; i < n; i++) {
+          let s = b[i];
+          for (let j = 0; j < n; j++) {
+            if (j !== i) s -= A[i][j] * nx[j];
+          }
+          nx[i] = s / A[i][i];
+        }
+        return nx;
+      }
+
+      function stepSOR(A, b, x, omega) {
+        const n = A.length;
+        const nx = x.slice();
+        for (let i = 0; i < n; i++) {
+          let s = b[i];
+          for (let j = 0; j < n; j++) {
+            if (j !== i) s -= A[i][j] * nx[j];
+          }
+          const gsVal = s / A[i][i];
+          nx[i] = (1 - omega) * x[i] + omega * gsVal;
+        }
+        return nx;
+      }
+
+      let iterKey = "jan2024b";
+      let iterSteps = 4;
+      let iterOmega = ITER_PRESETS[iterKey].defaultOmega;
+
+      function simulateAll(preset, steps, omega) {
+        const histJ = [preset.x0.slice()];
+        const histG = [preset.x0.slice()];
+        const histS = [preset.x0.slice()];
+        for (let k = 0; k < steps; k++) {
+          const lastJ = histJ[histJ.length - 1];
+          const lastG = histG[histG.length - 1];
+          const lastS = histS[histS.length - 1];
+          // Cap extreme blow-up only at 1e8 for safe plotting
+          histJ.push(normInfVec(lastJ) > 1e8 ? lastJ.slice() : stepJacobi(preset.A, preset.b, lastJ));
+          histG.push(normInfVec(lastG) > 1e8 ? lastG.slice() : stepGS(preset.A, preset.b, lastG));
+          histS.push(normInfVec(lastS) > 1e8 ? lastS.slice() : stepSOR(preset.A, preset.b, lastS, omega));
+        }
+        return { histJ: histJ, histG: histG, histS: histS };
+      }
+
+      function errInf(x, exact) {
+        let m = 0;
+        for (let i = 0; i < x.length; i++) {
+          const d = Math.abs(x[i] - exact[i]);
+          if (d > m) m = d;
+        }
+        return m;
+      }
+
+      function renderIterSandbox() {
+        const preset = ITER_PRESETS[iterKey];
+        const sim = simulateAll(preset, iterSteps, iterOmega);
+        const rhos = computeIterationMatrices(preset.A, iterOmega);
+
+        const canvas = document.getElementById("iterCanvas");
+        const ctx = setupHiDPI(canvas, 900, 360);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, 900, 360);
+
+        const COLOR_J = "#b45309";
+        const COLOR_G = "#0f766e";
+        const COLOR_S = "#b91c1c";
+
+        // Legend bar top
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(14, 10, 872, 32);
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.strokeRect(14, 10, 872, 32);
+
+        const legendItems = [
+          { color: COLOR_J, text: "Jacobi (ρ=" + rhos.rhoJ.toFixed(3) + ")" },
+          { color: COLOR_G, text: "Gauss-Seidel (ρ=" + rhos.rhoG.toFixed(3) + ")" },
+          { color: COLOR_S, text: "SOR ω=" + iterOmega.toFixed(2) + " (ρ=" + rhos.rhoW.toFixed(3) + ")" }
+        ];
+        ctx.font = "700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        let lx = 28;
+        legendItems.forEach(function (it) {
+          ctx.fillStyle = it.color;
+          ctx.fillRect(lx, 20, 14, 12);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillText(it.text, lx + 20, 26);
+          lx += 240;
+        });
+
+        // LEFT PANEL (x: 54..430, y: 66..316)
+        const Lbox = { x: 56, y: 68, w: 374, h: 244 };
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(Lbox.x, Lbox.y, Lbox.w, Lbox.h);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.strokeRect(Lbox.x, Lbox.y, Lbox.w, Lbox.h);
+
+        if (preset.A.length === 2) {
+          // 2D Phase Portrait
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("2D 相平面轨线 (x1, x2) · 步数 k = 0.." + iterSteps, Lbox.x + Lbox.w / 2, 56);
+
+          const R = preset.plotRange;
+          function sx(x1) { return Lbox.x + ((x1 - R.xmin) / (R.xmax - R.xmin)) * Lbox.w; }
+          function sy(x2) { return Lbox.y + Lbox.h - ((x2 - R.ymin) / (R.ymax - R.ymin)) * Lbox.h; }
+
+          // Axes
+          ctx.strokeStyle = "#e2e8f0";
+          ctx.lineWidth = 1;
+          if (R.xmin <= 0 && R.xmax >= 0) {
+            ctx.beginPath(); ctx.moveTo(sx(0), Lbox.y); ctx.lineTo(sx(0), Lbox.y + Lbox.h); ctx.stroke();
+          }
+          if (R.ymin <= 0 && R.ymax >= 0) {
+            ctx.beginPath(); ctx.moveTo(Lbox.x, sy(0)); ctx.lineTo(Lbox.x + Lbox.w, sy(0)); ctx.stroke();
+          }
+
+          // Clip inside Lbox for lines & trajectories
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(Lbox.x, Lbox.y, Lbox.w, Lbox.h);
+          ctx.clip();
+
+          // Draw two constraint lines a_i1 x1 + a_i2 x2 = b_i
+          ctx.strokeStyle = "#94a3b8";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 4]);
+          for (let r = 0; r < 2; r++) {
+            const a1 = preset.A[r][0], a2 = preset.A[r][1], br = preset.b[r];
+            ctx.beginPath();
+            if (Math.abs(a2) > 1e-9) {
+              const yA = (br - a1 * R.xmin) / a2;
+              const yB = (br - a1 * R.xmax) / a2;
+              ctx.moveTo(sx(R.xmin), sy(yA));
+              ctx.lineTo(sx(R.xmax), sy(yB));
+            } else {
+              const xConst = br / a1;
+              ctx.moveTo(sx(xConst), sy(R.ymin));
+              ctx.lineTo(sx(xConst), sy(R.ymax));
+            }
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+
+          function drawPath2D(hist, color) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            for (let k = 0; k < hist.length; k++) {
+              const px = sx(hist[k][0]), py = sy(hist[k][1]);
+              if (k === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            for (let k = 0; k < hist.length; k++) {
+              const px = sx(hist[k][0]), py = sy(hist[k][1]);
+              ctx.fillStyle = color;
+              ctx.beginPath();
+              ctx.arc(px, py, k === hist.length - 1 ? 4.5 : 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          drawPath2D(sim.histJ, COLOR_J);
+          drawPath2D(sim.histG, COLOR_G);
+          drawPath2D(sim.histS, COLOR_S);
+
+          // Exact solution star
+          const ex = sx(preset.exact[0]), ey = sy(preset.exact[1]);
+          ctx.fillStyle = "#047857";
+          ctx.beginPath();
+          ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = "#047857";
+          ctx.font = "700 12px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "left";
+          ctx.fillText("x*=(" + fmtNum(preset.exact[0]) + "," + fmtNum(preset.exact[1]) + ")", ex + 8, ey - 8);
+          ctx.restore();
+
+          // Axis labels
+          ctx.fillStyle = "#475569";
+          ctx.font = "600 12px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("x1 [" + R.xmin + ", " + R.xmax + "]", Lbox.x + Lbox.w / 2, Lbox.y + Lbox.h + 20);
+          ctx.save();
+          ctx.translate(18, Lbox.y + Lbox.h / 2);
+          ctx.rotate(-Math.PI / 2);
+          ctx.fillText("x2 [" + R.ymin + ", " + R.ymax + "]", 0, 0);
+          ctx.restore();
+        } else {
+          // 3x3 Component Evolution Plot (Gauss-Seidel vs Jacobi for x1, x2, x3)
+          ctx.fillStyle = "#0f172a";
+          ctx.font = "700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("3×3 分量逼近图（实线=G-S，虚线=Jacobi，绿虚线=精确解）", Lbox.x + Lbox.w / 2, 56);
+
+          const ymin = -1.6, ymax = 2.2;
+          const maxK = Math.max(iterSteps, 4);
+          function sx(k) { return Lbox.x + (k / maxK) * Lbox.w; }
+          function sy(val) { return Lbox.y + Lbox.h - ((val - ymin) / (ymax - ymin)) * Lbox.h; }
+
+          // Horizontal grid & exact targets
+          const compColors = ["#0f766e", "#b45309", "#1d4ed8"];
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(Lbox.x, Lbox.y, Lbox.w, Lbox.h);
+          ctx.clip();
+
+          for (let c = 0; c < 3; c++) {
+            const ty = sy(preset.exact[c]);
+            ctx.strokeStyle = "#6ee7b7";
+            ctx.lineWidth = 1.4;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(Lbox.x, ty); ctx.lineTo(Lbox.x + Lbox.w, ty); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#047857";
+            ctx.font = "600 12px ui-monospace, Consolas, monospace";
+            ctx.textAlign = "right";
+            ctx.fillText("x" + (c + 1) + "*=" + preset.exact[c].toFixed(2), Lbox.x + Lbox.w - 6, ty - 6);
+
+            // Jacobi dashed
+            ctx.strokeStyle = compColors[c];
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            for (let k = 0; k < sim.histJ.length; k++) {
+              const px = sx(k), py = sy(sim.histJ[k][c]);
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+
+            // G-S solid
+            ctx.setLineDash([]);
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            for (let k = 0; k < sim.histG.length; k++) {
+              const px = sx(k), py = sy(sim.histG[k][c]);
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+
+          ctx.fillStyle = "#475569";
+          ctx.font = "600 12px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("迭代步数 k = 0 .. " + iterSteps, Lbox.x + Lbox.w / 2, Lbox.y + Lbox.h + 20);
+          ctx.textAlign = "right";
+          ctx.fillText("2.2", Lbox.x - 6, Lbox.y + 8);
+          ctx.fillText("0.0", Lbox.x - 6, sy(0) + 4);
+          ctx.fillText("-1.6", Lbox.x - 6, Lbox.y + Lbox.h);
+        }
+
+        // RIGHT PANEL: log10 ||x^(k) - x*||_inf Error Curve (x: 498..880, y: 68..312)
+        const Rbox = { x: 498, y: 68, w: 382, h: 244 };
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(Rbox.x, Rbox.y, Rbox.w, Rbox.h);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.strokeRect(Rbox.x, Rbox.y, Rbox.w, Rbox.h);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("对数误差曲线 log10 ‖x^(k) − x*‖∞（向下=收敛，向上=发散）", Rbox.x + Rbox.w / 2, 56);
+
+        const logMin = -7, logMax = 5;
+        const maxK = Math.max(iterSteps, 4);
+        function rx(k) { return Rbox.x + (k / maxK) * Rbox.w; }
+        function ry(lv) { return Rbox.y + Rbox.h - ((lv - logMin) / (logMax - logMin)) * Rbox.h; }
+
+        // Horizontal ticks
+        ctx.font = "500 12px ui-monospace, Consolas, monospace";
+        ctx.textAlign = "right";
+        [-6, -4, -2, 0, 2, 4].forEach(function (t) {
+          const ty = ry(t);
+          ctx.strokeStyle = t === 0 ? "#94a3b8" : "#f1f5f9";
+          ctx.lineWidth = t === 0 ? 1.5 : 1;
+          ctx.beginPath(); ctx.moveTo(Rbox.x, ty); ctx.lineTo(Rbox.x + Rbox.w, ty); ctx.stroke();
+          ctx.fillStyle = "#475569";
+          ctx.fillText("10^" + t, Rbox.x - 6, ty + 4);
+        });
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(Rbox.x, Rbox.y, Rbox.w, Rbox.h);
+        ctx.clip();
+
+        function drawErrCurve(hist, color) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          for (let k = 0; k < hist.length; k++) {
+            const e = errInf(hist[k], preset.exact);
+            const lv = Math.max(logMin, Math.min(logMax, Math.log10(Math.max(e, 1e-12))));
+            const px = rx(k), py = ry(lv);
+            if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+          for (let k = 0; k < hist.length; k++) {
+            const e = errInf(hist[k], preset.exact);
+            const lv = Math.max(logMin, Math.min(logMax, Math.log10(Math.max(e, 1e-12))));
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(rx(k), ry(lv), 3.4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        drawErrCurve(sim.histJ, COLOR_J);
+        drawErrCurve(sim.histG, COLOR_G);
+        drawErrCurve(sim.histS, COLOR_S);
+        ctx.restore();
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "600 12px ui-monospace, Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("迭代步数 k = 0 .. " + iterSteps + "（斜率 ≈ log10 ρ(B)）", Rbox.x + Rbox.w / 2, Rbox.y + Rbox.h + 20);
+
+        // Diagonal dominance check per row
+        const rowChecks = [];
+        let allSDD = true;
+        for (let i = 0; i < preset.A.length; i++) {
+          const diag = Math.abs(preset.A[i][i]);
+          let off = 0;
+          for (let j = 0; j < preset.A[i].length; j++) {
+            if (j !== i) off += Math.abs(preset.A[i][j]);
+          }
+          const ok = diag > off;
+          if (!ok) allSDD = false;
+          rowChecks.push("R" + (i + 1) + ": " + fmtNum(diag) + (ok ? ">" : "≤") + fmtNum(off) + (ok ? "✓" : "✗"));
+        }
+
+        const lastJ = sim.histJ[sim.histJ.length - 1];
+        const lastG = sim.histG[sim.histG.length - 1];
+        const lastS = sim.histS[sim.histS.length - 1];
+        const fmtVecShort = function (v) {
+          return "[" + v.map(function (val) {
+            if (Math.abs(val) > 9999) return val.toExponential(1);
+            return val.toFixed(3);
+          }).join(", ") + "]";
+        };
+
+        document.getElementById("iterReadout").innerHTML =
+          '<span class="pill ' + (allSDD ? 'pill-ok' : 'pill-warn') + '">S1 严格对角占优：' + rowChecks.join(" · ") + (allSDD ? " → 必收敛！" : " → 未通过 S1，转 S2 算 ρ(B)！") + '</span>' +
+          '<span class="pill ' + (rhos.rhoJ < 1 ? 'pill-ok' : 'pill-err') + '">ρ(B_J) = ' + rhos.rhoJ.toFixed(4) + (rhos.rhoJ < 1 ? " < 1 收敛" : " ≥ 1 发散") + '</span>' +
+          '<span class="pill ' + (rhos.rhoG < 1 ? 'pill-ok' : 'pill-err') + '">ρ(B_G) = ' + rhos.rhoG.toFixed(4) + (rhos.rhoG < 1 ? " < 1 收敛" : " ≥ 1 发散") + '</span>' +
+          '<span class="pill ' + (rhos.rhoW < 1 ? 'pill-ok' : 'pill-err') + '">ρ(B_ω) = ' + rhos.rhoW.toFixed(4) + (rhos.rhoW < 1 ? " < 1 收敛" : " ≥ 1 发散") + '</span>' +
+          '<span class="pill">k=' + iterSteps + ' · x_J=' + fmtVecShort(lastJ) + ' · x_G=' + fmtVecShort(lastG) + ' · x_SOR=' + fmtVecShort(lastS) + '</span>' +
+          '<span class="pill pill-ok">精确解 x* = ' + fmtVecShort(preset.exact) + '</span>';
+      }
+
+      function syncOmegaUI() {
+        const slider = document.getElementById("omegaSlider");
+        slider.value = iterOmega.toFixed(2);
+        document.getElementById("omegaVal").textContent = iterOmega.toFixed(2);
+        const mode = Math.abs(iterOmega - 1.0) < 0.005 ? "即 Gauss-Seidel" : (iterOmega < 1.0 ? "欠松弛" : "超松弛");
+        document.getElementById("omegaMode").textContent = mode;
+      }
+
+      document.getElementById("iterPreset").addEventListener("change", function (e) {
+        iterKey = e.target.value;
+        iterSteps = 4;
+        iterOmega = ITER_PRESETS[iterKey].defaultOmega;
+        syncOmegaUI();
+        renderIterSandbox();
+      });
+      document.getElementById("omegaSlider").addEventListener("input", function (e) {
+        iterOmega = parseFloat(e.target.value);
+        syncOmegaUI();
+        renderIterSandbox();
+      });
+      document.getElementById("iterStepBtn").addEventListener("click", function () {
+        iterSteps = Math.min(20, iterSteps + 1);
+        renderIterSandbox();
+      });
+      document.getElementById("iterRunBtn").addEventListener("click", function () {
+        iterSteps = 12;
+        renderIterSandbox();
+      });
+      document.getElementById("iterResetBtn").addEventListener("click", function () {
+        iterSteps = 0;
+        iterOmega = ITER_PRESETS[iterKey].defaultOmega;
+        syncOmegaUI();
+        renderIterSandbox();
+      });
+      syncOmegaUI();
+      renderIterSandbox();
+
+      /* =====================================================================
+         STEPPER: Worked Exam Derivations (2024-Jan Q3a/b & 2023-Jan Q3a/b/c)
+         ===================================================================== */
+      CourseEngine.initStepper("examStepper", [
+        {
+          label: "2024 Q3a(i) LU",
+          title: "2024-Jan Q3(a)(i)：求 A 的 LU 分解",
+          html:
+            '<p>给定 <span class="math">A = [[1, 1, 1], [2, 1, 3], [−1, −2, 2]]</span>，<span class="math">b = [3, 0, −5]<sup>T</sup></span>。</p>' +
+            '<ol>' +
+              '<li><strong>消第 1 列（主元 u<sub>11</sub> = 1）</strong>：' +
+                '<br>• <span class="math">m<sub>21</sub> = 2 / 1 = 2</span>：Row 2 ← Row 2 − 2·Row 1 = <span class="math">[0, −1, 1]</span>' +
+                '<br>• <span class="math">m<sub>31</sub> = −1 / 1 = −1</span>：Row 3 ← Row 3 − (−1)·Row 1 = Row 3 + Row 1 = <span class="math">[0, −1, 3]</span></li>' +
+              '<li><strong>消第 2 列（主元 u<sub>22</sub> = −1）</strong>：' +
+                '<br>• <span class="math">m<sub>32</sub> = (−1) / (−1) = 1</span>：Row 3 ← Row 3 − 1·Row 2 = <span class="math">[0, 0, 2]</span></li>' +
+            '</ol>' +
+            '<div class="matrix-row-inline">' +
+              '<span><strong>L =</strong></span>' +
+              '<table class="matrix"><tr><td>1</td><td>0</td><td>0</td></tr><tr><td>2</td><td>1</td><td>0</td></tr><tr><td>−1</td><td>1</td><td>1</td></tr></table>' +
+              '<span><strong>U =</strong></span>' +
+              '<table class="matrix"><tr><td>1</td><td>1</td><td>1</td></tr><tr><td>0</td><td>−1</td><td>1</td></tr><tr><td>0</td><td>0</td><td>2</td></tr></table>' +
+              '<span class="pill pill-ok">验算：L · U = A ✓</span>' +
+            '</div>'
+        },
+        {
+          label: "2024 Q3a(ii) 求解",
+          title: "2024-Jan Q3(a)(ii)：两步代入求解 x = [x0, x1, x2]^T",
+          html:
+            '<p>将 <span class="math">Ax = LUx = b</span> 拆为两步三角求解：</p>' +
+            '<div class="grid-2">' +
+              '<div class="mini-card">' +
+                '<h4>Step 1 前代 Ly = b</h4>' +
+                '<ul>' +
+                  '<li><span class="math">y<sub>0</sub> = 3</span></li>' +
+                  '<li><span class="math">2y<sub>0</sub> + y<sub>1</sub> = 0 ⇒ y<sub>1</sub> = −6</span></li>' +
+                  '<li><span class="math">−y<sub>0</sub> + y<sub>1</sub> + y<sub>2</sub> = −5 ⇒ y<sub>2</sub> = −5 + 3 + 6 = 4</span></li>' +
+                  '<li>得 <span class="math">y = [3, −6, 4]<sup>T</sup></span></li>' +
+                '</ul>' +
+              '</div>' +
+              '<div class="mini-card">' +
+                '<h4>Step 2 回代 Ux = y</h4>' +
+                '<ul>' +
+                  '<li><span class="math">2x<sub>2</sub> = 4 ⇒ x<sub>2</sub> = 2</span></li>' +
+                  '<li><span class="math">−x<sub>1</sub> + x<sub>2</sub> = −6 ⇒ x<sub>1</sub> = 8</span></li>' +
+                  '<li><span class="math">x<sub>0</sub> + x<sub>1</sub> + x<sub>2</sub> = 3 ⇒ x<sub>0</sub> = 3 − 8 − 2 = −7</span></li>' +
+                  '<li>最终解 <strong><span class="math">x = [−7, 8, 2]<sup>T</sup></span></strong> ✓</li>' +
+                '</ul>' +
+              '</div>' +
+            '</div>'
+        },
+        {
+          label: "2024 Q3b 谱半径",
+          title: "2024-Jan Q3(b)：Jacobi 公式与谱半径发散证明",
+          html:
+            '<p>给定 <span class="math">A = [[2, 3], [2, −1]]</span>，<span class="math">b = [0, 2]<sup>T</sup></span>（即 <span class="math">2x<sub>1</sub> + 3x<sub>2</sub> = 0, 2x<sub>1</sub> − x<sub>2</sub> = 2</span>）。</p>' +
+            '<ol>' +
+              '<li><strong>写出 Jacobi 迭代公式</strong>：<span class="math">x<sub>1</sub><sup>(k+1)</sup> = −(3/2) x<sub>2</sub><sup>(k)</sup></span>，<span class="math">x<sub>2</sub><sup>(k+1)</sup> = 2 x<sub>1</sub><sup>(k)</sup> − 2</span>。' +
+                '<br>矩阵形式：<span class="math">B<sub>J</sub> = −D<sup>−1</sup>(L+U) = [[0, −3/2], [2, 0]]</span>，<span class="math">f<sub>J</sub> = [0, −2]<sup>T</sup></span>。</li>' +
+              '<li><strong>两步收敛判定</strong>：' +
+                '<br>• <strong>(S1)</strong> 行 1：<span class="math">|2| &lt; |3|</span>，行 2：<span class="math">|−1| &lt; |2|</span> → <strong>不严格对角占优</strong>（不能就此判发散，必须进入 S2！）。' +
+                '<br>• <strong>(S2)</strong> 求特征多项式：<span class="math">det(λI − B<sub>J</sub>) = λ² − (2)(−3/2) = λ² + 3 = 0 ⇒ λ = ±i√3</span>。</li>' +
+              '<li><strong>结论</strong>：谱半径 <span class="math">ρ(B<sub>J</sub>) = |±i√3| = √3 ≈ 1.732 &gt; 1</span>，故 <strong>Jacobi 方法发散</strong>！（附：Gauss-Seidel 的 <span class="math">ρ(B<sub>G</sub>) = 3 &gt; 1</span> 也发散。）</li>' +
+            '</ol>'
+        },
+        {
+          label: "2023 Q3c(i) 判定",
+          title: "2023-Jan Q3(c)(i)：严格对角占优一步判收敛",
+          html:
+            '<p>方程组：<span class="math">3x<sub>1</sub> + x<sub>2</sub> − x<sub>3</sub> = 3</span>，<span class="math">2x<sub>1</sub> − 5x<sub>2</sub> + 2x<sub>3</sub> = 5</span>，<span class="math">x<sub>1</sub> + 6x<sub>2</sub> + 8x<sub>3</sub> = 8</span>。</p>' +
+            '<ul>' +
+              '<li><strong>Row 1</strong>：<span class="math">|a<sub>11</sub>| = |3| = 3 &gt; |1| + |−1| = 2</span> ✓</li>' +
+              '<li><strong>Row 2</strong>：<span class="math">|a<sub>22</sub>| = |−5| = 5 &gt; |2| + |2| = 4</span> ✓</li>' +
+              '<li><strong>Row 3</strong>：<span class="math">|a<sub>33</sub>| = |8| = 8 &gt; |1| + |6| = 7</span> ✓</li>' +
+            '</ul>' +
+            '<p>系数矩阵 A 满足<strong>严格对角占优（Strictly Diagonally Dominant）</strong>，由 Theorem 2.10（Chp2 p.71），Jacobi 方法对任意初值均收敛到唯一解！（实测 <span class="math">ρ(B<sub>J</sub>) ≈ 0.7089 &lt; 1</span>。）</p>'
+        },
+        {
+          label: "2023 Q3c(ii) 2步",
+          title: "2023-Jan Q3(c)(ii)：从 (0, 0, 0)^T 手算两步 Jacobi",
+          html:
+            '<p>先移项除以主对角元（<strong>务必注意第 2 行 −5 的负号！</strong>）：</p>' +
+            '<div class="formula-box">' +
+              'x<sub>1</sub><sup>(k+1)</sup> = (3 − x<sub>2</sub><sup>(k)</sup> + x<sub>3</sub><sup>(k)</sup>) / 3 &nbsp;&nbsp;|&nbsp;&nbsp;' +
+              'x<sub>2</sub><sup>(k+1)</sup> = (2x<sub>1</sub><sup>(k)</sup> + 2x<sub>3</sub><sup>(k)</sup> − 5) / 5 &nbsp;&nbsp;|&nbsp;&nbsp;' +
+              'x<sub>3</sub><sup>(k+1)</sup> = (8 − x<sub>1</sub><sup>(k)</sup> − 6x<sub>2</sub><sup>(k)</sup>) / 8' +
+            '</div>' +
+            '<ul>' +
+              '<li><strong>k = 1（代入 x<sup>(0)</sup> = (0, 0, 0)<sup>T</sup>）</strong>：' +
+                '<span class="math">x<sub>1</sub><sup>(1)</sup> = 3/3 = 1</span>，<span class="math">x<sub>2</sub><sup>(1)</sup> = −5/5 = −1</span>，<span class="math">x<sub>3</sub><sup>(1)</sup> = 8/8 = 1</span> ⇒ <strong><span class="math">x<sup>(1)</sup> = (1, −1, 1)<sup>T</sup></span></strong>。</li>' +
+              '<li><strong>k = 2（全部代入 x<sup>(1)</sup> = (1, −1, 1)<sup>T</sup>，切勿混用新值！）</strong>：' +
+                '<br>• <span class="math">x<sub>1</sub><sup>(2)</sup> = (3 − (−1) + 1) / 3 = 5/3 ≈ 1.6667</span>' +
+                '<br>• <span class="math">x<sub>2</sub><sup>(2)</sup> = (2(1) + 2(1) − 5) / 5 = −1/5 = −0.2</span>' +
+                '<br>• <span class="math">x<sub>3</sub><sup>(2)</sup> = (8 − 1 − 6(−1)) / 8 = 13/8 = 1.625</span>' +
+                '<br>⇒ <strong><span class="math">x<sup>(2)</sup> = (5/3, −1/5, 13/8)<sup>T</sup> ≈ (1.6667, −0.2, 1.625)<sup>T</sup></span></strong> ✓</li>' +
+            '</ul>'
+        },
+        {
+          label: "2023 Q3a 速核",
+          title: "2023-Jan Q3(a)：第三道 LU 真题完整结果核对",
+          html:
+            '<p>矩阵 <span class="math">A = [[3, 1, 2], [6, 3, 4], [3, 1, 5]]</span>，<span class="math">b = [3, 3, 6]<sup>T</sup></span>：</p>' +
+            '<div class="matrix-row-inline">' +
+              '<span><strong>L =</strong></span>' +
+              '<table class="matrix"><tr><td>1</td><td>0</td><td>0</td></tr><tr><td>2</td><td>1</td><td>0</td></tr><tr><td>1</td><td>0</td><td>1</td></tr></table>' +
+              '<span><strong>U =</strong></span>' +
+              '<table class="matrix"><tr><td>3</td><td>1</td><td>2</td></tr><tr><td>0</td><td>1</td><td>0</td></tr><tr><td>0</td><td>0</td><td>3</td></tr></table>' +
+            '</div>' +
+            '<ul>' +
+              '<li><strong>前代 Ly = b</strong>：<span class="math">y<sub>0</sub> = 3</span>，<span class="math">y<sub>1</sub> = 3 − 2(3) = −3</span>，<span class="math">y<sub>2</sub> = 6 − 1(3) − 0 = 3</span> ⇒ <span class="math">y = [3, −3, 3]<sup>T</sup></span>。</li>' +
+              '<li><strong>回代 Ux = y</strong>：<span class="math">x<sub>2</sub> = 3/3 = 1</span>，<span class="math">x<sub>1</sub> = −3</span>，<span class="math">3x<sub>0</sub> + (−3) + 2(1) = 3 ⇒ x<sub>0</sub> = 4/3</span> ⇒ <strong><span class="math">x = [4/3, −3, 1]<sup>T</sup></span></strong> ✓</li>' +
+            '</ul>'
+        }
+      ]);
+
+      /* =====================================================================
+         FLASHCARDS: 2 Spaced-Recall (Day 2) + 3 Core (Day 3)
+         ===================================================================== */
+      CourseEngine.initFlashcards("day03Flashcards", [
+        {
+          tag: "Day 2 Spaced Recall",
+          q: "区间 [a0, b0] 上用二分法精确到小数点后 p 位，误差界公式与 [0, 1] 精确 6 位所需步数 n 是多少？",
+          a: '误差界：<span class="math">|r − c<sub>n</sub>| ≤ (b<sub>0</sub> − a<sub>0</sub>) / 2<sup>n+1</sup> &lt; 0.5 × 10<sup>−p</sup></span>（注意指数是 <strong>n + 1</strong>！）。在 [0, 1] 上 p = 6 时得 <span class="math">2<sup>n</sup> &gt; 10<sup>6</sup> ⇒ n ≥ 20</span>。'
+        },
+        {
+          tag: "Day 2 Spaced Recall",
+          q: "牛顿法遇到 m 重根（m ≥ 2）时收敛阶如何退化？如何用修正牛顿法恢复二次收敛？",
+          a: '普通牛顿法退化为<strong>线性收敛</strong>，渐近误差常数为 <span class="math">S = (m − 1) / m</span>；改用<strong>修正牛顿法</strong> <span class="math">x<sub>k+1</sub> = x<sub>k</sub> − m · f(x<sub>k</sub>) / f\'(x<sub>k</sub>)</span> 即可恢复二次收敛！'
+        },
+        {
+          tag: "Day 3 · Direct LU",
+          q: "矩阵 A 在不换行的前提下保证存在 LU 分解的充分定理是什么？对 [[a+1, 2], [2, 1]] 如何作答？",
+          a: '<strong>Chp2 p.35 定理</strong>：所有顺序主子式非零（<span class="math">Δ<sub>k</sub> ≠ 0</span>）。对 <code>2023-Jan Q3(b)</code>：<span class="math">Δ<sub>1</sub> = a + 1 ≠ 0 ⇒ a ≠ −1</span> 是避免零主元的充要条件；若要求全部顺序主子式非零（A 非奇异），另加 <span class="math">Δ<sub>2</sub> = a − 3 ≠ 0 ⇒ a ≠ 3</span>。'
+        },
+        {
+          tag: "Day 3 · Iterative",
+          q: "Jacobi 与 Gauss-Seidel 在分量更新和迭代矩阵 B 上的核心区别是什么？",
+          a: '<strong>Jacobi</strong> 全部使用上一轮旧值 <span class="math">x<sup>(k)</sup></span>，<span class="math">B<sub>J</sub> = −D<sup>−1</sup>(L + U)</span>；<strong>Gauss-Seidel</strong> 立即代入本轮刚算出的最新值 <span class="math">x<sub>1</sub><sup>(k+1)</sup>, …, x<sub>i−1</sub><sup>(k+1)</sup></span>，<span class="math">B<sub>G</sub> = −(D + L)<sup>−1</sup>U</span>。'
+        },
+        {
+          tag: "Day 3 · Convergence",
+          q: "考场判断线性迭代 x^(k+1) = Bx^(k) + f 收敛性的两步法（S1 → S2）是什么？最大禁忌是什么？",
+          a: '<strong>(S1)</strong> 先检严格对角占优 <span class="math">|a<sub>ii</sub>| &gt; ∑<sub>j≠i</sub>|a<sub>ij</sub>|</span>，成立则 Jacobi 与 G-S 必收敛；<strong>(S2)</strong> 若不成立，<strong>绝不可直接判发散</strong>，必须算谱半径 <span class="math">ρ(B) = max|λ<sub>i</sub>|</span>，当且仅当 <span class="math">ρ(B) &lt; 1</span> 收敛！'
+        }
+      ]);
+
+      /* =====================================================================
+         ANTI-CLUE QUIZ: 6 Balanced Bilingual MCQs (Zero length-skew warnings!)
+         Answer positions varied: [2, 0, 3, 1, 0, 2]
+         ===================================================================== */
+      CourseEngine.initQuiz("day03Quiz", [
+        {
+          stem: "在无换行 LU 分解中，为消去第 3 行第 1 列，我们执行行变换 Row 3 ← Row 3 + 2·Row 1。单位下三角矩阵 L 的第 (3, 1) 位元素 l31 应填入什么？",
+          options: [
+            "填入 +2，因加 2 倍首行即乘子为正二",
+            "填入 +1/2，因逆矩阵需对乘子取倒数",
+            "填入 −2，因等价于减去 −2 倍第 1 行",
+            "填入 0，因该操作仅修改上三角矩阵 U"
+          ],
+          answer: 2,
+          explain: "行变换 Row 3 ← Row 3 + 2·Row 1 对应左乘 L31(+2)，其逆矩阵是 L31(−2)，即“减去 m31 = −2 倍 Row 1”，故 l31 = −2。填 +2 属于典型符号翻反陷阱，乘回 L·U 就会与原矩阵 A 不符。"
+        },
+        {
+          stem: "依据 Chp2 p.35 定理，下列哪项条件足以保证 n×n 矩阵 A 可在不换行的条件下进行高斯消元并获得唯一 LU 分解？",
+          options: [
+            "矩阵 A 的所有顺序主子式行列式均非零",
+            "矩阵 A 的全部主对角线元素绝对值大于零",
+            "矩阵 A 整体行列式非零且为实对称方阵",
+            "矩阵 A 的最后一行各元素之和严格不为零"
+          ],
+          answer: 0,
+          explain: "Chp2 p.35 定理明确指出：所有顺序主子式 Δ1, Δ2, …, Δn 均非零时，消元全过程不出现零主元，保证存在唯一无换行 LU 分解。仅有对角元非零（如 [[1,1,0],[1,1,1],[0,1,1]] 第二步主元归零）或整体可逆（如 [[0,1],[1,0]]）均不足以保证。"
+        },
+        {
+          stem: "已用列主元求得线性方程组 Ax = b 的分解 PA = LU（P 为行置换矩阵）。利用该分解求解 x 的正确两步顺序是？",
+          options: [
+            "先由前代解 Ly = b，再由回代解 Ux = Py",
+            "先由回代解 Uc = Pb，再由前代解 Lx = c",
+            "先由前代解 Lc = b，再由回代解 P·Ux = c",
+            "先由前代解 Lc = Pb，再由回代解 Ux = c"
+          ],
+          answer: 3,
+          explain: "Ax = b 两边同左乘 P 得 PAx = Pb，代入 PA = LU 即 LUx = Pb。令 Ux = c，则先对置换后的右端项 Pb 执行前代 Lc = Pb，再回代 Ux = c（Chp2 p.53）。忘记对 b 左乘 P 会导致行序错位。"
+        },
+        {
+          stem: "对 2023-Autumn Q3(a) 系统 4x1 − x2 + x3 = 3, −4x1 + 6x2 = −4, 2.5x2 + 3.5x3 = −3.5，取初值 (0, 0, 0)^T 做 1 步 Gauss-Seidel，则 x2^(1) 等于？",
+          options: [
+            "−2/3，因直接沿用旧初值 x1^(0) = 0 计算",
+            "−1/6，因立刻代入刚算出的新值 x1^(1) = 3/4",
+            "+1/2，因把右端 −4 移项后误加 4x1^(1)",
+            "−4/6，因第二行不含 x3 故两法结果相同"
+          ],
+          answer: 1,
+          explain: "先算 x1^(1) = (3 + 0 − 0)/4 = 3/4；Gauss-Seidel 立刻把新值 x1^(1) = 3/4 代入第 2 式：x2^(1) = (−4 + 4×(3/4)) / 6 = (−4 + 3)/6 = −1/6！而 −2/3 是沿用旧值 x1^(0)=0 的 Jacobi 结果。"
+        },
+        {
+          stem: "某 2×2 线性方程组 Ax = b 的系数矩阵 A 不满足严格对角占优（例如某行 |aii| ≤ ∑|aij|）。关于其 Jacobi 迭代收敛性，下列判断正确的是？",
+          options: [
+            "尚不能定论，须算 B_J 谱半径检验 ρ(B_J) < 1",
+            "必直接发散，因严格对角占优为收敛必要条件",
+            "必依然收敛，因二阶方阵只要可逆即可收敛",
+            "只需改用 Gauss-Seidel 就必然能够保证收敛"
+          ],
+          answer: 0,
+          explain: "严格对角占优只是充分条件，并非必要条件（例如 [[2,1],[3,2]] 不占优但 ρ(B_J)=√3/2 < 1 仍收敛）。必须进入两步法的 Step 2：计算迭代矩阵 B_J 的谱半径，当且仅当 ρ(B_J) < 1 时收敛。"
+        },
+        {
+          stem: "使用 SOR 方法 x^(k+1) = (1−ω)x^(k) + ω D^(-1)(b − U x^(k) − L x^(k+1)) 求解非奇异系统 Ax = b，根据 Kahan 必要条件，若对任意初值均收敛则 ω 必须满足？",
+          options: [
+            "0 < ω ≤ 1，仅欠松弛与 G-S 区间才能收敛",
+            "1 ≤ ω < 2，仅超松弛区间才可能满足收敛",
+            "0 < ω < 2，超出该开区间谱半径必不小于一",
+            "−1 < ω < 1，负松弛因子也可保证稳定收敛"
+          ],
+          answer: 2,
+          explain: "Kahan 定理（Chp2 p.75）给出 SOR 对任意初值收敛的必要条件为 0 < ω < 2（因 |det(B_ω)| = |1 − ω|^n，若 ω ≤ 0 或 ω ≥ 2 则必有特征值模 ≥ 1，从而 ρ(B_ω) ≥ 1）。"
+        }
+      ], "day03");
+
+      /* =====================================================================
+         FEYNMAN & EXAM DRILL CHECK (2 Prompts)
+         ===================================================================== */
+      CourseEngine.initFeynman("day03Feynman", [
+        {
+          prompt: "【概念费曼检验】请用自己的话解释：为什么“矩阵不严格对角占优”不能直接推出 Jacobi / Gauss-Seidel 发散？举出一个不占优却收敛的 2×2 反例，并完整写出 2024-Jan Q3(b)（A = [[2,3],[2,−1]], b = [0,2]^T）的 Jacobi 发散证明。",
+          rubric:
+            '<strong>评分要点（全对得满分）：</strong>' +
+            '<ol>' +
+              '<li><strong>逻辑本质</strong>：严格对角占优只是收敛的<strong>充分条件</strong>而非必要条件；真正的充要条件是迭代矩阵谱半径 <span class="math">ρ(B) = max|λ<sub>i</sub>| &lt; 1</span>（因 <span class="math">e<sup>(k)</sup> = B<sup>k</sup> e<sup>(0)</sup> → 0 ⇔ ρ(B) &lt; 1</span>）。</li>' +
+              '<li><strong>不占优但收敛反例</strong>：例如 <span class="math">A = [[2, 1], [3, 2]]</span>，第 2 行 <span class="math">|2| &lt; |3|</span> 不占优，但 <span class="math">B<sub>J</sub> = [[0, −1/2], [−3/2, 0]]</span>，<span class="math">ρ(B<sub>J</sub>) = √3/2 ≈ 0.866 &lt; 1</span>（且 <span class="math">ρ(B<sub>G</sub>) = 0.75 &lt; 1</span>），两者均收敛。</li>' +
+              '<li><strong>2024-Jan Q3(b) 完整证明</strong>：' +
+                '<br>• Jacobi 公式：<span class="math">x<sub>1</sub><sup>(k+1)</sup> = −(3/2)x<sub>2</sub><sup>(k)</sup></span>，<span class="math">x<sub>2</sub><sup>(k+1)</sup> = 2x<sub>1</sub><sup>(k)</sup> − 2</span>，<span class="math">B<sub>J</sub> = [[0, −3/2], [2, 0]]</span>；' +
+                '<br>• S1 检验：<span class="math">|2| &lt; |3|, |−1| &lt; |2|</span>（不占优，转 S2）；' +
+                '<br>• S2 特征方程：<span class="math">det(λI − B<sub>J</sub>) = λ² + 3 = 0 ⇒ λ = ±i√3</span>；' +
+                '<br>• 谱半径：<span class="math">ρ(B<sub>J</sub>) = √3 ≈ 1.732 &gt; 1</span> → <strong>Jacobi 发散</strong>！</li>' +
+            '</ol>'
+        },
+        {
+          prompt: "【闭卷真题演练 · 2023-Autumn Q3(a)】给定方程组 4x1 − x2 + x3 = 3, −4x1 + 6x2 = −4, 2.5x2 + 3.5x3 = −3.5。请独立完成：(i) 求 L, U 并两步回代求 y 与 x；(ii) 写出 Gauss-Seidel 分量迭代公式并证明其收敛。",
+          rubric:
+            '<strong>标准数值核对（全部经 Python 精确验证）：</strong>' +
+            '<ul>' +
+              '<li><strong>(i) LU 分解</strong>：消第 1 列 <span class="math">m<sub>21</sub> = −4/4 = −1, m<sub>31</sub> = 0</span>；消第 2 列 <span class="math">m<sub>32</sub> = 2.5/5 = 0.5</span>：' +
+                '<br><span class="math">L = [[1, 0, 0], [−1, 1, 0], [0, 0.5, 1]]</span>，<span class="math">U = [[4, −1, 1], [0, 5, 1], [0, 0, 3]]</span>（验算 <span class="math">LU = A</span> ✓）。</li>' +
+              '<li><strong>前代 Ly = b</strong>：<span class="math">y<sub>1</sub> = 3</span>，<span class="math">−3 + y<sub>2</sub> = −4 ⇒ y<sub>2</sub> = −1</span>，<span class="math">0.5(−1) + y<sub>3</sub> = −3.5 ⇒ y<sub>3</sub> = −3</span> ⇒ <strong><span class="math">y = [3, −1, −3]<sup>T</sup></span></strong>。</li>' +
+              '<li><strong>回代 Ux = y</strong>：<span class="math">3x<sub>3</sub> = −3 ⇒ x<sub>3</sub> = −1</span>，<span class="math">5x<sub>2</sub> − 1 = −1 ⇒ x<sub>2</sub> = 0</span>，<span class="math">4x<sub>1</sub> − 0 − 1 = 3 ⇒ x<sub>1</sub> = 1</span> ⇒ <strong><span class="math">x = [1, 0, −1]<sup>T</sup></span></strong> ✓。</li>' +
+              '<li><strong>(ii) Gauss-Seidel 分量公式</strong>：' +
+                '<br>• <span class="math">x<sub>1</sub><sup>(k+1)</sup> = (3 + x<sub>2</sub><sup>(k)</sup> − x<sub>3</sub><sup>(k)</sup>) / 4</span>' +
+                '<br>• <span class="math">x<sub>2</sub><sup>(k+1)</sup> = (−4 + 4x<sub>1</sub><sup>(k+1)</sup>) / 6</span>' +
+                '<br>• <span class="math">x<sub>3</sub><sup>(k+1)</sup> = (−3.5 − 2.5x<sub>2</sub><sup>(k+1)</sup>) / 3.5 = −1 − (5/7)x<sub>2</sub><sup>(k+1)</sup></span></li>' +
+              '<li><strong>收敛证明</strong>：逐行检查严格对角占优：Row 1: <span class="math">|4| = 4 &gt; |−1| + |1| = 2</span>；Row 2: <span class="math">|6| = 6 &gt; |−4| + |0| = 4</span>；Row 3: <span class="math">|3.5| = 3.5 &gt; |0| + |2.5| = 2.5</span>。全部严格满足，故 A 严格对角占优，由 Theorem 2.11 <strong>Gauss-Seidel 必然收敛</strong>！（附加验证：<span class="math">ρ(B<sub>G</sub>) = 2/7 ≈ 0.2857 &lt; 1</span>。）</li>' +
+            '</ul>'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS417 彩色漫画 · Day 2《哆啦A梦 × 大雄：Chp1 非线性求根全 18 页教授级详解》</title>
+  <style>
+    :root {
+      --paper-bg: #fbf7ef;
+      --surface: #ffffff;
+      --surface-soft: #f5efe3;
+      --ink: #1e293b;
+      --ink-muted: #576375;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --teal-soft: #e6f7f5;
+      --teal-border: #7fd4cb;
+      --amber: #b45309;
+      --amber-soft: #fef6e4;
+      --amber-border: #f5c976;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #fca5a5;
+      --border: #e5dccb;
+      --shadow-card: 0 6px 24px rgba(30, 41, 59, 0.08);
+      --shadow-page: 0 12px 32px rgba(30, 41, 59, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Reading Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: rgba(15, 118, 110, 0.12);
+      z-index: 60;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0f766e 0%, #f59e0b 100%);
+      transition: width 0.12s ease-out;
+    }
+
+    /* Sticky Top Navigation & Reader Controls */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 253, 248, 0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 10px rgba(30, 41, 59, 0.04);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .pill-blue {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+
+    .pill-exam {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--teal-soft);
+      border-color: var(--teal-border);
+      color: var(--teal);
+      text-decoration: none;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover { color: var(--teal); }
+
+    .seg-btn.active {
+      background: var(--teal);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+
+    .tool-btn {
+      border: 1px solid var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    /* Main Reader Container */
+    .reader-wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 22px 16px 64px;
+    }
+
+    .intro-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--teal);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .intro-banner h1 {
+      margin: 6px 0 6px;
+      font-size: 22px;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .intro-banner p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+
+    /* 4-Chapter Navigation Card */
+    .chapter-nav {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .chapter-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chapter-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .chapter-tab small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .chapter-tab:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .chapter-tab.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    .chapter-tab.active small { color: rgba(255, 255, 255, 0.88); }
+
+    .jump-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .jump-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--paper-bg);
+      border: 1px solid transparent;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .jump-group.active-chapter {
+      border-color: var(--teal-border);
+      background: #f2fbfa;
+    }
+
+    .jump-group-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--teal);
+      min-width: 126px;
+      flex-shrink: 0;
+    }
+
+    .jump-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .jump-pill:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .jump-pill.exam-hot {
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .jump-pill.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    /* Chapter Divider Banner in Scroll Mode */
+    .chapter-divider {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: linear-gradient(90deg, #e6f7f5 0%, #fef6e4 100%);
+      border: 1px solid var(--teal-border);
+      border-left: 5px solid var(--teal);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-top: 4px;
+    }
+
+    .chapter-divider.hidden-divider { display: none; }
+
+    .chapter-divider-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--teal-dark);
+    }
+
+    .chapter-divider-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    /* Flip Mode Navigation Bar */
+    .flip-controls {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .flip-controls.visible { display: flex; }
+
+    .flip-btn {
+      border: 1px solid var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .flip-btn:hover:not(:disabled) {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .flip-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    /* Manga Page Card */
+    .manga-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .manga-page-card {
+      width: 100%;
+      max-width: 820px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 80px;
+    }
+
+    .manga-page-card.hidden-page { display: none; }
+
+    .page-meta {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .page-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .page-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      display: inline-block;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    .manga-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .manga-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: var(--shadow-page);
+      border: 1px solid rgba(30, 41, 59, 0.12);
+      background: #fffdf8;
+      transition: max-height 0.2s ease, width 0.2s ease;
+    }
+
+    body.zoom-fit .manga-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 150px);
+      object-fit: contain;
+    }
+
+    /* Collapsible Verified Exam Formula Card */
+    .exam-card {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 14px;
+      background: var(--paper-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-card summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .exam-card summary::-webkit-details-marker { display: none; }
+
+    .exam-card summary::after {
+      content: "展开 ▾";
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .exam-card[open] summary::after { content: "收起 ▴"; }
+
+    .exam-card[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: var(--teal-soft);
+    }
+
+    .exam-body {
+      padding: 13px 16px 15px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .exam-body p { margin: 0 0 8px; }
+    .exam-body ul { margin: 4px 0 8px; padding-left: 20px; }
+    .exam-body li { margin-bottom: 4px; }
+
+    .formula-line {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+      font-size: 15px;
+      overflow-x: auto;
+    }
+
+    .trap-note {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .trap-note strong { color: var(--danger); }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      background: var(--surface-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.94em;
+    }
+
+    .mini-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0;
+      font-size: 13px;
+      background: var(--surface);
+    }
+
+    .mini-table th, .mini-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    .mini-table th {
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+      font-weight: 700;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 820px;
+      margin: 30px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-card);
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--teal);
+      color: #ffffff;
+      border: 1px solid var(--teal);
+    }
+
+    .cta-btn:hover {
+      background: var(--teal-dark);
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    @media (max-width: 720px) {
+      .chapter-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .jump-group-label { min-width: 100%; }
+      .topbar-inner { padding: 8px 12px; }
+      .manga-page-card { padding: 12px; }
+      .intro-banner h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-title">CS417 彩色漫画 · Day 2</span>
+        <span class="pill-badge">Chp1 完整 18 页</span>
+        <span class="pill-badge pill-amber">哆啦A梦 × 大雄</span>
+      </div>
+
+      <div class="controls-row">
+        <a class="nav-link" href="../day01/index.html">← Day 1 漫画</a>
+        <a class="nav-link" href="../index.html">漫画合集</a>
+        <a class="nav-link" href="../day03/index.html">Day 3 漫画 →</a>
+        <a class="nav-link" href="../../index.html">7天总控台</a>
+        <a class="nav-link" href="../../lessons/day02-roots-bisection-fpi-newton.html">Day 2 交互课</a>
+
+        <div class="seg-group" role="group" aria-label="阅读模式切换">
+          <button type="button" class="seg-btn active" id="modeScrollBtn">条漫连读</button>
+          <button type="button" class="seg-btn" id="modeFlipBtn">翻页模式</button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="画面缩放切换">
+          <button type="button" class="seg-btn active" id="zoomWidthBtn">舒适宽度</button>
+          <button type="button" class="seg-btn" id="zoomFitBtn">适应屏高</button>
+        </div>
+
+        <button type="button" class="tool-btn" id="toggleAllCardsBtn">展开全部考点卡</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="reader-wrap">
+    <section class="intro-banner">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <span class="pill-badge">离线高清 3:4 漫画 · 18 页不压缩版</span>
+        <span class="pill-badge pill-blue">完整覆盖 Chp1.pdf 全 58 页课件</span>
+        <span class="pill-badge pill-exam">覆盖 2023-Jan / 2023-Aut / 2024-Jan Q2 + Q1(e) + Q3(c)</span>
+      </div>
+      <h1>Day 2《哆啦A梦与大雄的求根大冒险》—— Chp1 非线性方程求根全 18 页教授级详解</h1>
+      <p>
+        每一页严格按<strong>【古代/早期困境】→【哆啦A梦掏法宝 + 教授级黑板推导与真题手算】→【痛点迎刃而解 &amp; 人类生活方式巨变】</strong>三幕舒展展开，每页仅 4 格大字不挤屏。全 18 页导数、收敛率与迭代有效数字均经 Python 逐位核验；点击每页下方核对卡可展开精确课件页码、公式与考场避坑清单。
+      </p>
+    </section>
+
+    <section class="chapter-nav" aria-label="四章快速导航">
+      <div class="chapter-tabs" id="chapterTabs">
+        <button type="button" class="chapter-tab active" data-chapter="1" data-start-page="1">一、IVT 与二分法<small>P1 – P4 · Chp1 P01–10</small></button>
+        <button type="button" class="chapter-tab" data-chapter="2" data-start-page="5">二、FPI 与高阶构造<small>P5 – P9 · Chp1 P11–35</small></button>
+        <button type="button" class="chapter-tab" data-chapter="3" data-start-page="10">三、牛顿法与真题手算<small>P10 – P13 · Chp1 P29–41</small></button>
+        <button type="button" class="chapter-tab" data-chapter="4" data-start-page="14">四、重根、弦截与通关<small>P14 – P18 · Chp1 P42–58</small></button>
+      </div>
+
+      <nav class="jump-groups" id="jumpBar" aria-label="18页快速跳转">
+        <div class="jump-group active-chapter" data-chapter-group="1">
+          <span class="jump-group-label">一、IVT 与二分法</span>
+          <button type="button" class="jump-pill exam-hot active" data-page="1">P1 · IVT 唯一根 ★</button>
+          <button type="button" class="jump-pill" data-page="2">P2 · 二分折半原理</button>
+          <button type="button" class="jump-pill exam-hot" data-page="3">P3 · 2ⁿ⁺¹ 与 20 步 ★</button>
+          <button type="button" class="jump-pill" data-page="4">P4 · FPI 蛛网图</button>
+        </div>
+        <div class="jump-group" data-chapter-group="2">
+          <span class="jump-group-label">二、FPI 与高阶构造</span>
+          <button type="button" class="jump-pill" data-page="5">P5 · 压缩映射双界</button>
+          <button type="button" class="jump-pill" data-page="6">P6 · 定理1.6与x₀坑</button>
+          <button type="button" class="jump-pill exam-hot" data-page="7">P7 · 2023三式对决 ★</button>
+          <button type="button" class="jump-pill exam-hot" data-page="8">P8 · 2024三阶神速 ★</button>
+          <button type="button" class="jump-pill exam-hot" data-page="9">P9 · 手造FPI与参数a ★</button>
+        </div>
+        <div class="jump-group" data-chapter-group="3">
+          <span class="jump-group-label">三、牛顿法与手算</span>
+          <button type="button" class="jump-pill" data-page="10">P10 · 切线几何推导</button>
+          <button type="button" class="jump-pill" data-page="11">P11 · 单根二次定理</button>
+          <button type="button" class="jump-pill exam-hot" data-page="12">P12 · 3x=eˣ 15分 ★</button>
+          <button type="button" class="jump-pill exam-hot" data-page="13">P13 · 牛顿求√2 ★</button>
+        </div>
+        <div class="jump-group" data-chapter-group="4">
+          <span class="jump-group-label">四、重根弦截与通关</span>
+          <button type="button" class="jump-pill" data-page="14">P14 · 重根退化 (m−1)/m</button>
+          <button type="button" class="jump-pill" data-page="15">P15 · 修正牛顿恢复二次</button>
+          <button type="button" class="jump-pill" data-page="16">P16 · 弦截法 1.618</button>
+          <button type="button" class="jump-pill" data-page="17">P17 · 灵敏度与Wilkinson</button>
+          <button type="button" class="jump-pill" data-page="18">P18 · 五大算法总表</button>
+        </div>
+      </nav>
+    </section>
+
+    <div class="flip-controls" id="flipControlsTop" aria-label="顶部翻页导航">
+      <button type="button" class="flip-btn" id="prevPageTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelTop">第 1 / 18 页 · 介值定理与唯一根证明</span>
+        <span class="flip-hint">支持键盘 ← / → 翻页，Home / End 跳首尾</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageTop">下一页 →</button>
+    </div>
+
+    <section class="manga-list" id="mangaList">
+      <!-- Chapter 1 Divider -->
+      <div class="chapter-divider" data-chapter-divider="1">
+        <span class="chapter-divider-title">第一章 · 介值定理、二分法与不动点直觉（P1 – P4）</span>
+        <span class="chapter-divider-sub">对应 Chp1 P01–P10 · 2023-Aut Q2(a)(i) / 2023-Jan Q2(a)(b) / 2024-Jan Q1(e)</span>
+      </div>
+
+      <!-- Page 1 -->
+      <article class="manga-page-card" id="page-1" data-page-index="1" data-chapter="1" data-short-title="介值定理与唯一根证明">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P1 / 18</span>求根启程：介值定理 (IVT) 与严格单调唯一根证明</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P01–02</span>
+            <span class="pill-badge pill-exam">真题：2023-Aut Q2(a)(i)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-01.png" alt="第1页：介值定理与唯一根证明" loading="eager">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P01–02 · 2023-Aut Q2a(i) · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件与真题：</strong><span class="mono">Chp1.pdf P01–02</span> · <span class="mono">2023-Autumn Q2(a)(i)（6 分）</span></p>
+            <div class="formula-line">
+              ① <strong>存在性 (IVT)</strong>：f ∈ C[a, b] 且 f(a)·f(b) &lt; 0 ⇒ ∃ r ∈ (a, b) 使 f(r) = 0<br>
+              ② <strong>唯一性 (单调性)</strong>：f'(x) &gt; 0（或 &lt; 0）恒成立 ⇒ 严格单调 ⇒ 至多一个实根
+            </div>
+            <ul>
+              <li><strong>真题演练</strong>：<span class="mono">f(x) = x³ + 4x − 3</span>，求导得 <span class="mono">f'(x) = 3x² + 4 &gt; 0</span> 对所有实数恒成立 ⇒ 严格递增 ⇒ 至多 1 个实根。</li>
+              <li><strong>端点异号</strong>：<span class="mono">f(0) = −3 &lt; 0</span>，<span class="mono">f(1) = 1 + 4 − 3 = 2 &gt; 0</span>（且 <span class="mono">f(2)=13, f(3)=36</span>），故唯一实根必在 <strong>(0, 1)</strong> 内（真值 <span class="mono">r ≈ 0.6736</span>）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 2 -->
+      <article class="manga-page-card" id="page-2" data-page-index="2" data-chapter="1" data-short-title="二分法原理与区间折半">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P2 / 18</span>步步为营：二分法 (Bisection Method) 迭代算法与误差界定理</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P03–04</span>
+            <span class="pill-badge pill-amber">全局稳健算法</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-02.png" alt="第2页：二分法原理与区间折半" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P03–04 · 二分法算法与误差界 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P03–04</span> · <strong>核心思想：</strong>从初始异号区间 <span class="mono">[a₀, b₀]</span> 出发，每步取中点并保留仍异号的一半。</p>
+            <div class="formula-line">
+              中点公式：<strong>c<sub>n</sub> = (a<sub>n</sub> + b<sub>n</sub>) / 2</strong>（n = 0, 1, 2, ...）<br>
+              误差界定理：<strong>|r − c<sub>n</sub>| ≤ (b<sub>0</sub> − a<sub>0</sub>) / 2<sup>n+1</sup></strong>
+            </div>
+            <ul>
+              <li><strong>区间更新规则</strong>：若 <span class="mono">f(aₙ)·f(cₙ) &lt; 0</span>，令 <span class="mono">[aₙ₊₁, bₙ₊₁] = [aₙ, cₙ]</span>；否则令 <span class="mono">[aₙ₊₁, bₙ₊₁] = [cₙ, bₙ]</span>。</li>
+              <li><strong>算法优缺点</strong>：免求导、全局保证收敛（<span class="mono">lim aₙ = lim bₙ = lim cₙ = r</span>），但收敛速度较慢（线性，每步仅缩减 1/2）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 3 -->
+      <article class="manga-page-card" id="page-3" data-page-index="3" data-chapter="1" data-short-title="二分法步数大坑与 20 步真题">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P3 / 18</span>二分法步数大坑：2<sup>n+1</sup> vs 2<sup>n</sup> 与精确到 6 位小数 20 步真题</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P05–06</span>
+            <span class="pill-badge pill-exam">真题：2023-Jan Q2(a)(b) &amp; 2024-Jan Q1(e)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-03.png" alt="第3页：二分法步数大坑与20步真题" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P05–06 · 必考 5–8 分步数算题 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件与真题：</strong><span class="mono">Chp1.pdf P05–06</span> · <span class="mono">2023-Jan Q2(a)(b)（8 分）</span> · <span class="mono">2024-Jan Q1(e)（5 分）</span></p>
+            <div class="formula-line">
+              精确到 p 位小数（error &lt; 0.5 × 10<sup>−p</sup>）：<strong>(b<sub>0</sub> − a<sub>0</sub>) / 2<sup>n+1</sup> &lt; 0.5 × 10<sup>−p</sup></strong> ⇔ (b<sub>0</sub> − a<sub>0</sub>) / 2<sup>n</sup> &lt; 10<sup>−p</sup>
+            </div>
+            <ul>
+              <li><strong>真题套算（区间 [0, 1] 或 [1, 2]，p = 6）</strong>：<span class="mono">1 / 2<sup>n+1</sup> &lt; 0.5 × 10<sup>−6</sup></span> ⇒ <span class="mono">2<sup>n</sup> &gt; 10<sup>6</sup></span> ⇒ <span class="mono">n &gt; 6 / log<sub>10</sub>(2) ≈ 19.93</span> ⇒ <strong>n = 20 步</strong>。</li>
+              <li><strong>Python 交叉验算</strong>：<span class="mono">n = 19</span> 时 <span class="mono">1/2²⁰ ≈ 9.54×10⁻⁷ &gt; 5×10⁻⁷</span>（超标）；<span class="mono">n = 20</span> 时 <span class="mono">1/2²¹ ≈ 4.77×10⁻⁷ &lt; 5×10⁻⁷</span>（达标）。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>考场高频陷阱：</strong>CS417 课件从 <span class="mono">[a₀, b₀]</span> 起算，第 0 步中点 <span class="mono">c₀</span> 误差已是 <span class="mono">(b₀−a₀)/2¹</span>，故第 n 步分母必为 <strong>2<sup>n+1</sup></strong>！若误写为 2<sup>n</sup> 会错算出 21 步！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 4 -->
+      <article class="manga-page-card" id="page-4" data-page-index="4" data-chapter="1" data-short-title="不动点迭代与蛛网图直觉">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P4 / 18</span>不动点几何直觉：y = x 与 y = g(x) 的蛛网/阶梯大冒险</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P07–10</span>
+            <span class="pill-badge pill-amber">几何直观</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-04.png" alt="第4页：不动点迭代与蛛网图直觉" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P07–10 · 不动点定义与蛛网判据 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P07–10</span></p>
+            <div class="formula-line">
+              不动点定义：<strong>F(x*) = x*</strong> · 迭代格式：<strong>x<sub>n+1</sub> = F(x<sub>n</sub>)</strong><br>
+              连续性结论：若 F 连续且 lim<sub>n→∞</sub> x<sub>n</sub> = x*，则 x* = lim F(x<sub>n</sub>) = F(lim x<sub>n</sub>) = F(x*)
+            </div>
+            <ul>
+              <li><strong>蛛网图（Cobweb / Staircase）直觉</strong>：从 <span class="mono">xₙ</span> 竖直走到曲线 <span class="mono">y = g(x)</span> 得 <span class="mono">(xₙ, xₙ₊₁)</span>，再水平走到对角线 <span class="mono">y = x</span> 得 <span class="mono">(xₙ₊₁, xₙ₊₁)</span>。</li>
+              <li><strong>斜率决定命运</strong>：交点处曲线比 <span class="mono">y = x</span> 平缓（<span class="mono">|g'(r)| &lt; 1</span>）则向内收缩；更陡峭（<span class="mono">|g'(r)| &gt; 1</span>）则向外发散。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 2 Divider -->
+      <div class="chapter-divider" data-chapter-divider="2">
+        <span class="chapter-divider-title">第二章 · 压缩映射、局部收敛定理与高阶 FPI 构造（P5 – P9）</span>
+        <span class="chapter-divider-sub">对应 Chp1 P11–28, P33–35 · 2023-Jan Q2(c)(d) / 2024-Jan Q2(a)(b) / 2023-Aut Q2(a) &amp; Q3(c)</span>
+      </div>
+
+      <!-- Page 5 -->
+      <article class="manga-page-card" id="page-5" data-page-index="5" data-chapter="2" data-short-title="压缩映射定理与双重误差界">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P5 / 18</span>全局保险箱：压缩映射定理 (Contractive Mapping) 与事前/事后误差界</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P14–19</span>
+            <span class="pill-badge pill-amber">全局定理证明</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-05.png" alt="第5页：压缩映射定理与双重误差界" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P14–19 · 压缩映射双条件与双误差界 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P14–19</span> · 设 <span class="mono">F ∈ C[a, b]</span> 满足两大全局条件：</p>
+            <div class="formula-line">
+              (I) 自映射：<strong>x ∈ [a, b] ⇒ F(x) ∈ [a, b]</strong>（对 f(x)=F(x)−x 用 IVT 证存在性）<br>
+              (II) 压缩性：<strong>|F'(x)| ≤ L &lt; 1</strong>（即 |F(x)−F(y)| ≤ L|x−y|，用中值定理反证唯一性）
+            </div>
+            <ul>
+              <li><strong>事后误差界（A Posteriori）</strong>：<span class="mono">|x* − x<sub>k</sub>| ≤ [1 / (1 − L)] · |x<sub>k+1</sub> − x<sub>k</sub>|</span></li>
+              <li><strong>事前误差界（A Priori）</strong>：<span class="mono">|x* − x<sub>k</sub>| ≤ [L<sup>k</sup> / (1 − L)] · |x<sub>1</sub> − x<sub>0</sub>|</span></li>
+              <li><strong>极限误差比</strong>：若 <span class="mono">F'</span> 连续，则 <span class="mono">lim<sub>k→∞</sub> (x* − x<sub>k+1</sub>) / (x* − x<sub>k</sub>) = F'(x*)</span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 6 -->
+      <article class="manga-page-card" id="page-6" data-page-index="6" data-chapter="2" data-short-title="局部收敛定理 1.6 与初值陷阱">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P6 / 18</span>局部收敛定理 1.6 与“误代初值 x<sub>0</sub>”致命考场陷阱</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P19–27</span>
+            <span class="pill-badge pill-exam">高频避坑红线</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-06.png" alt="第6页：局部收敛定理1.6与初值陷阱" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P19–27 · 定理 1.6 与课件经典双例 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P19–22, P25–27</span></p>
+            <div class="formula-line">
+              <strong>定理 1.6（局部线性收敛）</strong>：若 F 连续可微、F(r) = r 且 <strong>S = |F'(r)| &lt; 1</strong>，则对充分接近 r 的初值局部至少线性收敛，速率为 S；若 |F'(r)| &gt; 1 则局部发散。
+            </div>
+            <ul>
+              <li><strong>课件例 1</strong>：<span class="mono">F(x) = cos x</span>，不动点不为 <span class="mono">kπ</span>，处处有 <span class="mono">|F'(x)| = |sin x| &lt; 1</span> ⇒ 收敛。</li>
+              <li><strong>课件例 2</strong>：<span class="mono">F(x) = 2.8x − x²</span>，解 <span class="mono">x = 2.8x − x²</span> 得两不动点 <span class="mono">r = 0</span> 与 <span class="mono">r = 1.8</span>：<span class="mono">F'(0) = 2.8 &gt; 1</span>（发散），<span class="mono">F'(1.8) = −0.8</span>（<span class="mono">|−0.8| &lt; 1</span>，局部收敛）。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>考场红线：</strong>必须先确认 <span class="mono">g(r) = r</span>，再把<strong>真根（不动点）r</strong> 代入 <span class="mono">|g'(r)|</span>！绝不能把初值 <span class="mono">x₀</span> 代入导数！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 7 -->
+      <article class="manga-page-card" id="page-7" data-page-index="7" data-chapter="2" data-short-title="2023-Jan 真题：三式收敛对决">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P7 / 18</span>三式巅峰对决：2023-Jan 真题 x³ + x − 1 = 0 收敛性与速度对比</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P10–13, P21</span>
+            <span class="pill-badge pill-exam">真题：2023-Jan Q2(c)(d) 10分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-07.png" alt="第7页：2023-Jan真题三式收敛对决" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P10–13, P21 · 2023-Jan Q2c/d · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应真题：</strong><span class="mono">2023-Jan Q2(c)(d)（10 分）</span> · 方程 <span class="mono">x³ + x − 1 = 0</span>，给定真根 <span class="mono">x* ≈ 0.68232780</span>、初值 <span class="mono">x₀ = 0.5</span>。</p>
+            <table class="mini-table">
+              <thead><tr><th>迭代格式 g(x)</th><th>导数 g'(x)</th><th>真根处 |g'(x*)|</th><th>结论</th></tr></thead>
+              <tbody>
+                <tr><td>(i) <span class="mono">1 − x³</span></td><td><span class="mono">−3x²</span></td><td><span class="mono">3(0.6823)² ≈ 1.3967 &gt; 1</span></td><td><strong>发散</strong>（误代 x₀=0.5 得 0.75 会判反！）</td></tr>
+                <tr><td>(ii) <span class="mono">(1 − x)<sup>1/3</sup></span></td><td><span class="mono">−(1/3)(1−x)<sup>−2/3</sup></span></td><td><span class="mono">≈ 0.7160 &lt; 1</span></td><td><strong>线性收敛</strong>（速率 S ≈ 0.716）</td></tr>
+                <tr><td>(iii) <span class="mono">(1+2x³)/(1+3x²)</span></td><td><span class="mono">6x(x³+x−1)/(1+3x²)²</span></td><td><strong>0 &lt; 1</strong></td><td><strong>最快！二次收敛</strong>（正是牛顿法！）</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 8 -->
+      <article class="manga-page-card" id="page-8" data-page-index="8" data-chapter="2" data-short-title="2024-Jan 真题与三阶神速">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P8 / 18</span>高阶收敛定理：2024-Jan 真题与 x − sin x 三阶收敛神速</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P33–35</span>
+            <span class="pill-badge pill-exam">真题：2024-Jan Q2(a)(b) 10分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-08.png" alt="第8页：2024-Jan真题与三阶神速" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P33–35 · 2024-Jan Q2a/b · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件与真题：</strong><span class="mono">Chp1.pdf P33–35</span> · <span class="mono">2024-Jan Q2(a)(b)（10 分）</span></p>
+            <div class="formula-line">
+              <strong>高阶收敛定理（P34）</strong>：若 g'(r) = g''(r) = ··· = g<sup>(p−1)</sup>(r) = 0 且 g<sup>(p)</sup>(r) ≠ 0，则收敛阶为 <strong>p</strong>，且 <strong>|e<sub>k+1</sub>| / |e<sub>k</sub>|<sup>p</sup> → |g<sup>(p)</sup>(r)| / p!</strong>
+            </div>
+            <ul>
+              <li><strong>(i) <span class="mono">g(x) = (2x − 1)<sup>1/3</sup>, r = 1</span></strong>：<span class="mono">g(1)=1</span>，<span class="mono">|g'(1)| = 2/3 &lt; 1</span> ⇒ 局部线性收敛。</li>
+              <li><strong>(ii) <span class="mono">g(x) = (x³ + 1)/2, r = 1</span></strong>：<span class="mono">g(1)=1</span>，<span class="mono">|g'(1)| = 3/2 &gt; 1</span> ⇒ 局部发散。</li>
+              <li><strong>(iii) <span class="mono">g(x) = x − sin x, r = 0</span></strong>：<span class="mono">g'(0) = 1−cos0 = 0</span>，<span class="mono">g''(0) = sin0 = 0</span>，<span class="mono">g'''(0) = cos0 = 1 ≠ 0</span> ⇒ <strong>三阶收敛（p = 3，最快！）</strong>，渐近常数 <span class="mono">1/3! = 1/6</span>；从 <span class="mono">x₀ = 0.5</span> 出发 3 步即达 <span class="mono">0.0206 → 1.45×10⁻⁶ → 5.10×10⁻¹⁹</span>！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 9 -->
+      <article class="manga-page-card" id="page-9" data-page-index="9" data-chapter="2" data-short-title="手造线性与二次收敛 FPI">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P9 / 18</span>亲手锻造神级迭代：线性构造与二次参数 a（2023-Aut 双真题）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P28, P34</span>
+            <span class="pill-badge pill-exam">真题：2023-Aut Q2(a) &amp; Q3(c)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-09.png" alt="第9页：手造线性与二次收敛FPI" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2023-Aut Q2a(ii)(iii) &amp; Q3c · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应真题：</strong><span class="mono">2023-Autumn Q2(a)(ii)(iii)（10 分）</span> &amp; <span class="mono">2023-Autumn Q3(c)（8 分）</span></p>
+            <div class="formula-line">
+              ① <strong>线性 FPI（x³ + 4x − 3 = 0）</strong>：g(x) = (3 − x³)/4，g([0,1]) = [0.5, 0.75] ⊆ [0,1]，|g'(x)| = 3x²/4 ≤ 3/4 &lt; 1（|g'(r)| ≈ 0.340）<br>
+              ② <strong>二次 FPI（x³ + 4x − 3 = 0）</strong>：牛顿格式 g(x) = x − (x³+4x−3)/(3x²+4) = <strong>(2x³ + 3) / (3x² + 4)</strong>（g'(r) = 0）<br>
+              ③ <strong>参数设计（φ(x) = x + a(x² − 5), x* = √5）</strong>：令 φ'(√5) = 1 + 2a√5 = 0 ⇒ <strong>a = −1 / (2√5) = −√5 / 10 ≈ −0.2236</strong>
+            </div>
+            <ul>
+              <li><strong>验证严格二次</strong>：<span class="mono">φ''(√5) = 2a = −1/√5 ≠ 0</span>，渐近常数 <span class="mono">M = |φ''(√5)|/2 = 1/(2√5) ≈ 0.2236</span>。</li>
+              <li><strong>考场秒杀万能公式</strong>：对 <span class="mono">φ(x) = x + a·f(x)</span> 要求在单根 <span class="mono">x*</span> 处二次收敛，直接套 <strong>a = −1 / f'(x*)</strong>！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 3 Divider -->
+      <div class="chapter-divider" data-chapter-divider="3">
+        <span class="chapter-divider-title">第三章 · 牛顿法几何推导、二次收敛定理与真题 3 步手算（P10 – P13）</span>
+        <span class="chapter-divider-sub">对应 Chp1 P29–41, P53 · 2024-Jan Q2(c) 15分 / 2023-Jan Q2(e) 10分</span>
+      </div>
+
+      <!-- Page 10 -->
+      <article class="manga-page-card" id="page-10" data-page-index="10" data-chapter="3" data-short-title="牛顿法几何切线推导">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P10 / 18</span>以直代曲：牛顿法 (Newton's Method) 切线几何推导</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P29–32</span>
+            <span class="pill-badge pill-amber">核心几何推导</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-10.png" alt="第10页：牛顿法几何切线推导" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P29–32 · 切线推导与 FPI 统一视角 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P29–32</span></p>
+            <div class="formula-line">
+              切线方程：y − f(x<sub>n</sub>) = f'(x<sub>n</sub>)(x − x<sub>n</sub>) · 令 y = 0 解得：<br>
+              <strong>x<sub>n+1</sub> = x<sub>n</sub> − f(x<sub>n</sub>) / f'(x<sub>n</sub>)</strong>（要求 f'(x<sub>n</sub>) ≠ 0）
+            </div>
+            <ul>
+              <li><strong>与不动点迭代的深刻联系（P32）</strong>：牛顿法就是特例 FPI <span class="mono">F(x) = x − f(x)/f'(x)</span>，因为当 <span class="mono">f'(x) ≠ 0</span> 时，<span class="mono">x = F(x) ⇔ f(x) = 0</span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 11 -->
+      <article class="manga-page-card" id="page-11" data-page-index="11" data-chapter="3" data-short-title="牛顿法单根二次收敛定理 1.11">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P11 / 18</span>有效数字翻倍之谜：单根局部二次收敛定理 1.11</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P36–40</span>
+            <span class="pill-badge pill-amber">核心定理证明</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-11.png" alt="第11页：牛顿法单根二次收敛定理1.11" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P36–40 · 定理 1.11 证明与常数 M · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P36–40</span></p>
+            <div class="formula-line">
+              F(x) = x − f(x)/f'(x) ⇒ F'(x) = f(x)f''(x) / [f'(x)]² ⇒ 单根处 <strong>F'(x*) = 0</strong><br>
+              <strong>lim<sub>k→∞</sub> |e<sub>k+1</sub>| / |e<sub>k</sub>|² = M = |f''(x*) / (2 f'(x*))| &lt; ∞</strong>
+            </div>
+            <div class="trap-note">
+              <strong>必背概念坑（Chp1 P36）：</strong>线性收敛必须满足 <span class="mono">S &lt; 1</span>，但<strong>二次收敛不要求 M &lt; 1</strong>！只要初值距真根足够近（使 <span class="mono">M|e₀| &lt; 1</span>），误差每步平方收缩，精确位数成倍增长。
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 12 -->
+      <article class="manga-page-card" id="page-12" data-page-index="12" data-chapter="3" data-short-title="2024-Jan 15分大题：3x = eˣ">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P12 / 18</span>2024-Jan 15 分压轴大题：3x = e<sup>x</sup> 牛顿 3 步手算与防舍入铁律</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P30–40</span>
+            <span class="pill-badge pill-exam">真题：2024-Jan Q2(c) 15分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-12.png" alt="第12页：2024-Jan真题3x=e^x牛顿3步手算" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2024-Jan Q2c 全 3 问满分步骤 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应真题：</strong><span class="mono">2024-Jan Q2(c)(i)(ii)(iii)（15 分）</span> · 令 <span class="mono">f(x) = e<sup>x</sup> − 3x</span>，<span class="mono">f'(x) = e<sup>x</sup> − 3</span>。</p>
+            <div class="formula-line">
+              (i) IVT：<span class="mono">f(0) = 1 &gt; 0</span>，<span class="mono">f(1) = e − 3 ≈ −0.2817 &lt; 0</span> ⇒ [0, 1] 至少有一根<br>
+              牛顿迭代公式：<strong>x<sub>n+1</sub> = x<sub>n</sub> − (e<sup>x<sub>n</sub></sup> − 3x<sub>n</sub>) / (e<sup>x<sub>n</sub></sup> − 3)</strong>
+            </div>
+            <ul>
+              <li><strong>(ii) 3 步手算（x₀ = 0.5，每步留 4 位有效数字）</strong>：<br>
+                • <span class="mono">x₁ = 0.5 − 0.148721/(−1.351279) = 0.610060 → <strong>0.6101</strong></span><br>
+                • <span class="mono">x₂ = 0.6101 − 0.010315/(−1.159385) = 0.618997 → <strong>0.6190</strong></span><br>
+                • <span class="mono">x₃ = 0.6190 − 0.000070/(−1.142930) = 0.619061 → <strong>0.6191</strong></span>（真根 <span class="mono">r ≈ 0.61906129</span>）
+              </li>
+              <li><strong>(iii) 收敛率</strong>：因 <span class="mono">f'(r) ≈ −1.1428 ≠ 0</span>，单根<strong>二次收敛</strong>，渐近常数 <span class="mono">M = |e<sup>r</sup> / (2(e<sup>r</sup> − 3))| ≈ 0.8125</span>。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>计算器实操铁律：</strong>千万不要把中间量 <span class="mono">e<sup>0.5</sup> = 1.648721...</span> 提前舍入成 <span class="mono">1.649</span>（会导致 <span class="mono">x₁</span> 漂成 <span class="mono">0.6103</span>）！中间全程保留计算器满精度，仅对输出的 <span class="mono">x<sub>k</sub></span> 取 4 位有效数字。
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 13 -->
+      <article class="manga-page-card" id="page-13" data-page-index="13" data-chapter="3" data-short-title="2023-Jan 真题：牛顿求 √2 与免除法">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P13 / 18</span>2023-Jan 10 分实操：牛顿开方 √2（5 位有效数字）与免除法倒数秘术</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P41, P53</span>
+            <span class="pill-badge pill-exam">真题：2023-Jan Q2(e) 10分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-13.png" alt="第13页：2023-Jan真题牛顿求根号2与免除法" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P41, P53 · 2023-Jan Q2e · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应真题与课件：</strong><span class="mono">2023-Jan Q2(e)（10 分）</span> &amp; <span class="mono">Chp1.pdf P41, P53（HW 1.2）</span></p>
+            <div class="formula-line">
+              求 √2（f(x) = x² − 2）：<strong>x<sub>n+1</sub> = x<sub>n</sub> − (x<sub>n</sub>² − 2) / (2x<sub>n</sub>) = (x<sub>n</sub> + 2 / x<sub>n</sub>) / 2</strong>
+            </div>
+            <ul>
+              <li><strong>从 x₀ = 1 迭代 3 步（保留 5 位有效数字）</strong>：<span class="mono">x₁ = <strong>1.5000</strong></span> → <span class="mono">x₂ = 17/12 ≈ <strong>1.4167</strong></span> → <span class="mono">x₃ = 1.4142157... ≈ <strong>1.4142</strong></span>（真值 <span class="mono">√2 = 1.41421356...</span>，5 位全准！）。</li>
+              <li><strong>单根二次收敛常数</strong>：<span class="mono">M = |f''(√2)/(2f'(√2))| = 1 / (2√2) ≈ 0.3536</span>。</li>
+              <li><strong>作业拓展（P53）</strong>：免除法算 <span class="mono">1/c</span>（解 <span class="mono">f(x) = 1/x − c = 0</span>）得 <strong>x<sub>n+1</sub> = x<sub>n</sub>(2 − c·x<sub>n</sub>)</strong>；免开方免除法算 <span class="mono">1/√a</span>（解 <span class="mono">1/x² − a = 0</span>）得 <strong>x<sub>n+1</sub> = x<sub>n</sub>(3 − a·x<sub>n</sub>²)/2</strong>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 4 Divider -->
+      <div class="chapter-divider" data-chapter-divider="4">
+        <span class="chapter-divider-title">第四章 · 重根退化与修正牛顿、弦截法、病态灵敏度与全章大通关（P14 – P18）</span>
+        <span class="chapter-divider-sub">对应 Chp1 P42–58 · 定理 1.12–1.13 / Secant / Wilkinson / 全章五大算法总对照</span>
+      </div>
+
+      <!-- Page 14 -->
+      <article class="manga-page-card" id="page-14" data-page-index="14" data-chapter="4" data-short-title="重根退化：牛顿法跌回线性">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P14 / 18</span>牛顿法的阿喀琉斯之踵：m 重根线性退化与定理 1.12</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P42–50, P53</span>
+            <span class="pill-badge pill-amber">重根必考理论</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-14.png" alt="第14页：重根退化与定理1.12" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P42–50 · 定理 1.12 与课件双例 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P42–50, P53 Q3</span> · 若 <span class="mono">f(r) = f'(r) = ··· = f<sup>(m−1)</sup>(r) = 0</span> 且 <span class="mono">f<sup>(m)</sup>(r) ≠ 0</span>，称 <span class="mono">r</span> 为 <strong>m 重根</strong>（等价 <span class="mono">f(x) = (x − r)<sup>m</sup> g(x), g(r) ≠ 0</span>）。</p>
+            <div class="formula-line">
+              <strong>定理 1.12</strong>：对 m 重根（m &gt; 1），标准牛顿退化为<strong>线性收敛</strong>：<strong>lim<sub>i→∞</sub> |e<sub>i+1</sub> / e<sub>i</sub>| = S = (m − 1) / m</strong>
+            </div>
+            <ul>
+              <li><strong>课件例 1（P43）</strong>：<span class="mono">f(x) = x²</span>（m = 2）⇒ <span class="mono">x<sub>n+1</sub> = x<sub>n</sub> / 2</span> ⇒ <span class="mono">S = 1/2</span>。</li>
+              <li><strong>课件例 2（P47–50, HW Q3）</strong>：<span class="mono">f(x) = x⁴ − 7x³ + 18x² − 20x + 8 = (x − 2)³(x − 1)</span> 在 <span class="mono">r = 2</span> 处为 <span class="mono">m = 3</span> 重根 ⇒ <span class="mono">S = 2/3</span>（非二次收敛！且 <span class="mono">(2/3)<sup>n</sup> &lt; 0.5×10<sup>−6</sup></span> 需 <strong>36 步</strong>！）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 15 -->
+      <article class="manga-page-card" id="page-15" data-page-index="15" data-chapter="4" data-short-title="修正牛顿法恢复二次收敛">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P15 / 18</span>王者归来：修正牛顿法 (Modified Newton) 恢复二次收敛（定理 1.13）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P51–52</span>
+            <span class="pill-badge pill-amber">定理 1.13 证明</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-15.png" alt="第15页：修正牛顿法恢复二次收敛" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P51–52 · 定理 1.13 公式与证明 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P51–52</span></p>
+            <div class="formula-line">
+              <strong>修正牛顿法公式</strong>：<strong>x<sub>i+1</sub> = x<sub>i</sub> − m · f(x<sub>i</sub>) / f'(x<sub>i</sub>)</strong><br>
+              导数检验：F(x) = x − m·f(x)/f'(x) ⇒ <strong>F'(x*) = 1 − m · (1/m) = 0</strong> ⇒ 恢复<strong>局部二次收敛</strong>！
+            </div>
+            <ul>
+              <li><strong>直觉对照</strong>：对 <span class="mono">f(x) = (x − 1)³ = 0</span>（<span class="mono">m = 3</span>），普通牛顿步长为 <span class="mono">(x − 1)/3</span>，每步误差仅乘 <span class="mono">2/3</span>；修正牛顿乘上 <span class="mono">m = 3</span> 直接抵消欠步，对纯幂次一步命中真根 <span class="mono">r = 1</span>，对一般重根 <span class="mono">(x−r)<sup>m</sup>g(x)</span> 恢复二次收敛。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 16 -->
+      <article class="manga-page-card" id="page-16" data-page-index="16" data-chapter="4" data-short-title="弦截法与黄金比例 1.618">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P16 / 18</span>免求导的智慧：弦截法 (Secant Method) 与黄金比例 p ≈ 1.618</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P54–55</span>
+            <span class="pill-badge pill-amber">超线性收敛</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-16.png" alt="第16页：弦截法与黄金比例1.618" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P54–55 · 弦截法公式与阶数 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P54–55</span> · 当导数 <span class="mono">f'(x)</span> 难以解析求得或计算昂贵时，用最近两点的差商替代导数。</p>
+            <div class="formula-line">
+              差商近似：f'(x<sub>i</sub>) ≈ [f(x<sub>i</sub>) − f(x<sub>i−1</sub>)] / (x<sub>i</sub> − x<sub>i−1</sub>)<br>
+              <strong>弦截法公式</strong>：<strong>x<sub>i+1</sub> = x<sub>i</sub> − f(x<sub>i</sub>)(x<sub>i</sub> − x<sub>i−1</sub>) / [f(x<sub>i</sub>) − f(x<sub>i−1</sub>)]</strong>（需 2 初值 x<sub>0</sub>, x<sub>1</sub>）
+            </div>
+            <ul>
+              <li><strong>收敛阶</strong>：在单根处为<strong>超线性收敛（Superlinear）</strong>，阶数恰为黄金比例 <strong>p = (1 + √5) / 2 ≈ 1.618</strong>（介于线性 1 与牛顿 2 之间，每步仅需算 1 次新函数值）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 17 -->
+      <article class="manga-page-card" id="page-17" data-page-index="17" data-chapter="4" data-short-title="求根灵敏度与 Wilkinson 多项式">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P17 / 18</span>蝴蝶效应：求根灵敏度 (Sensitivity) 与 Wilkinson 病态多项式</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P56–57</span>
+            <span class="pill-badge pill-amber">病态条件数</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-17.png" alt="第17页：求根灵敏度与Wilkinson多项式" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P56–57 · 扰动推导与病态预警 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp1.pdf P56–57</span> · 设原方程 <span class="mono">f(r) = 0</span> 受微小扰动变为 <span class="mono">f(r + Δr) + ε·g(r + Δr) = 0</span>。</p>
+            <div class="formula-line">
+              一阶泰勒展开得根偏移：<strong>Δr ≈ −ε · g(r) / f'(r)</strong> · 误差放大因子：<strong>|Δr / f(r + Δr)| ≈ 1 / |f'(r)|</strong>
+            </div>
+            <ul>
+              <li><strong>病态根机制</strong>：当 <span class="mono">|f'(r)|</span> 极小（切线几乎水平，或重根/密集簇根附近）时，放大因子 <span class="mono">1 / |f'(r)|</span> 急剧暴涨，微小舍入扰动即可引发根的剧烈偏移。</li>
+              <li><strong>Wilkinson 经典病态多项式</strong>：<span class="mono">W(x) = (x−1)(x−2)···(x−20)</span>，仅把 <span class="mono">x<sup>19</sup></span> 系数扰动 <span class="mono">2<sup>−23</sup></span>，在 <span class="mono">r = 16</span> 处放大因子 <span class="mono">16<sup>19</sup>/(15!·4!) ≈ 2.41×10<sup>9</sup></span>，多个原本漂亮的实根竟剧变并分裂成复共轭根！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 18 -->
+      <article class="manga-page-card" id="page-18" data-page-index="18" data-chapter="4" data-short-title="Chp1 五大求根算法终极对照">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P18 / 18</span>Chp1 大通关：五大求根算法终极对比与 Q2 考场满分策略</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp1 P58</span>
+            <span class="pill-badge pill-exam">全章总结与总对照表</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-18.png" alt="第18页：Chp1五大求根算法终极对照" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp1 P58 · 五大算法完整参数表 · 展开查看）</summary>
+          <div class="exam-body">
+            <table class="mini-table">
+              <thead>
+                <tr><th>算法</th><th>迭代公式</th><th>收敛阶 p</th><th>误差界 / 渐近率</th><th>考场关键注意点</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>二分法</strong></td><td><span class="mono">c<sub>n</sub>=(a<sub>n</sub>+b<sub>n</sub>)/2</span></td><td>线性 (p = 1)</td><td><span class="mono">(b₀−a₀)/2<sup>n+1</sup></span></td><td>免求导、全局稳；牢记分母是 2<sup>n+1</sup></td></tr>
+                <tr><td><strong>不动点 FPI</strong></td><td><span class="mono">x<sub>k+1</sub>=g(x<sub>k</sub>)</span></td><td>p = 1 (g'=0 则 p ≥ 2)</td><td><span class="mono">S = |g'(r)| &lt; 1</span></td><td>必先验 g(r)=r，必代真根 r 绝不代 x₀！</td></tr>
+                <tr><td><strong>弦截法</strong></td><td>差商替 f'</td><td>超线性 (p ≈ 1.618)</td><td><span class="mono">|e<sub>k+1</sub>| ≈ C|e<sub>k</sub>|<sup>1.618</sup></span></td><td>免求导、需 2 个初值 x₀, x₁</td></tr>
+                <tr><td><strong>牛顿法</strong></td><td><span class="mono">x − f/f'</span></td><td>单根 p = 2 / 重根 p = 1</td><td>单根 <span class="mono">M=|f''/(2f')|</span>；重根 <span class="mono">(m−1)/m</span></td><td>需导数；手算保留内部精度、不早舍入</td></tr>
+                <tr><td><strong>修正牛顿</strong></td><td><span class="mono">x − m·f/f'</span></td><td>m 重根恢复 p = 2</td><td><span class="mono">F'(r) = 1 − m/m = 0</span></td><td>需已知重数 m &gt; 1</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <div class="flip-controls" id="flipControlsBottom" aria-label="底部翻页导航">
+      <button type="button" class="flip-btn" id="prevPageBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelBottom">第 1 / 18 页 · 介值定理与唯一根证明</span>
+        <span class="flip-hint">支持键盘 ← / → 翻页，Home / End 跳首尾</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div>
+        <strong>CS417FZ · Day 2 彩色漫画阅读完毕！</strong>
+        <div style="font-size:13px;color:var(--ink-muted);">建议搭配 Day 2 交互实验室亲手拖动 FPI 蛛网与牛顿切线，并继续解锁 Day 3 线性方程组！</div>
+      </div>
+      <div class="footer-actions">
+        <a class="nav-link" href="../day01/index.html">← Day 1 漫画</a>
+        <a class="nav-link" href="../index.html">返回漫画合集</a>
+        <a class="nav-link" href="../day03/index.html">Day 3 漫画 →</a>
+        <a class="cta-btn" href="../../lessons/day02-roots-bisection-fpi-newton.html">进入 Day 2 交互实验室 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const cards = Array.from(document.querySelectorAll(".manga-page-card"));
+      const dividers = Array.from(document.querySelectorAll(".chapter-divider"));
+      const chapterTabs = Array.from(document.querySelectorAll(".chapter-tab"));
+      const jumpGroups = Array.from(document.querySelectorAll(".jump-group"));
+      const jumpPills = Array.from(document.querySelectorAll(".jump-pill"));
+      const examDetails = Array.from(document.querySelectorAll(".exam-card"));
+      const modeScrollBtn = document.getElementById("modeScrollBtn");
+      const modeFlipBtn = document.getElementById("modeFlipBtn");
+      const zoomWidthBtn = document.getElementById("zoomWidthBtn");
+      const zoomFitBtn = document.getElementById("zoomFitBtn");
+      const toggleAllCardsBtn = document.getElementById("toggleAllCardsBtn");
+      const flipControlsTop = document.getElementById("flipControlsTop");
+      const flipControlsBottom = document.getElementById("flipControlsBottom");
+      const prevTop = document.getElementById("prevPageTop");
+      const nextTop = document.getElementById("nextPageTop");
+      const prevBottom = document.getElementById("prevPageBottom");
+      const nextBottom = document.getElementById("nextPageBottom");
+      const labelTop = document.getElementById("flipLabelTop");
+      const labelBottom = document.getElementById("flipLabelBottom");
+      const progressFill = document.getElementById("progressFill");
+
+      const totalPages = cards.length;
+      let mode = "scroll";
+      let currentPage = 1;
+      let allExpanded = false;
+
+      function getChapterForPage(pageNum) {
+        const card = cards[pageNum - 1];
+        return card ? Number(card.getAttribute("data-chapter")) : 1;
+      }
+
+      function updateProgressBar() {
+        if (!progressFill) return;
+        if (mode === "flip") {
+          progressFill.style.width = ((currentPage / totalPages) * 100).toFixed(1) + "%";
+        } else {
+          const doc = document.documentElement;
+          const scrollable = Math.max(1, doc.scrollHeight - window.innerHeight);
+          const pct = Math.min(100, Math.max(0, (window.scrollY / scrollable) * 100));
+          progressFill.style.width = pct.toFixed(1) + "%";
+        }
+      }
+
+      function updateNavigationState(pageNum) {
+        const ch = getChapterForPage(pageNum);
+        jumpPills.forEach(function (pill) {
+          const p = Number(pill.getAttribute("data-page"));
+          pill.classList.toggle("active", p === pageNum);
+        });
+        chapterTabs.forEach(function (tab) {
+          const tabCh = Number(tab.getAttribute("data-chapter"));
+          tab.classList.toggle("active", tabCh === ch);
+        });
+        jumpGroups.forEach(function (group) {
+          const grpCh = Number(group.getAttribute("data-chapter-group"));
+          group.classList.toggle("active-chapter", grpCh === ch);
+        });
+        updateProgressBar();
+      }
+
+      function renderView(scrollToTop) {
+        modeScrollBtn.classList.toggle("active", mode === "scroll");
+        modeFlipBtn.classList.toggle("active", mode === "flip");
+        flipControlsTop.classList.toggle("visible", mode === "flip");
+        flipControlsBottom.classList.toggle("visible", mode === "flip");
+
+        if (mode === "scroll") {
+          cards.forEach(function (card) { card.classList.remove("hidden-page"); });
+          dividers.forEach(function (div) { div.classList.remove("hidden-divider"); });
+        } else {
+          cards.forEach(function (card, idx) {
+            card.classList.toggle("hidden-page", idx + 1 !== currentPage);
+          });
+          dividers.forEach(function (div) { div.classList.add("hidden-divider"); });
+          const activeCard = cards[currentPage - 1];
+          const shortTitle = activeCard ? activeCard.getAttribute("data-short-title") : "";
+          const statusText = "第 " + currentPage + " / " + totalPages + " 页 · " + shortTitle;
+          labelTop.textContent = statusText;
+          labelBottom.textContent = statusText;
+
+          const isFirst = currentPage <= 1;
+          const isLast = currentPage >= totalPages;
+          prevTop.disabled = isFirst;
+          prevBottom.disabled = isFirst;
+          nextTop.disabled = isLast;
+          nextBottom.disabled = isLast;
+
+          if (scrollToTop) {
+            flipControlsTop.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+        updateNavigationState(currentPage);
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        const clamped = Math.max(1, Math.min(totalPages, pageNum));
+        currentPage = clamped;
+        if (mode === "scroll") {
+          updateNavigationState(currentPage);
+          const target = document.getElementById("page-" + currentPage);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else {
+          renderView(shouldScroll !== false);
+        }
+      }
+
+      modeScrollBtn.addEventListener("click", function () {
+        mode = "scroll";
+        renderView(false);
+        const target = document.getElementById("page-" + currentPage);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      modeFlipBtn.addEventListener("click", function () {
+        mode = "flip";
+        renderView(true);
+      });
+
+      zoomWidthBtn.addEventListener("click", function () {
+        document.body.classList.remove("zoom-fit");
+        zoomWidthBtn.classList.add("active");
+        zoomFitBtn.classList.remove("active");
+      });
+
+      zoomFitBtn.addEventListener("click", function () {
+        document.body.classList.add("zoom-fit");
+        zoomFitBtn.classList.add("active");
+        zoomWidthBtn.classList.remove("active");
+      });
+
+      toggleAllCardsBtn.addEventListener("click", function () {
+        allExpanded = !allExpanded;
+        examDetails.forEach(function (el) { el.open = allExpanded; });
+        toggleAllCardsBtn.textContent = allExpanded ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      chapterTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          const startPage = Number(tab.getAttribute("data-start-page"));
+          goToPage(startPage, true);
+        });
+      });
+
+      jumpPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          const targetPage = Number(pill.getAttribute("data-page"));
+          goToPage(targetPage, true);
+        });
+      });
+
+      function stepPage(delta) {
+        if (mode !== "flip") return;
+        goToPage(currentPage + delta, true);
+      }
+
+      prevTop.addEventListener("click", function () { stepPage(-1); });
+      nextTop.addEventListener("click", function () { stepPage(1); });
+      prevBottom.addEventListener("click", function () { stepPage(-1); });
+      nextBottom.addEventListener("click", function () { stepPage(1); });
+
+      document.addEventListener("keydown", function (e) {
+        if (mode !== "flip") return;
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stepPage(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stepPage(1);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(totalPages, true);
+        }
+      });
+
+      window.addEventListener("scroll", updateProgressBar, { passive: true });
+
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          if (mode !== "scroll") return;
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const idx = Number(entry.target.getAttribute("data-page-index"));
+              if (idx) {
+                currentPage = idx;
+                updateNavigationState(idx);
+              }
+            }
+          });
+        }, { rootMargin: "-20% 0px -55% 0px", threshold: 0.05 });
+
+        cards.forEach(function (card) { observer.observe(card); });
+      }
+
+      renderView(false);
+    })();
+  </script>
+</body>
+</html>

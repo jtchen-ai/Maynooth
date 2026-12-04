@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 2 · 非线性方程求根：二分法、不动点与牛顿法 | CS417FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .canvas-caption { font-size: 13px; color: #475569; margin: 8px 0 0; }
+    .iter-table-wrap { overflow-x: auto; margin-top: 12px; }
+    .iter-table-wrap table.data-table { margin: 0; font-family: var(--font-mono); font-size: 13px; }
+    .tag-ok { color: #047857; font-weight: 700; }
+    .tag-bad { color: #b91c1c; font-weight: 700; }
+    .tag-fast { color: #0f766e; font-weight: 700; }
+    .tag-warn { color: #b45309; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS417FZ Numerical Computation</span>
+        <span class="badge">Day 2 / 7 · Chp1</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">课程总控台</a>
+        <a href="../reference/cs417-exam-cheatsheet.html">考前速查表</a>
+        <a href="./day01-errors-binary-horner.html">← Day 1</a>
+        <a href="./day03-linear-systems-lu-iterative.html">Day 3 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- BLOCK 1: HERO & OUTCOME HOOK -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Chapter 1 · Solving Nonlinear Equations</span>
+        <span class="badge badge-exam">Exam Anchor: 2023-Jan/Aut &amp; 2024-Jan Q2 + Q1(e) + Q3(c)</span>
+        <span class="badge">预计 30–40 分钟</span>
+      </div>
+      <h1>Day 2 · 非线性方程求根：二分法、不动点迭代、牛顿法与重根加速</h1>
+      <p class="hook-text">
+        近三年真题 <strong>Q2 整道大题（25–33 分）</strong>外加 <code>2024-Jan Q1(e)</code> 与 <code>2023-Autumn Q3(c)</code> 全部来自本章。学完本课，你将稳拿 5 类必考得分点：IVT 唯一根证明与二分步数公式、<code>|g'(r)| &lt; 1</code> 局部收敛判定与最快收敛分析、构造二次收敛 FPI 参数、牛顿法 3 步手算（<code>3x = e<sup>x</sup></code>、<code>√2</code>），以及重根修正牛顿与弦截法。
+      </p>
+    </section>
+
+    <!-- BLOCK 2: SIGNATURE INTERACTIVE SANDBOX -->
+    <section class="section-card">
+      <h2>1. 可视化直觉实验室：不动点蛛网图（Cobweb）&amp; 牛顿切线追踪器</h2>
+      <p class="transition-in">先亲眼看见迭代点如何“逼近”或“逃离”根，再看定理公式就会觉得一切顺理成章。</p>
+
+      <div class="sandbox" id="rootSandbox">
+        <div class="mode-tabs" role="tablist" aria-label="Visualizer mode">
+          <button type="button" class="btn active" id="modeFpiBtn" aria-label="Switch to Fixed-Point Iteration Cobweb Diagram">FPI 蛛网图 (Cobweb Diagram)</button>
+          <button type="button" class="btn" id="modeNewtonBtn" aria-label="Switch to Newton Tangent Visualizer">牛顿法切线追踪 (Newton Tangents)</button>
+        </div>
+
+        <div class="controls-bar">
+          <div class="control-group" style="flex:1;min-width:240px;">
+            <label for="presetSelect">选择历年真题 / 经典函数预设 (Preset)</label>
+            <select id="presetSelect" aria-label="Select preset function"></select>
+          </div>
+
+          <div class="control-group" style="min-width:190px;">
+            <label for="x0Slider">初始猜测 x<sub>0</sub> = <strong id="x0Val">0.50</strong></label>
+            <input type="range" id="x0Slider" min="0.10" max="1.90" step="0.05" value="0.50" aria-label="Initial guess x0 slider">
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+            <button type="button" class="btn btn-primary" id="stepNextBtn" aria-label="Step one iteration forward">Step Next (+1)</button>
+            <button type="button" class="btn" id="runSixBtn" aria-label="Run 6 iterations">Run 6 Steps</button>
+            <button type="button" class="btn btn-reset" id="sandboxResetBtn" aria-label="Reset visualizer">Reset</button>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="rootCanvas" width="860" height="400" aria-label="Interactive root-finding convergence canvas"></canvas>
+        </div>
+        <p class="canvas-caption" id="canvasCaption"></p>
+
+        <div class="readout-bar" id="sandboxReadout"></div>
+
+        <div class="iter-table-wrap">
+          <table class="data-table" id="iterTable" aria-label="Live iteration trace table">
+            <thead id="iterThead"></thead>
+            <tbody id="iterTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="callout callout-tip">
+        <span class="callout-title">操作观察提示（建议动手试 3 次）</span>
+        ① 在 FPI 模式切换 <code>2024 Q2(a)(i)</code> 与 <code>(ii)</code>：观察在 <code>r = 1</code> 处斜率 <code>|g'(1)| = 2/3 &lt; 1</code>（蛛网向交点收缩）与 <code>3/2 &gt; 1</code>（蛛网向外发散）的本质差异；
+        ② 切到 <code>2024 Q2(a)(iii) x − sin x</code>：感受 <code>g'(0) = g''(0) = 0</code> 带来的<strong>三阶收敛</strong>（3 步误差直落 <code>10<sup>−19</sup></code>）；
+        ③ 切到牛顿模式选择<strong>重根 <code>(x − 1)<sup>3</sup> = 0</code></strong>：直观对比普通牛顿（红线，每步误差只乘 <code>2/3</code>）与修正牛顿（绿线，乘重数 <code>m = 3</code> 一步命中）。
+      </div>
+    </section>
+
+    <!-- BLOCK 3: CORE RULES, TABLES & EXAM PITFALLS -->
+    <section class="section-card">
+      <h2>2. 核心定理、闭卷必背公式与考场陷阱清单</h2>
+      <p class="transition-in">以下每条公式均严格对照 <code>Chp1.pdf</code>（pp. 2–57）原版记号，直接对应近三年试卷评分点。</p>
+
+      <h3>2.1 根的存在唯一性（IVT）与二分法步数（<code>Chp1 pp. 2–6</code>）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>存在性 + 唯一性双步证明（<code>2023-Autumn Q2a(i)</code>）</h4>
+          <ul>
+            <li><strong>存在性（IVT）</strong>：<code>f</code> 在 <code>[a, b]</code> 连续且 <code>f(a) · f(b) &lt; 0</code> ⇒ 至少存在一实根 <code>r ∈ (a, b)</code>。</li>
+            <li><strong>唯一性（单调性）</strong>：若 <code>f'(x) &gt; 0</code>（或 <code>&lt; 0</code>）恒成立 ⇒ <code>f</code> 严格单调 ⇒ 至多一个实根。</li>
+            <li><em>真题例</em>：<code>f(x) = x<sup>3</sup> + 4x − 3</code>，<code>f'(x) = 3x<sup>2</sup> + 4 &gt; 0</code>，且 <code>f(0) = −3 &lt; 0</code>, <code>f(1) = 2 &gt; 0</code> ⇒ 在 <code>(0, 1)</code> 内有<strong>唯一实根</strong>（<code>r ≈ 0.6736</code>）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>二分法误差界与 <code>p</code> 位小数步数（<code>2024-Jan Q1e</code>, <code>2023-Jan Q2a/b</code>）</h4>
+          <p>设第 <code>n</code> 步区间 <code>[a<sub>n</sub>, b<sub>n</sub>]</code> 中点为 <code>c<sub>n</sub> = (a<sub>n</sub> + b<sub>n</sub>)/2</code>（<code>n = 0, 1, 2, ...</code>）：</p>
+          <div class="formula-box" style="margin:8px 0;padding:10px 12px;font-size:14.5px;">
+            |r − c<sub>n</sub>| ≤ (b<sub>0</sub> − a<sub>0</sub>) / 2<sup>n+1</sup> &lt; 0.5 × 10<sup>−p</sup>
+          </div>
+          <p><strong>真题套算</strong>（<code>[0, 1]</code> 或 <code>[1, 2]</code>，<code>p = 6</code>）：<code>1 / 2<sup>n+1</sup> &lt; 0.5 × 10<sup>−6</sup></code> ⇒ <code>2<sup>n</sup> &gt; 10<sup>6</sup></code> ⇒ <code>n &gt; 6 / log<sub>10</sub>(2) ≈ 19.93</code> ⇒ <strong><code>n = 20</code> 步</strong>。</p>
+        </div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">高频陷阱 #1：二分法分母是 2<sup>n+1</sup> 还是 2<sup>n</sup>？</span>
+        CS417FZ 课件（<code>Chp1 pp. 4–6</code>）从 <code>[a<sub>0</sub>, b<sub>0</sub>]</code> 起始，初始中点 <code>c<sub>0</sub></code> 的误差已是 <code>(b<sub>0</sub> − a<sub>0</sub>)/2<sup>1</sup></code>，因此经 <code>n</code> 次二分后误差界为 <strong><code>(b<sub>0</sub> − a<sub>0</sub>) / 2<sup>n+1</sup></code></strong>。与 <code>0.5 × 10<sup>−p</sup> = 10<sup>−p</sup> / 2</code> 约去因子 <code>1/2</code> 后正好化简为 <code>(b<sub>0</sub> − a<sub>0</sub>) / 2<sup>n</sup> &lt; 10<sup>−p</sup></code>，所以区间长度为 1、精确到 6 位小数时答案是 <strong>20 步</strong>（不是 21 步！）。
+      </div>
+
+      <h3>2.2 不动点迭代（FPI）、压缩映射与收敛速率（<code>Chp1 pp. 7–28</code>）</h3>
+      <div class="formula-box">
+        <strong>全局压缩映射定理（Chp1 p. 15）</strong>：若 <code>F ∈ C[a, b]</code> 满足 (I) 自映射 <code>F([a, b]) ⊆ [a, b]</code>，(II) 存在 <code>0 ≤ L &lt; 1</code> 使 <code>|F'(x)| ≤ L &lt; 1</code>（即 <code>|F(x) − F(y)| ≤ L|x − y|</code>），则存在唯一不动点 <code>x*</code>，且：<br>
+        • 事后误差界：<code>|x* − x<sub>k</sub>| ≤ [1 / (1 − L)] · |x<sub>k+1</sub> − x<sub>k</sub>| ≤ [L / (1 − L)] · |x<sub>k</sub> − x<sub>k−1</sub>|</code><br>
+        • 事前误差界：<code>|x* − x<sub>k</sub>| ≤ [L<sup>k</sup> / (1 − L)] · |x<sub>1</sub> − x<sub>0</sub>|</code><br>
+        <strong>局部收敛定理 1.6（Chp1 pp. 19, 25）</strong>：若 <code>g(r) = r</code> 且 <code>S = |g'(r)| &lt; 1</code>，则对足够接近 <code>r</code> 的 <code>x<sub>0</sub></code> 局部收敛（至少线性，速率 <code>S</code>）；<code>|g'(r)|</code> 越小越快；<strong>若 <code>g'(r) = 0</code>，至少二次收敛（Quadratic）</strong>；一般地，若 <code>g'(r) = ... = g<sup>(p−1)</sup>(r) = 0</code> 且 <code>g<sup>(p)</sup>(r) ≠ 0</code>，则收敛阶为 <code>p</code>，误差比 <code>|e<sub>k+1</sub>| / |e<sub>k</sub>|<sup>p</sup> → |g<sup>(p)</sup>(r)| / p!</code>。
+      </div>
+
+      <table class="data-table" aria-label="2023-Jan Q2(c)(d) Fixed-point iteration comparison">
+        <thead>
+          <tr>
+            <th><code>2023-Jan Q2(c)(d)</code> 方程 <code>x<sup>3</sup> + x − 1 = 0</code>（<code>x* ≈ 0.68232780</code>）</th>
+            <th>导数 <code>g'(x)</code></th>
+            <th><code>|g'(x*)|</code> 数值</th>
+            <th>收敛性与速度判定</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>(i) <code>g(x) = 1 − x<sup>3</sup></code></td>
+            <td><code>−3x<sup>2</sup></code></td>
+            <td><code>|−3(0.6823)<sup>2</sup>| ≈ 1.3967 &gt; 1</code></td>
+            <td><span class="tag-bad">发散 (Diverges)</span></td>
+          </tr>
+          <tr>
+            <td>(ii) <code>g(x) = (1 − x)<sup>1/3</sup></code></td>
+            <td><code>−(1/3)(1 − x)<sup>−2/3</sup></code></td>
+            <td><code>≈ 0.7160 &lt; 1</code></td>
+            <td><span class="tag-ok">线性收敛</span>（速率 <code>S ≈ 0.716</code>）</td>
+          </tr>
+          <tr>
+            <td>(iii) <code>g(x) = (1 + 2x<sup>3</sup>) / (1 + 3x<sup>2</sup>)</code></td>
+            <td><code>6x(x<sup>3</sup> + x − 1) / (1 + 3x<sup>2</sup>)<sup>2</sup></code></td>
+            <td><code>0 &lt; 1</code>（正是牛顿法！）</td>
+            <td><span class="tag-fast">最快！二次收敛</span>（<code>M ≈ 0.8541</code>）</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">高频陷阱 #2：检验 |g'(r)| 必须代“不动点 r”，绝不能代初值 x<sub>0</sub>！</span>
+        在 <code>2023-Jan Q2(c)</code> 中题干同时给了 <code>x* = 0.68232780</code> 和 <code>x<sub>0</sub> = 0.5</code>。若误把 <code>x<sub>0</sub> = 0.5</code> 代入 (i) 的 <code>|g'(0.5)| = 3 × 0.25 = 0.75 &lt; 1</code>，就会得出<strong>完全相反的错误结论</strong>！局部收敛定理 1.6 检验的是<strong>不动点 <code>r</code> 处</strong>的导数 <code>|g'(r)|</code>（且别忘先验证 <code>g(r) = r</code>）。
+      </div>
+
+      <h3>2.3 牛顿法、重根退化与修正牛顿、弦截法、根灵敏度（<code>Chp1 pp. 29–57</code>）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>牛顿法 &amp; 单根二次收敛（Thm 1.11）</h4>
+          <p><code>x<sub>n+1</sub> = x<sub>n</sub> − f(x<sub>n</sub>) / f'(x<sub>n</sub>)</code>，视为特殊 FPI <code>F(x) = x − f/f'</code>。</p>
+          <ul>
+            <li>单根（<code>f'(r) ≠ 0</code>）时 <code>F'(r) = f(r)f''(r)/[f'(r)]<sup>2</sup> = 0</code> ⇒ <strong>局部二次收敛</strong>：</li>
+            <li><code>lim |e<sub>k+1</sub>| / |e<sub>k</sub>|<sup>2</sup> = M = |f''(r) / (2 f'(r))| &lt; ∞</code>（注：二次收敛<strong>不要求</strong> <code>M &lt; 1</code>！）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>重根（Multiplicity <code>m &gt; 1</code>）退化与修正（Thm 1.12–1.13）</h4>
+          <p><code>f(r) = f'(r) = ... = f<sup>(m−1)</sup>(r) = 0</code> 且 <code>f<sup>(m)</sup>(r) ≠ 0</code>：</p>
+          <ul>
+            <li><strong>普通牛顿退化为线性</strong>：<code>F'(r) = (m − 1)/m</code>，即 <code>lim |e<sub>i+1</sub>/e<sub>i</sub>| = (m − 1)/m</code>（例：<code>m = 3</code> 时 <code>S = 2/3</code>）。</li>
+            <li><strong>修正牛顿（Modified Newton）</strong>：<code>x<sub>i+1</sub> = x<sub>i</sub> − m · f(x<sub>i</sub>) / f'(x<sub>i</sub>)</code> ⇒ <code>F'(r) = 1 − m(1/m) = 0</code>，<strong>恢复二次收敛</strong>！</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>弦截法（Secant Method, <code>Chp1 pp. 54–55</code>）</h4>
+          <p>用差商替代导数，无需计算 <code>f'(x)</code>（需 2 个初值 <code>x<sub>0</sub>, x<sub>1</sub></code>）：</p>
+          <p style="margin-top:6px;"><code>x<sub>i+1</sub> = x<sub>i</sub> − f(x<sub>i</sub>)(x<sub>i</sub> − x<sub>i−1</sub>) / [f(x<sub>i</sub>) − f(x<sub>i−1</sub>)]</code></p>
+          <p style="margin-top:6px;">单根收敛阶为<strong>超线性（Superlinear）</strong>，<code>p = (1 + √5)/2 ≈ 1.618</code>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>求根灵敏度 / 病态根（<code>Chp1 pp. 56–57</code>）</h4>
+          <p>若输入方程受到微小扰动 <code>f(r + Δr) + ε g(r + Δr) = 0</code>，一阶泰勒展开得：</p>
+          <p style="margin-top:6px;"><code>Δr ≈ −ε · g(r) / f'(r)</code>，误差放大因子 <code>≈ 1 / |f'(r)|</code>。</p>
+          <p style="margin-top:6px;">当 <code>|f'(r)|</code> 极小（切线几乎水平或重根附近）时，极小系数扰动即可造成根的剧烈偏移。</p>
+        </div>
+      </div>
+
+      <h3>2.4 四大求根方法收敛速度总对照</h3>
+      <table class="data-table" aria-label="Comparison of root-finding methods">
+        <thead>
+          <tr>
+            <th>方法 (Method)</th>
+            <th>迭代格式</th>
+            <th>收敛阶 <code>p</code></th>
+            <th>渐近误差率 / 误差界</th>
+            <th>需算导数？</th>
+            <th>真题高频度</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>二分法 (Bisection)</strong></td>
+            <td>中点 <code>c<sub>n</sub> = (a<sub>n</sub>+b<sub>n</sub>)/2</code></td>
+            <td>线性 (<code>p = 1</code>)</td>
+            <td><code>(b<sub>0</sub>−a<sub>0</sub>)/2<sup>n+1</sup></code>（全局保证）</td>
+            <td>否（仅需异号）</td>
+            <td>必考步数计算</td>
+          </tr>
+          <tr>
+            <td><strong>不动点 (FPI)</strong></td>
+            <td><code>x<sub>k+1</sub> = g(x<sub>k</sub>)</code></td>
+            <td><code>p = 1</code>（若 <code>g'=0</code> 则 <code>p ≥ 2</code>）</td>
+            <td><code>S = |g'(r)| &lt; 1</code>；<code>g'=0</code> 时 <code>|g''(r)|/2</code></td>
+            <td>判定需 <code>g'(r)</code></td>
+            <td>必考判别+构造</td>
+          </tr>
+          <tr>
+            <td><strong>弦截法 (Secant)</strong></td>
+            <td>差商替代 <code>f'</code></td>
+            <td>超线性 (<code>p ≈ 1.618</code>)</td>
+            <td><code>|e<sub>k+1</sub>| ≈ C|e<sub>k</sub>|<sup>1.618</sup></code></td>
+            <td>否（需 2 初值）</td>
+            <td>概念/公式填空</td>
+          </tr>
+          <tr>
+            <td><strong>牛顿法 (Newton)</strong></td>
+            <td><code>x<sub>k</sub> − f(x<sub>k</sub>)/f'(x<sub>k</sub>)</code></td>
+            <td>单根 <code>p = 2</code>；<code>m</code> 重根 <code>p = 1</code></td>
+            <td>单根 <code>M = |f''(r)/(2f'(r))|</code>；重根 <code>S = (m−1)/m</code></td>
+            <td>是（每次算 <code>f, f'</code>）</td>
+            <td>必考 3 步手算</td>
+          </tr>
+          <tr>
+            <td><strong>修正牛顿 (Modified)</strong></td>
+            <td><code>x<sub>k</sub> − m·f(x<sub>k</sub>)/f'(x<sub>k</sub>)</code></td>
+            <td><code>m</code> 重根恢复 <code>p = 2</code></td>
+            <td><code>F'(r) = 1 − m/m = 0</code></td>
+            <td>是 + 已知重数 <code>m</code></td>
+            <td>重根理论/证明</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">考场计算器实操铁律（针对 <code>2024-Jan Q2(c)</code> “Keep 4 sig figs in each step”）</span>
+        计算 <code>x<sub>k+1</sub> = x<sub>k</sub> − (e<sup>x<sub>k</sub></sup> − 3x<sub>k</sub>)/(e<sup>x<sub>k</sub></sup> − 3)</code> 时，<strong>不要把中间结果 <code>e<sup>x<sub>k</sub></sup></code> 提前舍入成 4 位</strong>（若把 <code>e<sup>0.5</sup></code> 提前舍成 <code>1.649</code>，<code>x<sub>1</sub></code> 会漂移到 <code>0.6103</code>）！应利用科学计算器保留中间全部精度，仅对每步最终输出的 <code>x<sub>k</sub></code> 保留题目要求的 4 位有效数字（这样 <code>x<sub>1</sub> = 0.6101, x<sub>2</sub> = 0.6190, x<sub>3</sub> = 0.6191</code> 与全精度计算完全一致）。
+      </div>
+    </section>
+
+    <!-- BLOCK 4: WORKED EXAM DERIVATION STEPPER -->
+    <section class="section-card">
+      <h2>3. 三年真题手算推导步进器（Step-by-Step Walkthrough）</h2>
+      <p class="transition-in">逐屏拆解近三年最核心的 3 道真题满分步骤：先自己心算每一步关键决策，再点击“下一步”核对。</p>
+      <div id="examStepper"></div>
+    </section>
+
+    <!-- BLOCK 5: SPACED-RECALL FLASHCARDS -->
+    <section class="section-card">
+      <h2>4. 间隔提取闪卡（Day 1 遗忘回捞 + Day 2 核心判据）</h2>
+      <p class="transition-in">大脑在“微微费力回想”时才会加固长期记忆：包含 2 张 Day 1 必防坑回捞卡 + 3 张 Day 2 核心判据卡。</p>
+      <div id="day02Flashcards"></div>
+    </section>
+
+    <!-- BLOCK 6: ANTI-CLUE EXAM QUIZ -->
+    <section class="section-card">
+      <h2>5. 防线索真题掌握测验（Mastery Gate · 需 ≥ 85%）</h2>
+      <p class="transition-in">6 道全真题型变式，4 个选项长度与结构严格均衡，涵盖二分步数、FPI 收敛速度、二次参数构造、牛顿手算、重根退化率与弦截法。</p>
+      <div id="day02Quiz"></div>
+    </section>
+
+    <!-- BLOCK 7: FEYNMAN & EXAM DRILL CHECK -->
+    <section class="section-card">
+      <h2>6. 费曼输出与全真大题纸笔演练（Concept &amp; Design Gate）</h2>
+      <p class="transition-in">选择题过关只是起点；能够不看笔记手写出“定理证明 + 迭代构造”才真正吃透 CS417FZ Q2。</p>
+      <div id="day02Feynman"></div>
+    </section>
+
+    <!-- BLOCK 8: PRIMARY SOURCES & FOOTER -->
+    <section class="section-card">
+      <h2>7. 一手来源锚点与复盘提醒</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>本课一手依据</h4>
+          <ul>
+            <li><code>Chp1.pdf</code>（§1 Solving Equations, pp. 1–58）：IVT、二分法、压缩映射与定理 1.6、牛顿法定理 1.11–1.13、弦截法、灵敏度分析。</li>
+            <li><code>2024-CS417FZ-January.pdf</code>：Q1(e) 二分 6 位小数、Q2(a)(b) FPI 收敛与最快公式、Q2(c) <code>3x = e<sup>x</sup></code> 牛顿 3 步。</li>
+            <li><code>2023-CS417FZ-January.pdf</code>：Q2(a)–(e) 二分公式、<code>x<sup>3</sup>+x−1=0</code> 三式对比、<code>√2</code> 牛顿 3 步。</li>
+            <li><code>2023-CS417FZ-Autumn.pdf</code>：Q2(a) <code>x<sup>3</sup>+4x−3</code> 唯一根与 FPI 构造、Q3(c) <code>φ(x)=x+a(x<sup>2</sup>−5)</code> 二次参数。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>下一步行动与提问</h4>
+          <p>若你在“重根为什么退化为 <code>(m−1)/m</code>”或“如何从方程快速改写收敛 FPI”上仍有卡点，可直接回到对话追问，要求切换几何反例或再出一道盲测题。测验达 ≥ 85% 后可打开速查表巩固公式，并进入 <strong>Day 3（LU 分解与线性迭代）</strong>。</p>
+        </div>
+      </div>
+
+      <footer class="lesson-footer">
+        <a class="btn" href="./day01-errors-binary-horner.html">← 上一课：Day 1 误差与进制</a>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a class="btn" href="../index.html">返回 7 天总控台</a>
+          <a class="btn" href="../reference/cs417-exam-cheatsheet.html">考前公式速查表</a>
+        </div>
+        <a class="btn btn-primary" href="./day03-linear-systems-lu-iterative.html">下一课：Day 3 线性方程组与迭代 →</a>
+      </footer>
+    </section>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* ======================== 1. INTERACTIVE CANVAS SANDBOX ======================== */
+      const FPI_PRESETS = [
+        {
+          id: "fpi_2024_i",
+          name: "2024-Jan Q2(a)(i): g(x) = (2x − 1)^(1/3), r = 1  [线性收敛 |g'(1)| = 2/3]",
+          fn: function (x) { return Math.cbrt(2 * x - 1); },
+          dfAtRoot: 2 / 3,
+          root: 1,
+          xMin: 0.0, xMax: 2.0, yMin: 0.0, yMax: 2.0,
+          defaultX0: 0.55, sliderMin: 0.15, sliderMax: 1.90, sliderStep: 0.05,
+          orderText: "线性收敛 (Linear, p = 1)",
+          rateText: "|g'(1)| = 2/3 ≈ 0.6667 < 1",
+          statusClass: "tag-ok",
+          caption: "在 r = 1 处切线斜率为 +2/3 ∈ (0, 1)，蛛网呈单调阶梯状稳步收拢至交点 (1, 1)。"
+        },
+        {
+          id: "fpi_2024_ii",
+          name: "2024-Jan Q2(a)(ii): g(x) = (x³ + 1)/2, r = 1  [发散! |g'(1)| = 3/2]",
+          fn: function (x) { return (x * x * x + 1) / 2; },
+          dfAtRoot: 1.5,
+          root: 1,
+          xMin: -0.5, xMax: 2.0, yMin: -0.5, yMax: 2.0,
+          defaultX0: 1.15, sliderMin: 0.20, sliderMax: 1.45, sliderStep: 0.05,
+          orderText: "发散 (Diverges from r = 1)",
+          rateText: "|g'(1)| = 3/2 = 1.5000 > 1",
+          statusClass: "tag-bad",
+          caption: "在 r = 1 处斜率 3/2 > 1 比 y = x 更陡：x₀ > 1 时迅速逃向 +∞；x₀ < 1 时同样逃离 r = 1（落向另一不动点 (√5−1)/2 ≈ 0.6180）。"
+        },
+        {
+          id: "fpi_2024_iii",
+          name: "2024-Jan Q2(a)(iii): g(x) = x − sin(x), r = 0  [最快! 三阶收敛 g'(0) = 0]",
+          fn: function (x) { return x - Math.sin(x); },
+          dfAtRoot: 0,
+          root: 0,
+          xMin: -1.5, xMax: 1.5, yMin: -1.0, yMax: 1.0,
+          defaultX0: 1.00, sliderMin: -1.30, sliderMax: 1.30, sliderStep: 0.05,
+          orderText: "三阶收敛 (Cubic, p = 3 · 最快!)",
+          rateText: "g'(0) = 0, g''(0) = 0, |g'''(0)|/6 = 1/6",
+          statusClass: "tag-fast",
+          caption: "在 r = 0 处一阶与二阶导数同时为 0，曲线贴平 x 轴：x₀ = 0.5 仅 3 步误差即达 5.1×10⁻¹⁹！"
+        },
+        {
+          id: "fpi_2023_iii",
+          name: "2023-Jan Q2(c)(iii): g(x) = (1 + 2x³)/(1 + 3x²), r ≈ 0.6823  [牛顿式二次收敛]",
+          fn: function (x) { return (1 + 2 * x * x * x) / (1 + 3 * x * x); },
+          dfAtRoot: 0,
+          root: 0.682327803828,
+          xMin: 0.0, xMax: 1.6, yMin: 0.0, yMax: 1.6,
+          defaultX0: 0.25, sliderMin: 0.05, sliderMax: 1.50, sliderStep: 0.05,
+          orderText: "二次收敛 (Quadratic, p = 2)",
+          rateText: "g'(r) = 0, M = |g''(r)|/2 ≈ 0.8541",
+          statusClass: "tag-fast",
+          caption: "此式正是 x³ + x − 1 = 0 的牛顿法改写，在 r ≈ 0.6823 处水平相切（g'(r) = 0），远快于 (1 − x)^(1/3)。"
+        }
+      ];
+
+      const NEWTON_PRESETS = [
+        {
+          id: "newt_2024",
+          name: "2024-Jan Q2(c): f(x) = e^x − 3x = 0, r ≈ 0.6191  [单根 · 二次收敛]",
+          f: function (x) { return Math.exp(x) - 3 * x; },
+          df: function (x) { return Math.exp(x) - 3; },
+          root: 0.619061286736,
+          multiplicity: 1,
+          xMin: -0.1, xMax: 1.25, yMin: -0.6, yMax: 1.2,
+          defaultX0: 0.50, sliderMin: 0.05, sliderMax: 1.00, sliderStep: 0.05,
+          orderText: "二次收敛 (Quadratic, p = 2)",
+          rateText: "M = |e^r / (2(e^r − 3))| ≈ 0.8125",
+          statusClass: "tag-fast",
+          caption: "2024-Jan Q2(c) 真题：x₀ = 0.50 出发，切线与 x 轴交点依次落到 0.6101 → 0.6190 → 0.6191，3 步即得 8 位精确度。"
+        },
+        {
+          id: "newt_2023",
+          name: "2023-Jan Q2(e): f(x) = x² − 2 = 0, r = √2 ≈ 1.4142  [单根 · 二次收敛]",
+          f: function (x) { return x * x - 2; },
+          df: function (x) { return 2 * x; },
+          root: Math.SQRT2,
+          multiplicity: 1,
+          xMin: 0.4, xMax: 2.3, yMin: -1.8, yMax: 3.4,
+          defaultX0: 1.00, sliderMin: 0.60, sliderMax: 2.20, sliderStep: 0.05,
+          orderText: "二次收敛 (Quadratic, p = 2)",
+          rateText: "M = 1 / (2√2) ≈ 0.3536",
+          statusClass: "tag-fast",
+          caption: "2023-Jan Q2(e) 真题：x_{n+1} = (x_n + 2/x_n)/2，从 x₀ = 1.00 出发 3 步即得 1.5000 → 1.4167 → 1.4142（5 位有效数字全准）。"
+        },
+        {
+          id: "newt_mult",
+          name: "重根对比: f(x) = (x − 1)³ = 0 (m = 3)  [普通牛顿退化 S = 2/3 vs 修正牛顿]",
+          f: function (x) { return Math.pow(x - 1, 3); },
+          df: function (x) { return 3 * Math.pow(x - 1, 2); },
+          root: 1.0,
+          multiplicity: 3,
+          xMin: 0.3, xMax: 2.1, yMin: -0.45, yMax: 1.25,
+          defaultX0: 1.80, sliderMin: 1.20, sliderMax: 2.00, sliderStep: 0.05,
+          orderText: "普通牛顿退化为线性 S = 2/3；修正牛顿恢复二次",
+          rateText: "Standard: (m−1)/m = 2/3 | Modified (m=3): F'(1) = 0",
+          statusClass: "tag-warn",
+          caption: "红色切线为普通牛顿（因 f'(1)=0 导致切线过缓，每步误差只剩 2/3）；绿色实线为修正牛顿 x − 3·f/f'，一步直击 r = 1（对一般 m 重根 (x−r)^m g(x) 恢复二次收敛）！"
+        }
+      ];
+
+      let mode = "fpi";
+      let presetIdx = 0;
+      let steps = [];
+      let modSteps = [];
+
+      const modeFpiBtn = document.getElementById("modeFpiBtn");
+      const modeNewtonBtn = document.getElementById("modeNewtonBtn");
+      const presetSelect = document.getElementById("presetSelect");
+      const x0Slider = document.getElementById("x0Slider");
+      const x0Val = document.getElementById("x0Val");
+      const canvas = document.getElementById("rootCanvas");
+      const ctx = canvas.getContext("2d");
+      const captionEl = document.getElementById("canvasCaption");
+      const readoutEl = document.getElementById("sandboxReadout");
+      const iterThead = document.getElementById("iterThead");
+      const iterTbody = document.getElementById("iterTbody");
+
+      function currentPreset() {
+        return mode === "fpi" ? FPI_PRESETS[presetIdx] : NEWTON_PRESETS[presetIdx];
+      }
+
+      function populatePresets() {
+        const list = mode === "fpi" ? FPI_PRESETS : NEWTON_PRESETS;
+        presetSelect.innerHTML = list.map(function (p, i) {
+          return '<option value="' + i + '">' + p.name + '</option>';
+        }).join("");
+        presetSelect.value = String(presetIdx);
+        syncSliderToPreset();
+      }
+
+      function syncSliderToPreset() {
+        const p = currentPreset();
+        x0Slider.min = String(p.sliderMin);
+        x0Slider.max = String(p.sliderMax);
+        x0Slider.step = String(p.sliderStep);
+        x0Slider.value = String(p.defaultX0);
+        x0Val.textContent = Number(p.defaultX0).toFixed(2);
+      }
+
+      function resetTrace() {
+        const x0 = Number(x0Slider.value);
+        steps = [x0];
+        modSteps = [x0];
+        renderAll();
+      }
+
+      function advanceOne() {
+        if (steps.length >= 16) return;
+        const p = currentPreset();
+        const prev = steps[steps.length - 1];
+        if (!isFinite(prev) || Math.abs(prev) > 1e6) return;
+
+        if (mode === "fpi") {
+          const nxt = p.fn(prev);
+          if (isFinite(nxt)) steps.push(nxt);
+        } else {
+          const fx = p.f(prev);
+          const dfx = p.df(prev);
+          const nxt = Math.abs(dfx) < 1e-14 ? p.root : prev - fx / dfx;
+          if (isFinite(nxt)) steps.push(nxt);
+
+          if (p.multiplicity > 1) {
+            const mPrev = modSteps[modSteps.length - 1];
+            const mFx = p.f(mPrev);
+            const mDfx = p.df(mPrev);
+            const mNxt = Math.abs(mDfx) < 1e-14 ? p.root : mPrev - p.multiplicity * mFx / mDfx;
+            if (isFinite(mNxt)) modSteps.push(mNxt);
+          }
+        }
+        renderAll();
+      }
+
+      function fmtNum(v) {
+        if (!isFinite(v)) return "∞";
+        if (Math.abs(v) > 1e5 || (v !== 0 && Math.abs(v) < 1e-4)) return v.toExponential(3);
+        return v.toFixed(6);
+      }
+
+      function fmtErr(e) {
+        if (!isFinite(e)) return "∞";
+        if (e === 0) return "0.00e+0";
+        if (e < 1e-3 || e > 1e4) return e.toExponential(2);
+        return e.toFixed(6);
+      }
+
+      function drawCanvas() {
+        const p = currentPreset();
+        const W = canvas.width;
+        const H = canvas.height;
+        const pad = { l: 58, r: 26, t: 24, b: 44 };
+        const plotW = W - pad.l - pad.r;
+        const plotH = H - pad.t - pad.b;
+
+        function toX(x) { return pad.l + ((x - p.xMin) / (p.xMax - p.xMin)) * plotW; }
+        function toY(y) { return pad.t + plotH - ((y - p.yMin) / (p.yMax - p.yMin)) * plotH; }
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, W, H);
+
+        // Light grid
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        const ticks = 5;
+        ctx.font = "12px ui-monospace, Consolas, monospace";
+        ctx.fillStyle = "#475569";
+
+        for (let i = 0; i <= ticks; i++) {
+          const xv = p.xMin + (i / ticks) * (p.xMax - p.xMin);
+          const px = toX(xv);
+          ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, H - pad.b); ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.fillText(xv.toFixed(2), px, H - pad.b + 18);
+
+          const yv = p.yMin + (i / ticks) * (p.yMax - p.yMin);
+          const py = toY(yv);
+          ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(W - pad.r, py); ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(yv.toFixed(2), pad.l - 8, py + 4);
+        }
+
+        // Coordinate axes (x=0, y=0) if in range
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        if (p.yMin <= 0 && p.yMax >= 0) {
+          const y0 = toY(0);
+          ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(W - pad.r, y0); ctx.stroke();
+        }
+        if (p.xMin <= 0 && p.xMax >= 0) {
+          const x0p = toX(0);
+          ctx.beginPath(); ctx.moveTo(x0p, pad.t); ctx.lineTo(x0p, H - pad.b); ctx.stroke();
+        }
+
+        // Clip plot region for curves
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.l, pad.t, plotW, plotH);
+        ctx.clip();
+
+        if (mode === "fpi") {
+          // y = x diagonal
+          ctx.strokeStyle = "#b45309";
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.moveTo(toX(p.xMin), toY(p.xMin));
+          ctx.lineTo(toX(p.xMax), toY(p.xMax));
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // y = g(x)
+          ctx.strokeStyle = "#0f766e";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= 320; i++) {
+            const x = p.xMin + (i / 320) * (p.xMax - p.xMin);
+            const y = p.fn(x);
+            if (!isFinite(y)) { started = false; continue; }
+            const px = toX(x), py = toY(y);
+            if (!started) { ctx.moveTo(px, py); started = true; } else { ctx.lineTo(px, py); }
+          }
+          ctx.stroke();
+
+          // Fixed point marker
+          ctx.fillStyle = "#047857";
+          ctx.beginPath();
+          ctx.arc(toX(p.root), toY(p.root), 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Cobweb segments
+          const isDiv = p.dfAtRoot >= 1;
+          ctx.strokeStyle = isDiv ? "#b91c1c" : "#047857";
+          ctx.lineWidth = 2;
+          for (let k = 0; k < steps.length - 1; k++) {
+            const xk = steps[k];
+            const xk1 = steps[k + 1];
+            const yStart = k === 0 ? p.yMin : xk;
+            // Vertical to curve (xk, xk1)
+            ctx.beginPath();
+            ctx.moveTo(toX(xk), toY(yStart));
+            ctx.lineTo(toX(xk), toY(xk1));
+            ctx.stroke();
+            // Horizontal to y = x (xk1, xk1)
+            ctx.beginPath();
+            ctx.moveTo(toX(xk), toY(xk1));
+            ctx.lineTo(toX(xk1), toY(xk1));
+            ctx.stroke();
+
+            ctx.fillStyle = isDiv ? "#b91c1c" : "#047857";
+            ctx.beginPath();
+            ctx.arc(toX(xk), toY(xk1), 3.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          // Start point x0 marker on bottom axis
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.arc(toX(steps[0]), toY(p.yMin), 5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Newton curve y = f(x)
+          ctx.strokeStyle = "#0f766e";
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          for (let i = 0; i <= 320; i++) {
+            const x = p.xMin + (i / 320) * (p.xMax - p.xMin);
+            const y = p.f(x);
+            const px = toX(x), py = toY(y);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+
+          // Exact root on y = 0
+          ctx.fillStyle = "#047857";
+          ctx.beginPath();
+          ctx.arc(toX(p.root), toY(0), 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          const yZero = toY(0);
+          const isMult = p.multiplicity > 1;
+
+          // Standard Newton vertical drops + tangent lines
+          for (let k = 0; k < steps.length - 1; k++) {
+            const xk = steps[k];
+            const xk1 = steps[k + 1];
+            const yk = p.f(xk);
+            // Vertical dashed drop from axis to curve
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(toX(xk), yZero);
+            ctx.lineTo(toX(xk), toY(yk));
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Tangent line from (xk, f(xk)) to (xk1, 0)
+            ctx.strokeStyle = isMult ? "#b91c1c" : "#b45309";
+            ctx.lineWidth = 2.1;
+            ctx.beginPath();
+            ctx.moveTo(toX(xk), toY(yk));
+            ctx.lineTo(toX(xk1), yZero);
+            ctx.stroke();
+
+            ctx.fillStyle = isMult ? "#b91c1c" : "#b45309";
+            ctx.beginPath();
+            ctx.arc(toX(xk), toY(yk), 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(toX(xk1), yZero, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Modified Newton jump if multiplicity > 1
+          if (isMult && modSteps.length > 1) {
+            const mx0 = modSteps[0];
+            const mx1 = modSteps[1];
+            ctx.strokeStyle = "#047857";
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(toX(mx0), toY(p.f(mx0)));
+            ctx.lineTo(toX(mx1), yZero);
+            ctx.stroke();
+            ctx.fillStyle = "#047857";
+            ctx.beginPath();
+            ctx.arc(toX(mx1), yZero, 6.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Initial guess x0 on x-axis
+          ctx.fillStyle = "#0f172a";
+          ctx.beginPath();
+          ctx.arc(toX(steps[0]), yZero, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Legend & Axis Labels (>= 12px)
+        ctx.font = "bold 12px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.textAlign = "left";
+        const legendY = pad.t + 16;
+        if (mode === "fpi") {
+          ctx.fillStyle = "#0f766e"; ctx.fillText("━ y = g(x)", pad.l + 10, legendY);
+          ctx.fillStyle = "#b45309"; ctx.fillText("┅ y = x", pad.l + 100, legendY);
+          ctx.fillStyle = p.dfAtRoot >= 1 ? "#b91c1c" : "#047857";
+          ctx.fillText(p.dfAtRoot >= 1 ? "━ 蛛网发散路径" : "━ 蛛网收敛路径", pad.l + 175, legendY);
+          ctx.fillStyle = "#047857"; ctx.fillText("● 不动点 r = " + p.root.toFixed(4), pad.l + 300, legendY);
+        } else if (p.multiplicity > 1) {
+          ctx.fillStyle = "#0f766e"; ctx.fillText("━ y = (x−1)³", pad.l + 10, legendY);
+          ctx.fillStyle = "#b91c1c"; ctx.fillText("━ 普通牛顿 (线性 S=2/3)", pad.l + 115, legendY);
+          ctx.fillStyle = "#047857"; ctx.fillText("━ 修正牛顿 (m=3 直击 r=1)", pad.l + 295, legendY);
+        } else {
+          ctx.fillStyle = "#0f766e"; ctx.fillText("━ y = f(x)", pad.l + 10, legendY);
+          ctx.fillStyle = "#b45309"; ctx.fillText("━ 牛顿切线", pad.l + 95, legendY);
+          ctx.fillStyle = "#047857"; ctx.fillText("● 真根 r ≈ " + p.root.toFixed(4), pad.l + 190, legendY);
+        }
+
+        ctx.fillStyle = "#0f172a";
+        ctx.textAlign = "center";
+        ctx.fillText("x", pad.l + plotW / 2, H - 6);
+      }
+
+      function renderReadoutAndTable() {
+        const p = currentPreset();
+        const kLast = steps.length - 1;
+        const xLast = steps[kLast];
+        const errLast = Math.abs(xLast - p.root);
+
+        captionEl.textContent = p.caption;
+        readoutEl.innerHTML =
+          '<span class="pill">步数 k = ' + kLast + '</span>' +
+          '<span class="pill">x<sub>' + kLast + '</sub> = ' + fmtNum(xLast) + '</span>' +
+          '<span class="pill">|x<sub>k</sub> − r| = ' + fmtErr(errLast) + '</span>' +
+          '<span class="pill">' + p.rateText + '</span>' +
+          '<span class="pill"><span class="' + p.statusClass + '">' + p.orderText + '</span></span>';
+
+        if (mode === "newton" && p.multiplicity > 1) {
+          iterThead.innerHTML =
+            '<tr><th>k</th><th>普通牛顿 x<sub>k</sub></th><th>普通误差 |e<sub>k</sub>|</th><th>误差比 e<sub>k</sub>/e<sub>k−1</sub></th><th>修正牛顿 (m=3) x<sub>k</sub></th><th>修正误差</th></tr>';
+          iterTbody.innerHTML = steps.map(function (xv, k) {
+            const eStd = Math.abs(xv - p.root);
+            const ratio = k > 0 && Math.abs(steps[k - 1] - p.root) > 1e-14 ? (eStd / Math.abs(steps[k - 1] - p.root)).toFixed(4) : "—";
+            const xm = modSteps[k] !== undefined ? modSteps[k] : p.root;
+            const eMod = Math.abs(xm - p.root);
+            return '<tr><td>' + k + '</td><td>' + fmtNum(xv) + '</td><td>' + fmtErr(eStd) + '</td><td>' + ratio + '</td><td class="tag-ok">' + fmtNum(xm) + '</td><td class="tag-ok">' + fmtErr(eMod) + '</td></tr>';
+          }).join("");
+        } else {
+          const isQuad = (mode === "newton") || (p.dfAtRoot === 0);
+          iterThead.innerHTML =
+            '<tr><th>k</th><th>x<sub>k</sub></th><th>误差 |x<sub>k</sub> − r|</th><th>' + (isQuad ? '|e<sub>k</sub>| / |e<sub>k−1</sub>|² (或线比)' : '线比 |e<sub>k</sub>| / |e<sub>k−1</sub>|') + '</th><th>状态</th></tr>';
+          iterTbody.innerHTML = steps.map(function (xv, k) {
+            const ek = Math.abs(xv - p.root);
+            let ratioStr = "—";
+            if (k > 0) {
+              const ePrev = Math.abs(steps[k - 1] - p.root);
+              if (ePrev > 1e-14) {
+                if (p.id === "fpi_2024_iii") {
+                  ratioStr = "e_k/e_{k-1}³ ≈ " + (ek / (ePrev * ePrev * ePrev)).toFixed(4);
+                } else if (isQuad) {
+                  ratioStr = (ek / (ePrev * ePrev)).toFixed(4);
+                } else {
+                  ratioStr = (ek / ePrev).toFixed(4);
+                }
+              }
+            }
+            const note = k === 0 ? "初始猜测 x₀" : (ek < 1e-12 ? "已达机器精度" : (mode === "fpi" && p.dfAtRoot >= 1 ? "远离不动点 r" : "误差持续收缩"));
+            return '<tr><td>' + k + '</td><td>' + fmtNum(xv) + '</td><td>' + fmtErr(ek) + '</td><td>' + ratioStr + '</td><td>' + note + '</td></tr>';
+          }).join("");
+        }
+      }
+
+      function renderAll() {
+        drawCanvas();
+        renderReadoutAndTable();
+      }
+
+      modeFpiBtn.addEventListener("click", function () {
+        mode = "fpi"; presetIdx = 0;
+        modeFpiBtn.classList.add("active"); modeNewtonBtn.classList.remove("active");
+        populatePresets(); resetTrace();
+      });
+      modeNewtonBtn.addEventListener("click", function () {
+        mode = "newton"; presetIdx = 0;
+        modeNewtonBtn.classList.add("active"); modeFpiBtn.classList.remove("active");
+        populatePresets(); resetTrace();
+      });
+      presetSelect.addEventListener("change", function () {
+        presetIdx = Number(presetSelect.value);
+        syncSliderToPreset(); resetTrace();
+      });
+      x0Slider.addEventListener("input", function () {
+        x0Val.textContent = Number(x0Slider.value).toFixed(2);
+        resetTrace();
+      });
+      document.getElementById("stepNextBtn").addEventListener("click", advanceOne);
+      document.getElementById("runSixBtn").addEventListener("click", function () {
+        resetTrace();
+        for (let i = 0; i < 6; i++) advanceOne();
+      });
+      document.getElementById("sandboxResetBtn").addEventListener("click", function () {
+        syncSliderToPreset(); resetTrace();
+      });
+
+      populatePresets();
+      // Pre-populate 3 steps on initial load so learner immediately sees a rich cobweb
+      resetTrace();
+      advanceOne(); advanceOne(); advanceOne();
+
+      /* ======================== 2. WORKED EXAM STEPPER ======================== */
+      CourseEngine.initStepper("examStepper", [
+        {
+          label: "2024 Q2(a)(b) FPI",
+          title: "2024-Jan Q2(a)(b) · 局部收敛判定与最快收敛公式（10 分）",
+          html:
+            '<p><strong>原题</strong>：判断以下不动点迭代是否局部收敛于给定 <code>r</code>，并说明哪一个收敛最快。</p>' +
+            '<ul>' +
+              '<li><strong>(i) <code>g(x) = (2x − 1)<sup>1/3</sup></code>，<code>r = 1</code></strong>：<br>' +
+              '核对 <code>g(1) = 1</code>；求导 <code>g\'(x) = (2/3)(2x − 1)<sup>−2/3</sup></code> ⇒ <code>|g\'(1)| = 2/3 &lt; 1</code> ⇒ <strong>局部线性收敛</strong>（速率 <code>S = 2/3</code>）。</li>' +
+              '<li><strong>(ii) <code>g(x) = (x<sup>3</sup> + 1)/2</code>，<code>r = 1</code></strong>：<br>' +
+              '核对 <code>g(1) = 1</code>；求导 <code>g\'(x) = (3/2)x<sup>2</sup></code> ⇒ <code>|g\'(1)| = 3/2 = 1.5 &gt; 1</code> ⇒ <strong>局部发散（不收敛）</strong>。</li>' +
+              '<li><strong>(iii) <code>g(x) = x − sin x</code>，<code>r = 0</code></strong>：<br>' +
+              '核对 <code>g(0) = 0</code>；求导 <code>g\'(x) = 1 − cos x</code> ⇒ <code>|g\'(0)| = 0 &lt; 1</code> ⇒ <strong>局部收敛，且收敛最快！</strong></li>' +
+            '</ul>' +
+            '<div class="callout callout-tip" style="margin-bottom:0;"><span class="callout-title">满分点睛（Q2(b) 为什么 (iii) 最快）</span>' +
+            '因为 <code>g\'(0) = 0</code> 消除了误差的一阶项，至少为二次收敛（远快于 (i) 的线性收敛 <code>S = 2/3</code>）。进一步求导得 <code>g\'\'(0) = sin 0 = 0</code>，<code>g\'\'\'(0) = cos 0 = 1 ≠ 0</code>，由高阶收敛定理实际达到<strong>三阶（Cubic）收敛</strong>，误差满足 <code>|e<sub>k+1</sub>| / |e<sub>k</sub>|<sup>3</sup> → 1/6</code>！</div>'
+        },
+        {
+          label: "2024 Q2(c)(i) IVT",
+          title: "2024-Jan Q2(c)(i) · 方程 3x = eˣ 的区间有根证明与牛顿公式",
+          html:
+            '<p><strong>步骤 1（化为标准求根形式）</strong>：令 <code>f(x) = e<sup>x</sup> − 3x</code>（或 <code>3x − e<sup>x</sup></code>，两者所得牛顿公式完全等价）。</p>' +
+            '<p><strong>步骤 2（IVT 证明在 <code>[0, 1]</code> 至少有一根）</strong>：</p>' +
+            '<ul>' +
+              '<li><code>f(x) = e<sup>x</sup> − 3x</code> 在闭区间 <code>[0, 1]</code> 上连续；</li>' +
+              '<li><code>f(0) = e<sup>0</sup> − 0 = 1 &gt; 0</code>；</li>' +
+              '<li><code>f(1) = e<sup>1</sup> − 3 ≈ 2.71828 − 3 = −0.28172 &lt; 0</code>；</li>' +
+              '<li>因为 <code>f(0) · f(1) &lt; 0</code>，由<strong>介值定理（Intermediate Value Theorem）</strong>，在 <code>[0, 1]</code> 内至少存在一个解 <code>r</code> 使 <code>3r = e<sup>r</sup></code>。</li>' +
+            '</ul>' +
+            '<p><strong>步骤 3（写出牛顿法公式）</strong>：由 <code>f\'(x) = e<sup>x</sup> − 3</code>，得：</p>' +
+            '<div class="formula-box">x<sub>n+1</sub> = x<sub>n</sub> − (e<sup>x<sub>n</sub></sup> − 3x<sub>n</sub>) / (e<sup>x<sub>n</sub></sup> − 3)</div>'
+        },
+        {
+          label: "2024 Q2(c)(ii)(iii)",
+          title: "2024-Jan Q2(c)(ii)(iii) · 牛顿法 3 步手算（4 位有效数字）与收敛率",
+          html:
+            '<p>取初值 <code>x<sub>0</sub> = 1/2 = 0.5</code>，计算器保留内部精度、每步结果保留 <strong>4 位有效数字</strong>：</p>' +
+            '<table class="data-table">' +
+              '<thead><tr><th>步数 n</th><th>x<sub>n</sub></th><th>e<sup>x<sub>n</sub></sup>（全精度）</th><th>f(x<sub>n</sub>) = e<sup>x<sub>n</sub></sup> − 3x<sub>n</sub></th><th>f\'(x<sub>n</sub>) = e<sup>x<sub>n</sub></sup> − 3</th><th>x<sub>n+1</sub>（4 sig figs）</th></tr></thead>' +
+              '<tbody>' +
+                '<tr><td>0 → 1</td><td>0.5</td><td>1.648721</td><td>+0.148721</td><td>−1.351279</td><td><strong>0.6101</strong> (0.610060)</td></tr>' +
+                '<tr><td>1 → 2</td><td>0.6101</td><td>1.840615</td><td>+0.010315</td><td>−1.159385</td><td><strong>0.6190</strong> (0.618997)</td></tr>' +
+                '<tr><td>2 → 3</td><td>0.6190</td><td>1.857070</td><td>+0.000070</td><td>−1.142930</td><td><strong>0.6191</strong> (0.619061)</td></tr>' +
+              '</tbody>' +
+            '</table>' +
+            '<p><strong>精度交叉核对</strong>：真根 <code>r ≈ 0.61906129</code>。若全程不舍入迭代，<code>x<sub>1</sub> = 0.610060, x<sub>2</sub> = 0.618997, x<sub>3</sub> = 0.619061</code>，保留 4 位有效数字同样是 <strong>0.6101 → 0.6190 → 0.6191</strong>！</p>' +
+            '<p><strong>(iii) 收敛率（Convergence Rate）</strong>：因 <code>f\'(r) = e<sup>r</sup> − 3 ≈ −1.1428 ≠ 0</code>（单根），故为<strong>二次收敛（Quadratic convergence, order 2）</strong>，渐近误差常数为：<br>' +
+            '<code>M = |f\'\'(r) / (2 f\'(r))| = |e<sup>r</sup> / (2(e<sup>r</sup> − 3))| ≈ 1.8572 / (2 × 1.1428) ≈ 0.8125</code>。</p>'
+        },
+        {
+          label: "2023-Jan Q2(e) √2",
+          title: "2023-Jan Q2(e) · 牛顿法求 √2（x² − 2 = 0，5 位有效数字）",
+          html:
+            '<p><strong>(i) 牛顿公式</strong>：设 <code>f(x) = x<sup>2</sup> − 2</code>，<code>f\'(x) = 2x</code>，则：</p>' +
+            '<div class="formula-box">x<sub>n+1</sub> = x<sub>n</sub> − (x<sub>n</sub><sup>2</sup> − 2) / (2x<sub>n</sub>) = (x<sub>n</sub> + 2 / x<sub>n</sub>) / 2</div>' +
+            '<p><strong>(ii) 从 <code>x<sub>0</sub> = 1</code> 迭代 3 步（每步保留 5 位有效数字）</strong>：</p>' +
+            '<ul>' +
+              '<li><strong>Step 1</strong>：<code>x<sub>1</sub> = (1 + 2/1) / 2 = <strong>1.5000</strong></code></li>' +
+              '<li><strong>Step 2</strong>：<code>x<sub>2</sub> = (1.5 + 2/1.5) / 2 = 17/12 = 1.416666... ≈ <strong>1.4167</strong></code></li>' +
+              '<li><strong>Step 3</strong>：<code>x<sub>3</sub> = (1.4167 + 2/1.4167) / 2 = 1.4142157... ≈ <strong>1.4142</strong></code>（真值 <code>√2 = 1.41421356...</code>，5 位有效数字已全部精确！）</li>' +
+            '</ul>' +
+            '<p>单根二次收敛常数：<code>M = |f\'\'(√2) / (2 f\'(√2))| = 2 / (4√2) = 1 / (2√2) ≈ 0.3536</code>。</p>'
+        },
+        {
+          label: "2023-Aut Q3(c) 参数",
+          title: "2023-Autumn Q3(c) · 构造二次收敛参数 a 使 φ(x) = x + a(x² − 5) 收敛于 √5",
+          html:
+            '<p><strong>原题（8 分）</strong>：设 <code>φ(x) = x + a(x<sup>2</sup> − 5)</code>，求常数 <code>a</code> 使不动点迭代 <code>x<sub>k+1</sub> = φ(x<sub>k</sub>)</code> 二次收敛于 <code>x* = √5</code>。</p>' +
+            '<ol>' +
+              '<li><strong>核验不动点</strong>：对任意 <code>a</code>，<code>φ(√5) = √5 + a(5 − 5) = √5</code> 成立。</li>' +
+              '<li><strong>套用二次收敛条件 <code>φ\'(x*) = 0</code></strong>：<br>' +
+              '<code>φ\'(x) = 1 + 2ax</code><br>' +
+              '令 <code>φ\'(√5) = 1 + 2a√5 = 0</code> ⇒ <code><strong>a = −1 / (2√5) = −√5 / 10 ≈ −0.2236</strong></code>。</li>' +
+              '<li><strong>验证严格二阶（非更高阶退化）</strong>：<code>φ\'\'(x) = 2a = −1/√5 ≠ 0</code>，故精确为二次收敛，渐近常数 <code>M = |φ\'\'(√5)| / 2 = 1 / (2√5)</code>。</li>' +
+            '</ol>' +
+            '<div class="callout callout-exam" style="margin-bottom:0;"><span class="callout-title">考场秒杀模板</span>' +
+            '凡见 <code>φ(x) = x + a · f(x)</code> 要求在单根 <code>x*</code> 处二次收敛，直接令 <code>φ\'(x*) = 1 + a · f\'(x*) = 0</code> ⇒ <strong><code>a = −1 / f\'(x*)</code></strong>（本质是把牛顿法中的可变分母 <code>f\'(x<sub>k</sub>)</code> 替换成了定值 <code>f\'(x*)</code>，即简化牛顿法）。</div>'
+        }
+      ]);
+
+      /* ======================== 3. SPACED-RECALL FLASHCARDS ======================== */
+      CourseEngine.initFlashcards("day02Flashcards", [
+        {
+          tag: "Day 1 间隔复习 · 有效数字陷阱",
+          q: "已知真值 x₀ = 20.144932，近似值 x* = 20.15 有几位有效数字？（2023-Autumn Q1c）",
+          a: "<strong>只有 3 位有效数字（不是 4 位！）</strong>。按半单位判据检验：<code>|20.15 − 20.144932| = 0.005068 &gt; 0.005 = 0.5 × 10<sup>−2</sup></code>，百分位（5）误差超过半个单位，仅十位、个位、十分位有效（<code>≤ 0.5 × 10<sup>−1</sup></code>）。"
+        },
+        {
+          tag: "Day 1 间隔复习 · 消去误差改写",
+          q: "计算 y = cos²(x) − sin²(x) 在 x ≈ π/4 附近有什么数值问题？如何改写？（2024-Jan Q1d）",
+          a: "当 <code>x → π/4</code> 时 <code>cos²(x) ≈ sin²(x) ≈ 0.5</code>，两相近数相减引发<strong>有效数字损失（Catastrophic Cancellation）</strong>。改写为二倍角公式 <strong><code>y = cos(2x)</code></strong> 彻底消除减法。"
+        },
+        {
+          tag: "Day 2 核心 · 二分法步数公式",
+          q: "写出 CS417FZ 课件的二分法误差界公式，并心算区间 [1, 2] 精确到 6 位小数需几步？",
+          a: "<code>|r − c<sub>n</sub>| ≤ (b<sub>0</sub> − a<sub>0</sub>) / 2<sup>n+1</sup> &lt; 0.5 × 10<sup>−p</sup></code>。对 <code>[1, 2]</code>（宽 1）和 <code>p = 6</code>：<code>1/2<sup>n+1</sup> &lt; 0.5×10<sup>−6</sup> ⇒ 2<sup>n</sup> &gt; 10<sup>6</sup> ⇒ n &gt; 6 / log<sub>10</sub>(2) ≈ 19.93</code> ⇒ <strong><code>n = 20</code> 步</strong>。"
+        },
+        {
+          tag: "Day 2 核心 · FPI 局部收敛与阶数",
+          q: "FPI 局部收敛定理 1.6 的条件是什么？若 g'(r) = 0 意味着什么？",
+          a: "在不动点 <code>r</code>（先确认 <code>g(r) = r</code>）处满足 <strong><code>|g'(r)| &lt; 1</code></strong> 则局部收敛，<code>|g'(r)|</code> 越小越快。若 <strong><code>g'(r) = 0</code></strong>，一阶误差项消失，至少达到<strong>二次收敛（Quadratic, p ≥ 2）</strong>；若进一步 <code>g''(r) = 0, g'''(r) ≠ 0</code>（如 <code>x − sin x</code> 在 0 处），则为<strong>三阶收敛</strong>。"
+        },
+        {
+          tag: "Day 2 核心 · 重根牛顿退化与修正",
+          q: "当 r 是 f(x) = 0 的 m 重根（m &gt; 1）时，普通牛顿法收敛率如何？怎样恢复二次收敛？",
+          a: "普通牛顿退化为<strong>线性收敛</strong>，渐近速率 <strong><code>S = (m − 1) / m</code></strong>（如 <code>m = 3</code> 时 <code>S = 2/3</code>）。使用<strong>修正牛顿法（Modified Newton）</strong> <code>x<sub>i+1</sub> = x<sub>i</sub> − m · f(x<sub>i</sub>)/f'(x<sub>i</sub>)</code> 可使 <code>F'(r) = 1 − m(1/m) = 0</code>，恢复<strong>二次收敛</strong>。"
+        }
+      ]);
+
+      /* ======================== 4. ANTI-CLUE EXAM QUIZ ======================== */
+      CourseEngine.initQuiz("day02Quiz", [
+        {
+          stem: "在区间 [1, 2] 上用二分法求连续函数唯一根，要求结果精确到 6 位小数（error &lt; 0.5 × 10<sup>−6</sup>），按课程公式至少需要多少步？（2023-Jan Q2b / 2024-Jan Q1e）",
+          options: [
+            "至少需要 19 步，因 1 / 2^19 刚好小于 10^−6 阈值",
+            "至少需要 21 步，因 1 / 2^21 刚好小于 0.5 × 10^−6",
+            "至少需要 20 步，因 1 / 2^21 小于 0.5 × 10^−6 界",
+            "至少需要 18 步，因 1 / 2^19 小于 0.5 × 10^−5 界"
+          ],
+          answer: 2,
+          explain: "课程公式为 <code>(b₀ − a₀) / 2<sup>n+1</sup> &lt; 0.5 × 10<sup>−6</sup></code>。代入 <code>b₀ − a₀ = 1</code> 得 <code>2<sup>n</sup> &gt; 10<sup>6</sup> ⇒ n &gt; 6 / log₁₀(2) ≈ 19.93 ⇒ n = 20</code>（此时分母是 <code>2<sup>20+1</sup> = 2<sup>21</sup></code>，<code>1/2<sup>21</sup> ≈ 4.77×10<sup>−7</sup> &lt; 5×10<sup>−7</sup></code>）。选 21 步是把分母误记为 <code>2<sup>n</sup></code> 的经典坑；选 19 步时 <code>1/2<sup>20</sup> ≈ 9.54×10<sup>−7</sup> &gt; 5×10<sup>−7</sup></code> 不达标。"
+        },
+        {
+          stem: "解方程 x<sup>3</sup> + x − 1 = 0（真根 x* ≈ 0.6823，初值 x<sub>0</sub> = 0.5），下列关于三种 FPI 格式收敛性与速度的判断哪项正确？（2023-Jan Q2c/d）",
+          options: [
+            "g(x) = (1+2x³)/(1+3x²) 最快，因其 g'(x*) = 0 呈二次收敛",
+            "g(x) = (1−x)^(1/3) 最快，因其 |g'(x*)| ≈ 0.72 小于 1",
+            "g(x) = 1 − x³ 局部收敛，因其 |g'(x₀)| = 0.75 小于 1",
+            "三种迭代格式均收敛，且三者渐近收敛阶数全部为一阶线性"
+          ],
+          answer: 0,
+          explain: "在真根 <code>x* ≈ 0.6823</code> 处检验：① <code>(1+2x³)/(1+3x²)</code> 是牛顿法形式，<code>g'(x*) = 0</code>，二次收敛最快；② <code>(1−x)<sup>1/3</sup></code> 满足 <code>|g'(x*)| ≈ 0.716 &lt; 1</code>，仅线性收敛；③ <code>1 − x³</code> 在真根处 <code>|g'(x*)| = 3(0.6823)² ≈ 1.397 &gt; 1</code> 必然发散（拿 <code>x₀ = 0.5</code> 去算 <code>|g'(0.5)| = 0.75</code> 是常见错误）。"
+        },
+        {
+          stem: "设不动点迭代 φ(x) = x + a(x<sup>2</sup> − 9)，若要使迭代在正根 x* = 3 处达到二次收敛，常数 a 必须取何值？（2023-Autumn Q3c 变式）",
+          options: [
+            "a = +1 / 6，使导数 φ'(3) 等于 +2",
+            "a = −1 / 3，使导数 φ'(3) 等于 −1",
+            "a = −1 / 9，使导数 φ'(3) 等于 +1/3",
+            "a = −1 / 6，使导数 φ'(3) 等于 0"
+          ],
+          answer: 3,
+          explain: "二次收敛要求 <code>φ'(x*) = 0</code>（且 <code>φ''(x*) ≠ 0</code>）。求导得 <code>φ'(x) = 1 + 2ax</code>，代入 <code>x* = 3</code> 得 <code>1 + 6a = 0 ⇒ a = −1/6</code>，此时 <code>φ''(3) = 2a = −1/3 ≠ 0</code>。若取 <code>−1/3</code> 则 <code>φ'(3) = −1</code> 处于临界不保证收敛；取 <code>+1/6</code> 则 <code>φ'(3) = 2 &gt; 1</code> 直接发散。"
+        },
+        {
+          stem: "用牛顿法求解 3x = e<sup>x</sup>（令 f(x) = e<sup>x</sup> − 3x），从初值 x<sub>0</sub> = 0.5 出发（已知 e<sup>0.5</sup> ≈ 1.64872），第一步迭代值 x<sub>1</sub>（保留 4 位有效数字）为？（2024-Jan Q2c）",
+          options: [
+            "x₁ = 0.3899（按 x₀ + f/f' 计算）",
+            "x₁ = 0.6101（按 x₀ − f/f' 计算）",
+            "x₁ = 0.4680（按 f' = e^x + 3 计算）",
+            "x₁ = 0.4098（按 f' = e^x 计算）"
+          ],
+          answer: 1,
+          explain: "<code>f(0.5) = e<sup>0.5</sup> − 1.5 ≈ +0.148721</code>，<code>f'(0.5) = e<sup>0.5</sup> − 3 ≈ −1.351279</code>。代入牛顿公式 <code>x₁ = 0.5 − 0.148721 / (−1.351279) = 0.5 + 0.110060 = 0.610060 ≈ 0.6101</code>。其他选项分别对应公式减号写错为加号、<code>f'</code> 丢负号、以及漏掉 <code>−3x</code> 求导项。"
+        },
+        {
+          stem: "设函数 f(x) = (x − 2)<sup>4</sup>(x + 1)，若用标准牛顿法从 x = 2 附近出发逼近根 r = 2，其渐近收敛行为与误差比 lim |e<sub>i+1</sub>/e<sub>i</sub>| 为？（Chp1 Thm 1.12）",
+          options: [
+            "保持二次收敛，渐近误差常数等于 M = 1/4",
+            "退化为线性收敛，渐近误差比等于 S = 1/4",
+            "退化为线性收敛，渐近误差比等于 S = 3/4",
+            "在重根处发散，因导数 f'(2) 为零无法逼近"
+          ],
+          answer: 2,
+          explain: "<code>r = 2</code> 是重数 <code>m = 4</code> 的重根（<code>f(2) = f'(2) = f''(2) = f'''(2) = 0, f<sup>(4)</sup>(2) = 72 ≠ 0</code>）。由定理 1.12，标准牛顿在 <code>m</code> 重根处仍局部收敛，但退化为<strong>线性收敛</strong>且 <code>S = (m − 1)/m = 3/4</code>（不是 <code>1/m = 1/4</code>！）。要恢复二次收敛需改为修正牛顿 <code>x − 4·f/f'</code>。"
+        },
+        {
+          stem: "关于弦截法（Secant Method）在单根处的特性与收敛阶，下列描述哪项准确？（Chp1 pp. 54–55）",
+          options: [
+            "免算导数但需两个初值，单根收敛阶为超线性 p ≈ 1.618",
+            "免算导数且仅需一初值，单根收敛阶为精确二次 p = 2.0",
+            "需算一阶导数与两初值，单根收敛阶为超线性 p ≈ 1.618",
+            "免算导数但需异号区间，单根收敛阶为线性速率 S = 0.5"
+          ],
+          answer: 0,
+          explain: "弦截法用两点差商 <code>[f(x<sub>i</sub>) − f(x<sub>i−1</sub>)] / (x<sub>i</sub> − x<sub>i−1</sub>)</code> 替代 <code>f'(x<sub>i</sub>)</code>：免算导数、需要 2 个初值 <code>x₀, x₁</code>（但不强制异号），单根处收敛阶为黄金比例 <code>p = (1 + √5)/2 ≈ 1.618</code>（超线性，介于线性与二次之间）。"
+        }
+      ], "day02");
+
+      /* ======================== 5. FEYNMAN & EXAM DRILL CHECK ======================== */
+      CourseEngine.initFeynman("day02Feynman", [
+        {
+          prompt: "【概念证明 + 参数设计】请用泰勒展开证明：若 g(r) = r、g'(r) = 0 且 g''(r) ≠ 0，则 FPI 局部二次收敛；并据此求常数 a 使 φ(x) = x + a(x³ − 2) 二次收敛于 r = 2^(1/3)。",
+          rubric:
+            '<strong>评分要点（两部分缺一不可）：</strong><br>' +
+            '1. <strong>泰勒展开证明</strong>：将 <code>g(x<sub>k</sub>)</code> 在不动点 <code>r</code> 处二阶展开：<br>' +
+            '<code>x<sub>k+1</sub> = g(x<sub>k</sub>) = g(r) + g\'(r)(x<sub>k</sub> − r) + [g\'\'(ξ<sub>k</sub>) / 2!](x<sub>k</sub> − r)<sup>2</sup></code>。<br>' +
+            '因 <code>g(r) = r</code> 且 <code>g\'(r) = 0</code>，两边减 <code>r</code> 得 <code>|e<sub>k+1</sub>| = (|g\'\'(ξ<sub>k</sub>)| / 2) · |e<sub>k</sub>|<sup>2</sup></code>。由于 <code>|g\'(r)| = 0 &lt; 1</code>，迭代局部收敛故 <code>ξ<sub>k</sub> → r</code>，从而 <code>lim<sub>k→∞</sub> |e<sub>k+1</sub>| / |e<sub>k</sub>|<sup>2</sup> = |g\'\'(r)| / 2 &lt; ∞</code>（即二次收敛）。<br>' +
+            '2. <strong>参数 <code>a</code> 求解</strong>：核验 <code>φ(2<sup>1/3</sup>) = 2<sup>1/3</sup></code>；求导 <code>φ\'(x) = 1 + 3ax<sup>2</sup></code>，令 <code>φ\'(2<sup>1/3</sup>) = 1 + 3a · 2<sup>2/3</sup> = 0</code> ⇒ <strong><code>a = −1 / (3 · 2<sup>2/3</sup>) = −2<sup>1/3</sup> / 6 ≈ −0.2100</code></strong>。<br>' +
+            '检验二阶导：<code>φ\'\'(2<sup>1/3</sup>) = 6a · 2<sup>1/3</sup> = −2 / 2<sup>1/3</sup> ≠ 0</code>，确为二次收敛（<code>M = 1 / 2<sup>1/3</sup> ≈ 0.7937</code>）。'
+        },
+        {
+          prompt: "【真题完整演练 · 2023-Autumn Q2(a)】设 f(x) = x³ + 4x − 3。(i) 证明 f(x) = 0 在 (0, 1) 内有唯一实根；(ii) 构造一个线性收敛的 FPI 并严格论证其收敛率；(iii) 构造一个二次收敛的 FPI。",
+          rubric:
+            '<strong>满分标准步骤（16 分原题）：</strong><br>' +
+            '<strong>(i) 存在性与唯一性（6 分）</strong>：计算 <code>f\'(x) = 3x<sup>2</sup> + 4 &gt; 0</code> 对所有 <code>x ∈ R</code> 恒成立 ⇒ <code>f</code> 严格单调递增 ⇒ 至多一个实根。又 <code>f</code> 连续，<code>f(0) = −3 &lt; 0</code>，<code>f(1) = 1 + 4 − 3 = 2 &gt; 0</code>（<code>f(0)f(1) &lt; 0</code>），由 IVT 在 <code>(0, 1)</code> 内至少有一根。综上，<code>f(x) = 0</code> 在 <code>(0, 1)</code> 内有<strong>唯一实根</strong>（真值 <code>r ≈ 0.6736</code>；且 <code>f(2)=13, f(3)=36</code> 均正）。<br>' +
+            '<strong>(ii) 线性收敛 FPI（6 分，以下任选其一）</strong>：<br>' +
+            '• 方案 A：由 <code>4x = 3 − x<sup>3</sup></code> 得 <code>g(x) = (3 − x<sup>3</sup>) / 4</code>。在 <code>[0, 1]</code> 上 <code>g([0, 1]) = [0.5, 0.75] ⊆ [0, 1]</code>，且 <code>|g\'(x)| = 3x<sup>2</sup> / 4 ≤ 3/4 &lt; 1</code>（在真根处 <code>|g\'(r)| ≈ 0.3403 ≠ 0</code>），由压缩映射/定理 1.6 严格<strong>线性收敛</strong>，速率 <code>S = |g\'(r)| ≈ 0.340</code>（且全局有界 <code>≤ 0.75</code>）。<br>' +
+            '• 方案 B：由 <code>x(x<sup>2</sup> + 4) = 3</code> 得 <code>g(x) = 3 / (x<sup>2</sup> + 4)</code>，<code>|g\'(x)| = 6x / (x<sup>2</sup> + 4)<sup>2</sup> ≤ 6/16 = 0.375 &lt; 1</code>（在真根处 <code>|g\'(r)| ≈ 0.2038</code>），亦严格线性收敛。<br>' +
+            '<strong>(iii) 二次收敛 FPI（4 分）</strong>：直接写牛顿法格式 <code>g(x) = x − (x<sup>3</sup> + 4x − 3) / (3x<sup>2</sup> + 4) = <strong>(2x<sup>3</sup> + 3) / (3x<sup>2</sup> + 4)</strong></code>。因 <code>f\'(r) = 3r<sup>2</sup> + 4 ≠ 0</code>，故 <code>g\'(r) = 0</code>，局部二次收敛（<code>M = |6r / (2(3r<sup>2</sup> + 4))| ≈ 0.3769</code>）。'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS417 彩色漫画 · Day 1《哆啦A梦 × 大雄：Chp0 全 18 页教授级详解》</title>
+  <style>
+    :root {
+      --paper-bg: #fbf7ef;
+      --surface: #ffffff;
+      --surface-soft: #f5efe3;
+      --ink: #1e293b;
+      --ink-muted: #576375;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --teal-soft: #e6f7f5;
+      --teal-border: #7fd4cb;
+      --amber: #b45309;
+      --amber-soft: #fef6e4;
+      --amber-border: #f5c976;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #fca5a5;
+      --border: #e5dccb;
+      --shadow-card: 0 6px 24px rgba(30, 41, 59, 0.08);
+      --shadow-page: 0 12px 32px rgba(30, 41, 59, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .overline { text-decoration: overline; }
+
+    /* Sticky Top Navigation & Reader Controls */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 253, 248, 0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 10px rgba(30, 41, 59, 0.04);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .pill-blue {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--teal-soft);
+      border-color: var(--teal-border);
+      color: var(--teal);
+      text-decoration: none;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover { color: var(--teal); }
+
+    .seg-btn.active {
+      background: var(--teal);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+
+    /* Main Reader Container */
+    .reader-wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 22px 16px 64px;
+    }
+
+    .intro-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--teal);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .intro-banner h1 {
+      margin: 6px 0 6px;
+      font-size: 22px;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .intro-banner p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+
+    /* 4-Chapter Navigation Card */
+    .chapter-nav {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .chapter-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chapter-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .chapter-tab small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .chapter-tab:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .chapter-tab.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    .chapter-tab.active small { color: rgba(255, 255, 255, 0.88); }
+
+    .jump-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .jump-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--paper-bg);
+      border: 1px solid transparent;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .jump-group.active-chapter {
+      border-color: var(--teal-border);
+      background: #f2fbfa;
+    }
+
+    .jump-group-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--teal);
+      min-width: 118px;
+      flex-shrink: 0;
+    }
+
+    .jump-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .jump-pill:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .jump-pill.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    /* Chapter Divider Banner in Scroll Mode */
+    .chapter-divider {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: linear-gradient(90deg, #e6f7f5 0%, #fef6e4 100%);
+      border: 1px solid var(--teal-border);
+      border-left: 5px solid var(--teal);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-top: 4px;
+    }
+
+    .chapter-divider.hidden-divider { display: none; }
+
+    .chapter-divider-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--teal-dark);
+    }
+
+    .chapter-divider-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    /* Flip Mode Navigation Bar */
+    .flip-controls {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .flip-controls.visible { display: flex; }
+
+    .flip-btn {
+      border: 1px solid var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .flip-btn:hover:not(:disabled) {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .flip-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    /* Manga Page Card */
+    .manga-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .manga-page-card {
+      width: 100%;
+      max-width: 820px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 76px;
+    }
+
+    .manga-page-card.hidden-page { display: none; }
+
+    .page-meta {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .page-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .page-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      display: inline-block;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    .manga-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .manga-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: var(--shadow-page);
+      border: 1px solid rgba(30, 41, 59, 0.12);
+      background: #fffdf8;
+      transition: max-height 0.2s ease, width 0.2s ease;
+    }
+
+    body.zoom-fit .manga-img {
+      width: auto;
+      max-width: 100%;
+      max-height: 82vh;
+      object-fit: contain;
+    }
+
+    /* Collapsible Verified Exam Formula Card */
+    .exam-card {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 14px;
+      background: var(--paper-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-card summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .exam-card summary::-webkit-details-marker { display: none; }
+
+    .exam-card summary::after {
+      content: "展开 ▾";
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .exam-card[open] summary::after { content: "收起 ▴"; }
+
+    .exam-card[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: var(--teal-soft);
+    }
+
+    .exam-body {
+      padding: 13px 16px 15px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .exam-body p { margin: 0 0 8px; }
+    .exam-body ul { margin: 4px 0 8px; padding-left: 20px; }
+    .exam-body li { margin-bottom: 4px; }
+
+    .formula-line {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+      font-size: 15px;
+      overflow-x: auto;
+    }
+
+    .trap-note {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .trap-note strong { color: var(--danger); }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      background: var(--surface-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.94em;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 820px;
+      margin: 30px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-card);
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--teal);
+      color: #ffffff;
+      border: 1px solid var(--teal);
+    }
+
+    .cta-btn:hover {
+      background: var(--teal-dark);
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    @media (max-width: 720px) {
+      .chapter-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .jump-group-label { min-width: 100%; }
+      .topbar-inner { padding: 8px 12px; }
+      .manga-page-card { padding: 12px; }
+      .intro-banner h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-title">CS417 彩色漫画 · Day 1</span>
+        <span class="pill-badge">Chp0 完整 18 页</span>
+        <span class="pill-badge pill-amber">哆啦A梦 × 大雄</span>
+      </div>
+
+      <div class="controls-row">
+        <a class="nav-link" href="../../index.html">← 7天总览</a>
+        <a class="nav-link" href="../index.html">📚 漫画总书架</a>
+        <a class="nav-link" href="../../lessons/day01-errors-binary-horner.html">Day 1 交互实验室</a>
+        <a class="nav-link" href="../day02/index.html">下一卷 Day 2 →</a>
+
+        <div class="seg-group" role="group" aria-label="阅读模式切换">
+          <button type="button" class="seg-btn active" id="modeScrollBtn">条漫连读</button>
+          <button type="button" class="seg-btn" id="modeFlipBtn">单页翻页</button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="画面缩放切换">
+          <button type="button" class="seg-btn active" id="zoomWidthBtn">舒适宽度</button>
+          <button type="button" class="seg-btn" id="zoomFitBtn">适应屏高</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="reader-wrap">
+    <section class="intro-banner">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <span class="pill-badge">离线高清 3:4 漫画 · 18 页不压缩版</span>
+        <span class="pill-badge pill-blue">完整覆盖 Chp0.pdf 全 47 页课件</span>
+        <span class="pill-badge pill-amber">涵盖 2023-Jan / 2023-Aut / 2024-Jan Q1 全部真题</span>
+      </div>
+      <h1>Day 1《哆啦A梦与大雄的数值大冒险》—— Chp0 教授级全 18 页详解漫画</h1>
+      <p>
+        每一页严格按<strong>【古代/早期困境】→【哆啦A梦掏法宝 + 像老师课件一样一步步推导】→【痛点迎刃而解 &amp; 人类生活方式巨变】</strong>三幕舒展展开，每页仅 4 格大字不挤屏。全 18 页数学算式与循环横线均经 Python 核验；点击每页下方核对卡可展开精确课件页码与公式。
+      </p>
+    </section>
+
+    <section class="chapter-nav" aria-label="四章快速导航">
+      <div class="chapter-tabs" id="chapterTabs">
+        <button type="button" class="chapter-tab active" data-chapter="1" data-start-page="1">一、导论与 Horner<small>P1 – P3 · Chp0 P1–17</small></button>
+        <button type="button" class="chapter-tab" data-chapter="2" data-start-page="4">二、进制与浮点<small>P4 – P8 · Chp0 P18–30</small></button>
+        <button type="button" class="chapter-tab" data-chapter="3" data-start-page="9">三、误差与有效数字<small>P9 – P13 · Chp0 P31–39</small></button>
+        <button type="button" class="chapter-tab" data-chapter="4" data-start-page="14">四、防相消与提速<small>P14 – P18 · Chp0 P40–46</small></button>
+      </div>
+
+      <nav class="jump-groups" id="jumpBar" aria-label="18页快速跳转">
+        <div class="jump-group active-chapter" data-chapter-group="1">
+          <span class="jump-group-label">一、导论与 Horner</span>
+          <button type="button" class="jump-pill active" data-page="1">P1 · 巴比伦 √2</button>
+          <button type="button" class="jump-pill" data-page="2">P2 · Horner 推导</button>
+          <button type="button" class="jump-pill" data-page="3">P3 · 真题与 x² 换元</button>
+        </div>
+        <div class="jump-group" data-chapter-group="2">
+          <span class="jump-group-label">二、进制与浮点</span>
+          <button type="button" class="jump-pill" data-page="4">P4 · 整数除2倒读</button>
+          <button type="button" class="jump-pill" data-page="5">P5 · 小数乘2顺读</button>
+          <button type="button" class="jump-pill" data-page="6">P6 · 移位消尾巴</button>
+          <button type="button" class="jump-pill" data-page="7">P7 · IEEE-754 位宽</button>
+          <button type="button" class="jump-pill" data-page="8">P8 · 浮点奇观与 ε_mach</button>
+        </div>
+        <div class="jump-group" data-chapter-group="3">
+          <span class="jump-group-label">三、误差与有效数字</span>
+          <button type="button" class="jump-pill" data-page="9">P9 · 绝对/相对误差</button>
+          <button type="button" class="jump-pill" data-page="10">P10 · 球体体积传播</button>
+          <button type="button" class="jump-pill" data-page="11">P11 · 操场多元传播</button>
+          <button type="button" class="jump-pill" data-page="12">P12 · 万有引力 11分大题</button>
+          <button type="button" class="jump-pill" data-page="13">P13 · 有效数字 20.15 陷阱</button>
+        </div>
+        <div class="jump-group" data-chapter-group="4">
+          <span class="jump-group-label">四、防相消与提速</span>
+          <button type="button" class="jump-pill" data-page="14">P14 · √9.01−3 有理化</button>
+          <button type="button" class="jump-pill" data-page="15">P15 · 四大必考改写</button>
+          <button type="button" class="jump-pill" data-page="16">P16 · 韦达救二次方程</button>
+          <button type="button" class="jump-pill" data-page="17">P17 · 大吃小与大乘小除</button>
+          <button type="button" class="jump-pill" data-page="18">P18 · 反复平方 2²⁵⁶ &amp; 通关</button>
+        </div>
+      </nav>
+    </section>
+
+    <div class="flip-controls" id="flipControlsTop" aria-label="顶部翻页导航">
+      <button type="button" class="flip-btn" id="prevPageTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelTop">第 1 / 18 页 · 巴比伦开方术与数值分析</span>
+        <span class="flip-hint">支持键盘 ← / → 方向键快速翻页</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageTop">下一页 →</button>
+    </div>
+
+    <section class="manga-list" id="mangaList">
+      <!-- Chapter 1 Divider -->
+      <div class="chapter-divider" data-chapter-divider="1">
+        <span class="chapter-divider-title">第一章 · 数值分析导论与 Horner 嵌套乘法（P1 – P3）</span>
+        <span class="chapter-divider-sub">对应 Chp0 P01–P17 · 2023-Jan Q1(a)(b)</span>
+      </div>
+
+      <!-- Page 1 -->
+      <article class="manga-page-card" id="page-1" data-page-index="1" data-chapter="1" data-short-title="巴比伦开方术与数值分析">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P1 / 18</span>封面 + 什么是数值分析 &amp; 3600 年前巴比伦开方术 (√2)</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P01–07</span>
+            <span class="pill-badge pill-amber">开篇导论</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-01.png" alt="第1页：巴比伦开方术与数值分析导论" loading="eager">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P01–07 巴比伦开方迭代与全章四大支柱</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P01–P07</span> · <strong>核心思想：</strong>当精确解析解不存在或难以表示时，用迭代算法在有限步内逼近任意指定精度。</p>
+            <div class="formula-line">
+              巴比伦开方迭代（求 √2）：<strong>x<sub>k+1</sub> = x<sub>k</sub> / 2 + 1 / x<sub>k</sub></strong>
+            </div>
+            <ul>
+              <li><strong>三步极速收敛验证：</strong><span class="mono">x₁ = 1.4</span> → <span class="mono">x₂ = 1.4142857</span> → <span class="mono">x₃ = 1.414213564</span>（精确值 <span class="mono">√2 = 1.414213562...</span>，仅 3 步即准确到 8 位小数！）。</li>
+              <li><strong>CS417 Chp0 四大支柱：</strong>① 算法提速（Horner &amp; 反复平方） ② 二进制与 IEEE-754 浮点 ③ 误差传播与有效数字 ④ 防范精度丢失。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 2 -->
+      <article class="manga-page-card" id="page-2" data-page-index="2" data-chapter="1" data-short-title="Horner 嵌套乘法原理推导">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P2 / 18</span>多项式求值与 Horner 嵌套乘法原理推导</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P14–16</span>
+            <span class="pill-badge pill-amber">核心原理推导</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-02.png" alt="第2页：Horner嵌套乘法原理推导" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P14–16 一般 n 次多项式运算量对比</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P14–P16</span> · <strong>课件经典例题：</strong><span class="mono">P(x) = 2x⁴ + 3x³ − 3x² + 5x − 1</span> 在 <span class="mono">x = 1/2</span> 处求值。</p>
+            <div class="formula-line">
+              P(x) = 2x⁴ + 3x³ − 3x² + 5x − 1 = <strong>−1 + x(5 + x(−3 + x(3 + 2x)))</strong>
+            </div>
+            <ul>
+              <li><strong>代入 x = 1/2 由内向外：</strong><span class="mono">2×0.5+3 = 4</span> → <span class="mono">4×0.5−3 = −1</span> → <span class="mono">(−1)×0.5+5 = 4.5</span> → <span class="mono">4.5×0.5−1 = <strong>1.25</strong></span>。</li>
+              <li><strong>一般 n 次多项式运算量：</strong>朴素逐项算幂需 <strong>n(n+1)/2 次乘法 + n 次加法</strong>（n=4 为 10 乘 + 4 加）；Horner 嵌套法仅需 <strong>n 次乘法 + n 次加法</strong>（n=4 仅 4 乘 + 4 加）！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 3 -->
+      <article class="manga-page-card" id="page-3" data-page-index="3" data-chapter="1" data-short-title="Horner 实战双杀与偶次换元">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P3 / 18</span>Horner 实战双杀：2023 真题 p(3) = 562 + 偶次项 x² 换元绝技</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P16–17</span>
+            <span class="pill-badge pill-amber">真题：2023-Jan Q1(a)(b)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-03.png" alt="第3页：Horner实战双杀与偶次项换元绝技" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · 2023-Jan Q1(a)(b) &amp; Chp0 P17 偶次项换元</summary>
+          <div class="exam-body">
+            <p><strong>对应真题与课件：</strong><span class="mono">2023-Jan Q1(a)(b)</span> &amp; <span class="mono">Chp0.pdf P16–P17</span></p>
+            <div class="formula-line">
+              ① 2023 真题：p(x) = 6x⁴ + x³ + 5x² + x + 1 = <strong>1 + x(1 + x(5 + x(1 + 6x)))</strong><br>
+              ② P17 偶次换元：P(x) = x⁶ − 4x⁴ + 2x² + 1 = <strong>1 + x²(2 + x²(−4 + x²))</strong>
+            </div>
+            <ul>
+              <li><strong>真题代入 x = 3：</strong><span class="mono">6 → 19 → 62 → 187 → <strong>562</strong></span>，仅需 <strong>4 乘 + 4 加</strong>（朴素展开需 10 乘 + 4 加）。</li>
+              <li><strong>偶次项换元（令 t = x²）：</strong>先用 1 次乘法算出 <span class="mono">t = x²</span>，再套 2 层嵌套乘法，总计仅 <strong>3 乘 + 3 加</strong>！代入 <span class="mono">x = 1/2 (x² = 1/4)</span> 得 <span class="mono">81/64 = <strong>1.265625</strong></span>。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>考场避坑：</strong>遇到只含偶次幂的多项式（如 x⁶, x⁴, x²），切忌直接按 x 嵌套（会浪费 6 次乘法），必须把 <strong>x² 当整体换元</strong>才能拿到最优运算量！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 2 Divider -->
+      <div class="chapter-divider" data-chapter-divider="2">
+        <span class="chapter-divider-title">第二章 · 二进制转换与 IEEE-754 浮点数（P4 – P8）</span>
+        <span class="chapter-divider-sub">对应 Chp0 P18–P30 · 2024 Q1(a)(b) / 2023-Aut Q1(a) / 2023-Jan Q1(d)</span>
+      </div>
+
+      <!-- Page 4 -->
+      <article class="manga-page-card" id="page-4" data-page-index="4" data-chapter="2" data-short-title="二进制位权与整数除2倒读">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P4 / 18</span>二进制位权 + 整数十进制 → 二进制（为何除 2 取余要倒着读？）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P18–21</span>
+            <span class="pill-badge pill-amber">真题：2023-Jan Q1(d)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-04.png" alt="第4页：二进制位权与整数除2倒读原理" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P18–21 代数证明与整数连除 2 竖式</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P18–P21</span> · <strong>为什么余数从下往上倒读？</strong></p>
+            <div class="formula-line">
+              53 = <strong>1</strong> + 2×26 = 1 + 2×(<strong>0</strong> + 2×13) = … &nbsp;⇒&nbsp; <strong>53<sub>10</sub> = 110101<sub>2</sub></strong> &nbsp;|&nbsp; <strong>17<sub>10</sub> = 10001<sub>2</sub></strong>
+            </div>
+            <ul>
+              <li><strong>53 连除 2（↑ 倒读）：</strong>53÷2=26 余 <strong>1</strong> → 26÷2=13 余 <strong>0</strong> → 13÷2=6 余 <strong>1</strong> → 6÷2=3 余 <strong>0</strong> → 3÷2=1 余 <strong>1</strong> → 1÷2=0 余 <strong>1</strong> ⇒ <span class="mono">110101₂</span>（32+16+4+1=53）。</li>
+              <li><strong>17 连除 2（↑ 倒读）：</strong>17÷2=8 余 <strong>1</strong> → 8÷2=4 余 <strong>0</strong> → 4÷2=2 余 <strong>0</strong> → 2÷2=1 余 <strong>0</strong> → 1÷2=0 余 <strong>1</strong> ⇒ <span class="mono">10001₂</span>（16+1=17）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 5 -->
+      <article class="manga-page-card" id="page-5" data-page-index="5" data-chapter="2" data-short-title="小数乘2顺读与无限循环揭秘">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P5 / 18</span>小数十进制 → 二进制（乘 2 取整顺读原理 + 无限循环揭秘）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P22–23</span>
+            <span class="pill-badge pill-amber">真题：2024 Q1(b) / 2023-Aut Q1(a)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-05.png" alt="第5页：小数乘2顺读与无限循环揭秘" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P22–23 乘 2 取整原理与真题全对照</summary>
+          <div class="exam-body">
+            <p><strong>对应课件与真题：</strong><span class="mono">Chp0.pdf P22–P23</span> · <span class="mono">2024 Q1(b)</span> (55.4) · <span class="mono">2023-Aut Q1(a)</span> (1/5) · <span class="mono">2023-Jan Q1(d)</span> (11.25, 7/8)</p>
+            <div class="formula-line">
+              0.7<sub>10</sub> = <strong>0.1<span class="overline">0110</span><sub>2</sub></strong> &nbsp;|&nbsp; 55.4<sub>10</sub> = <strong>110111.<span class="overline">0110</span><sub>2</sub></strong> &nbsp;|&nbsp; (1/5)<sub>10</sub> = <strong>0.<span class="overline">0011</span><sub>2</sub></strong><br>
+              有限小数：11.25 = <strong>1011.01<sub>2</sub></strong> &nbsp;|&nbsp; 7/8 = <strong>0.111<sub>2</sub></strong>
+            </div>
+            <ul>
+              <li><strong>P23 原理：</strong><span class="mono">2 × 0.7 = 1.4 = 1 + 0.4</span>，乘 2 后溢出的整数位 <span class="mono">1</span> 恰好是小数点后第一位 <span class="mono">b<sub>−1</sub></span>，因此小数必须<strong>↓ 自上而下顺读</strong>！</li>
+              <li><strong>0.4 循环追踪：</strong><span class="mono">0.4×2=0.8 (取0)</span> → <span class="mono">0.8×2=1.6 (取1)</span> → <span class="mono">0.6×2=1.2 (取1)</span> → <span class="mono">0.2×2=0.4 (取0，回到 0.4 循环！)</span></li>
+            </ul>
+            <div class="trap-note">
+              <strong>考场避坑：</strong>看清 <span class="mono">0.7₁₀ = 0.1<span class="overline">0110</span>₂</span> 的横线<strong>只盖在 0110 上</strong>，开头的 1 不参与循环！口诀：<strong>整数 ÷2 倒着读（↑），小数 ×2 顺着读（↓）</strong>。
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 6 -->
+      <article class="manga-page-card" id="page-6" data-page-index="6" data-chapter="2" data-short-title="二进制转十进制与移位消尾巴">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P6 / 18</span>二进制 → 十进制全攻略（有限展开 + 移位消尾巴双真题手算）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P24</span>
+            <span class="pill-badge pill-amber">真题：2024 Q1(a) / 2023-Aut Q1(a)(ii)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-06.png" alt="第6页：二进制转十进制与移位消尾巴法" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P24 &amp; 混循环双真题精确推导</summary>
+          <div class="exam-body">
+            <p><strong>对应课件与真题：</strong><span class="mono">Chp0.pdf P24</span> · <span class="mono">2024-Jan Q1(a)</span> · <span class="mono">2023-Aut Q1(a)(ii)</span></p>
+            <div class="formula-line">
+              ① 有限展开：(1001.0101)₂ = 8 + 1 + 1/4 + 1/16 = <strong>9.3125</strong> &nbsp;|&nbsp; ② 纯循环：0.<span class="overline">1011</span>₂ = <strong>11/15</strong><br>
+              ③ 混循环真题：令 y = 0.0<span class="overline">101</span>₂ ⇒ 2y = 0.<span class="overline">101</span>₂，16y = 101.<span class="overline">101</span>₂ ⇒ 14y = 5 ⇒ <strong>y = 5/14 ≈ 0.3571</strong><br>
+              ④ 带整数变式：10.0<span class="overline">101</span>₂ = 2 + 5/14 = <strong>33/14 ≈ 2.3571</strong>
+            </div>
+            <div class="trap-note">
+              <strong>考场避坑：</strong><span class="mono">0.0<span class="overline">101</span>₂</span> 和 <span class="mono">10.0<span class="overline">101</span>₂</span> 的循环横线<strong>严格只盖在 101 上，前导 0 不循环</strong>！先乘 2¹ 把前导 0 移出，再乘 2³ 对齐循环节相减（16y − 2y = 14y = 5），切勿错算成 5/7！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 7 -->
+      <article class="manga-page-card" id="page-7" data-page-index="7" data-chapter="2" data-short-title="IEEE-754 浮点数标准深剖">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P7 / 18</span>IEEE-754 浮点数标准深剖（单 / 双 / 扩展精度完整位宽表与 Bias）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P25–26</span>
+            <span class="pill-badge pill-amber">高频概念</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-07.png" alt="第7页：IEEE-754浮点数标准与三大精度位宽表" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P25–26 IEEE-754 规格化形式与三大精度对照</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P25–P26</span></p>
+            <div class="formula-line">
+              规格化形式：<strong>±1.b₁b₂…b<sub>m</sub> × 2<sup>E − bias</sup></strong>（隐含前导 1. 不占用尾数存储位！）
+            </div>
+            <ul>
+              <li><strong>Single (32 位单精度)：</strong><span class="mono">1 位符号 + 8 位指数 (bias = 127) + 23 位尾数</span></li>
+              <li><strong>Double (64 位双精度，最常考)：</strong><span class="mono">1 位符号 + 11 位指数 (bias = 1023) + 52 位尾数</span></li>
+              <li><strong>Long Double (80 位扩展精度)：</strong><span class="mono">1 位符号 + 15 位指数 (bias = 16383) + 64 位尾数</span></li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 8 -->
+      <article class="manga-page-card" id="page-8" data-page-index="8" data-chapter="2" data-short-title="浮点三大奇观与机器精度 ε_mach">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P8 / 18</span>浮点算术三大奇观：0.1+0.2≠0.3、结合律失效、2⁵³+1=2⁵³ 与 ε<sub>mach</sub></div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P27–30</span>
+            <span class="pill-badge pill-amber">核心机制</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-08.png" alt="第8页：浮点三大奇观与机器精度" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P27–30 偶舍入与机器精度 ε_mach</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P27–P30</span></p>
+            <div class="formula-line">
+              0.1<sub>10</sub> = 0.0<span class="overline">0011</span><sub>2</sub> &nbsp;|&nbsp; (0.1 + 0.2) + 0.3 ≠ 0.1 + (0.2 + 0.3) &nbsp;|&nbsp; 2<sup>53</sup> + 1 = 2<sup>53</sup><br>
+              Double 机器精度：<strong>ε<sub>mach</sub> = 2<sup>−52</sup> ≈ 2.22 × 10<sup>−16</sup></strong>
+            </div>
+            <ul>
+              <li><strong>截断与偶舍入 (Round-to-Nearest Even)：</strong><span class="mono">0.1</span> 在二进制下无限循环，只能截断存进 52 位尾数，因此 <span class="mono">0.1 + 0.2 = 0.30000000000000004</span>。</li>
+              <li><strong>大数吃 1：</strong><span class="mono">2⁵³</span> 与下一个可表示双精度数的间隔是 <span class="mono">2</span>，因此 <span class="mono">+1</span> 落在第 52 位尾数之外，按偶舍入被吞回 <span class="mono">2⁵³</span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 3 Divider -->
+      <div class="chapter-divider" data-chapter-divider="3">
+        <span class="chapter-divider-title">第三章 · 误差分析、误差传播与有效数字（P9 – P13）</span>
+        <span class="chapter-divider-sub">对应 Chp0 P31–P39 · 2024 Q1(c) / 2023-Aut Q1(b)(c) / 2023-Jan Q1(c)</span>
+      </div>
+
+      <!-- Page 9 -->
+      <article class="manga-page-card" id="page-9" data-page-index="9" data-chapter="3" data-short-title="绝对误差、相对误差与误差界">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P9 / 18</span>绝对误差、相对误差与误差界（含 π* = 3.14159 真题）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P31–32</span>
+            <span class="pill-badge pill-amber">真题：2023-Jan Q1(c)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-09.png" alt="第9页：绝对误差、相对误差与误差界" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P31–32 &amp; 2023-Jan Q1(c) 精确误差界</summary>
+          <div class="exam-body">
+            <p><strong>对应课件与真题：</strong><span class="mono">Chp0.pdf P31–P32</span> · <span class="mono">2023-Jan Q1(c)</span></p>
+            <div class="formula-line">
+              绝对误差：e(x*) = x* − x &nbsp;|&nbsp; 误差界：|x* − x| ≤ ε(x*) &nbsp;|&nbsp; 相对误差：<strong>ε<sub>r</sub>(x*) = |x* − x| / |x|</strong>
+            </div>
+            <ul>
+              <li><strong>2023-Jan Q1(c) 真题：</strong><span class="mono">π* = 3.14159</span>（6 位有效数字），绝对误差界 <span class="mono">|Δ| ≤ 0.5 × 10⁻⁵</span>，相对误差界 <span class="mono">ε<sub>r</sub> ≤ 0.5×10⁻⁵ / 3.14159 ≈ <strong>1.59 × 10⁻⁶</strong></span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 10 -->
+      <article class="manga-page-card" id="page-10" data-page-index="10" data-chapter="3" data-short-title="单变量误差传播与球体体积陷阱">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P10 / 18</span>单变量函数误差传播 + 经典球体体积例题（1% 误差陷阱）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P33–34</span>
+            <span class="pill-badge pill-amber">课件经典例题</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-10.png" alt="第10页：单变量函数误差传播与球体体积例题" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P33–34 中值定理推导与球体公差倒推</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P33–P34</span></p>
+            <div class="formula-line">
+              单变量传播：<strong>|e(y*)| ≈ |f'(x*)| · |e(x*)|</strong><br>
+              球体 V = (4/3)πr³ ⇒ |ΔV / V| ≈ 3 · |Δr / r| ≤ 1% ⇒ <strong>|Δr / r| ≤ 1/3% ≈ 0.333%</strong>
+            </div>
+            <div class="trap-note">
+              <strong>核心直觉：</strong>幂函数 <span class="mono">xⁿ</span> 会将输入的相对误差放大 <strong>|n| 倍</strong>！因此体积允许 1% 误差时，半径误差必须严格压在 0.333% 以内！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 11 -->
+      <article class="manga-page-card" id="page-11" data-page-index="11" data-chapter="3" data-short-title="多元函数误差传播与操场面积">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P11 / 18</span>多元函数误差传播推导 + 操场面积经典例题（P36 Exercise 2）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P35–36</span>
+            <span class="pill-badge pill-amber">课件 Exercise 2</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-11.png" alt="第11页：多元函数误差传播与操场面积例题" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P35–36 偏导误差界与操场面积手算</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P35–P36</span>（Exercise 2）</p>
+            <div class="formula-line">
+              多元误差界：<strong>|e(y*)| ≤ |∂f/∂x₁|·|e(x₁*)| + |∂f/∂x₂|·|e(x₂*)|</strong>
+            </div>
+            <ul>
+              <li><strong>操场输入：</strong><span class="mono">l* = 110 ± 0.2 m</span>，<span class="mono">w* = 80 ± 0.1 m</span>，名义面积 <span class="mono">S* = 110 × 80 = <strong>8800 m²</strong></span>。</li>
+              <li><strong>绝对误差界：</strong><span class="mono">|ΔS| ≤ 80×0.2 + 110×0.1 = 16 + 11 = <strong>27 m²</strong></span>。</li>
+              <li><strong>相对误差界：</strong><span class="mono">|ΔS| / S* ≤ 27 / 8800 ≈ 0.003068 ≈ <strong>0.307%</strong></span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 12 -->
+      <article class="manga-page-card" id="page-12" data-page-index="12" data-chapter="3" data-short-title="两年连考大题：万有引力误差界">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P12 / 18</span>两年连考 10–11 分大题专篇：万有引力 F = Gm₁m₂/r² 完整手算！</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-amber">真题：2024 Q1(c) &amp; 2023-Aut Q1(b)</span>
+            <span class="pill-badge">10–11 分压轴</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-12.png" alt="第12页：两年连考万有引力多元误差界大题" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · 2024 Q1(c) &amp; 2023-Aut Q1(b) 四步满分标准解答</summary>
+          <div class="exam-body">
+            <p><strong>对应真题：</strong><span class="mono">2024-Jan Q1(c)</span> &amp; <span class="mono">2023-Aut Q1(b)</span>（原题两年连考，分值 10–11 分！）</p>
+            <div class="formula-line">
+              F = G m₁ m₂ / r²（m₁=20000±1, m₂=100±0.5, r=0.01, G=6.67×10⁻¹¹）<br>
+              ① F* = <strong>1.3340 N</strong> &nbsp;|&nbsp; ③ |ΔF| ≤ <strong>6.7367 × 10⁻³ N</strong> (0.0067367) &nbsp;|&nbsp; ④ |ΔF|/F ≤ <strong>0.0050500</strong>
+            </div>
+            <ul>
+              <li><strong>② 偏导计算：</strong><span class="mono">|∂F/∂m₁| = Gm₂/r² = 6.67×10⁻⁵</span>，<span class="mono">|∂F/∂m₂| = Gm₁/r² = 1.334×10⁻²</span>。</li>
+              <li><strong>③ 绝对误差界：</strong><span class="mono">|ΔF| ≤ 6.67×10⁻⁵×1 + 1.334×10⁻²×0.5 = 0.0067367 N</span>。</li>
+              <li><strong>④ 相对误差界（乘除捷径验算）：</strong><span class="mono">|ΔF|/F ≤ 1/20000 + 0.5/100 = 0.00005 + 0.005 = <strong>0.0050500</strong></span>（5 位有效数字！）。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>考场避坑：</strong>① 务必算准分母 <span class="mono">(0.01)² = 10⁻⁴</span>；② 题目要求 5 位有效数字时，相对界末尾两个 0 必须补齐写成 <strong>0.0050500</strong>！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 13 -->
+      <article class="manga-page-card" id="page-13" data-page-index="13" data-chapter="3" data-short-title="有效数字全规则与 20.15 陷阱">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P13 / 18</span>有效数字完整规则 + 20.15 半单位陷阱全剖析</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P37–39</span>
+            <span class="pill-badge pill-amber">真题：2023-Aut Q1(c)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-13.png" alt="第13页：有效数字完整规则与20.15半单位陷阱" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P37–39 有效数字规则与 2023-Aut Q1(c) 真题</summary>
+          <div class="exam-body">
+            <p><strong>对应课件与真题：</strong><span class="mono">Chp0.pdf P37–P39</span> · <span class="mono">2023-Aut Q1(c)</span></p>
+            <div class="formula-line">
+              半单位判据：<strong>|x* − x| ≤ 0.5 × 10<sup>−k</sup></strong> &nbsp;|&nbsp; |20.15 − 20.144932| = <strong>0.005068 &gt; 0.005</strong> ⇒ <strong>仅 3 位有效数字！</strong>
+            </div>
+            <ul>
+              <li><strong>课件规则速查：</strong>前导零不算（<span class="mono">0.0123</span> 为 3 位）；末尾零算有效（<span class="mono">2300</span> 为 4 位，<span class="mono">34.5993 → 34.60</span> 为 4 位）；<span class="mono">2.34</span> 默认绝对误差界为 <span class="mono">0.5×10⁻²</span>。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>考场避坑：</strong>严禁“看 x* 写了几位数就答几位”！必须先算 <span class="mono">|x* − x|</span>，再严格对比 <span class="mono">0.5×10⁻ᵏ</span>！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 4 Divider -->
+      <div class="chapter-divider" data-chapter-divider="4">
+        <span class="chapter-divider-title">第四章 · 防范精度丢失与算法提速收官（P14 – P18）</span>
+        <span class="chapter-divider-sub">对应 Chp0 P40–P46 · 2024 Q1(d) / 2023-Jan Q1(e)(f)</span>
+      </div>
+
+      <!-- Page 14 -->
+      <article class="manga-page-card" id="page-14" data-page-index="14" data-chapter="4" data-short-title="√9.01−3 惨案与分子有理化">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P14 / 18</span>精度丢失①：3 位小数电脑 √9.01 − 3 惨案与分子有理化原理</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P40–41</span>
+            <span class="pill-badge pill-amber">相近数相消原理</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-14.png" alt="第14页：精度丢失与分子有理化原理" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P40–41 分子有理化消除 100% 误差</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P40–P41</span> · <strong>核心方法：</strong>上下同乘共轭项，将致命减法转化为安全加法。</p>
+            <div class="formula-line">
+              ✗ 直接减（3 位精度）：√9.01 − 3 ≈ 3.00 − 3 = <strong>0.00</strong>（误差 100%！）<br>
+              ✓ 分子有理化：√9.01 − 3 = (9.01 − 9) / (√9.01 + 3) = 0.01 / 6.00 ≈ <strong>0.00167</strong>（3 位全保！）
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 15 -->
+      <article class="manga-page-card" id="page-15" data-page-index="15" data-chapter="4" data-short-title="防相近数相减：四大必考改写">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P15 / 18</span>防相近数相减：四大必考改写公式 + 1 − cos 2° 实算对比</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P42–43</span>
+            <span class="pill-badge pill-amber">真题：2024 Q1(d) / 2023-Jan Q1(e)</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-15.png" alt="第15页：防相近数相减四大必考改写与实算对比" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P42–43 &amp; 真题四大防相消公式</summary>
+          <div class="exam-body">
+            <p><strong>对应课件与真题：</strong><span class="mono">Chp0.pdf P42–P43</span> · <span class="mono">2024 Q1(d)</span> · <span class="mono">2023-Jan Q1(e)</span></p>
+            <div class="formula-line">
+              ① √(1+x) − √(1−x) = <strong>2x / (√(1+x) + √(1−x))</strong>（及 √(x+ε)−√x = ε/(√(x+ε)+√x)）<br>
+              ② ln(x + ε) − ln x = <strong>ln(1 + ε/x)</strong><br>
+              ③ 1 − cos ε = <strong>2 sin²(ε/2) = sin²ε / (1 + cos ε)</strong><br>
+              ④ cos²x − sin²x = <strong>cos(2x)</strong>（x ≈ π/4 唯一安全写法！）
+            </div>
+            <ul>
+              <li><strong>P43 实算 1 − cos 2°（4 位精度）：</strong>直接减 <span class="mono">1 − 0.9994 = 0.0006</span>（只剩 1 位）；改写算 <span class="mono">sin²2° / (1 + cos 2°) = (0.03490)² / 1.9994 ≈ <strong>6.092 × 10⁻⁴</strong></span>（4 位全保！）。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>考场避坑：</strong><span class="mono">cos²x − sin²x</span> 切不可改写为 <span class="mono">1 − 2sin²x</span> 或 <span class="mono">2cos²x − 1</span>（在 <span class="mono">x ≈ π/4</span> 处仍存在 <span class="mono">1 − 1</span> 相消），必须写成 <strong>cos(2x)</strong>！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 16 -->
+      <article class="manga-page-card" id="page-16" data-page-index="16" data-chapter="4" data-short-title="二次方程韦达定理救场">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P16 / 18</span>防相消重头戏：二次方程 x² − 56x + 1 = 0 韦达定理救场手算</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-amber">真题：2023-Jan Q1(f)</span>
+            <span class="pill-badge">高频手算</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-16.png" alt="第16页：二次方程防相消求根与韦达定理救场" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · 2023-Jan Q1(f) 二次方程两步满分求根法</summary>
+          <div class="exam-body">
+            <p><strong>对应真题：</strong><span class="mono">2023-Jan Q1(f)</span> · 求解 <span class="mono">x² − 56x + 1 = 0</span>（4 位有效数字，避免相消）</p>
+            <div class="formula-line">
+              ① 同号大根：<strong>x₁ = 28 + √783 ≈ 55.982 → 55.98</strong> &nbsp;|&nbsp; ② 韦达小根：<strong>x₂ = 1 / 55.982 ≈ 0.01786</strong>
+            </div>
+            <ul>
+              <li><strong>直接相减灾难：</strong>4 位精度下 <span class="mono">x₂ = 28 − 27.98 = 0.02</span>，有效数字从 4 位骤降至 1 位（相对误差 &gt; 11%）！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 17 -->
+      <article class="manga-page-card" id="page-17" data-page-index="17" data-chapter="4" data-short-title="防大数吃小数 & 警惕大乘小除">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P17 / 18</span>精度丢失② &amp; ③：避免“大数吃小数”累加顺序 + 警惕“大乘数与小除数”</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P44–45</span>
+            <span class="pill-badge pill-amber">防误差放大</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-17.png" alt="第17页：避免大数吃小数与警惕大乘小除" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P44–45 累加顺序与乘除误差放大</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P44–P45</span></p>
+            <div class="formula-line">
+              ① 4 位精度算 10⁴×0.1234 + 0.4987 + 0.4896 + 0.4697 + 0.4012：<br>
+              &nbsp;&nbsp;&nbsp;✗ 从左往右加 = <strong>1234</strong>（4 个小数全被吞！） &nbsp;|&nbsp; ✓ <strong>从小到大先加小数</strong>：1.8592 + 1234 ≈ <strong>1236</strong>！<br>
+              ② 乘除误差放大：<strong>|e(x₁x₂)| ≤ |x₂|·|e(x₁)| + |x₁|·|e(x₂)|</strong>（乘大数或除以极小数如 ÷0.0001 会放大误差 10000×！）
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 18 -->
+      <article class="manga-page-card" id="page-18" data-page-index="18" data-chapter="4" data-short-title="反复平方 2²⁵⁶ & Chp0 通关">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P18 / 18</span>算法提速绝招：反复平方算 2²⁵⁶（255 乘变 8 乘！）+ Chp0 全景通关</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp0 P46</span>
+            <span class="pill-badge pill-amber">Day 1 完美收官</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-18.png" alt="第18页：反复平方提速与Chp0全景通关" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页课件核对卡 · Chp0 P46 反复平方提速 &amp; 第一章全景考前速查</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp0.pdf P46</span> · <strong>反复平方（Repeated Squaring）</strong></p>
+            <div class="formula-line">
+              2 → 2² → 2⁴ → 2⁸ → 2¹⁶ → 2³² → 2⁶⁴ → 2¹²⁸ → <strong>2²⁵⁶</strong>（255 次乘法骤降至仅 <strong>8 次乘法</strong>！）
+            </div>
+            <ul>
+              <li><strong>Chp0 四大支柱考前速记：</strong>① 提速（Horner n 乘 / 偶次换元 / 反复平方） ② 进制浮点（除2倒读 / 乘2顺读 / 移位消尾 / <span class="mono">ε<sub>mach</sub> = 2⁻⁵²</span>） ③ 误差有效（偏导误差界 / 半单位 <span class="mono">0.5×10⁻ᵏ</span>） ④ 防丢精度（四大改写 / 韦达 / 从小到大加 / 避小除数）。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>恭喜通关 Day 1 全 18 页！</strong>Chp0.pdf 全 47 页课件与历年 Q1 真题已全部吃透——快去 Day 1 交互实验室练手，准备进军 Day 2 方程求根吧！
+            </div>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <div class="flip-controls" id="flipControlsBottom" style="margin-top:18px;" aria-label="底部翻页导航">
+      <button type="button" class="flip-btn" id="prevPageBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelBottom">第 1 / 18 页 · 巴比伦开方术与数值分析</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div>
+        <strong>CS417FZ Numerical Computation · Day 1 彩色漫画（完整 18 页版）</strong>
+        <div style="font-size:13px;color:var(--ink-muted);">纯本地离线阅读器 · 无任何外部 CDN 依赖 · 覆盖 Chp0 全 47 页课件与全部真题</div>
+      </div>
+      <div class="footer-actions">
+        <a class="nav-link" href="../index.html">📚 漫画总书架</a>
+        <a class="nav-link" href="../../index.html">← 返回 7 天总览</a>
+        <a class="nav-link" href="../../lessons/day01-errors-binary-horner.html">进入 Day 1 交互实验室</a>
+        <a class="cta-btn" href="../day02/index.html">下一卷 Day 2 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const cards = Array.from(document.querySelectorAll(".manga-page-card"));
+      const dividers = Array.from(document.querySelectorAll(".chapter-divider"));
+      const chapterTabs = Array.from(document.querySelectorAll(".chapter-tab"));
+      const jumpGroups = Array.from(document.querySelectorAll(".jump-group"));
+      const jumpPills = Array.from(document.querySelectorAll(".jump-pill"));
+      const modeScrollBtn = document.getElementById("modeScrollBtn");
+      const modeFlipBtn = document.getElementById("modeFlipBtn");
+      const zoomWidthBtn = document.getElementById("zoomWidthBtn");
+      const zoomFitBtn = document.getElementById("zoomFitBtn");
+      const flipControlsTop = document.getElementById("flipControlsTop");
+      const flipControlsBottom = document.getElementById("flipControlsBottom");
+      const prevTop = document.getElementById("prevPageTop");
+      const nextTop = document.getElementById("nextPageTop");
+      const prevBottom = document.getElementById("prevPageBottom");
+      const nextBottom = document.getElementById("nextPageBottom");
+      const labelTop = document.getElementById("flipLabelTop");
+      const labelBottom = document.getElementById("flipLabelBottom");
+
+      const totalPages = cards.length;
+      let mode = "scroll"; // "scroll" | "flip"
+      let currentPage = 1;
+
+      function getChapterForPage(pageNum) {
+        const card = cards[pageNum - 1];
+        return card ? Number(card.getAttribute("data-chapter")) : 1;
+      }
+
+      function updateNavigationState(pageNum) {
+        const ch = getChapterForPage(pageNum);
+        jumpPills.forEach(function (pill) {
+          const p = Number(pill.getAttribute("data-page"));
+          pill.classList.toggle("active", p === pageNum);
+        });
+        chapterTabs.forEach(function (tab) {
+          const tabCh = Number(tab.getAttribute("data-chapter"));
+          tab.classList.toggle("active", tabCh === ch);
+        });
+        jumpGroups.forEach(function (group) {
+          const grpCh = Number(group.getAttribute("data-chapter-group"));
+          group.classList.toggle("active-chapter", grpCh === ch);
+        });
+      }
+
+      function renderView(scrollToTop) {
+        modeScrollBtn.classList.toggle("active", mode === "scroll");
+        modeFlipBtn.classList.toggle("active", mode === "flip");
+        flipControlsTop.classList.toggle("visible", mode === "flip");
+        flipControlsBottom.classList.toggle("visible", mode === "flip");
+
+        if (mode === "scroll") {
+          cards.forEach(function (card) {
+            card.classList.remove("hidden-page");
+          });
+          dividers.forEach(function (div) {
+            div.classList.remove("hidden-divider");
+          });
+        } else {
+          cards.forEach(function (card, idx) {
+            card.classList.toggle("hidden-page", idx + 1 !== currentPage);
+          });
+          dividers.forEach(function (div) {
+            div.classList.add("hidden-divider");
+          });
+          const activeCard = cards[currentPage - 1];
+          const shortTitle = activeCard ? activeCard.getAttribute("data-short-title") : "";
+          const statusText = "第 " + currentPage + " / " + totalPages + " 页 · " + shortTitle;
+          labelTop.textContent = statusText;
+          labelBottom.textContent = statusText;
+
+          const isFirst = currentPage <= 1;
+          const isLast = currentPage >= totalPages;
+          prevTop.disabled = isFirst;
+          prevBottom.disabled = isFirst;
+          nextTop.disabled = isLast;
+          nextBottom.disabled = isLast;
+
+          if (scrollToTop) {
+            flipControlsTop.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+        updateNavigationState(currentPage);
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        const clamped = Math.max(1, Math.min(totalPages, pageNum));
+        currentPage = clamped;
+        if (mode === "scroll") {
+          updateNavigationState(currentPage);
+          const target = document.getElementById("page-" + currentPage);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else {
+          renderView(shouldScroll !== false);
+        }
+      }
+
+      modeScrollBtn.addEventListener("click", function () {
+        mode = "scroll";
+        renderView(false);
+        const target = document.getElementById("page-" + currentPage);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+
+      modeFlipBtn.addEventListener("click", function () {
+        mode = "flip";
+        renderView(true);
+      });
+
+      zoomWidthBtn.addEventListener("click", function () {
+        document.body.classList.remove("zoom-fit");
+        zoomWidthBtn.classList.add("active");
+        zoomFitBtn.classList.remove("active");
+      });
+
+      zoomFitBtn.addEventListener("click", function () {
+        document.body.classList.add("zoom-fit");
+        zoomFitBtn.classList.add("active");
+        zoomWidthBtn.classList.remove("active");
+      });
+
+      chapterTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          const startPage = Number(tab.getAttribute("data-start-page"));
+          goToPage(startPage, true);
+        });
+      });
+
+      jumpPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          const targetPage = Number(pill.getAttribute("data-page"));
+          goToPage(targetPage, true);
+        });
+      });
+
+      function stepPage(delta) {
+        if (mode !== "flip") return;
+        goToPage(currentPage + delta, true);
+      }
+
+      prevTop.addEventListener("click", function () { stepPage(-1); });
+      nextTop.addEventListener("click", function () { stepPage(1); });
+      prevBottom.addEventListener("click", function () { stepPage(-1); });
+      nextBottom.addEventListener("click", function () { stepPage(1); });
+
+      document.addEventListener("keydown", function (e) {
+        if (mode !== "flip") return;
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stepPage(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stepPage(1);
+        }
+      });
+
+      // Track active page pill & chapter when scrolling in vertical mode
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          if (mode !== "scroll") return;
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const idx = Number(entry.target.getAttribute("data-page-index"));
+              if (idx) {
+                currentPage = idx;
+                updateNavigationState(idx);
+              }
+            }
+          });
+        }, { rootMargin: "-20% 0px -55% 0px", threshold: 0.05 });
+
+        cards.forEach(function (card) { observer.observe(card); });
+      }
+
+      renderView(false);
+    })();
+  </script>
+</body>
+</html>

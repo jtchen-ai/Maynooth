@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS417FZ 数值计算 · 哆啦A梦 7 天全彩漫画总书架</title>
+  <style>
+    :root {
+      --paper-bg: #fbf7ef;
+      --surface: #ffffff;
+      --surface-soft: #f5efe3;
+      --ink: #1e293b;
+      --ink-muted: #576375;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --teal-soft: #e6f7f5;
+      --teal-border: #7fd4cb;
+      --amber: #b45309;
+      --amber-soft: #fef6e4;
+      --amber-border: #f5c976;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --exam-red: #b91c1c;
+      --exam-soft: #fef2f2;
+      --exam-border: #fca5a5;
+      --ok-green: #047857;
+      --ok-soft: #d1fae5;
+      --border: #e5dccb;
+      --border-strong: #134e4a;
+      --shadow-card: 0 10px 26px rgba(30, 41, 59, 0.09), 0 2px 8px rgba(15, 118, 110, 0.06);
+      --shadow-hover: 0 16px 36px rgba(15, 118, 110, 0.16), 0 4px 12px rgba(30, 41, 59, 0.08);
+      --radius: 16px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      line-height: 1.6;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(15, 118, 110, 0.09), transparent 36%),
+        radial-gradient(circle at 88% 10%, rgba(217, 119, 6, 0.10), transparent 34%),
+        var(--paper-bg);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: none; }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 253, 248, 0.96);
+      border-bottom: 1.5px solid var(--border);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 10px rgba(30, 41, 59, 0.05);
+    }
+
+    .topbar-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 9px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--teal-soft);
+      border-color: var(--teal-border);
+      color: var(--teal);
+      transform: translateY(-1px);
+    }
+
+    .nav-link-accent {
+      background: var(--teal);
+      color: #ffffff;
+      border-color: var(--teal);
+    }
+
+    .nav-link-accent:hover {
+      background: var(--teal-dark);
+      color: #ffffff;
+      border-color: var(--teal-dark);
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 22px 18px 64px;
+    }
+
+    /* Series Hero Box */
+    .hero-shelf {
+      background: var(--surface);
+      border: 2px solid var(--border-strong);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 22px;
+    }
+
+    .hero-poster-wrap {
+      position: relative;
+      width: 100%;
+      background: linear-gradient(135deg, #0f3d39 0%, #0f766e 52%, #14b8a6 100%);
+      border-bottom: 2px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    .hero-poster-img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .hero-body {
+      padding: 20px 24px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .hero-copy {
+      flex: 1 1 520px;
+    }
+
+    .hero-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 8px;
+    }
+
+    .meta-chip {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+    }
+
+    .meta-chip-teal {
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+      border-color: var(--teal-border);
+    }
+
+    .meta-chip-exam {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .hero-copy h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: var(--ink);
+    }
+
+    .hero-copy p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 220px;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 800;
+      border: 1.5px solid var(--teal);
+      background: var(--teal);
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .cta-btn:hover {
+      background: var(--teal-dark);
+      border-color: var(--teal-dark);
+      transform: translateY(-1px);
+    }
+
+    .cta-btn-soft {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .cta-btn-soft:hover {
+      background: #fde68a;
+      border-color: #d97706;
+      color: #78350f;
+    }
+
+    /* Progress & Filter Panel */
+    .control-panel {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+      margin-bottom: 22px;
+    }
+
+    .progress-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .progress-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .progress-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .stat-pill {
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      padding: 3px 10px;
+      border-radius: 8px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    .stat-pill-ok {
+      background: var(--ok-soft);
+      border-color: #6ee7b7;
+      color: #065f46;
+    }
+
+    .progress-bar-track {
+      width: 100%;
+      height: 11px;
+      border-radius: 999px;
+      background: #ece3d3;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--teal), #14b8a6, #f59e0b);
+      transition: width 0.25s ease;
+    }
+
+    .filter-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .filter-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .filter-select {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      background: #ffffff;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 11px;
+      cursor: pointer;
+    }
+
+    .ctrl-btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal);
+      background: var(--teal-soft);
+    }
+
+    .ctrl-btn-reset {
+      color: var(--amber);
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+    }
+
+    .ctrl-btn-reset:hover {
+      background: #fde68a;
+      border-color: #d97706;
+      color: #78350f;
+    }
+
+    /* Volume Bookshelf Grid */
+    .shelf-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    .volume-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .volume-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-hover);
+      border-color: var(--teal);
+    }
+
+    .volume-card.is-done {
+      border-color: var(--ok-green);
+      box-shadow: 0 10px 26px rgba(4, 120, 87, 0.14);
+    }
+
+    .cover-stage {
+      position: relative;
+      display: block;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: linear-gradient(135deg, #e6f7f5 0%, #fef6e4 100%);
+      border-bottom: 1.5px solid var(--border);
+      overflow: hidden;
+    }
+
+    .cover-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: transform 0.28s ease;
+    }
+
+    .volume-card:hover .cover-img {
+      transform: scale(1.03);
+    }
+
+    .cover-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 18px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(15, 118, 110, 0.16), transparent 45%),
+        radial-gradient(circle at 80% 80%, rgba(217, 119, 6, 0.18), transparent 45%),
+        #fbf7ef;
+      color: var(--ink);
+    }
+
+    .cover-fallback-vol {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--teal-dark);
+      margin-bottom: 4px;
+    }
+
+    .cover-fallback-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .vol-ribbon {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(19, 78, 74, 0.90);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+    }
+
+    .done-ribbon {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: var(--ok-green);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(4, 120, 87, 0.35);
+      display: none;
+    }
+
+    .volume-card.is-done .done-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .volume-body {
+      padding: 15px 17px 16px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 9px;
+    }
+
+    .vol-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .chip-src {
+      font-size: 11.5px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid var(--blue-border);
+    }
+
+    .chip-exam {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--exam-soft);
+      color: var(--exam-red);
+      border: 1px solid var(--exam-border);
+    }
+
+    .vol-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .vol-en {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: -4px;
+    }
+
+    .vol-summary {
+      margin: 0;
+      font-size: 13.5px;
+      color: #334155;
+      line-height: 1.55;
+      flex: 1;
+    }
+
+    .kw-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .kw-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      color: #475569;
+      border: 1px solid var(--border);
+    }
+
+    .vol-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      align-items: center;
+    }
+
+    .btn-read {
+      flex: 1 1 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 13.5px;
+      font-weight: 800;
+      background: var(--teal);
+      color: #ffffff;
+      border: 1.5px solid var(--teal);
+      transition: all 0.15s ease;
+    }
+
+    .btn-read:hover {
+      background: var(--teal-dark);
+      border-color: var(--teal-dark);
+    }
+
+    .btn-lesson {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal-dark);
+      border: 1.5px solid var(--teal-border);
+      transition: all 0.15s ease;
+    }
+
+    .btn-lesson:hover {
+      background: var(--teal-dark);
+      color: #ffffff;
+      border-color: var(--teal-dark);
+    }
+
+    .btn-check {
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 800;
+      background: #ffffff;
+      color: var(--ink-muted);
+      border: 1.5px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-check:hover {
+      border-color: var(--ok-green);
+      color: var(--ok-green);
+      background: var(--ok-soft);
+    }
+
+    .btn-check.checked {
+      background: var(--ok-soft);
+      border-color: var(--ok-green);
+      color: #065f46;
+    }
+
+    /* Study Workflow & Footer */
+    .workflow-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: 0 4px 16px rgba(30, 41, 59, 0.05);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .workflow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .step-chip {
+      padding: 5px 11px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px 18px;
+      background: var(--surface);
+      border: 1.5px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--ink-muted);
+      font-weight: 700;
+    }
+
+    @media (max-width: 680px) {
+      .hero-body { padding: 16px; }
+      .hero-copy h1 { font-size: 20px; }
+      .hero-actions { width: 100%; }
+      .shelf-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-block">
+        <span class="brand-title">CS417 数值计算 · 哆啦A梦全彩漫画总书架</span>
+        <span class="pill-badge">Chp0–Chp6 全 7 卷</span>
+        <span class="pill-badge pill-amber" id="topDoneBadge">阅读进度：0 / 7 卷</span>
+      </div>
+      <nav class="nav-links" aria-label="CS417 漫画书架主导航">
+        <a class="nav-link" href="../index.html">← 7 天课程总览</a>
+        <a class="nav-link" href="../reference/cs417-exam-cheatsheet.html">考前公式与误差界速查表</a>
+        <a class="nav-link nav-link-accent" href="./day01/index.html">从 Day 1 开读 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-shelf" aria-label="CS417 漫画合集封面">
+      <div class="hero-poster-wrap">
+        <img class="hero-poster-img" src="./cover-cs417.png" alt="CS417 数值计算 哆啦A梦 × 大雄 7天全彩漫画总集封面">
+      </div>
+      <div class="hero-body">
+        <div class="hero-copy">
+          <div class="hero-meta-row">
+            <span class="meta-chip">Maynooth University · CS417FZ</span>
+            <span class="meta-chip meta-chip-teal">Python 验算全公式 · 100% 离线阅读</span>
+            <span class="meta-chip meta-chip-exam">全覆盖 Chp0–Chp6 &amp; 三年历年卷 (2023-Jan / 2023-Aut / 2024-Jan)</span>
+          </div>
+          <h1>《哆啦A梦与大雄的数值大冒险》7 天全彩教授级漫画典藏总集</h1>
+          <p>
+            每一卷严格按 <code>Chp0.pdf</code>–<code>Chp6.pdf</code>、<code>review_keypoints.pptx</code> 与 3 份历年卷绘制，所有迭代步骤、有效数字与误差界均经 Python 精确核验。先读漫画打通算法直觉，再一键进入交互实验室步进推导，闭卷“4 选 3”稳拿高分！
+          </p>
+        </div>
+        <div class="hero-actions">
+          <a class="cta-btn" id="continueReadingBtn" href="./day01/index.html">📖 开始阅读第 1 卷 →</a>
+          <a class="cta-btn cta-btn-soft" href="../reference/cs417-exam-cheatsheet.html">📋 打开考前公式误差速查表</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="control-panel" aria-label="漫画阅读进度与筛选">
+      <div class="progress-header">
+        <div class="progress-title">全 7 卷阅读打卡总进度（本地自动保存）</div>
+        <div class="progress-stats" id="progressStats"></div>
+      </div>
+      <div class="progress-bar-track" aria-hidden="true">
+        <div class="progress-bar-fill" id="progressBarFill"></div>
+      </div>
+      <div class="filter-toolbar">
+        <div class="filter-group">
+          <label class="filter-label" for="volFilter">按章节模块 / 状态筛选：</label>
+          <select class="filter-select" id="volFilter" aria-label="筛选 CS417 漫画分卷">
+            <option value="all">全部 7 卷 (Chp0 – Chp6)</option>
+            <option value="unread">仅看未读分卷</option>
+            <option value="done">仅看已读完分卷</option>
+            <option value="algebra">误差、求根与线性方程组 (Day 1–3)</option>
+            <option value="approx">插值、最小二乘与微积分 (Day 4–6)</option>
+            <option value="ode">常微分方程 IVP/BVP 与真题冲刺 (Day 7)</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <button type="button" class="ctrl-btn" id="markAllDoneBtn" aria-label="将全部7卷标记为已读">全部标为已读</button>
+          <button type="button" class="ctrl-btn ctrl-btn-reset" id="resetProgressBtn" aria-label="重置全部漫画阅读进度">Reset 重置进度</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="shelf-grid" id="shelfGrid" aria-label="CS417 七卷漫画列表"></section>
+
+    <footer class="workflow-card" aria-label="推荐备考闭环与底部导航">
+      <div class="workflow-steps">
+        <span class="step-chip">① 读彩色漫画 · 吃透定理几何直觉</span>
+        <span>→</span>
+        <span class="step-chip">② 进交互沙盒 · 步进手算与防陷阱演练</span>
+        <span>→</span>
+        <span class="step-chip">③ 刷误差速查表 · 精准守住 4–5 位有效数字</span>
+      </div>
+      <div class="nav-links">
+        <a class="nav-link" href="../index.html">← 返回 CS417 7天总控台</a>
+        <a class="nav-link nav-link-accent" href="../reference/cs417-exam-cheatsheet.html">公式误差速查表 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "cs417_manga_progress_v1";
+
+      var VOLUMES = [
+        {
+          key: "day01",
+          volNum: 1,
+          dayLabel: "Day 1",
+          cat: "algebra",
+          title: "《数值大冒险》霍纳嵌套、进制浮点、误差传播与防相消",
+          en: "Chp0 · Horner, Binary, IEEE-754, Error Bounds & Cancellation",
+          cover: "./day01/page-01.png",
+          comicHref: "./day01/index.html",
+          lessonHref: "../lessons/day01-errors-binary-horner.html",
+          sourceTag: "Chp0 · Keypoints #1–4",
+          examTag: "三年全考 Q1",
+          summary: "从巴比伦 √2 开方启程，完整覆盖 Horner 嵌套乘法与偶次换元、循环二进制↔十进制、IEEE-754 与 ε_mach、万有引力多元误差界 |ΔF|、有效数字半单位陷阱，以及消除灾难性相消与反复平方提速。",
+          keywords: ["Horner & 反复平方", "循环二进制", "万有引力误差界", "防相消四大改写"]
+        },
+        {
+          key: "day02",
+          volNum: 2,
+          dayLabel: "Day 2",
+          cat: "algebra",
+          title: "方程寻根记：二分法、不动点迭代与牛顿法",
+          en: "Chp1 · Bisection, Fixed-Point Iteration, Newton & Multiplicity",
+          cover: "./day02/page-01.png",
+          comicHref: "./day02/index.html",
+          lessonHref: "../lessons/day02-roots-bisection-fpi-newton.html",
+          sourceTag: "Chp1 · Keypoints #5–7",
+          examTag: "三年全考 Q2 + Q1(e)",
+          summary: "用 IVT 与单调性锁死唯一根，手算二分法步数 (b−a)/2^(n+1) < 0.5×10^(-p)；吃透不动点 |g'(r)| < 1 收敛判定与最快收敛，构造二次收敛 φ'(r)=0，手推牛顿法 3 步、重根修正牛顿与弦截法。",
+          keywords: ["二分步数公式", "|g'(r)| < 1 判定", "牛顿 3 步手算", "重根修正牛顿"]
+        },
+        {
+          key: "day03",
+          volNum: 3,
+          dayLabel: "Day 3",
+          cat: "algebra",
+          title: "矩阵迷宫大突围：LU 分解、列主元与迭代收敛",
+          en: "Chp2 · LU Factorization, PA=LU, Jacobi, Gauss-Seidel & SOR",
+          cover: "./day03/page-01.png",
+          comicHref: "./day03/index.html",
+          lessonHref: "../lessons/day03-linear-systems-lu-iterative.html",
+          sourceTag: "Chp2 · Keypoints #8–9",
+          examTag: "三年全考 Q3(a)(b)",
+          summary: "一步步拆解高斯消元与 LU 两步回代（Ly=b, Ux=y）、无换行 LU 存在条件（顺序主子式非零）、PA=LU 列主元防范大数吃小数，以及 Jacobi/Gauss-Seidel/SOR 手算与严格对角占优→谱半径 ρ(B)<1 判据。",
+          keywords: ["A=LU 两步回代", "PA=LU 列主元", "Jacobi & G-S", "对角占优 & ρ(B)<1"]
+        },
+        {
+          key: "day04",
+          volNum: 4,
+          dayLabel: "Day 4",
+          cat: "approx",
+          title: "连点成画魔法：拉格朗日、牛顿差商与三次样条",
+          en: "Chp3 · Lagrange, Newton Divided Differences, Runge & Cubic Splines",
+          cover: "./day04/page-01.png",
+          comicHref: "./day04/index.html",
+          lessonHref: "../lessons/day04-interpolation-splines.html",
+          sourceTag: "Chp3 · Keypoints #10–11",
+          examTag: "2023/2024 Q2f/Q3c/Q4c",
+          summary: "证明插值唯一性，掌握 Lagrange 基函数与免展开的 Newton 差商递归表（含 CO2 1950 与 4 点真题），理解余项公式与 Runge 龙格振荡危机，用自然三次样条 C² 光滑无缝连接所有数据点。",
+          keywords: ["Lagrange 基函数", "Newton 差商表", "Runge 龙格振荡", "自然三次样条 C²"]
+        },
+        {
+          key: "day05",
+          volNum: 5,
+          dayLabel: "Day 5",
+          cat: "approx",
+          title: "最佳拟合神机：最小二乘、非线性线性化与 QR 分解",
+          en: "Chp4 · Normal Equations, Data Linearization & Gram-Schmidt/Householder QR",
+          cover: "./day05/page-01.png",
+          comicHref: "./day05/index.html",
+          lessonHref: "../lessons/day05-least-squares-qr.html",
+          sourceTag: "Chp4 · Keypoint #12",
+          examTag: "2023-Jan/Aut Q3 & Q4b",
+          summary: "破解无精确解的矛盾方程组，用正交投影建立正规方程 AᵀAx = Aᵀb；实战指数/幂律及真题 y=ln(a/(bx+1)) 数据线性化，再进军古典/改进 Gram-Schmidt 与 Householder 镜像 QR 分解。",
+          keywords: ["正规方程 AᵀAx=Aᵀb", "非线性数据线性化", "Gram-Schmidt QR", "Householder 反射"]
+        },
+        {
+          key: "day06",
+          volNum: 6,
+          dayLabel: "Day 6",
+          cat: "approx",
+          title: "微积分精度天平：有限差分、牛顿-柯特斯与高斯求积",
+          en: "Chp5 · Finite Differences, Newton-Cotes, Composite & Gaussian Quadrature",
+          cover: "./day06/page-01.png",
+          comicHref: "./day06/index.html",
+          lessonHref: "../lessons/day06-diff-integration-quadrature.html",
+          sourceTag: "Chp5 · Keypoints #13–14",
+          examTag: "2023-Autumn Q4(a)",
+          summary: "推导两点前向与三点中心一/二阶差分及截断误差，找到截断与舍入误差的黄金平衡点 h_best；玩转梯形、辛普森与复化公式、代数精度（Degree of Precision），以及 2n−1 次精度的传奇高斯求积。",
+          keywords: ["三点中心差分", "最优步长 h_best", "复化梯形/辛普森", "高斯求积 2n−1"]
+        },
+        {
+          key: "day07",
+          volNum: 7,
+          dayLabel: "Day 7",
+          cat: "ode",
+          title: "星际轨道终章：常微分方程 IVP/BVP 与三年真题大决战",
+          en: "Chp6 · Euler, Trapezoid, RK4, Stiff ODE, BVP Matrix & 3-Year Capstone",
+          cover: "./day07/page-01.png",
+          comicHref: "./day07/index.html",
+          lessonHref: "../lessons/day07-odes-bvps-past-exams.html",
+          sourceTag: "Chp6 · Keypoints #15–16",
+          examTag: "三年全考 Q4 + 全卷冲刺",
+          summary: "从积分因子解析解出发，手算欧拉与显式梯形法并辨析 LTE/GTE，学会高阶 ODE 降阶方程组、RK4 与刚性方程后向欧拉，最后用中心差分把二阶 BVP 组装成 Ax=b，打通三年真题“4 选 3”终极抢分战略！",
+          keywords: ["Euler & 显式梯形", "高阶降阶 & RK4", "刚性后向欧拉", "二阶 BVP 矩阵 Ax=b"]
+        }
+      ];
+
+      function loadProgress() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return {};
+          }
+          var parsed = JSON.parse(raw);
+          return parsed && typeof parsed === "object" ? parsed : {};
+        } catch (err) {
+          return {};
+        }
+      }
+
+      function saveProgress(data) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (err) {
+          /* Ignore storage errors under strict private file:// contexts */
+        }
+      }
+
+      function isDone(prog, key) {
+        return !!(prog[key] && prog[key].done);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function render() {
+        var prog = loadProgress();
+        var filter = document.getElementById("volFilter").value;
+        var doneCount = VOLUMES.filter(function (v) { return isDone(prog, v.key); }).length;
+        var remainCount = VOLUMES.length - doneCount;
+        var pct = Math.round((doneCount / VOLUMES.length) * 100);
+
+        document.getElementById("topDoneBadge").textContent = "阅读进度：" + doneCount + " / " + VOLUMES.length + " 卷";
+        document.getElementById("progressBarFill").style.width = pct + "%";
+        document.getElementById("progressStats").innerHTML =
+          '<span class="stat-pill stat-pill-ok">已读完：' + doneCount + ' / 7 卷</span>' +
+          '<span class="stat-pill">待读：' + remainCount + ' 卷</span>' +
+          '<span class="stat-pill">完成度：' + pct + '%</span>';
+
+        var nextUnread = null;
+        for (var i = 0; i < VOLUMES.length; i++) {
+          if (!isDone(prog, VOLUMES[i].key)) {
+            nextUnread = VOLUMES[i];
+            break;
+          }
+        }
+        var contBtn = document.getElementById("continueReadingBtn");
+        if (nextUnread) {
+          contBtn.href = nextUnread.comicHref;
+          contBtn.textContent = (doneCount === 0 ? "📖 开始阅读第 1 卷 →" : "📖 继续读第 " + nextUnread.volNum + " 卷 (" + nextUnread.dayLabel + ") →");
+        } else {
+          contBtn.href = "./day07/index.html";
+          contBtn.textContent = "🏆 全 7 卷已通关！重温 Day 7 →";
+        }
+
+        var shown = VOLUMES.filter(function (v) {
+          if (filter === "unread") { return !isDone(prog, v.key); }
+          if (filter === "done") { return isDone(prog, v.key); }
+          if (filter === "algebra" || filter === "approx" || filter === "ode") { return v.cat === filter; }
+          return true;
+        });
+
+        var grid = document.getElementById("shelfGrid");
+        if (!shown.length) {
+          grid.innerHTML = '<div class="empty-state">当前筛选条件下暂无分卷，请切换筛选或继续探索其他章节。</div>';
+          return;
+        }
+
+        grid.innerHTML = shown.map(function (v) {
+          var done = isDone(prog, v.key);
+          var kwHtml = v.keywords.map(function (k) {
+            return '<span class="kw-pill">' + escapeHtml(k) + '</span>';
+          }).join("");
+
+          return '<article class="volume-card' + (done ? ' is-done' : '') + '" data-vol="' + v.key + '">' +
+            '<a class="cover-stage" href="' + v.comicHref + '" aria-label="打开 ' + v.dayLabel + ' 漫画阅读器">' +
+              '<img class="cover-img" src="' + v.cover + '" alt="CS417 ' + v.dayLabel + ' 漫画封面" data-day-label="' + escapeHtml(v.dayLabel) + '">' +
+              '<span class="vol-ribbon">第 ' + v.volNum + ' 卷 · ' + v.dayLabel + '</span>' +
+              '<span class="done-ribbon">✓ 已读完</span>' +
+            '</a>' +
+            '<div class="volume-body">' +
+              '<div class="vol-tags">' +
+                '<span class="chip-src">' + escapeHtml(v.sourceTag) + '</span>' +
+                '<span class="chip-exam">' + escapeHtml(v.examTag) + '</span>' +
+              '</div>' +
+              '<h2 class="vol-title">' + escapeHtml(v.title) + '</h2>' +
+              '<div class="vol-en">' + escapeHtml(v.en) + '</div>' +
+              '<p class="vol-summary">' + escapeHtml(v.summary) + '</p>' +
+              '<div class="kw-list">' + kwHtml + '</div>' +
+              '<div class="vol-actions">' +
+                '<a class="btn-read" href="' + v.comicHref + '">📖 阅读本卷漫画</a>' +
+                '<a class="btn-lesson" href="' + v.lessonHref + '">🧪 交互课</a>' +
+                '<button type="button" class="btn-check' + (done ? ' checked' : '') + '" data-toggle-key="' + v.key + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="切换 ' + v.dayLabel + ' 漫画已读状态">' +
+                  (done ? '✅ 已读完' : '☐ 标已读') +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>';
+        }).join("");
+
+        var imgs = grid.querySelectorAll(".cover-img");
+        imgs.forEach(function (img) {
+          img.addEventListener("error", function () {
+            var stage = img.parentNode;
+            if (!stage || stage.querySelector(".cover-fallback")) {
+              return;
+            }
+            img.style.display = "none";
+            var fb = document.createElement("div");
+            fb.className = "cover-fallback";
+            fb.innerHTML =
+              '<div class="cover-fallback-vol">' + escapeHtml(img.getAttribute("data-day-label") || "") + '</div>' +
+              '<div class="cover-fallback-sub">哆啦A梦全彩漫画封面预览</div>';
+            stage.insertBefore(fb, stage.firstChild);
+          });
+        });
+
+        var toggleBtns = grid.querySelectorAll("[data-toggle-key]");
+        toggleBtns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var k = btn.getAttribute("data-toggle-key");
+            var current = loadProgress();
+            if (isDone(current, k)) {
+              delete current[k];
+            } else {
+              current[k] = { done: true, updatedAt: Date.now() };
+            }
+            saveProgress(current);
+            render();
+          });
+        });
+      }
+
+      document.getElementById("volFilter").addEventListener("change", render);
+
+      document.getElementById("markAllDoneBtn").addEventListener("click", function () {
+        var next = {};
+        var now = Date.now();
+        VOLUMES.forEach(function (v) {
+          next[v.key] = { done: true, updatedAt: now };
+        });
+        saveProgress(next);
+        render();
+      });
+
+      document.getElementById("resetProgressBtn").addEventListener("click", function () {
+        saveProgress({});
+        document.getElementById("volFilter").value = "all";
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

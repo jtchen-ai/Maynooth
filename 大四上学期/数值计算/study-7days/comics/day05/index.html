@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS417 彩色漫画 · Day 5《哆啦A梦 × 大雄：Chp4 最小二乘法与 QR 正交分解全 18 页》</title>
+  <style>
+    :root {
+      --paper-bg: #fbf7ef;
+      --surface: #ffffff;
+      --surface-soft: #f5efe3;
+      --ink: #1e293b;
+      --ink-muted: #576375;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --teal-soft: #e6f7f5;
+      --teal-border: #7fd4cb;
+      --amber: #b45309;
+      --amber-soft: #fef6e4;
+      --amber-border: #f5c976;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #fca5a5;
+      --border: #e5dccb;
+      --shadow-card: 0 6px 24px rgba(30, 41, 59, 0.08);
+      --shadow-page: 0 12px 32px rgba(30, 41, 59, 0.14);
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top Reading Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: rgba(15, 118, 110, 0.12);
+      z-index: 60;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 5.5%;
+      background: linear-gradient(90deg, #0f766e, #f59e0b);
+      transition: width 0.15s ease-out;
+    }
+
+    /* Sticky Top Navigation & Reader Controls */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 253, 248, 0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 10px rgba(30, 41, 59, 0.04);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .pill-blue {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+
+    .pill-exam {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--teal-soft);
+      border-color: var(--teal-border);
+      color: var(--teal);
+      text-decoration: none;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover { color: var(--teal); }
+
+    .seg-btn.active {
+      background: var(--teal);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+
+    .action-btn {
+      border: 1px solid var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    /* Main Reader Container */
+    .reader-wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 22px 16px 64px;
+    }
+
+    .intro-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--teal);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .intro-banner h1 {
+      margin: 6px 0 6px;
+      font-size: 22px;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .intro-banner p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+
+    /* 4-Chapter Navigation Card */
+    .chapter-nav {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .chapter-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chapter-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .chapter-tab small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .chapter-tab:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .chapter-tab.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    .chapter-tab.active small { color: rgba(255, 255, 255, 0.88); }
+
+    .jump-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .jump-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--paper-bg);
+      border: 1px solid transparent;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .jump-group.active-chapter {
+      border-color: var(--teal-border);
+      background: #f2fbfa;
+    }
+
+    .jump-group-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--teal);
+      min-width: 124px;
+      flex-shrink: 0;
+    }
+
+    .jump-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .jump-pill.exam-pill {
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .jump-pill:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .jump-pill.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    /* Chapter Divider Banner in Scroll Mode */
+    .chapter-divider {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: linear-gradient(90deg, #e6f7f5 0%, #fef6e4 100%);
+      border: 1px solid var(--teal-border);
+      border-left: 5px solid var(--teal);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-top: 4px;
+    }
+
+    .chapter-divider.hidden-divider { display: none; }
+
+    .chapter-divider-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--teal-dark);
+    }
+
+    .chapter-divider-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    /* Flip Mode Navigation Bar */
+    .flip-controls {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .flip-controls.visible { display: flex; }
+
+    .flip-btn {
+      border: 1px solid var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .flip-btn:hover:not(:disabled) {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .flip-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    /* Manga Page Card */
+    .manga-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .manga-page-card {
+      width: 100%;
+      max-width: 820px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 76px;
+    }
+
+    .manga-page-card.hidden-page { display: none; }
+
+    .page-meta {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .page-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .page-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      display: inline-block;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    .manga-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .manga-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: var(--shadow-page);
+      border: 1px solid rgba(30, 41, 59, 0.12);
+      background: #fffdf8;
+      transition: max-height 0.2s ease, width 0.2s ease;
+    }
+
+    body.zoom-fit .manga-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 150px);
+      object-fit: contain;
+    }
+
+    /* Collapsible Verified Exam Formula Card */
+    .exam-card {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 14px;
+      background: var(--paper-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-card summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .exam-card summary::-webkit-details-marker { display: none; }
+
+    .exam-card summary::after {
+      content: "展开 ▾";
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .exam-card[open] summary::after { content: "收起 ▴"; }
+
+    .exam-card[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: var(--teal-soft);
+    }
+
+    .exam-body {
+      padding: 13px 16px 15px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .exam-body p { margin: 0 0 8px; }
+    .exam-body ul { margin: 4px 0 8px; padding-left: 20px; }
+    .exam-body li { margin-bottom: 4px; }
+
+    .formula-line {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+      font-size: 15px;
+      overflow-x: auto;
+    }
+
+    .trap-note {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .trap-note strong { color: var(--danger); }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      background: var(--surface-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.94em;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 820px;
+      margin: 30px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-card);
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--teal);
+      color: #ffffff;
+      border: 1px solid var(--teal);
+    }
+
+    .cta-btn:hover {
+      background: var(--teal-dark);
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    @media (max-width: 720px) {
+      .chapter-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .jump-group-label { min-width: 100%; }
+      .topbar-inner { padding: 8px 12px; }
+      .manga-page-card { padding: 12px; }
+      .intro-banner h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progressFill"></div></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-title">CS417 彩色漫画 · Day 5</span>
+        <span class="pill-badge">Chp4 完整 18 页</span>
+        <span class="pill-badge pill-amber">哆啦A梦 × 大雄</span>
+      </div>
+
+      <div class="controls-row">
+        <a class="nav-link" href="../day04/index.html">← Day 4 漫画</a>
+        <a class="nav-link" href="../index.html">漫画书架</a>
+        <a class="nav-link" href="../day06/index.html">Day 6 漫画 →</a>
+        <a class="nav-link" href="../../index.html">7天总览</a>
+        <a class="nav-link" href="../../lessons/day05-least-squares-qr.html">Day 5 交互实验室</a>
+
+        <div class="seg-group" role="group" aria-label="阅读模式切换">
+          <button type="button" class="seg-btn active" id="modeScrollBtn">条漫连读</button>
+          <button type="button" class="seg-btn" id="modeFlipBtn">翻页模式</button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="画面缩放切换">
+          <button type="button" class="seg-btn active" id="zoomWidthBtn">舒适宽度</button>
+          <button type="button" class="seg-btn" id="zoomFitBtn">适应屏高</button>
+        </div>
+
+        <button type="button" class="action-btn" id="toggleAllCardsBtn">展开全部考点卡</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="reader-wrap">
+    <section class="intro-banner">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <span class="pill-badge">离线高清 3:4 漫画 · 18 页教授深度不压缩</span>
+        <span class="pill-badge pill-blue">完整覆盖 Chp4.pdf 全 82 页课件</span>
+        <span class="pill-badge pill-exam">直击真题：2023-Jan Q3(d) 10分 · 2023-Aut Q3(b) 9分 &amp; Q4(b) 9分</span>
+      </div>
+      <h1>Day 5《哆啦A梦 × 大雄：最小二乘法、数据线性化与 QR 正交分解》</h1>
+      <p>
+        全 18 页严格遵循<strong>【古代/考场困境】→【哆啦A梦掏法宝 + 教授级黑板硬核推导】→【痛点解决 &amp; 现代科技巨变】</strong>三幕叙事，每页仅 4 格清爽大字。全卷矩阵、内积、线性化反解、Gram-Schmidt 与 Householder 分解均经 Python 精确校验并完成 100% 逐页视觉质检；点击每页下方核对卡可展开精确公式与避坑要点。
+      </p>
+    </section>
+
+    <section class="chapter-nav" aria-label="四章快速导航">
+      <div class="chapter-tabs" id="chapterTabs">
+        <button type="button" class="chapter-tab active" data-chapter="1" data-start-page="1">一、正规方程与投影<small>P1 – P5 · Chp4 P1–29</small></button>
+        <button type="button" class="chapter-tab" data-chapter="2" data-start-page="6">二、软饮真题与线性化<small>P6 – P9 · Chp4 P30–35</small></button>
+        <button type="button" class="chapter-tab" data-chapter="3" data-start-page="10">三、病态危机与 GS-QR<small>P10 – P14 · Chp4 P36–62</small></button>
+        <button type="button" class="chapter-tab" data-chapter="4" data-start-page="15">四、Householder 与通关<small>P15 – P18 · Chp4 P63–82</small></button>
+      </div>
+
+      <nav class="jump-groups" id="jumpBar" aria-label="18页快速跳转">
+        <div class="jump-group active-chapter" data-chapter-group="1">
+          <span class="jump-group-label">一、正规方程与投影</span>
+          <button type="button" class="jump-pill active" data-page="1">P1 · 超定系统与 RMSE</button>
+          <button type="button" class="jump-pill" data-page="2">P2 · 正规方程双证</button>
+          <button type="button" class="jump-pill" data-page="3">P3 · 满列秩与 Ex4.3 陷阱</button>
+          <button type="button" class="jump-pill" data-page="4">P4 · 一般基与 1D/2D 样条</button>
+          <button type="button" class="jump-pill exam-pill" data-page="5">P5 · ★2023-Aut Q4(b)</button>
+        </div>
+        <div class="jump-group" data-chapter-group="2">
+          <span class="jump-group-label">二、软饮真题与线性化</span>
+          <button type="button" class="jump-pill exam-pill" data-page="6">P6 · ★2023-Jan Q3(d)上</button>
+          <button type="button" class="jump-pill exam-pill" data-page="7">P7 · ★2023-Jan Q3(d)下</button>
+          <button type="button" class="jump-pill" data-page="8">P8 · 线性化 5 大模型</button>
+          <button type="button" class="jump-pill exam-pill" data-page="9">P9 · ★2023-Aut Q3(b)</button>
+        </div>
+        <div class="jump-group" data-chapter-group="3">
+          <span class="jump-group-label">三、病态危机与 GS-QR</span>
+          <button type="button" class="jump-pill" data-page="10">P10 · κ(AᵀA)=κ(A)² 陷阱</button>
+          <button type="button" class="jump-pill" data-page="11">P11 · Gram-Schmidt 原理</button>
+          <button type="button" class="jump-pill" data-page="12">P12 · Reduced/Full QR 求解</button>
+          <button type="button" class="jump-pill" data-page="13">P13 · Ex 4.12 手算 QR</button>
+          <button type="button" class="jump-pill" data-page="14">P14 · CGS vs 改进 MGS</button>
+        </div>
+        <div class="jump-group" data-chapter-group="4">
+          <span class="jump-group-label">四、Householder 与通关</span>
+          <button type="button" class="jump-pill" data-page="15">P15 · Householder 反射镜</button>
+          <button type="button" class="jump-pill" data-page="16">P16 · Ex 1 与防相消符号</button>
+          <button type="button" class="jump-pill" data-page="17">P17 · 逐列锁零正交三角化</button>
+          <button type="button" class="jump-pill" data-page="18">P18 · Chp4 通关决策地图</button>
+        </div>
+      </nav>
+    </section>
+
+    <div class="flip-controls" id="flipControlsTop" aria-label="顶部翻页导航">
+      <button type="button" class="flip-btn" id="prevPageTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelTop">第 1 / 18 页 · 超定矛盾方程组与最小二乘准则</span>
+        <span class="flip-hint">支持键盘 ← / → / Home / End 快速翻页</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageTop">下一页 →</button>
+    </div>
+
+    <section class="manga-list" id="mangaList">
+      <!-- Chapter 1 Divider -->
+      <div class="chapter-divider" data-chapter-divider="1">
+        <span class="chapter-divider-title">第一章 · 超定系统、正规方程与几何正交投影（P1 – P5）</span>
+        <span class="chapter-divider-sub">对应 Chp4 P01–P29 · 2023-Aut Q4(b) [9分]</span>
+      </div>
+
+      <!-- Page 1 -->
+      <article class="manga-page-card" id="page-1" data-page-index="1" data-chapter="1" data-short-title="超定矛盾方程组与最小二乘准则">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P1 / 18</span>超定矛盾方程组（m &gt; n）与最小二乘准则、RMSE</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P01–06</span>
+            <span class="pill-badge pill-amber">概念奠基</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-01.png" alt="第1页：超定矛盾方程组与最小二乘准则" loading="eager">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P01–06 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp4.pdf P01–P06</span> · 当方程个数多于未知数（<span class="mono">m &gt; n</span>）且观测含噪声时，系统 <span class="mono">Ax = b</span> 通常矛盾（inconsistent，无精确解），强行高次插值会剧烈振荡。</p>
+            <div class="formula-line">
+              残差向量：<strong>r = Ax − b</strong>（直线拟合 <span class="mono">r<sub>i</sub> = c<sub>1</sub> + c<sub>2</sub>t<sub>i</sub> − y<sub>i</sub></span>）<br>
+              最小二乘目标：<strong>min ‖r‖<sub>2</sub><sup>2</sup> = min ∑ r<sub>i</sub><sup>2</sup> = min ‖Ax − b‖<sub>2</sub><sup>2</sup></strong><br>
+              均方根误差：<strong>RMSE = √(SE / m) = ‖r‖<sub>2</sub> / √m</strong>（其中平方误差 <span class="mono">SE = ‖r‖<sub>2</sub><sup>2</sup></span>）
+            </div>
+            <ul>
+              <li><strong>课件 P5 矛盾系统示例：</strong><span class="mono">2x<sub>1</sub> + x<sub>2</sub> = 3, x<sub>1</sub> − x<sub>2</sub> = 5, x<sub>1</sub> + x<sub>2</sub> = 0</span>（3 方程 2 未知数无精确解；正规方程解得 <span class="mono">x = (37/14, −17/7)<sup>T</sup></span>，<span class="mono">‖r‖<sub>2</sub><sup>2</sup> = 1/14</span>）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 2 -->
+      <article class="manga-page-card" id="page-2" data-page-index="2" data-chapter="1" data-short-title="正规方程双证：微积分求导与几何正交投影">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P2 / 18</span>正规方程双证：微积分梯度求零 + 列空间正交投影（Lemma 4.1）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P04–12</span>
+            <span class="pill-badge pill-amber">核心定理双证</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-02.png" alt="第2页：正规方程双证" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P04–12 · Lemma 4.1 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp4.pdf P04, P06, P09–P12</span></p>
+            <div class="formula-line">
+              ① 代数求导证：‖Φc − f‖<sub>2</sub><sup>2</sup> = c<sup>T</sup>Φ<sup>T</sup>Φc − 2c<sup>T</sup>Φ<sup>T</sup>f + f<sup>T</sup>f ⇒ ∂/∂c = 2(Φ<sup>T</sup>Φc − Φ<sup>T</sup>f) = 0 ⇔ <strong>Φ<sup>T</sup>Φc = Φ<sup>T</sup>f</strong><br>
+              ② 几何正交证：<strong>r = b − Ax ⊥ col(A)</strong> ⇔ <strong>A<sup>T</sup>(b − Ax) = 0</strong> ⇔ <strong>A<sup>T</sup>Ax = A<sup>T</sup>b</strong><br>
+              列空间正交投影（Lemma 4.1）：<strong>Proj<sub>A</sub> b = A(A<sup>T</sup>A)<sup>−1</sup>A<sup>T</sup>b = Ax</strong>
+            </div>
+            <div class="trap-note">
+              <strong>考场避坑：</strong>残差 <span class="mono">r = b − Ax</span> 垂直于列空间 <span class="mono">col(A)</span>（即 <span class="mono">A<sup>T</sup>r = 0</span>），绝不是垂直于观测向量 <span class="mono">b</span>（实际 <span class="mono">b<sup>T</sup>r = ‖r‖<sub>2</sub><sup>2</sup> ≠ 0</span>）！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 3 -->
+      <article class="manga-page-card" id="page-3" data-page-index="3" data-chapter="1" data-short-title="满列秩唯一性定理与秩亏奇异陷阱">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P3 / 18</span>满列秩唯一性证明、多项式定理与课件 Ex 4.3 秩亏奇异陷阱</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P07–09, P15–19</span>
+            <span class="pill-badge pill-amber">高频证明与避坑</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-03.png" alt="第3页：满列秩唯一性定理与秩亏奇异陷阱" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P07–09, P15–19 · Ex 4.3 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              唯一性证明：A 满列秩（列线性无关，n ≤ m）⇒ 若 A<sup>T</sup>Ax = 0，则 x<sup>T</sup>A<sup>T</sup>Ax = ‖Ax‖<sub>2</sub><sup>2</sup> = 0 ⇒ Ax = 0 ⇒ x = 0 ⇒ <strong>A<sup>T</sup>A 对称正定可逆</strong>，唯一解 <strong>x = (A<sup>T</sup>A)<sup>−1</sup>A<sup>T</sup>b</strong>
+            </div>
+            <ul>
+              <li><strong>n 次多项式唯一性定理（P18–19）：</strong>若节点至少包含 <span class="mono">n + 1</span> 个互异横坐标 <span class="mono">t<sub>i</sub></span>，因非零 <span class="mono">n</span> 次多项式至多 <span class="mono">n</span> 个根，故 <span class="mono">Φc = 0 ⇒ c = 0</span>，必满列秩。</li>
+              <li><strong>课件 Ex 4.3（P15–16）：</strong>点 <span class="mono">(1, 2), (−1, 1), (1, 3)</span> 仅含 <strong>2 个互异横坐标</strong> <span class="mono">t ∈ {−1, 1}</span>：
+                <br>• 一次直线唯一：<span class="mono">[[3, 1], [1, 3]] c = [6, 4]<sup>T</sup> ⇒ y = 1.75 + 0.75t</span>（<span class="mono">SSE = 0.5, RMSE = 0.4082</span>）。
+                <br>• 二次多项式踩坑：列 <span class="mono">1 = [1, 1, 1]<sup>T</sup></span> 与列 <span class="mono">t<sup>2</sup> = [1, 1, 1]<sup>T</sup></span> 恒相等，<span class="mono">det(Φ<sup>T</sup>Φ) = 0</span> 奇异无唯一解！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 4 -->
+      <article class="manga-page-card" id="page-4" data-page-index="4" data-chapter="1" data-short-title="一般基函数与 1D/2D 三次样条最小二乘">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P4 / 18</span>一般线性基函数模型与 1D/2D 三次样条最小二乘拟合</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P13–14, P20–29, P78</span>
+            <span class="pill-badge pill-amber">广义基函数</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-04.png" alt="第4页：一般基函数与1D/2D三次样条最小二乘" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P20–29, Ex 2 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              一般模型：<strong>y = c<sub>1</sub>φ<sub>1</sub>(x) + c<sub>2</sub>φ<sub>2</sub>(x) + ⋯ + c<sub>n</sub>φ<sub>n</sub>(x)</strong>（只要关于待求系数 c 线性即可！）<br>
+              内积组装：<strong>(Φ<sup>T</sup>Φ)<sub>ij</sub> = ∑ φ<sub>i</sub>(x<sub>k</sub>)φ<sub>j</sub>(x<sub>k</sub>) = (φ<sub>i</sub>, φ<sub>j</sub>)</strong>，&nbsp;<strong>(Φ<sup>T</sup>f)<sub>i</sub> = ∑ φ<sub>i</sub>(x<sub>k</sub>)y<sub>k</sub> = (φ<sub>i</sub>, f)</strong>
+            </div>
+            <ul>
+              <li><strong>1D / 2D 三次样条拟合（P24–29）：</strong>1D 基满足 <span class="mono">φ<sub>i</sub>(x<sub>j</sub>) = δ<sub>ij</sub></span>；2D 曲面基 <span class="mono">f(x, y) = ∑ c<sub>i,j</sub> φ<sub>i</sub>(x)ψ<sub>j</sub>(y)</span>。</li>
+              <li><strong>课件 P23 提速技巧：</strong><span class="mono">Φ<sup>T</sup>Φ</span> 对称正定，大规模拟合可用 <strong>共轭梯度法（Conjugate Gradient, CG）</strong>高效求解。</li>
+              <li><strong>课件 P78 Ex 2：</strong><span class="mono">y = a + bx<sup>2</sup></span> 取基 <span class="mono">{1, x<sup>2</sup>}</span> 直接线性最小二乘，解得 <span class="mono">a ≈ 0.9726, b ≈ 0.0500</span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 5 -->
+      <article class="manga-page-card" id="page-5" data-page-index="5" data-chapter="1" data-short-title="真题实战1：2023-Aut Q4(b) 向量子空间投影">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P5 / 18</span>真题实战 1：2023-Autumn Q4(b) 向量子空间正交投影（9 分全解）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">真题：2023-Aut Q4(b) · 9分</span>
+            <span class="pill-badge pill-blue">Chp4 P09–12</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-05.png" alt="第5页：2023-Aut Q4(b)向量子空间投影真题" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2023-Aut Q4(b) [9分] · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong>已知 <span class="mono">v<sub>1</sub> = [1, 1, 0]<sup>T</sup>, v<sub>2</sub> = [0, 1, −1]<sup>T</sup>, x = [1, 2, 1]<sup>T</sup></span>，求 <span class="mono">c<sub>1</sub>, c<sub>2</sub></span> 最小化 <span class="mono">|x − (c<sub>1</sub>v<sub>1</sub> + c<sub>2</sub>v<sub>2</sub>)|<sup>2</sup></span>。</p>
+            <div class="formula-line">
+              令 A = [v<sub>1</sub>, v<sub>2</sub>]，列正规方程 A<sup>T</sup>Ac = A<sup>T</sup>x：<br>
+              <strong>[[2, 1], [1, 2]] [c<sub>1</sub>, c<sub>2</sub>]<sup>T</sup> = [3, 1]<sup>T</sup></strong> （det = 4 − 1 = 3）<br>
+              解得：<strong>c<sub>1</sub> = 5/3</strong>，&nbsp;<strong>c<sub>2</sub> = −1/3</strong>
+            </div>
+            <ul>
+              <li><strong>考场 10 秒正交验算：</strong>投影 <span class="mono">Ac = [5/3, 4/3, 1/3]<sup>T</sup></span>，残差 <span class="mono">r = x − Ac = [−2/3, 2/3, 2/3]<sup>T</sup></span>；检验内积 <span class="mono">v<sub>1</sub><sup>T</sup>r = −2/3 + 2/3 + 0 = 0</span>，<span class="mono">v<sub>2</sub><sup>T</sup>r = 0 + 2/3 − 2/3 = 0</span> ✓，最小距离平方 <span class="mono">‖r‖<sub>2</sub><sup>2</sup> = 4/3</span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 2 Divider -->
+      <div class="chapter-divider" data-chapter-divider="2">
+        <span class="chapter-divider-title">第二章 · 商业真题与非线性数据线性化（P6 – P9）</span>
+        <span class="chapter-divider-sub">对应 Chp4 P30–P35, P79 · 2023-Jan Q3(d) [10分] &amp; 2023-Aut Q3(b) [9分]</span>
+      </div>
+
+      <!-- Page 6 -->
+      <article class="manga-page-card" id="page-6" data-page-index="6" data-chapter="2" data-short-title="2023-Jan Q3(d)(i) 软饮需求列正规方程">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P6 / 18</span>真题实战 2 (上)：2023-Jan Q3(d)(i) 4 城市软饮需求列正规方程</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">真题：2023-Jan Q3(d) · 10分</span>
+            <span class="pill-badge pill-blue">Chp4 P03–06</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-06.png" alt="第6页：2023-Jan Q3(d)上软饮需求列方程" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2023-Jan Q3(d)(i) · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>4 城市数据 <span class="mono">(P, S)</span>：</strong><span class="mono">(0.59, 3980), (0.80, 2200), (0.95, 1850), (0.45, 6100)</span>，拟合直线 <span class="mono">S = c<sub>1</sub> + c<sub>2</sub>P</span>。</p>
+            <ul>
+              <li><span class="mono">∑ 1 = 4</span>，&nbsp;<span class="mono">∑ P<sub>i</sub> = 0.59 + 0.80 + 0.95 + 0.45 = <strong>2.79</strong></span></li>
+              <li><span class="mono">∑ P<sub>i</sub><sup>2</sup> = 0.3481 + 0.6400 + 0.9025 + 0.2025 = <strong>2.0931</strong></span></li>
+              <li><span class="mono">∑ S<sub>i</sub> = 3980 + 2200 + 1850 + 6100 = <strong>14130</strong></span></li>
+              <li><span class="mono">∑ P<sub>i</sub>S<sub>i</sub> = 2348.2 + 1760 + 1757.5 + 2745 = <strong>8610.7</strong></span></li>
+            </ul>
+            <div class="formula-line">
+              正规方程 Φ<sup>T</sup>Φc = Φ<sup>T</sup>f：<strong>[[4, 2.79], [2.79, 2.0931]] [c<sub>1</sub>, c<sub>2</sub>]<sup>T</sup> = [14130, 8610.7]<sup>T</sup></strong>
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 7 -->
+      <article class="manga-page-card" id="page-7" data-page-index="7" data-chapter="2" data-short-title="2023-Jan Q3(d)(ii) 解需求曲线与 RMSE 验算">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P7 / 18</span>真题实战 2 (下)：解 2×2 正规方程、求 RMSE 与残差正交验算</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">真题：2023-Jan Q3(d) · 10分</span>
+            <span class="pill-badge pill-blue">Cramer 求解 &amp; RMSE</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-07.png" alt="第7页：2023-Jan Q3(d)下解需求曲线与RMSE验算" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2023-Jan Q3(d)(ii) · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              det(Φ<sup>T</sup>Φ) = 4 × 2.0931 − 2.79<sup>2</sup> = 8.3724 − 7.7841 = <strong>0.5883</strong><br>
+              <strong>c<sub>1</sub></strong> = (2.0931 × 14130 − 2.79 × 8610.7) / 0.5883 = 5551.65 / 0.5883 ≈ <strong>9436.77</strong><br>
+              <strong>c<sub>2</sub></strong> = (4 × 8610.7 − 2.79 × 14130) / 0.5883 = −4979.90 / 0.5883 ≈ <strong>−8464.90</strong><br>
+              最终需求直线：<strong>S = 9436.77 − 8464.90 P</strong> &nbsp;|&nbsp; <strong>RMSE = √(860087.54 / 4) ≈ 463.70</strong>
+            </div>
+            <ul>
+              <li><strong>正交自检：</strong>残差 <span class="mono">r = [462.48, 464.85, −454.89, −472.44]<sup>T</sup></span>，满足 <span class="mono">∑ r<sub>i</sub> = 0</span> 且 <span class="mono">∑ P<sub>i</sub>r<sub>i</sub> = 0</span> ✓，斜率为负完全符合“价格上升销量下降”的经济规律。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 8 -->
+      <article class="manga-page-card" id="page-8" data-page-index="8" data-chapter="2" data-short-title="非线性数据线性化：五大经典模型全家桶">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P8 / 18</span>非线性数据线性化（Data Linearization）：五大经典模型全家桶</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P30–35, P79</span>
+            <span class="pill-badge pill-amber">全 5 种模型速查</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-08.png" alt="第8页：非线性数据线性化五大经典模型" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4.2.2 全 5 种线性化模型 · 展开查看）</summary>
+          <div class="exam-body">
+            <ul>
+              <li><strong>① 指数模型：</strong><span class="mono">y = c<sub>1</sub>e<sup>c<sub>2</sub>t</sup></span> → <span class="mono">ln y = k + c<sub>2</sub>t</span>，反解 <span class="mono">c<sub>1</sub> = e<sup>k</sup></span>（课件 P32 例题：<span class="mono">a ≈ 84.8528, b ≈ −0.5257</span>）。</li>
+              <li><strong>② 幂律模型：</strong><span class="mono">y = c<sub>1</sub>t<sup>c<sub>2</sub></sup></span> → <span class="mono">ln y = k + c<sub>2</sub> ln t</span>，反解 <span class="mono">c<sub>1</sub> = e<sup>k</sup></span>。</li>
+              <li><strong>③ 药物浓度模型：</strong><span class="mono">y = c<sub>1</sub> t e<sup>c<sub>2</sub>t</sup></span> → <span class="mono">ln y − ln t = k + c<sub>2</sub>t</span>，反解 <span class="mono">c<sub>1</sub> = e<sup>k</sup></span>。</li>
+              <li><strong>④ 倒数模型（课件 Ex 3）：</strong><span class="mono">y = 1 / (a + bx)</span> → <span class="mono">1/y = a + bx</span>，直接得 <span class="mono">a, b</span>。</li>
+              <li><strong>⑤ 对数分式（2023-Aut Q3b）：</strong><span class="mono">y = ln(a / (bx + 1))</span> → <span class="mono">e<sup>−y</sup> = 1/a + (b/a)x = c<sub>0</sub> + c<sub>1</sub>x</span>，反解 <strong><span class="mono">a = 1/c<sub>0</sub>, b = c<sub>1</sub>/c<sub>0</sub></span></strong>。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>本质提醒：</strong>线性化最小化的是变换后空间残差 <span class="mono">‖z − ẑ‖<sub>2</sub><sup>2</sup></span> 而非原始空间 <span class="mono">‖y − ŷ‖<sub>2</sub><sup>2</sup></span>，且求完线性参数后<strong>必须反解原参数</strong>！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 9 -->
+      <article class="manga-page-card" id="page-9" data-page-index="9" data-chapter="2" data-short-title="真题实战3：2023-Aut Q3(b) 对数分式线性化">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P9 / 18</span>真题实战 3：2023-Autumn Q3(b) 对数分式线性化与反解防坑（9 分全解）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-exam">真题：2023-Aut Q3(b) · 9分</span>
+            <span class="pill-badge pill-blue">Chp4.2.2</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-09.png" alt="第9页：2023-Aut Q3(b)对数分式线性化真题" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（2023-Aut Q3(b) [9分] · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong>线性化拟合 <span class="mono">y = ln(a / (bx + 1))</span> 到 <span class="mono">(−2, ln(1/2)), (0, ln(1/3)), (1, ln(1/4))</span>，保留 4 位小数。</p>
+            <div class="formula-line">
+              ① 线性化：e<sup>y</sup> = a/(bx+1) ⇒ <strong>z = e<sup>−y</sup> = (1/a) + (b/a)x = c<sub>0</sub> + c<sub>1</sub>x</strong><br>
+              ② 变换数据：<span class="mono">e<sup>−ln(1/k)</sup> = k</span> ⇒ <strong>(x, z) = (−2, 2), (0, 3), (1, 4)</strong><br>
+              ③ 正规方程：<strong>[[3, −1], [−1, 5]] [c<sub>0</sub>, c<sub>1</sub>]<sup>T</sup> = [9, 0]<sup>T</sup></strong> (det = 14) ⇒ <strong>c<sub>0</sub> = 45/14, c<sub>1</sub> = 9/14</strong><br>
+              ④ 必做反解：<strong>a = 1/c<sub>0</sub> = 14/45 ≈ 0.3111</strong>，&nbsp;<strong>b = c<sub>1</sub>/c<sub>0</sub> = 1/5 = 0.2000</strong>
+            </div>
+            <div class="trap-note">
+              <strong>考场高频扣分点：</strong>① 把 <span class="mono">c<sub>0</sub>, c<sub>1</sub></span> 当成最终答案忘记反解；② 把 <span class="mono">b = c<sub>1</sub> / c<sub>0</sub></span> 误写颠倒成 <span class="mono">c<sub>0</sub> / c<sub>1</sub> = 5</span>；③ 忘记按题干要求保留 4 位小数（<span class="mono">0.3111, 0.2000</span>）。
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 3 Divider -->
+      <div class="chapter-divider" data-chapter-divider="3">
+        <span class="chapter-divider-title">第三章 · 条件数平方危机与 Gram-Schmidt QR 分解（P10 – P14）</span>
+        <span class="chapter-divider-sub">对应 Chp4 P36–P62 · Chp4.3.1 – 4.3.2</span>
+      </div>
+
+      <!-- Page 10 -->
+      <article class="manga-page-card" id="page-10" data-page-index="10" data-chapter="3" data-short-title="条件数平方灾难 κ(AᵀA) = κ(A)²">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P10 / 18</span>正规方程的致命陷阱：条件数平方灾难 κ₂(AᵀA) = [κ₂(A)]²</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P36</span>
+            <span class="pill-badge pill-amber">QR 分解动机</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-10.png" alt="第10页：条件数平方灾难" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P36 · 数值稳定性 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              条件数平方规律：<strong>κ<sub>2</sub>(A<sup>T</sup>A) = [κ<sub>2</sub>(A)]<sup>2</sup></strong>
+            </div>
+            <ul>
+              <li><strong>经典病态反例（已 Python 校验）：</strong>取 <span class="mono">A = [[1, 1], [10<sup>−4</sup>, 0], [0, 10<sup>−4</sup>]]</span>，则 <span class="mono">κ<sub>2</sub>(A) ≈ 1.41 × 10<sup>4</sup></span>；但显式相乘得 <span class="mono">A<sup>T</sup>A = [[1 + 10<sup>−8</sup>, 1], [1, 1 + 10<sup>−8</sup>]]</span>，条件数飙升至 <strong><span class="mono">κ<sub>2</sub>(A<sup>T</sup>A) ≈ 2.00 × 10<sup>8</sup></span></strong>！</li>
+              <li><strong>精度雪崩：</strong>在 8 位十进制浮点下，<span class="mono">1 + 10<sup>−8</sup></span> 直接舍入为 <span class="mono">1</span>，使原本满列秩的 <span class="mono">A</span> 对应的 <span class="mono">A<sup>T</sup>A</span> 变成奇异矩阵，直接损失一半有效数字！因此必须采用 <strong>QR 正交分解</strong>绕开 <span class="mono">A<sup>T</sup>A</span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 11 -->
+      <article class="manga-page-card" id="page-11" data-page-index="11" data-chapter="3" data-short-title="Gram-Schmidt 正交化原理">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P11 / 18</span>Gram-Schmidt 正交化：投影减去法打造标准正交基</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P37–45</span>
+            <span class="pill-badge pill-amber">正交化核心算法</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-11.png" alt="第11页：Gram-Schmidt正交化原理" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P37–45 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              单位向量投影（‖u‖<sub>2</sub> = 1）：<strong>Proj<sub>u</sub> v = (u<sup>T</sup>v)u = uu<sup>T</sup>v</strong><br>
+              第 j 列正交化：<strong>r<sub>ij</sub> = q<sub>i</sub><sup>T</sup>A<sub>j</sub></strong> (i &lt; j)，&nbsp;<strong>y<sub>j</sub> = A<sub>j</sub> − ∑<sub>i=1</sub><sup>j−1</sup> r<sub>ij</sub>q<sub>i</sub></strong>，&nbsp;<strong>r<sub>jj</sub> = ‖y<sub>j</sub>‖<sub>2</sub></strong>，&nbsp;<strong>q<sub>j</sub> = y<sub>j</sub> / r<sub>jj</sub></strong>
+            </div>
+            <ul>
+              <li><strong>子空间不变性：</strong>每一步均满足 <span class="mono">span{A<sub>1</sub>, …, A<sub>k</sub>} = span{q<sub>1</sub>, …, q<sub>k</sub>}</span>，且 <span class="mono">A<sub>j</sub> = r<sub>1j</sub>q<sub>1</sub> + ⋯ + r<sub>jj</sub>q<sub>j</sub></span>，直接写出上三角矩阵 <span class="mono">R̂</span>！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 12 -->
+      <article class="manga-page-card" id="page-12" data-page-index="12" data-chapter="3" data-short-title="Reduced vs Full QR 与正交保长解最小二乘">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P12 / 18</span>Reduced QR vs Full QR 与正交矩阵保长性解最小二乘</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P46–48, P53–57</span>
+            <span class="pill-badge pill-amber">Lemma 4.2 · 必考公式</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-12.png" alt="第12页：Reduced vs Full QR与正交保长解最小二乘" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P46–48, P53–57 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              正交方阵定义（Def 4.1）：<strong>Q<sup>T</sup>Q = QQ<sup>T</sup> = I</strong> &nbsp;|&nbsp; Lemma 4.2 保长性：<strong>‖Qx‖<sub>2</sub> = ‖x‖<sub>2</sub></strong><br>
+              最小二乘等价化简：min ‖Ax − b‖<sub>2</sub> = min ‖Rx − Q<sup>T</sup>b‖<sub>2</sub> &nbsp;⇔&nbsp; <strong>R̂x = Q̂<sup>T</sup>b</strong>
+            </div>
+            <ul>
+              <li><strong>Reduced QR（<span class="mono">A = Q̂R̂</span>）：</strong><span class="mono">Q̂ ∈ ℝ<sup>m×n</sup></span> 列标准正交，<span class="mono">R̂ ∈ ℝ<sup>n×n</sup></span> 上三角；解最小二乘只需 <strong>Reduced QR</strong>！</li>
+              <li><strong>Full QR（<span class="mono">A = QR</span>）：</strong>补齐 <span class="mono">m − n</span> 个线性无关向量正交化得到方阵 <span class="mono">Q ∈ ℝ<sup>m×m</sup></span>，<span class="mono">R</span> 底部补 <span class="mono">m − n</span> 行零。记 <span class="mono">Q<sup>T</sup>b = (d̂, d̃)<sup>T</sup></span>，最小残差范数恰好为 <strong><span class="mono">‖r‖<sub>2</sub> = ‖d̃‖<sub>2</sub></span></strong>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 13 -->
+      <article class="manga-page-card" id="page-13" data-page-index="13" data-chapter="3" data-short-title="课件 Ex 4.12：手算 Reduced 与 Full QR">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P13 / 18</span>课件经典例题 Ex 4.12：手算 Reduced QR 与 Full QR 全过程</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P49–52</span>
+            <span class="pill-badge pill-amber">经典满分手算</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-13.png" alt="第13页：课件例题Ex 4.12手算Reduced与Full QR" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P49–52 · Ex 4.12 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>矩阵：</strong><span class="mono">A = [A<sub>1</sub>, A<sub>2</sub>]</span>，其中 <span class="mono">A<sub>1</sub> = (1, 2, 2)<sup>T</sup>, A<sub>2</sub> = (−4, 3, 2)<sup>T</sup></span>。</p>
+            <div class="formula-line">
+              ① r<sub>11</sub> = √(1 + 4 + 4) = <strong>3</strong> ⇒ <strong>q<sub>1</sub> = (1/3, 2/3, 2/3)<sup>T</sup></strong><br>
+              ② r<sub>12</sub> = q<sub>1</sub><sup>T</sup>A<sub>2</sub> = (−4 + 6 + 4)/3 = <strong>2</strong>，&nbsp;y<sub>2</sub> = A<sub>2</sub> − 2q<sub>1</sub> = (−14/3, 5/3, 2/3)<sup>T</sup><br>
+              &nbsp;&nbsp;&nbsp;r<sub>22</sub> = √((196 + 25 + 4)/9) = 15/3 = <strong>5</strong> ⇒ <strong>q<sub>2</sub> = (−14/15, 1/3, 2/15)<sup>T</sup></strong><br>
+              Reduced QR：<strong>Q̂ = [q<sub>1</sub>, q<sub>2</sub>]</strong>，&nbsp;<strong>R̂ = [[3, 2], [0, 5]]</strong>
+            </div>
+            <ul>
+              <li><strong>Full QR 补列（P52）：</strong>取无关向量 <span class="mono">A<sub>3</sub> = (1, 0, 0)<sup>T</sup></span>，减去 <span class="mono">(1/3)q<sub>1</sub></span> 和 <span class="mono">(−14/15)q<sub>2</sub></span> 得 <span class="mono">y<sub>3</sub> = (4/225, 4/45, −22/225)<sup>T</sup></span>（<span class="mono">‖y<sub>3</sub>‖<sub>2</sub> = 2/15</span>），归一化得 <strong><span class="mono">q<sub>3</sub> = (2/15, 2/3, −11/15)<sup>T</sup></span></strong>，<span class="mono">R</span> 底部补一行 <span class="mono">[0, 0]</span>。验证：<span class="mono">q<sub>i</sub><sup>T</sup>q<sub>j</sub> = δ<sub>ij</sub></span> ✓。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 14 -->
+      <article class="manga-page-card" id="page-14" data-page-index="14" data-chapter="3" data-short-title="Classical vs Modified Gram-Schmidt 浮点升级">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P14 / 18</span>Classical vs Modified Gram-Schmidt（MGS）浮点稳定性升级</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P58–62, P80</span>
+            <span class="pill-badge pill-amber">数值稳定性核心对比</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-14.png" alt="第14页：Classical vs Modified Gram-Schmidt" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P58–62 · HW4.2 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              古典 CGS：r<sub>ij</sub> = q<sub>i</sub><sup>T</sup><strong>A<sub>j</sub></strong>（始终用原始列），y = A<sub>j</sub> − ∑ r<sub>ij</sub>q<sub>i</sub><br>
+              改进 MGS：y ← A<sub>j</sub>；内循环对 i = 1..j−1：<strong>r<sub>ij</sub> = q<sub>i</sub><sup>T</sup>y</strong>，<strong>y ← y − r<sub>ij</sub>q<sub>i</sub></strong>（实时洗去舍入漂移！）
+            </div>
+            <ul>
+              <li><strong>核心考论：</strong>精确算术下 <strong>CGS ≡ MGS</strong> 完全等价；有限浮点算术下 <strong>MGS 的正交精度显著优于 CGS</strong>。</li>
+              <li><strong>课件 HW4.2 / Ex 4（P62 &amp; P80）校验参考：</strong><span class="mono">A = [[4, 8, 1], [0, 2, −2], [3, 6, 7]]</span> ⇒ <span class="mono">Q = [[0.8, 0, −0.6], [0, 1, 0], [0.6, 0, 0.8]]</span>，<span class="mono">R = [[5, 10, 5], [0, 2, −2], [0, 0, 5]]</span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 4 Divider -->
+      <div class="chapter-divider" data-chapter-divider="4">
+        <span class="chapter-divider-title">第四章 · Householder 镜面反射与 Chp4 考前总决战（P15 – P18）</span>
+        <span class="chapter-divider-sub">对应 Chp4 P63–P82 · Chp4.3.3 &amp; Summary</span>
+      </div>
+
+      <!-- Page 15 -->
+      <article class="manga-page-card" id="page-15" data-page-index="15" data-chapter="4" data-short-title="Householder 反射矩阵几何与定理 4.4">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P15 / 18</span>Householder 反射矩阵：几何镜面直觉与核心性质（Lemma 4.3 &amp; Theorem 4.4）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P63–69</span>
+            <span class="pill-badge pill-amber">Theorem 4.4</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-15.png" alt="第15页：Householder反射矩阵原理" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P66–69 · Theorem 4.4 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              前提（Lemma 4.3）：‖x‖<sub>2</sub> = ‖w‖<sub>2</sub> ⇒ <strong>(w − x) ⊥ (w + x)</strong><br>
+              法向量与投影阵：v = w − x（或 x − w），<strong>P = vv<sup>T</sup> / (v<sup>T</sup>v)</strong>（满足 P<sup>T</sup> = P, P<sup>2</sup> = P）<br>
+              Householder 反射阵（Theorem 4.4）：<strong>H = I − 2P = I − 2 vv<sup>T</sup> / (v<sup>T</sup>v)</strong> ⇒ <strong>Hx = w</strong>
+            </div>
+            <ul>
+              <li><strong>黄金性质：</strong><span class="mono">H</span> 既<strong>对称</strong>（<span class="mono">H<sup>T</sup> = H</span>）又<strong>正交自逆</strong>（<span class="mono">H<sup>−1</sup> = H, H<sup>2</sup> = I</span>）；几何上即把 <span class="mono">x</span> 沿垂直于 <span class="mono">v</span> 的超平面做镜面反射得到 <span class="mono">w</span>。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 16 -->
+      <article class="manga-page-card" id="page-16" data-page-index="16" data-chapter="4" data-short-title="Householder 例题 Ex 1 与防相消符号法则">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P16 / 18</span>课件必考例题 Ex 1（HW4.2）手算 Householder 矩阵与防相消符号法则</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P71–72, P76–77</span>
+            <span class="pill-badge pill-amber">手算原题 + 防相消</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-16.png" alt="第16页：Householder例题Ex 1与防相消符号法则" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P76–77 · Ex 1 / HW4.2 · 展开查看）</summary>
+          <div class="exam-body">
+            <p><strong>题目：</strong>构造 Householder 矩阵 <span class="mono">H</span> 使 <span class="mono">H(3, 0, 4)<sup>T</sup> = (0, 5, 0)<sup>T</sup></span>。</p>
+            <div class="formula-line">
+              ① 验长：‖x‖<sub>2</sub> = √(3<sup>2</sup> + 0<sup>2</sup> + 4<sup>2</sup>) = 5 = ‖w‖<sub>2</sub> ✓<br>
+              ② 法向量：<strong>v = w − x = (−3, 5, −4)<sup>T</sup></strong>，&nbsp;<strong>v<sup>T</sup>v = 9 + 25 + 16 = 50</strong><br>
+              ③ 反射阵：<strong>H = I − (1/25) vv<sup>T</sup> = (1/25) [[16, 15, −12], [15, 0, 20], [−12, 20, 9]]</strong><br>
+              ④ 验算：Hx = (1/25)(48 − 48, 45 + 80, −36 + 36)<sup>T</sup> = (0, 5, 0)<sup>T</sup> = w ✓
+            </div>
+            <div class="trap-note">
+              <strong>防相消符号法则（重要数值细节）：</strong>做 QR 消元将 <span class="mono">x</span> 反射至 <span class="mono">w = ±‖x‖<sub>2</sub>e<sub>1</sub></span> 时，应取 <strong><span class="mono">w = −sign(x<sub>1</sub>)‖x‖<sub>2</sub>e<sub>1</sub></span></strong>，使 <span class="mono">v<sub>1</sub> = x<sub>1</sub> − w<sub>1</sub></span> 同号相加，彻底避免 <span class="mono">x<sub>1</sub> ≈ ‖x‖<sub>2</sub></span> 时的灾难性相消！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 17 -->
+      <article class="manga-page-card" id="page-17" data-page-index="17" data-chapter="4" data-short-title="Householder 逐列正交三角化">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P17 / 18</span>Householder 逐列正交三角化：分块锁零构造完整 QR</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P70–75</span>
+            <span class="pill-badge pill-amber">完整三角化实战</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-17.png" alt="第17页：Householder逐列正交三角化" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 P70–75 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              第 i 步分块反射阵：<strong>H<sub>i</sub> = diag(I<sub>i−1</sub>, Ĥ<sub>i</sub>)</strong>（左上单位阵锁死前 i − 1 列已有零元）<br>
+              总分解：H<sub>n</sub>⋯H<sub>2</sub>H<sub>1</sub>A = R ⇒ <strong>A = (H<sub>1</sub>H<sub>2</sub>⋯H<sub>n</sub>) R = QR</strong>
+            </div>
+            <ul>
+              <li><strong>完整 3×2 矩阵三角化演示（Python 精确校验）：</strong>
+                <br>• 原矩阵 <span class="mono">A = [[1, −4], [2, 3], [2, 2]]</span>
+                <br>• Step 1（<span class="mono">v<sub>1</sub> = (−2, 2, 2)<sup>T</sup>, H<sub>1</sub> = (1/3)[[1,2,2],[2,1,−2],[2,−2,1]]</span>）⇒ <span class="mono">H<sub>1</sub>A = [[3, 2], [0, −3], [0, −4]]</span>
+                <br>• Step 2（对右下 <span class="mono">(−3, −4)<sup>T</sup></span> 构造 <span class="mono">Ĥ<sub>2</sub> = (1/5)[[−3,−4],[−4,3]]</span>）⇒ <span class="mono">H<sub>2</sub>H<sub>1</sub>A = [[3, 2], [0, 5], [0, 0]] = R</span>！</li>
+            </ul>
+            <div class="trap-note">
+              <strong>概念微坑：</strong>每个单独的 <span class="mono">H<sub>i</sub></span> 既正交又对称，但它们的乘积 <strong><span class="mono">Q = H<sub>1</sub>H<sub>2</sub>⋯H<sub>n</sub></span> 一定正交，却不一定对称</strong>（课件 P75 笔误写了 symmetric orthogonal，务必牢记正交矩阵乘积只保证正交性！）。
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 18 -->
+      <article class="manga-page-card" id="page-18" data-page-index="18" data-chapter="4" data-short-title="Chp4 最小二乘与 QR 终极通关地图">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P18 / 18</span>Chp4 最小二乘与 QR 终极通关地图 + 考场避坑总表</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp4 P81–82</span>
+            <span class="pill-badge pill-amber">完结总复习</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-18.png" alt="第18页：Chp4最小二乘与QR终极通关地图" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡（Chp4 全章 4 步考场决策树 · 展开查看）</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              ① 线性拟合 / 投影题 → 列 <strong>Φ<sup>T</sup>Φc = Φ<sup>T</sup>f</strong>（查满列秩 + 验 <strong>A<sup>T</sup>r = 0</strong>）<br>
+              ② 非线性曲线题 → <strong>ln / e<sup>−y</sup> / 1/y</strong> 拉直求解 → <strong>必反解原参数 a, b！</strong><br>
+              ③ 病态高精度题 → 避开 <strong>κ(A<sup>T</sup>A) = κ(A)<sup>2</sup></strong> → 用 QR 解 <strong>R̂x = Q̂<sup>T</sup>b</strong>（‖r‖<sub>2</sub> = ‖d̃‖<sub>2</sub>）<br>
+              ④ 求 QR 两大武器 → <strong>Gram-Schmidt (MGS 更稳)</strong> vs <strong>Householder (H = I − 2vv<sup>T</sup>/v<sup>T</sup>v)</strong>
+            </div>
+            <ul>
+              <li><strong>三大闭卷口诀：</strong>① 互异点数 ≥ n + 1 判多项式满秩；② 线性化算完绝不忘反解；③ Householder 消元选 <span class="mono">w = −sign(x<sub>1</sub>)‖x‖<sub>2</sub>e<sub>1</sub></span> 防相消。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <div class="flip-controls" id="flipControlsBottom" aria-label="底部翻页导航" style="margin-top:18px;">
+      <button type="button" class="flip-btn" id="prevPageBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelBottom">第 1 / 18 页 · 超定矛盾方程组与最小二乘准则</span>
+        <span class="flip-hint">支持键盘 ← / → / Home / End 快速翻页</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div>
+        <strong>CS417 彩色漫画 · Day 5 完结！</strong>
+        <div style="font-size:13px;color:var(--ink-muted);">下一步建议前往 Day 5 交互实验室亲手拖动残差正方形，或继续阅读 Day 6 漫画。</div>
+      </div>
+      <div class="footer-actions">
+        <a class="nav-link" href="../day04/index.html">← Day 4 漫画</a>
+        <a class="nav-link" href="../index.html">返回漫画书架</a>
+        <a class="nav-link" href="../../lessons/day05-least-squares-qr.html">Day 5 交互实验室</a>
+        <a class="cta-btn" href="../day06/index.html">进入 Day 6 漫画 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const cards = Array.from(document.querySelectorAll(".manga-page-card"));
+      const dividers = Array.from(document.querySelectorAll(".chapter-divider"));
+      const chapterTabs = Array.from(document.querySelectorAll(".chapter-tab"));
+      const jumpGroups = Array.from(document.querySelectorAll(".jump-group"));
+      const jumpPills = Array.from(document.querySelectorAll(".jump-pill"));
+      const examCards = Array.from(document.querySelectorAll(".exam-card"));
+      const progressFill = document.getElementById("progressFill");
+      const modeScrollBtn = document.getElementById("modeScrollBtn");
+      const modeFlipBtn = document.getElementById("modeFlipBtn");
+      const zoomWidthBtn = document.getElementById("zoomWidthBtn");
+      const zoomFitBtn = document.getElementById("zoomFitBtn");
+      const toggleAllCardsBtn = document.getElementById("toggleAllCardsBtn");
+      const flipControlsTop = document.getElementById("flipControlsTop");
+      const flipControlsBottom = document.getElementById("flipControlsBottom");
+      const prevTop = document.getElementById("prevPageTop");
+      const nextTop = document.getElementById("nextPageTop");
+      const prevBottom = document.getElementById("prevPageBottom");
+      const nextBottom = document.getElementById("nextPageBottom");
+      const labelTop = document.getElementById("flipLabelTop");
+      const labelBottom = document.getElementById("flipLabelBottom");
+
+      const totalPages = cards.length;
+      let mode = "scroll";
+      let currentPage = 1;
+      let allExpanded = false;
+
+      function getChapterForPage(pageNum) {
+        const card = cards[pageNum - 1];
+        return card ? Number(card.getAttribute("data-chapter")) : 1;
+      }
+
+      function updateProgress(pageNum) {
+        if (!progressFill) return;
+        const pct = Math.max(5, Math.min(100, (pageNum / totalPages) * 100));
+        progressFill.style.width = pct.toFixed(1) + "%";
+      }
+
+      function updateNavigationState(pageNum) {
+        const ch = getChapterForPage(pageNum);
+        jumpPills.forEach(function (pill) {
+          const p = Number(pill.getAttribute("data-page"));
+          pill.classList.toggle("active", p === pageNum);
+        });
+        chapterTabs.forEach(function (tab) {
+          const tabCh = Number(tab.getAttribute("data-chapter"));
+          tab.classList.toggle("active", tabCh === ch);
+        });
+        jumpGroups.forEach(function (group) {
+          const grpCh = Number(group.getAttribute("data-chapter-group"));
+          group.classList.toggle("active-chapter", grpCh === ch);
+        });
+        updateProgress(pageNum);
+      }
+
+      function renderView(scrollToTop) {
+        modeScrollBtn.classList.toggle("active", mode === "scroll");
+        modeFlipBtn.classList.toggle("active", mode === "flip");
+        flipControlsTop.classList.toggle("visible", mode === "flip");
+        flipControlsBottom.classList.toggle("visible", mode === "flip");
+
+        if (mode === "scroll") {
+          cards.forEach(function (card) {
+            card.classList.remove("hidden-page");
+          });
+          dividers.forEach(function (div) {
+            div.classList.remove("hidden-divider");
+          });
+        } else {
+          cards.forEach(function (card, idx) {
+            card.classList.toggle("hidden-page", idx + 1 !== currentPage);
+          });
+          dividers.forEach(function (div) {
+            div.classList.add("hidden-divider");
+          });
+          const activeCard = cards[currentPage - 1];
+          const shortTitle = activeCard ? activeCard.getAttribute("data-short-title") : "";
+          const statusText = "第 " + currentPage + " / " + totalPages + " 页 · " + shortTitle;
+          labelTop.textContent = statusText;
+          labelBottom.textContent = statusText;
+
+          const isFirst = currentPage <= 1;
+          const isLast = currentPage >= totalPages;
+          prevTop.disabled = isFirst;
+          prevBottom.disabled = isFirst;
+          nextTop.disabled = isLast;
+          nextBottom.disabled = isLast;
+
+          if (scrollToTop) {
+            flipControlsTop.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+        updateNavigationState(currentPage);
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        const clamped = Math.max(1, Math.min(totalPages, pageNum));
+        currentPage = clamped;
+        if (mode === "scroll") {
+          updateNavigationState(currentPage);
+          const target = document.getElementById("page-" + currentPage);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else {
+          renderView(shouldScroll !== false);
+        }
+      }
+
+      modeScrollBtn.addEventListener("click", function () {
+        mode = "scroll";
+        renderView(false);
+        const target = document.getElementById("page-" + currentPage);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+
+      modeFlipBtn.addEventListener("click", function () {
+        mode = "flip";
+        renderView(true);
+      });
+
+      zoomWidthBtn.addEventListener("click", function () {
+        document.body.classList.remove("zoom-fit");
+        zoomWidthBtn.classList.add("active");
+        zoomFitBtn.classList.remove("active");
+      });
+
+      zoomFitBtn.addEventListener("click", function () {
+        document.body.classList.add("zoom-fit");
+        zoomFitBtn.classList.add("active");
+        zoomWidthBtn.classList.remove("active");
+      });
+
+      toggleAllCardsBtn.addEventListener("click", function () {
+        allExpanded = !allExpanded;
+        examCards.forEach(function (d) {
+          d.open = allExpanded;
+        });
+        toggleAllCardsBtn.textContent = allExpanded ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      chapterTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          const startPage = Number(tab.getAttribute("data-start-page"));
+          goToPage(startPage, true);
+        });
+      });
+
+      jumpPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          const targetPage = Number(pill.getAttribute("data-page"));
+          goToPage(targetPage, true);
+        });
+      });
+
+      function stepPage(delta) {
+        if (mode !== "flip") return;
+        goToPage(currentPage + delta, true);
+      }
+
+      prevTop.addEventListener("click", function () { stepPage(-1); });
+      nextTop.addEventListener("click", function () { stepPage(1); });
+      prevBottom.addEventListener("click", function () { stepPage(-1); });
+      nextBottom.addEventListener("click", function () { stepPage(1); });
+
+      document.addEventListener("keydown", function (e) {
+        if (mode !== "flip") return;
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stepPage(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stepPage(1);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(totalPages, true);
+        }
+      });
+
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          if (mode !== "scroll") return;
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const idx = Number(entry.target.getAttribute("data-page-index"));
+              if (idx) {
+                currentPage = idx;
+                updateNavigationState(idx);
+              }
+            }
+          });
+        }, { rootMargin: "-20% 0px -55% 0px", threshold: 0.05 });
+
+        cards.forEach(function (card) { observer.observe(card); });
+      }
+
+      renderView(false);
+    })();
+  </script>
+</body>
+</html>

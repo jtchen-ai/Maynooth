@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 1 · 霍纳嵌套、二进制转换、浮点误差界与避免有效数字损失 | CS417FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .overline { text-decoration: overline; }
+    .split-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
+    .step-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+      margin-left: 6px;
+    }
+    .step-badge-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+    .cycle-row { background: var(--warn-soft); font-weight: 600; }
+    .bit-chip {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid var(--primary-border);
+    }
+    .bit-chip-cycle {
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 12px;
+      align-items: center;
+    }
+    .preset-row .btn { padding: 4px 10px; font-size: 13px; }
+    .mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .mono-num { font-family: var(--font-mono); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS417FZ Numerical Computation</span>
+        <span class="badge">Day 1 / 7 · Chp0</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">← 7 天总控台</a>
+        <a href="../reference/cs417-exam-cheatsheet.html">考前公式速查表</a>
+        <a href="../index.html">上一页：总控台</a>
+        <a href="./day02-roots-bisection-fpi-newton.html">Day 2：非线性求根 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero & Outcome Hook (<= 80 words) -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Chp0 · Fundamentals</span>
+        <span class="badge badge-exam">真题直击：2023-Jan / 2023-Aut / 2024-Jan Q1 (25–33 分)</span>
+        <span class="badge">闭卷 · 仅科学计算器</span>
+      </div>
+      <h1>Day 1：霍纳嵌套、二进制转换、浮点误差界与避免有效数字损失</h1>
+      <p class="hook-text">
+        近三年 CS417FZ 试卷 <strong>Question 1</strong>（占整张卷面 1/3 分值）全部锁定 Chp0 五大核心动作：<strong>霍纳嵌套求值与运算次数</strong>、<strong>循环二进制↔十进制互化</strong>、<strong>IEEE-754 浮点精度极限</strong>、<strong>万有引力多元误差界与有效数字半单位判据</strong>，以及<strong>消除相近数相减改写</strong>。学完本课，你将稳拿 Q1 几乎全部送分与拉分题。
+      </p>
+    </section>
+
+    <!-- Interactive Sandbox #1: Catastrophic Cancellation & Floating-Point Precision Lab -->
+    <section class="section-card">
+      <h2>1. 交互式实验室 #1：灾难性抵消（Catastrophic Cancellation）与有限精度误差图</h2>
+      <p class="transition-in">先用眼睛看见“数学上完全等价的公式”为何在有限位计算机上精度雪崩，公式改写就会变得理所当然。</p>
+
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group" style="min-width:250px;flex:1;">
+            <label for="cancelExpr">选择真题公式对比（Naive vs Safe Rewrite）</label>
+            <select id="cancelExpr" aria-label="Select cancellation formula">
+              <option value="cos2">2024-Jan Q1(d): cos²(x) − sin²(x) vs cos(2x)（x = π/4 − δ）</option>
+              <option value="oneMinusCos">2023-Jan Q1(e)(ii): 1 − cos(x) vs 2 sin²(x/2)（小 x = δ）</option>
+              <option value="sqrtDiff">2023-Jan Q1(e)(i): √(1+x) − √(1−x) vs 2x/(√(1+x)+√(1−x))</option>
+              <option value="quad">2023-Jan Q1(f): x² − bx + 1 = 0 小根（b/2−√ vs 1/(b/2+√)）</option>
+            </select>
+          </div>
+          <div class="control-group" style="min-width:165px;">
+            <label for="precDigits">模拟有效数字位数 p = <span id="precVal" class="mono-num">5</span> 位</label>
+            <input type="range" id="precDigits" min="3" max="8" step="1" value="5" aria-label="Simulated significant digits">
+          </div>
+          <div class="control-group" style="min-width:185px;">
+            <label for="paramSlider" id="paramLabel">扰动指数 k（δ = 10⁻ᵏ）= <span id="paramVal" class="mono-num">3.0</span></label>
+            <input type="range" id="paramSlider" min="1.0" max="5.5" step="0.1" value="3.0" aria-label="Perturbation parameter slider">
+          </div>
+          <button type="button" class="btn btn-reset" id="resetCancelLab" aria-label="Reset cancellation lab">Reset</button>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="cancelCanvas" width="880" height="330" aria-label="Log relative error comparison plot"></canvas>
+        </div>
+        <div class="readout-bar" id="cancelReadout"></div>
+      </div>
+
+      <div class="callout callout-tip">
+        <span class="callout-title">动手实验观察（建议立刻试一下）</span>
+        把表达式选为 <strong>2023-Jan Q1(f) 二次方程</strong>、精度设为 <strong>p = 5</strong>（对应题干 <span class="math">√783 ≈ 27.982</span>）、滑块拨到 <strong>b = 56</strong>：
+        直接相减 <span class="math">28 − 27.982 = 0.018</span> 瞬间丢掉 3 位有效数字（相对误差高达 0.77%）；改用韦达定理 <span class="math">1 / (28 + 27.982) = 0.017863</span>，误差直降近 1000 倍！再切回 <strong>cos²(x) − sin²(x)</strong>，把 δ 缩小到 <span class="math">10<sup>−4</sup></span>，红线（原始公式）一路冲上 100% 误差，绿线（<span class="math">cos(2x)</span>）稳稳贴底！
+      </div>
+    </section>
+
+    <!-- Interactive Sandbox #2: Binary <-> Decimal & Repeating Fraction Step Visualizer -->
+    <section class="section-card">
+      <h2>2. 交互式实验室 #2：二进制 ↔ 十进制与循环小数精确推演器</h2>
+      <p class="transition-in">近三年三份真题 100% 必考进制转换——用精确有理数引擎一步步盯住“整数除 2 向上读、小数乘 2 向下读、循环节乘 2ᵏ 相减”。</p>
+
+      <div class="sandbox">
+        <div class="mode-tabs" role="tablist" aria-label="Conversion mode">
+          <button type="button" class="btn active" id="modeDecToBin" aria-label="Decimal to binary mode">十进制 → 二进制（除 2 / 乘 2 步步拆解）</button>
+          <button type="button" class="btn" id="modeBinToDec" aria-label="Repeating binary to decimal mode">循环二进制 → 十进制（2ᵏy − y 精确化分数）</button>
+          <button type="button" class="btn btn-reset" id="resetBinLab" aria-label="Reset binary converter">Reset</button>
+        </div>
+
+        <!-- Mode A controls -->
+        <div id="panelDecToBin">
+          <div class="preset-row">
+            <span style="font-size:13px;font-weight:600;color:#475569;">真题/课件一键预设：</span>
+            <button type="button" class="btn" data-dec-preset="55.4" aria-label="Preset 55.4">55.4 (2024-Jan Q1b)</button>
+            <button type="button" class="btn" data-dec-preset="1/5" aria-label="Preset 1/5">1/5 = 0.2 (2023-Aut Q1a)</button>
+            <button type="button" class="btn" data-dec-preset="11.25" aria-label="Preset 11.25">11.25 (2023-Jan Q1d)</button>
+            <button type="button" class="btn" data-dec-preset="7/8" aria-label="Preset 7/8">7/8 (2023-Jan Q1d)</button>
+            <button type="button" class="btn" data-dec-preset="53.7" aria-label="Preset 53.7">53.7 (Chp0 例题)</button>
+          </div>
+          <div class="controls-bar">
+            <div class="control-group" style="min-width:220px;">
+              <label for="decInput">输入非负十进制数或分数（如 55.4、1/5、17）</label>
+              <input type="text" id="decInput" value="55.4" aria-label="Decimal or fraction input">
+            </div>
+            <button type="button" class="btn btn-primary" id="runDecToBin" aria-label="Convert decimal to binary">执行精确转换</button>
+          </div>
+        </div>
+
+        <!-- Mode B controls -->
+        <div id="panelBinToDec" style="display:none;">
+          <div class="preset-row">
+            <span style="font-size:13px;font-weight:600;color:#475569;">真题/课件一键预设：</span>
+            <button type="button" class="btn" data-bin-preset="0|0|101" aria-label="Preset 0.0 repeating 101">0.0<span class="overline">101</span>₂ (2024-Jan Q1a)</button>
+            <button type="button" class="btn" data-bin-preset="10|0|101" aria-label="Preset 10.0 repeating 101">10.0<span class="overline">101</span>₂ (2023-Aut Q1a)</button>
+            <button type="button" class="btn" data-bin-preset="0||1011" aria-label="Preset 0 repeating 1011">0.<span class="overline">1011</span>₂ (Chp0 p.24)</button>
+            <button type="button" class="btn" data-bin-preset="0|0|11" aria-label="Preset 0.0 repeating 11">0.0<span class="overline">11</span>₂ (自测练习)</button>
+          </div>
+          <div class="controls-bar">
+            <div class="control-group" style="min-width:110px;">
+              <label for="binInt">整数部分（二进制）</label>
+              <input type="text" id="binInt" value="0" aria-label="Binary integer part">
+            </div>
+            <div class="control-group" style="min-width:130px;">
+              <label for="binNonRep">小数非循环前缀</label>
+              <input type="text" id="binNonRep" value="0" aria-label="Binary non-repeating fraction part">
+            </div>
+            <div class="control-group" style="min-width:130px;">
+              <label for="binRep">循环节（可留空）</label>
+              <input type="text" id="binRep" value="101" aria-label="Binary repeating cycle">
+            </div>
+            <button type="button" class="btn btn-primary" id="runBinToDec" aria-label="Convert binary to decimal">推导精确分数与小数</button>
+          </div>
+        </div>
+
+        <div class="readout-bar" id="binSummary"></div>
+        <div id="binStepsOutput"></div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">考场高频踩坑 #1：读取方向反了 &amp; 漏除前导 0 的 2⁻ᵐ 移位！</span>
+        <ul>
+          <li><strong>整数部分（连除 2 取余）</strong>：先得到的是最低位 2⁰，必须 <strong>↑ 自下而上（Bottom-Up）</strong> 读余数！如 55 → <code>110111</code>₂。</li>
+          <li><strong>小数部分（连乘 2 取整）</strong>：先得到的是 2⁻¹ 位，必须 <strong>↓ 自上而下（Top-Down）</strong> 读整数位！如 <span class="math">(0.4)<sub>10</sub> = (0.<span class="overline">0110</span>)<sub>2</sub> = (0.0<span class="overline">1100</span>)<sub>2</sub></span>（两种循环节写法完全等价，都是 <span class="math">0.011001100110…<sub>2</sub></span>，但推荐标出最短原循环节 <span class="math"><span class="overline">0110</span></span>）。</li>
+          <li><strong>带前导 0 的循环二进制</strong>：对于 <span class="math">(0.0<span class="overline">101</span>)<sub>2</sub></span>，先令 <span class="math">y = (0.<span class="overline">101</span>)<sub>2</sub></span>，解 <span class="math">(2³ − 1)y = (101)<sub>2</sub> = 5 ⇒ y = 5/7</span>；<strong>千万别忘了再除以 2</strong>：<span class="math">x = y / 2 = 5/14 ≈ 0.3571</span>（保留 4 位有效数字）！</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Core Rules, Formulas, IEEE-754 & Pitfall Callouts -->
+    <section class="section-card">
+      <h2>3. 核心规则与必背公式精炼（Chp0 · 对应真题全覆盖）</h2>
+      <p class="transition-in">把 Chp0 四大知识模块压缩成考场可直接落笔的标准公式与判据，每条都标清真题来源与扣分陷阱。</p>
+
+      <h3>3.1 霍纳嵌套乘法（Horner's Nested Multiplication · 2023-Jan Q1a/b）</h3>
+      <div class="formula-box">
+        一般形式：<span class="math">P(x) = a<sub>0</sub> + a<sub>1</sub>x + a<sub>2</sub>x² + … + a<sub>n</sub>x<sup>n</sup> = a<sub>0</sub> + x(a<sub>1</sub> + x(a<sub>2</sub> + … + x(a<sub>n−1</sub> + a<sub>n</sub>x)…))</span>
+      </div>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>运算次数对比（n 次多项式）</h4>
+          <ul>
+            <li><strong>朴素展开（逐项独立算幂）</strong>：<span class="math">n(n+1)/2</span> 次乘法 + <span class="math">n</span> 次加法（4 次多项式：<span class="math">4+3+2+1 = 10</span> 次乘 + 4 次加）。</li>
+            <li><strong>Horner 嵌套</strong>：每层仅 1 乘 1 加，共 <strong><span class="math">n</span> 次乘法 + <span class="math">n</span> 次加法（总计 <span class="math">2n</span> 次运算）</strong>！</li>
+            <li><strong>偶次多项式技巧（Chp0 p.17）</strong>：<span class="math">x⁶ − 4x⁴ + 2x² + 1 = 1 + x²(2 + x²(−4 + x²))</span>，令 <span class="math">u = x²</span>，降阶后再嵌套。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>真题快算：2023-Jan Q1(a)(b)</h4>
+          <p><span class="math">p(x) = 6x⁴ + x³ + 5x² + x + 1</span> 改写为：</p>
+          <p style="margin:6px 0;"><span class="math">p(x) = 1 + x(1 + x(5 + x(1 + 6x)))</span></p>
+          <p>代入 <span class="math">x = 3</span>：<span class="math">6×3+1 = 19 → 19×3+5 = 62 → 62×3+1 = 187 → 187×3+1 = <strong>562</strong></span>。</p>
+          <p style="font-size:13px;color:#475569;margin-top:4px;">注：按 Chp0 标准逐项计数，展开式需 <strong>10 次乘法 + 4 次加法</strong>（若跳过系数 1 的乘法则为 8 乘 4 加，考试建议写出 10 乘并备注）；嵌套式固定 <strong>4 次乘法 + 4 次加法</strong>。</p>
+        </div>
+      </div>
+
+      <h3>3.2 IEEE-754 浮点标准与机器精度（Chp0 p.25–30）</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>精度类型 Precision</th>
+            <th>总位数</th>
+            <th>符号位 Sign</th>
+            <th>指数位 Exponent</th>
+            <th>尾数位 Mantissa</th>
+            <th>偏置 Bias</th>
+            <th>机器精度 ε<sub>mach</sub></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Single（单精度）</strong></td>
+            <td>32 bit</td>
+            <td>1</td>
+            <td>8</td>
+            <td>23</td>
+            <td>127</td>
+            <td><span class="math">2<sup>−23</sup> ≈ 1.19 × 10<sup>−7</sup></span></td>
+          </tr>
+          <tr style="background:var(--primary-soft);">
+            <td><strong>Double（双精度 · 必背）</strong></td>
+            <td>64 bit</td>
+            <td>1</td>
+            <td>11</td>
+            <td>52</td>
+            <td>1023</td>
+            <td><strong><span class="math">2<sup>−52</sup> ≈ 2.22 × 10<sup>−16</sup></span></strong></td>
+          </tr>
+          <tr>
+            <td><strong>Long Double（扩展双精度）</strong></td>
+            <td>80 bit</td>
+            <td>1</td>
+            <td>15</td>
+            <td>64</td>
+            <td>16383</td>
+            <td><span class="math">2<sup>−64</sup> ≈ 5.42 × 10<sup>−20</sup></span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>浮点表示与机器精度定义</h4>
+          <p>规格化值：<span class="math">f = (−1)<sup>s</sup> × 2<sup>e − bias</sup> × (1.mantissa)<sub>2</sub></span>。</p>
+          <p style="margin-top:6px;"><strong>机器精度 <span class="math">ε<sub>mach</sub></span></strong> 是 1 与大于 1 的最小浮点数之间的间距（Double 为 <span class="math">2<sup>−52</sup> ≈ 2.22×10<sup>−16</sup></span>，对应约 15–16 位十进制有效数字）。</p>
+        </div>
+        <div class="mini-card">
+          <h4>两大硬件反直觉陷阱</h4>
+          <ul>
+            <li><strong>无结合律</strong>：<span class="math">(0.1 + 0.2) + 0.3 ≠ 0.1 + (0.2 + 0.3)</span>，因 <span class="math">(0.1)<sub>10</sub> = (0.0<span class="overline">0011</span>)<sub>2</sub></span> 无法有限存储。</li>
+            <li><strong>大数吃小数</strong>：Double 下 <span class="math">2<sup>53</sup> + 1 == 2<sup>53</sup></span>！求和时必须<strong>从小到大相加</strong>（Chp0 p.44）。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>3.3 误差界、条件数、多元误差传播与有效数字（2023-Jan Q1c / 2023-Aut Q1b,c / 2024-Jan Q1c）</h3>
+      <div class="grid-3">
+        <div class="mini-card">
+          <h4>绝对/相对误差与一维条件数</h4>
+          <ul>
+            <li>绝对误差：<span class="math">e(x*) = x* − x</span></li>
+            <li>相对误差：<span class="math">ε<sub>r</sub>(x*) = |x* − x| / |x*|</span></li>
+            <li>一维传播：<span class="math">|e(y)| ≈ |f'(x*)| · |e(x)|</span></li>
+            <li>相对条件数：<span class="math">|ε<sub>r</sub>(y)| ≈ (|f'(x*)·x*| / |f(x*)|) · |ε<sub>r</sub>(x)|</span>（例：球体 <span class="math">V = 4πR³/3</span> 放大 3 倍）。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>多元函数误差传播界（10–11 分大题！）</h4>
+          <p><span class="math">|e(y*)| ≤ ∑ |∂f/∂x<sub>i</sub>|<sub>*</sub> · |e(x<sub>i</sub>*)|</span></p>
+          <p style="margin-top:6px;"><strong>乘除式黄金捷径</strong>：对 <span class="math">F = G m<sub>1</sub> m<sub>2</sub> / r²</span>（仅 m₁, m₂ 有误差），两边取对数微分即得：</p>
+          <p style="margin-top:4px;"><span class="math">|ΔF| / |F| ≤ |Δm<sub>1</sub>|/m<sub>1</sub> + |Δm<sub>2</sub>|/m<sub>2</sub></span></p>
+        </div>
+        <div class="mini-card">
+          <h4>有效数字半单位定义（Chp0 p.37）</h4>
+          <p>若 <span class="math">|x* − x| ≤ 0.5 × 10<sup>−k</sup></span>，则从 <span class="math">x*</span> 第一位非零数字起到小数点后第 k 位全为有效数字。</p>
+          <p style="margin-top:6px;"><strong>2023-Jan Q1(c)</strong>：<span class="math">π</span> 保留 6 位有效数字得 <span class="math">π* = 3.14159</span>，误差界 <span class="math">|Δπ| ≤ 0.5×10<sup>−5</sup></span>，相对误差界 <span class="math">ε<sub>r</sub> ≤ 0.5×10<sup>−5</sup>/3.14159 ≈ 1.5916×10<sup>−6</sup></span>。</p>
+        </div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">考场高频踩坑 #2：2023-Autumn Q1(c) “20.15 到底有几位有效数字？”</span>
+        已知真值 <span class="math">x<sub>0</sub> = 20.144932</span>：
+        (i) 保留 4 位有效数字 → <strong>20.14</strong>；
+        (ii) 保留 5 位小数 → <strong>20.14493</strong>；
+        (iii) 若近似值为 <span class="math">x* = 20.15</span>，计算绝对误差：<span class="math">|20.15 − 20.144932| = <strong>0.005068</strong></span>！
+        因为 <span class="math">0.005068 &gt; 0.005 = 0.5 × 10<sup>−2</sup></span>（超过了百分位的半个单位！），但 <span class="math">0.005068 ≤ 0.05 = 0.5 × 10<sup>−1</sup></span>（不超过十分位的半个单位），所以有效数字从“2”数到“1”共 <strong>3 位有效数字（NOT 4 位！）</strong>。
+      </div>
+
+      <h3>3.4 五大必考“避免有效数字损失”恒等改写表（2024-Jan Q1d &amp; 2023-Jan Q1e,f）</h3>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>危险表达式（相近数相减）</th>
+            <th>失效区间</th>
+            <th>安全改写公式（考试直接写）</th>
+            <th>核心代数技巧</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="math">cos²(x) − sin²(x)</span></td>
+            <td><span class="math">x ≈ π/4</span>（两项都趋近 0.5）</td>
+            <td><strong><span class="math">cos(2x)</span></strong></td>
+            <td>二倍角公式（2024-Jan Q1d）</td>
+          </tr>
+          <tr>
+            <td><span class="math">√(1+x) − √(1−x)</span></td>
+            <td><span class="math">|x| ≪ 1</span>（两项都趋近 1）</td>
+            <td><strong><span class="math">2x / (√(1+x) + √(1−x))</span></strong></td>
+            <td>分子有理化（乘共轭和）</td>
+          </tr>
+          <tr>
+            <td><span class="math">1 − cos(x)</span></td>
+            <td><span class="math">|x| ≪ 1</span>（<span class="math">cos x ≈ 1</span>）</td>
+            <td><strong><span class="math">2 sin²(x/2)</span></strong> 或 <strong><span class="math">sin²(x)/(1+cos x)</span></strong></td>
+            <td>半角公式 / 分子乘 <span class="math">1+cos x</span></td>
+          </tr>
+          <tr>
+            <td><span class="math">ln(1+x) − ln(x)</span></td>
+            <td><span class="math">x ≫ 1</span>（大 x 时两对数接近）*</td>
+            <td><strong><span class="math">ln(1 + 1/x)</span></strong></td>
+            <td>对数差化商（2023-Jan Q1e）</td>
+          </tr>
+          <tr>
+            <td><span class="math">x² − bx + c = 0</span>（<span class="math">b ≫ √(4c)</span>）</td>
+            <td>小根 <span class="math">(b − √(b²−4c))/2</span></td>
+            <td>先算大根 <span class="math">x<sub>1</sub> = (b+√(b²−4c))/2</span>，再算 <strong><span class="math">x<sub>2</sub> = c / x<sub>1</sub></span></strong></td>
+            <td>韦达定理 <span class="math">x<sub>1</sub>x<sub>2</sub> = c/a</span>（2023-Jan Q1f）</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size:13px;color:#475569;margin-top:4px;">
+        * 提示：<code>2023-Jan Q1(e)</code> 题干统一写了 “Assume x is a very small number”，但无论 x 很小还是很大，<span class="math">ln(1+x) − ln x = ln(1 + 1/x)</span> 都是标准满分答案（大 x 时彻底消除对数相减抵消，小 x 时也省去一次对数运算）。另外 Chp0 p.45 提醒：同时避免<strong>大数乘以误差</strong>与<strong>极小分母放大误差</strong>。
+      </p>
+    </section>
+
+    <!-- Worked Exam Derivation Steppers -->
+    <section class="section-card">
+      <h2>4. 历年大题手算推演步进器（严格对齐官方评分步）</h2>
+      <p class="transition-in">逐屏演练两道分值最重的真题：万有引力多元误差界（两年连考 10–11 分！）与二次方程消去改写（6 分）。</p>
+
+      <h3>演练 A：2024-Jan Q1(a)(b)(c) &amp; 2023-Autumn Q1(b) 万有引力绝对/相对误差界（15 分真题）</h3>
+      <div id="stepperGravity"></div>
+
+      <div class="callout callout-exam" style="margin-top:14px;">
+        <span class="callout-title">真题数量级警报 &amp; 线性界 vs 精确非线性界对比</span>
+        计算 <span class="math">F = 6.67×10<sup>−11</sup> × 20000 × 100 / (0.01)²</span> 时，务必注意 <span class="math">(0.01)² = 10<sup>−4</sup></span>，所以分子 <span class="math">1.334×10<sup>−4</sup></span> 除以分母 <span class="math">10<sup>−4</sup></span> 恰好得到 <strong><span class="math">F = 1.334 N</span></strong>（千万别错算成 <span class="math">1.334×10<sup>−3</sup> N</span>！）。
+        另外，按 Chp0 p.35 一阶多元微分界得 <strong><span class="math">|ΔF| ≤ 6.7367×10<sup>−3</sup> N</span></strong>（相对界 <strong>0.0050500</strong>）；若直接算极端最大偏差 <span class="math">F<sub>max</sub> − F</span>（包含二阶交叉项 <span class="math">G·Δm<sub>1</sub>·Δm<sub>2</sub>/r² = 3.335×10<sup>−7</sup> N</span>），得 <strong><span class="math">6.7370×10<sup>−3</sup> N</span></strong>（相对界 <strong>0.0050503</strong>），两者仅在第 5 位有效数字相差 3 个末位单位——考场上用偏导线性界作答为主，顺手加写一行 <span class="math">F<sub>max</sub> − F</span> 验证即可稳拿满分！
+      </div>
+
+      <h3 style="margin-top:20px;">演练 B：2023-Jan Q1(a)(b)(f) 霍纳嵌套 + 二次方程四位精度改写（16 分真题）</h3>
+      <div id="stepperQuad"></div>
+    </section>
+
+    <!-- Active-Recall Flashcards -->
+    <section class="section-card">
+      <h2>5. 主动回忆闪卡（Active Recall · 闭卷必背 5 关）</h2>
+      <p class="transition-in">先遮住答案在脑中或草稿纸上完整说出公式与陷阱，再点击翻转核对。</p>
+      <div id="day01Flashcards"></div>
+    </section>
+
+    <!-- Anti-Clue Mastery Quiz -->
+    <section class="section-card">
+      <h2>6. Day 1 防线索掌握度测验（目标 ≥ 85%，即至少答对 5 / 6 题）</h2>
+      <p class="transition-in">所有选项保持等长无长度提示，每个错误选项都对应真实考场常见失误，答完自动记录至 7 天总控台。</p>
+      <div id="day01Quiz"></div>
+    </section>
+
+    <!-- Feynman & Exam Drill Check -->
+    <section class="section-card">
+      <h2>7. 费曼输出与迁移手算自检（Feynman &amp; Transfer Drill）</h2>
+      <p class="transition-in">选择题做对只是熟悉度，独立讲清因果并解出换数变式题才算真正掌握。</p>
+      <div id="day01Feynman"></div>
+    </section>
+
+    <!-- Primary Sources & Footer -->
+    <section class="section-card">
+      <h2>8. 一手课件锚点与下节预告</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>本课溯源清单</h4>
+          <ul>
+            <li><code>Chp0.pdf</code>（p.14–47：Horner、进制转换、IEEE-754、多元误差界、有效数字、避免有效数字损失）</li>
+            <li><code>2023-CS417FZ-January</code> Q1(a)–(f)（33 分）</li>
+            <li><code>2023-CS417FZ-Autumn</code> Q1(a)–(c)（33 分）</li>
+            <li><code>2024-CS417FZ-January</code> Q1(a)–(d)（20 分）</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>考前复习提醒</h4>
+          <p>若本页任意一步（如 <span class="math">20.15</span> 有效数字判据或 <span class="math">0.4</span> 二进制循环节）仍有疑惑，先停下来重放对应实验室并手写一遍再进入 Day 2。全部核心公式已同步收录至 <a href="../reference/cs417-exam-cheatsheet.html">考前公式速查表</a>。</p>
+        </div>
+      </div>
+
+      <footer class="lesson-footer">
+        <a class="btn" href="../index.html">← 返回 7 天总控台</a>
+        <a class="btn" href="../reference/cs417-exam-cheatsheet.html">考前公式速查表</a>
+        <a class="btn btn-primary" href="./day02-roots-bisection-fpi-newton.html">继续 Day 2：非线性方程求根 →</a>
+      </footer>
+    </section>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* =====================================================================
+       * SANDBOX #1: Catastrophic Cancellation & Floating-Point Precision Lab
+       * ===================================================================== */
+      function roundSig(val, p) {
+        if (!Number.isFinite(val) || val === 0) return 0;
+        return Number(val.toPrecision(p));
+      }
+
+      const exprSel = document.getElementById("cancelExpr");
+      const precSlider = document.getElementById("precDigits");
+      const paramSlider = document.getElementById("paramSlider");
+      const precValEl = document.getElementById("precVal");
+      const paramLabelEl = document.getElementById("paramLabel");
+      const cancelCanvas = document.getElementById("cancelCanvas");
+      const cancelReadout = document.getElementById("cancelReadout");
+
+      function evalFormula(mode, param, p) {
+        // param: for cos2/oneMinusCos/sqrtDiff it is k where delta = 10^(-k);
+        // for quad it is k where b = 2 * 10^k (so m = b/2 = 10^k)
+        if (mode === "cos2") {
+          const d = Math.pow(10, -param);
+          const x = Math.PI / 4 - d;
+          const exact = Math.sin(2 * d); // exact cos(pi/2 - 2d) = sin(2d)
+          const c = roundSig(Math.cos(x), p);
+          const s = roundSig(Math.sin(x), p);
+          const naive = roundSig(roundSig(c * c, p) - roundSig(s * s, p), p);
+          const good = roundSig(Math.cos(2 * x), p);
+          return { xVal: d, exact: exact, naive: naive, good: good, xDesc: "δ = " + d.toExponential(2) };
+        }
+        if (mode === "oneMinusCos") {
+          const d = Math.pow(10, -param);
+          const sh = Math.sin(d / 2);
+          const exact = 2 * sh * sh;
+          const naive = roundSig(1 - roundSig(Math.cos(d), p), p);
+          const shP = roundSig(Math.sin(d / 2), p);
+          const good = roundSig(2 * roundSig(shP * shP, p), p);
+          return { xVal: d, exact: exact, naive: naive, good: good, xDesc: "x = " + d.toExponential(2) };
+        }
+        if (mode === "sqrtDiff") {
+          const d = Math.pow(10, -param);
+          const exact = (2 * d) / (Math.sqrt(1 + d) + Math.sqrt(1 - d));
+          const s1 = roundSig(Math.sqrt(roundSig(1 + d, p)), p);
+          const s2 = roundSig(Math.sqrt(roundSig(1 - d, p)), p);
+          const naive = roundSig(s1 - s2, p);
+          const good = roundSig(roundSig(2 * d, p) / roundSig(s1 + s2, p), p);
+          return { xVal: d, exact: exact, naive: naive, good: good, xDesc: "x = " + d.toExponential(2) };
+        }
+        // mode === "quad": x^2 - b*x + 1 = 0, param = b (from 10 to 600)
+        const b = param;
+        const m = b / 2;
+        const exact = 1 / (m + Math.sqrt(m * m - 1));
+        const disc = roundSig(roundSig(m * m, p) - 1, p);
+        const sq = roundSig(Math.sqrt(Math.max(disc, 0)), p);
+        const naive = roundSig(m - sq, p);
+        const good = roundSig(1 / roundSig(m + sq, p), p);
+        return { xVal: b, exact: exact, naive: naive, good: good, xDesc: "b = " + b.toFixed(0) + " (m = " + m.toFixed(1) + ")" };
+      }
+
+      function configureSliderForMode() {
+        const mode = exprSel.value;
+        if (mode === "quad") {
+          paramSlider.min = "10";
+          paramSlider.max = "500";
+          paramSlider.step = "2";
+          paramSlider.value = "56";
+        } else {
+          paramSlider.min = "1.0";
+          paramSlider.max = "5.5";
+          paramSlider.step = "0.1";
+          paramSlider.value = "3.0";
+        }
+      }
+
+      function renderCancelLab() {
+        const mode = exprSel.value;
+        const p = Number(precSlider.value);
+        const curParam = Number(paramSlider.value);
+        precValEl.textContent = String(p);
+        if (mode === "quad") {
+          paramLabelEl.innerHTML = '一次项系数 b（x² − bx + 1 = 0）= <span id="paramVal" class="mono-num">' + curParam.toFixed(0) + '</span>';
+        } else {
+          paramLabelEl.innerHTML = '扰动指数 k（δ = 10⁻ᵏ）= <span id="paramVal" class="mono-num">' + curParam.toFixed(1) + '</span>';
+        }
+
+        const dpr = window.devicePixelRatio || 1;
+        const cssW = 880;
+        const cssH = 330;
+        cancelCanvas.width = cssW * dpr;
+        cancelCanvas.height = cssH * dpr;
+        cancelCanvas.style.width = "100%";
+        cancelCanvas.style.maxWidth = cssW + "px";
+        const ctx = cancelCanvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        const padL = 78, padR = 28, padT = 36, padB = 52;
+        const plotW = cssW - padL - padR;
+        const plotH = cssH - padT - padB;
+
+        const xMin = mode === "quad" ? 10 : 0.6;
+        const xMax = mode === "quad" ? 500 : 5.6;
+        const yMin = -(p + 2);
+        const yMax = 0.5;
+
+        function mapX(v) { return padL + ((v - xMin) / (xMax - xMin)) * plotW; }
+        function mapY(logErr) {
+          const clamped = Math.max(yMin, Math.min(yMax, logErr));
+          return padT + ((yMax - clamped) / (yMax - yMin)) * plotH;
+        }
+
+        // Grid & axes
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.font = "12px ui-monospace, Menlo, Consolas, monospace";
+        ctx.fillStyle = "#475569";
+
+        for (let yTick = 0; yTick >= yMin; yTick -= 1) {
+          if (yTick % 2 !== 0 && (yMax - yMin) > 7) continue;
+          const py = mapY(yTick);
+          ctx.beginPath();
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+          ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.textBaseline = "middle";
+          ctx.fillText("10^(" + yTick + ")", padL - 8, py);
+        }
+
+        const xTicks = mode === "quad" ? [10, 56, 100, 200, 300, 400, 500] : [1, 2, 3, 4, 5];
+        xTicks.forEach(function (xt) {
+          const px = mapX(xt);
+          ctx.beginPath();
+          ctx.moveTo(px, padT);
+          ctx.lineTo(px, padT + plotH);
+          ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.textBaseline = "top";
+          ctx.fillText(mode === "quad" ? ("b=" + xt) : ("10^-" + xt), px, padT + plotH + 8);
+        });
+
+        // Danger threshold line at 100% error (log10 = 0)
+        const pyZero = mapY(0);
+        ctx.strokeStyle = "#fca5a5";
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(padL, pyZero);
+        ctx.lineTo(padL + plotW, pyZero);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#b91c1c";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.font = "12px -apple-system, Segoe UI, sans-serif";
+        ctx.fillText("100% 相对误差（全部有效数字彻底丢失）", padL + 8, pyZero - 4);
+
+        // Plot curves across 140 sample points
+        const N = 140;
+        const naivePts = [];
+        const goodPts = [];
+        for (let i = 0; i <= N; i++) {
+          const xv = xMin + (i / N) * (xMax - xMin);
+          const r = evalFormula(mode, xv, p);
+          const relN = Math.abs(r.naive - r.exact) / Math.max(Math.abs(r.exact), 1e-30);
+          const relG = Math.abs(r.good - r.exact) / Math.max(Math.abs(r.exact), 1e-30);
+          const logN = relN <= Math.pow(10, yMin) ? yMin : Math.log10(relN);
+          const logG = relG <= Math.pow(10, yMin) ? yMin : Math.log10(relG);
+          naivePts.push([mapX(xv), mapY(logN)]);
+          goodPts.push([mapX(xv), mapY(logG)]);
+        }
+
+        function drawPoly(pts, color, width) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          pts.forEach(function (pt, idx) {
+            if (idx === 0) ctx.moveTo(pt[0], pt[1]);
+            else ctx.lineTo(pt[0], pt[1]);
+          });
+          ctx.stroke();
+        }
+
+        drawPoly(naivePts, "#b91c1c", 2.6);
+        drawPoly(goodPts, "#047857", 2.6);
+
+        // Current cursor highlight
+        const curRes = evalFormula(mode, curParam, p);
+        const curRelN = Math.abs(curRes.naive - curRes.exact) / Math.max(Math.abs(curRes.exact), 1e-30);
+        const curRelG = Math.abs(curRes.good - curRes.exact) / Math.max(Math.abs(curRes.exact), 1e-30);
+        const curLogN = curRelN <= Math.pow(10, yMin) ? yMin : Math.log10(curRelN);
+        const curLogG = curRelG <= Math.pow(10, yMin) ? yMin : Math.log10(curRelG);
+        const cx = mapX(curParam);
+
+        ctx.strokeStyle = "#0f766e";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx, padT);
+        ctx.lineTo(cx, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        function drawDot(x, y, fill) {
+          ctx.beginPath();
+          ctx.arc(x, y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = fill;
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        drawDot(cx, mapY(curLogN), "#b91c1c");
+        drawDot(cx, mapY(curLogG), "#047857");
+
+        // Axis border & titles
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(padL, padT, plotW, plotH);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px -apple-system, Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(mode === "quad" ? "二次方程系数 b（标记 b=56 真题 / b=100 练习）" : "扰动步长 δ（越向右两数越接近，抵消越剧烈）", padL + plotW / 2, cssH - 6);
+
+        ctx.save();
+        ctx.translate(18, padT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText("相对误差 log₁₀(εr)", 0, 0);
+        ctx.restore();
+
+        // Legend (top bar)
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = "bold 12.5px -apple-system, Segoe UI, sans-serif";
+        ctx.fillStyle = "#b91c1c";
+        ctx.fillRect(padL, 12, 16, 4);
+        ctx.fillText("原始公式 Naive（灾难性抵消）", padL + 22, 14);
+        ctx.fillStyle = "#047857";
+        ctx.fillRect(padL + 245, 12, 16, 4);
+        ctx.fillText("安全改写 Safe Rewrite（保持 " + p + " 位精度）", padL + 267, 14);
+
+        const keptN = curRelN >= 1 ? 0 : Math.min(p, Math.max(0, Math.floor(-Math.log10(Math.max(curRelN, 1e-16)))));
+        const keptG = curRelG >= 1 ? 0 : Math.min(p, Math.max(0, Math.floor(-Math.log10(Math.max(curRelG, 1e-16)))));
+
+        cancelReadout.innerHTML =
+          '<span class="pill">当前点：' + curRes.xDesc + '</span>' +
+          '<span class="pill">精确参考：' + curRes.exact.toExponential(5) + '</span>' +
+          '<span class="pill" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c;">Naive = ' + curRes.naive.toPrecision(p) + '（相对误差 ' + (curRelN * 100).toExponential(2) + '% · 仅剩 ~' + keptN + ' 位）</span>' +
+          '<span class="pill" style="border-color:#6ee7b7;background:#ecfdf5;color:#047857;">Rewrite = ' + curRes.good.toPrecision(p) + '（相对误差 ' + (curRelG * 100).toExponential(2) + '% · 保留 ~' + keptG + ' 位）</span>';
+      }
+
+      exprSel.addEventListener("change", function () { configureSliderForMode(); renderCancelLab(); });
+      precSlider.addEventListener("input", renderCancelLab);
+      paramSlider.addEventListener("input", renderCancelLab);
+      document.getElementById("resetCancelLab").addEventListener("click", function () {
+        exprSel.value = "cos2";
+        precSlider.value = "5";
+        configureSliderForMode();
+        renderCancelLab();
+      });
+      renderCancelLab();
+
+      /* =====================================================================
+       * SANDBOX #2: Exact Rational Binary <-> Decimal Step Visualizer
+       * ===================================================================== */
+      function gcdBig(a, b) {
+        a = a < 0n ? -a : a;
+        b = b < 0n ? -b : b;
+        while (b !== 0n) { const t = a % b; a = b; b = t; }
+        return a === 0n ? 1n : a;
+      }
+
+      function parseRational(str) {
+        const s = str.trim();
+        if (!s) return null;
+        if (s.includes("/")) {
+          const parts = s.split("/");
+          if (parts.length !== 2) return null;
+          if (!/^\d+$/.test(parts[0].trim()) || !/^\d+$/.test(parts[1].trim())) return null;
+          const n = BigInt(parts[0].trim());
+          const d = BigInt(parts[1].trim());
+          if (d === 0n) return null;
+          const g = gcdBig(n, d);
+          return { n: n / g, d: d / g };
+        }
+        if (!/^\d+(\.\d+)?$/.test(s)) return null;
+        const pieces = s.split(".");
+        if (pieces.length === 1) return { n: BigInt(pieces[0]), d: 1n };
+        const decLen = pieces[1].length;
+        const d = 10n ** BigInt(decLen);
+        const n = BigInt(pieces[0]) * d + BigInt(pieces[1]);
+        const g = gcdBig(n, d);
+        return { n: n / g, d: d / g };
+      }
+
+      const modeDecBtn = document.getElementById("modeDecToBin");
+      const modeBinBtn = document.getElementById("modeBinToDec");
+      const panelDec = document.getElementById("panelDecToBin");
+      const panelBin = document.getElementById("panelBinToDec");
+      const decInput = document.getElementById("decInput");
+      const binIntEl = document.getElementById("binInt");
+      const binNonRepEl = document.getElementById("binNonRep");
+      const binRepEl = document.getElementById("binRep");
+      const binSummary = document.getElementById("binSummary");
+      const binStepsOutput = document.getElementById("binStepsOutput");
+      let binMode = "dec2bin";
+
+      function renderDecToBin() {
+        const rat = parseRational(decInput.value);
+        if (!rat) {
+          binSummary.innerHTML = '<span class="pill" style="color:#b91c1c;border-color:#fca5a5;">输入格式无效：请输入非负十进制数（如 55.4）或分数（如 1/5、7/8）。</span>';
+          binStepsOutput.innerHTML = "";
+          return;
+        }
+        const intPart = rat.n / rat.d;
+        let remNum = rat.n % rat.d;
+        const den = rat.d;
+
+        // Integer part division steps
+        const intRows = [];
+        if (intPart === 0n) {
+          intRows.push({ cur: "0", q: "0", r: 0 });
+        } else {
+          let cur = intPart;
+          while (cur > 0n) {
+            const q = cur / 2n;
+            const r = Number(cur % 2n);
+            intRows.push({ cur: cur.toString(), q: q.toString(), r: r });
+            cur = q;
+          }
+        }
+        const intBits = intRows.map(function (row) { return row.r; }).reverse().join("");
+
+        // Fractional part exact rational multiplication steps
+        const fracRows = [];
+        const seen = new Map();
+        let cycleStart = -1;
+        const MAX_STEPS = 24;
+        for (let step = 0; step < MAX_STEPS; step++) {
+          if (remNum === 0n) break;
+          const key = remNum.toString();
+          if (seen.has(key)) {
+            cycleStart = seen.get(key);
+            break;
+          }
+          seen.set(key, step);
+          const beforeStr = remNum.toString() + "/" + den.toString() + " (" + (Number(remNum) / Number(den)).toFixed(4).replace(/0+$/, "").replace(/\.$/, "") + ")";
+          const doubled = remNum * 2n;
+          const bit = doubled >= den ? 1 : 0;
+          const nextRem = doubled >= den ? doubled - den : doubled;
+          const doubledVal = (Number(doubled) / Number(den)).toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+          fracRows.push({ step: step + 1, before: beforeStr, doubled: doubled.toString() + "/" + den.toString() + " (" + doubledVal + ")", bit: bit, nextNum: nextRem, den: den });
+          remNum = nextRem;
+        }
+
+        let fracDisplay = "";
+        let altDisplay = "";
+        if (fracRows.length === 0) {
+          fracDisplay = "";
+        } else if (cycleStart >= 0) {
+          const pre = fracRows.slice(0, cycleStart).map(function (r) { return r.bit; }).join("");
+          const cyc = fracRows.slice(cycleStart).map(function (r) { return r.bit; }).join("");
+          fracDisplay = "." + pre + '<span class="overline">' + cyc + "</span>";
+          if (pre === "" && cyc.length > 1) {
+            altDisplay = "（等价写法：(" + intBits + "." + cyc[0] + '<span class="overline">' + cyc.slice(1) + cyc[0] + "</span>)<sub>2</sub>）";
+          }
+        } else if (remNum === 0n) {
+          fracDisplay = "." + fracRows.map(function (r) { return r.bit; }).join("");
+        } else {
+          fracDisplay = "." + fracRows.map(function (r) { return r.bit; }).join("") + "…";
+        }
+
+        const approxDec = Number(rat.n) / Number(rat.d);
+        binSummary.innerHTML =
+          '<span class="pill">输入精确分数：' + rat.n.toString() + (rat.d > 1n ? (" / " + rat.d.toString()) : "") + " = " + String(Number(approxDec.toPrecision(6))) + '</span>' +
+          '<span class="pill" style="border-color:#5eead4;background:#f0fdfa;color:#0f766e;">二进制结果：(' + intBits + fracDisplay + ')<sub>2</sub> ' + altDisplay + '</span>' +
+          '<span class="pill">' + (cycleStart >= 0 ? ("检测到循环周期 = " + (fracRows.length - cycleStart) + " 位") : (remNum === 0n ? "有限二进制（可无误差存储）" : "超过 24 位截断")) + '</span>';
+
+        const intTableHtml =
+          '<div class="mini-card">' +
+            '<h4>整数部分：连除 2 取余 <span class="step-badge">↑ 自下而上读</span></h4>' +
+            '<table class="data-table"><thead><tr><th>算式</th><th>商</th><th>余数（位）</th></tr></thead><tbody>' +
+            intRows.map(function (row, idx) {
+              return '<tr><td class="mono-num">' + row.cur + ' ÷ 2</td><td class="mono-num">' + row.q + '</td><td><span class="bit-chip">' + row.r + '</span>' + (idx === 0 ? ' <small>LSB (2⁰)</small>' : (idx === intRows.length - 1 ? ' <small>MSB</small>' : '')) + '</td></tr>';
+            }).join("") +
+            '</tbody></table>' +
+          '</div>';
+
+        let fracTableHtml = '<div class="mini-card"><h4>小数部分：连乘 2 取整 <span class="step-badge">↓ 自上而下读</span></h4>';
+        if (fracRows.length === 0) {
+          fracTableHtml += '<p>无小数部分（精确整数）。</p></div>';
+        } else {
+          fracTableHtml +=
+            '<table class="data-table"><thead><tr><th>步</th><th>当前小数 × 2</th><th>取整位</th><th>剩余小数</th></tr></thead><tbody>' +
+            fracRows.map(function (r, idx) {
+              const inCyc = cycleStart >= 0 && idx >= cycleStart;
+              return '<tr class="' + (inCyc ? 'cycle-row' : '') + '">' +
+                '<td>' + r.step + (idx === cycleStart ? ' <span class="step-badge step-badge-warn">循环起点</span>' : '') + '</td>' +
+                '<td class="mono-num">' + r.before + ' × 2 = ' + r.doubled + '</td>' +
+                '<td><span class="bit-chip' + (inCyc ? ' bit-chip-cycle' : '') + '">' + r.bit + '</span></td>' +
+                '<td class="mono-num">' + r.nextNum.toString() + '/' + r.den.toString() + '</td>' +
+              '</tr>';
+            }).join("") +
+            '</tbody></table>' +
+            (cycleStart >= 0 ? '<p style="font-size:13px;color:#b45309;margin-top:6px;">剩余小数回到第 ' + (cycleStart + 1) + ' 步的值，此后无限循环高亮行！</p>' : '') +
+            '</div>';
+        }
+
+        binStepsOutput.innerHTML = '<div class="split-tables">' + intTableHtml + fracTableHtml + '</div>';
+      }
+
+      function renderBinToDec() {
+        const sInt = (binIntEl.value || "0").trim();
+        const sPre = (binNonRepEl.value || "").trim();
+        const sRep = (binRepEl.value || "").trim();
+        if (!/^[01]+$/.test(sInt) || !/^[01]*$/.test(sPre) || !/^[01]*$/.test(sRep)) {
+          binSummary.innerHTML = '<span class="pill" style="color:#b91c1c;border-color:#fca5a5;">输入错误：二进制字段只能包含 0 和 1。</span>';
+          binStepsOutput.innerHTML = "";
+          return;
+        }
+        const intVal = BigInt("0b" + sInt);
+        const m = sPre.length;
+        const k = sRep.length;
+        const preVal = m > 0 ? BigInt("0b" + sPre) : 0n;
+        const repVal = k > 0 ? BigInt("0b" + sRep) : 0n;
+
+        // Exact rational = intVal + preVal / 2^m + repVal / (2^m * (2^k - 1))
+        const powM = 1n << BigInt(m);
+        let num, den;
+        if (k === 0) {
+          num = intVal * powM + preVal;
+          den = powM;
+        } else {
+          const powKMinus1 = (1n << BigInt(k)) - 1n;
+          den = powM * powKMinus1;
+          num = intVal * den + preVal * powKMinus1 + repVal;
+        }
+        const g = gcdBig(num, den);
+        const rNum = num / g;
+        const rDen = den / g;
+        const decVal = Number(rNum) / Number(rDen);
+
+        const binDisp = "(" + sInt + (m + k > 0 ? "." : "") + sPre + (k > 0 ? ('<span class="overline">' + sRep + '</span>') : "") + ")<sub>2</sub>";
+        binSummary.innerHTML =
+          '<span class="pill">输入：' + binDisp + '</span>' +
+          '<span class="pill" style="border-color:#5eead4;background:#f0fdfa;color:#0f766e;">精确分数：' + rNum.toString() + (rDen > 1n ? (" / " + rDen.toString()) : "") + '</span>' +
+          '<span class="pill">4 位有效数字：' + decVal.toPrecision(4) + ' · 6 位参考：' + decVal.toPrecision(6) + '</span>';
+
+        const stepsHtml = [];
+        stepsHtml.push('<p><strong>Step 1（拆分整数与非循环小数）：</strong>整数部分 <span class="math">(' + sInt + ')<sub>2</sub> = ' + intVal.toString() + '</span>；小数非循环前缀长 <span class="math">m = ' + m + '</span>，贡献 <span class="math">' + preVal.toString() + ' / 2<sup>' + m + '</sup> = ' + preVal.toString() + '/' + powM.toString() + '</span>。</p>');
+        if (k > 0) {
+          const powK = 1n << BigInt(k);
+          const denomK = powK - 1n;
+          const gY = gcdBig(repVal, denomK);
+          stepsHtml.push(
+            '<p><strong>Step 2（消去循环节）：</strong>令 <span class="math">y = (0.<span class="overline">' + sRep + '</span>)<sub>2</sub></span>（循环节长度 <span class="math">k = ' + k + '</span>）。两边同乘 <span class="math">2<sup>' + k + '</sup> = ' + powK.toString() + '</span> 并减去 <span class="math">y</span>：<br>' +
+            '<span class="math">(2<sup>' + k + '</sup> − 1)y = (' + sRep + ')<sub>2</sub> = ' + repVal.toString() + ' ⇒ ' + denomK.toString() + 'y = ' + repVal.toString() + ' ⇒ y = ' + (repVal / gY).toString() + '/' + (denomK / gY).toString() + '</span>。</p>'
+          );
+          stepsHtml.push(
+            '<p><strong>Step 3（右移 m = ' + m + ' 位并合并）：</strong>循环部分实际位于小数点后第 ' + (m + 1) + ' 位起，所以乘以 <span class="math">2<sup>−' + m + '</sup> = 1/' + powM.toString() + '</span>：<br>' +
+            '<span class="math">x = ' + intVal.toString() + (m > 0 ? (' + ' + preVal.toString() + '/' + powM.toString()) : '') + ' + (' + repVal.toString() + '/' + denomK.toString() + ') × (1/' + powM.toString() + ') = <strong>' + rNum.toString() + (rDen > 1n ? ('/' + rDen.toString()) : '') + '</strong> ≈ ' + decVal.toPrecision(6) + '</span>。</p>'
+          );
+        } else {
+          stepsHtml.push('<p><strong>Step 2（无循环节直接展开）：</strong>按位权相加得 <span class="math"><strong>' + rNum.toString() + (rDen > 1n ? ('/' + rDen.toString()) : '') + '</strong> = ' + decVal + '</span>。</p>');
+        }
+        binStepsOutput.innerHTML = '<div class="mini-card" style="margin-top:12px;"><h4>代数推导全过程（考场直接照此书写）</h4>' + stepsHtml.join("") + '</div>';
+      }
+
+      function setBinMode(m) {
+        binMode = m;
+        modeDecBtn.classList.toggle("active", m === "dec2bin");
+        modeBinBtn.classList.toggle("active", m === "bin2dec");
+        panelDec.style.display = m === "dec2bin" ? "block" : "none";
+        panelBin.style.display = m === "bin2dec" ? "block" : "none";
+        if (m === "dec2bin") renderDecToBin(); else renderBinToDec();
+      }
+
+      modeDecBtn.addEventListener("click", function () { setBinMode("dec2bin"); });
+      modeBinBtn.addEventListener("click", function () { setBinMode("bin2dec"); });
+      document.getElementById("runDecToBin").addEventListener("click", renderDecToBin);
+      document.getElementById("runBinToDec").addEventListener("click", renderBinToDec);
+      decInput.addEventListener("keydown", function (e) { if (e.key === "Enter") renderDecToBin(); });
+      document.querySelectorAll("[data-dec-preset]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          decInput.value = btn.getAttribute("data-dec-preset");
+          renderDecToBin();
+        });
+      });
+      document.querySelectorAll("[data-bin-preset]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const p = btn.getAttribute("data-bin-preset").split("|");
+          binIntEl.value = p[0];
+          binNonRepEl.value = p[1];
+          binRepEl.value = p[2];
+          renderBinToDec();
+        });
+      });
+      document.getElementById("resetBinLab").addEventListener("click", function () {
+        decInput.value = "55.4";
+        binIntEl.value = "0";
+        binNonRepEl.value = "0";
+        binRepEl.value = "101";
+        setBinMode("dec2bin");
+      });
+      renderDecToBin();
+
+      /* =====================================================================
+       * WORKED EXAM DERIVATION STEPPERS
+       * ===================================================================== */
+      CourseEngine.initStepper("stepperGravity", [
+        {
+          label: "Q1(a) 0.0101̄₂",
+          title: "2024-Jan Q1(a)：将循环二进制 (0.0101̄)₂ 化为十进制（保留 4 位有效数字）",
+          html:
+            '<p>设 <span class="math">x = (0.0<span class="overline">101</span>)<sub>2</sub></span>，先去掉前导 0 令 <span class="math">y = (0.<span class="overline">101</span>)<sub>2</sub></span>（循环节长度 k = 3）。</p>' +
+            '<div class="formula-box">2³ y − y = (101.<span class="overline">101</span>)<sub>2</sub> − (0.<span class="overline">101</span>)<sub>2</sub> = (101)<sub>2</sub> = 5 ⇒ 7y = 5 ⇒ y = 5/7</div>' +
+            '<p>回代前导 0 的 1 位右移：<span class="math">x = y / 2 = <strong>5/14</strong> = 0.35714285… ≈ <strong>0.3571</strong></span>（4 位有效数字）。<br>' +
+            '同理 <strong>2023-Autumn Q1(a)(ii)</strong>：<span class="math">(10.0<span class="overline">101</span>)<sub>2</sub> = 2 + 5/14 = <strong>33/14</strong> ≈ 2.3571</span>。</p>'
+        },
+        {
+          label: "Q1(b) 55.4→二进制",
+          title: "2024-Jan Q1(b)：将十进制 55.4 转为二进制",
+          html:
+            '<p><strong>1. 整数部分 55（连除 2 取余，向上读）：</strong><br>' +
+            '55÷2=27 R<strong>1</strong> → 27÷2=13 R<strong>1</strong> → 13÷2=6 R<strong>1</strong> → 6÷2=3 R<strong>0</strong> → 3÷2=1 R<strong>1</strong> → 1÷2=0 R<strong>1</strong> ⇒ <span class="math">(55)<sub>10</sub> = (110111)<sub>2</sub></span>。</p>' +
+            '<p><strong>2. 小数部分 0.4（连乘 2 取整，向下读）：</strong><br>' +
+            '0.4×2 = <strong>0</strong>.8 → 0.8×2 = <strong>1</strong>.6 → 0.6×2 = <strong>1</strong>.2 → 0.2×2 = <strong>0</strong>.4（回到 0.4 循环！）</p>' +
+            '<div class="formula-box">(55.4)<sub>10</sub> = (110111.<span class="overline">0110</span>)<sub>2</sub> = (110111.0<span class="overline">1100</span>)<sub>2</sub></div>'
+        },
+        {
+          label: "Q1(c) 万有引力名义值与偏导",
+          title: "2024-Jan Q1(c) & 2023-Aut Q1(b)：计算名义值 F 与一阶偏导（10–11 分）",
+          html:
+            '<p>已知 <span class="math">F = G m<sub>1</sub> m<sub>2</sub> / r²</span>，其中 <span class="math">G = 6.67×10<sup>−11</sup></span>，<span class="math">m<sub>1</sub> = 20000 ± 1 kg</span>，<span class="math">m<sub>2</sub> = 100 ± 0.5 kg</span>，<span class="math">r = 0.01 m</span>（精确无误差）。</p>' +
+            '<div class="formula-box">F* = (6.67×10<sup>−11</sup> × 20000 × 100) / (0.01)² = (1.334 × 10<sup>−4</sup>) / 10<sup>−4</sup> = <strong>1.334 N</strong></div>' +
+            '<p>分别对两个含误差变量求偏导：<br>' +
+            '• <span class="math">|∂F/∂m<sub>1</sub>| = G m<sub>2</sub> / r² = 6.67×10<sup>−11</sup> × 100 / 10<sup>−4</sup> = 6.67 × 10<sup>−5</sup> N/kg</span><br>' +
+            '• <span class="math">|∂F/∂m<sub>2</sub>| = G m<sub>1</sub> / r² = 6.67×10<sup>−11</sup> × 20000 / 10<sup>−4</sup> = 1.334 × 10<sup>−2</sup> N/kg</span></p>'
+        },
+        {
+          label: "Q1(c) 绝对/相对误差界",
+          title: "合并绝对误差界与相对误差界（严格保留 5 位有效数字！）",
+          html:
+            '<p><strong>方法一（Chp0 p.35 标准一阶多元微分界）：</strong></p>' +
+            '<div class="formula-box">|ΔF| ≤ |∂F/∂m<sub>1</sub>|·|Δm<sub>1</sub>| + |∂F/∂m<sub>2</sub>|·|Δm<sub>2</sub>| = 6.67×10<sup>−5</sup>×1 + 1.334×10<sup>−2</sup>×0.5 = 0.0000667 + 0.00667 = <strong>6.7367 × 10<sup>−3</sup> N</strong></div>' +
+            '<p>相对误差界（也可直接由乘除式相加得）：<br>' +
+            '<span class="math">|ΔF| / |F*| ≤ |Δm<sub>1</sub>|/m<sub>1</sub> + |Δm<sub>2</sub>|/m<sub>2</sub> = 1/20000 + 0.5/100 = 0.00005 + 0.005 = <strong>0.0050500</strong></span>（即 <strong>0.50500%</strong>，补足 5 位有效数字！）。</p>' +
+            '<p style="font-size:13.5px;color:#475569;"><strong>方法二（极端非线性误差核对）：</strong><span class="math">F<sub>max</sub> − F* = G(20001)(100.5)/10<sup>−4</sup> − 1.334 = 0.0067370335 N ≈ <strong>6.7370×10<sup>−3</sup> N</strong></span>，相对界 <span class="math">0.00505025 ≈ <strong>0.0050503</strong></span>（多出二阶交叉项 <span class="math">G·Δm<sub>1</sub>·Δm<sub>2</sub>/r² = 3.335×10<sup>−7</sup> N</span>）。考试先写标准微分界并注明精确极值，万无一失。</p>'
+        }
+      ]);
+
+      CourseEngine.initStepper("stepperQuad", [
+        {
+          label: "Q1(a)(b) 霍纳嵌套",
+          title: "2023-Jan Q1(a)(b)：p(x) = 6x⁴ + x³ + 5x² + x + 1 嵌套改写与求 p(3)",
+          html:
+            '<div class="formula-box">p(x) = 1 + x(1 + x(5 + x(1 + 6x)))</div>' +
+            '<p>从最内层向外逐层计算 <span class="math">x = 3</span>：<br>' +
+            '① <span class="math">6×3 + 1 = 19</span> → ② <span class="math">19×3 + 5 = 62</span> → ③ <span class="math">62×3 + 1 = 187</span> → ④ <span class="math">187×3 + 1 = <strong>562</strong></span>。</p>' +
+            '<p><strong>运算次数：</strong>嵌套形式共 <strong>4 次乘法 + 4 次加法</strong>；朴素展开式（逐项独立算幂）共 <strong>10 次乘法 + 4 次加法</strong>（若省略系数 1 的乘法则为 8 乘 + 4 加）。</p>'
+        },
+        {
+          label: "Q1(f) 识别抵消",
+          title: "2023-Jan Q1(f)：为何直接代求根公式会丢失有效数字？",
+          html:
+            '<p>解 <span class="math">x² − 56x + 1 = 0</span>，判别式 <span class="math">b² − 4ac = 56² − 4 = 3132 = 4 × 783</span>，故通解为：</p>' +
+            '<div class="formula-box">x = (56 ± 2√783) / 2 = 28 ± √783 ≈ 28 ± 27.982</div>' +
+            '<p><strong>直接计算小根的灾难：</strong><span class="math">x<sub>2</sub> ≈ 28 − 27.982 = <strong>0.018</strong></span>！两个 5 位精度数的前 3 位完全抵消，只剩 <strong>2 位有效数字</strong>（真值 0.01786284，相对误差高达 0.77%，不满足 4 位精度要求！）。</p>'
+        },
+        {
+          label: "Q1(f) 改写求解",
+          title: "先算同号大根，再用韦达定理（或分子有理化）求小根",
+          html:
+            '<p><strong>Step 1（算同号相加的大根 x₁）：</strong><br>' +
+            '<span class="math">x<sub>1</sub> = 28 + √783 ≈ 28 + 27.982 = 55.982</span> → 保留 4 位有效数字得 <strong><span class="math">x<sub>1</sub> ≈ 55.98</span></strong>（无相减抵消！）。</p>' +
+            '<p><strong>Step 2（用 <span class="math">x<sub>1</sub>x<sub>2</sub> = c/a = 1</span> 或分子有理化算小根 x₂）：</strong></p>' +
+            '<div class="formula-box">x<sub>2</sub> = (28 − √783) · (28 + √783) / (28 + √783) = (784 − 783) / (28 + √783) = 1 / x<sub>1</sub></div>' +
+            '<p>代入完整中间值 <span class="math">x<sub>1</sub> = 55.982</span>：<span class="math">x<sub>2</sub> = 1 / 55.982 ≈ 0.01786288 → <strong>0.01786</strong></span>（完整保住全部 4 位有效数字！）。</p>'
+        },
+        {
+          label: "真题核对要点",
+          title: "检查清单：考试写哪 3 句话就能拿满 6 分？",
+          html:
+            '<ul>' +
+              '<li>① 写出 <span class="math">x<sub>1</sub> = 28 + √783 ≈ 55.982 ≈ 55.98</span>（说明同号相加无抵消）。</li>' +
+              '<li>② 明确指出直接算 <span class="math">28 − 27.982 = 0.018</span> 会发生相近数相减导致有效数字损失（loss of significance）。</li>' +
+              '<li>③ 改用分子有理化 / 韦达定理 <span class="math">x<sub>2</sub> = 1 / (28 + √783) ≈ 1 / 55.982 ≈ 0.01786</span>，最终答案统一写为 4 位有效数字：<strong><span class="math">x<sub>1</sub> = 55.98, x<sub>2</sub> = 0.01786</span></strong>。</li>' +
+            '</ul>'
+        }
+      ]);
+
+      /* =====================================================================
+       * ACTIVE-RECALL FLASHCARDS (5 Cards)
+       * ===================================================================== */
+      CourseEngine.initFlashcards("day01Flashcards", [
+        {
+          tag: "Horner 嵌套",
+          q: "n 次多项式用 Horner 嵌套 vs 朴素逐项算幂，各需多少次乘法和加法？",
+          a: "Horner 嵌套：<strong>n 次乘法 + n 次加法</strong>（总计 2n 次运算）；朴素逐项算幂：<strong>n(n+1)/2 次乘法 + n 次加法</strong>（如 n=4 时为 10 乘 + 4 加 vs 4 乘 + 4 加）。"
+        },
+        {
+          tag: "循环二进制→十进制",
+          q: "如何把带前导非循环位的二进制循环小数 (0.0<span class='overline'>101</span>)₂ 精确化为分数？",
+          a: "先令 <span class='math'>y = (0.<span class='overline'>101</span>)₂</span>（k=3），由 <span class='math'>(2³−1)y = (101)₂ = 5</span> 得 <span class='math'>y = 5/7</span>；再因前导 1 个 0 右移，除以 2 得 <span class='math'>x = 5/14 ≈ 0.3571</span>。"
+        },
+        {
+          tag: "多元误差界",
+          q: "写出多元函数 y = f(x₁,…,xₙ) 的一阶绝对误差界，以及纯乘除式 F = Gm₁m₂/r² 的相对误差界捷径。",
+          a: "绝对界：<span class='math'>|Δy| ≤ ∑ |∂f/∂xᵢ|·|Δxᵢ|</span>；纯乘除式相对界直接把各含误差因子的相对误差相加：<span class='math'>|ΔF|/|F| ≤ |Δm₁|/m₁ + |Δm₂|/m₂</span>。"
+        },
+        {
+          tag: "有效数字半单位判据",
+          q: "为什么用 x* = 20.15 近似 x₀ = 20.144932 时，x* 只有 3 位有效数字而不是 4 位？",
+          a: "有效数字要求 <span class='math'>|x*−x₀| ≤ 0.5×10⁻ᵏ</span>。此处 <span class='math'>|20.15 − 20.144932| = 0.005068 &gt; 0.005 = 0.5×10⁻²</span>，百分位失效，仅满足 <span class='math'>≤ 0.5×10⁻¹</span>，故从 2 数到 1 共 <strong>3 位</strong>。"
+        },
+        {
+          tag: "五大消去改写",
+          q: "一口气背出考场必考的 5 个消除灾难性抵消的恒等改写！",
+          a: "① <span class='math'>cos²x−sin²x → cos(2x)</span>；② <span class='math'>√(1+x)−√(1−x) → 2x/(√(1+x)+√(1−x))</span>；③ <span class='math'>1−cos x → 2sin²(x/2)</span>；④ <span class='math'>ln(1+x)−ln x → ln(1+1/x)</span>；⑤ 二次方程小根 <span class='math'>x₂ = c/(a·x₁)</span>。"
+        }
+      ]);
+
+      /* =====================================================================
+       * ANTI-CLUE MASTERY QUIZ (6 Bilingual MCQs, equal option lengths, varied keys)
+       * ===================================================================== */
+      CourseEngine.initQuiz("day01Quiz", [
+        {
+          stem: "（2023-Jan Q1 改编）用 Horner 嵌套形式与朴素逐项算幂法分别计算一般四次多项式 p(x) = a₄x⁴ + a₃x³ + a₂x² + a₁x + a₀ 的值，所需乘法与加法次数分别为：",
+          options: [
+            "嵌套 4 次乘法与 4 次加法；展开共 8 次乘法与 6 次加法",
+            "嵌套 5 次乘法与 4 次加法；展开共 10 次乘法与 5 次加法",
+            "嵌套 4 次乘法与 4 次加法；展开共 10 次乘法与 4 次加法",
+            "嵌套 6 次乘法与 3 次加法；展开共 12 次乘法与 4 次加法"
+          ],
+          answer: 2,
+          explain: "对于 n = 4 次多项式，Horner 嵌套 a₀ + x(a₁ + x(a₂ + x(a₃ + a₄x))) 每层 1 乘 1 加，恰需 n = 4 次乘法与 4 次加法；朴素逐项算幂需要 4 + 3 + 2 + 1 = n(n+1)/2 = 10 次乘法与 4 次加法。"
+        },
+        {
+          stem: "（2024-Jan Q1a）将循环二进制数 (0.0<span class='overline'>101</span>)₂ 转换为十进制，其精确分数与保留 4 位有效数字的结果分别是：",
+          options: [
+            "精确分数 5/14，四位有效数字为 0.3571",
+            "精确分数 5/7，四位有效数字为 0.7143",
+            "精确分数 5/16，四位有效数字为 0.3125",
+            "精确分数 3/14，四位有效数字为 0.2143"
+          ],
+          answer: 0,
+          explain: "令 y = (0.<span class='overline'>101</span>)₂，则 (2³−1)y = (101)₂ = 5 ⇒ y = 5/7；因小数点后有一个非循环前导 0，必须除以 2 得 x = y/2 = 5/14 ≈ 0.35714… → 0.3571。5/7 是漏除 2 的典型错法，5/16 是误当成有限小数 (0.0101)₂。"
+        },
+        {
+          stem: "（2023-Autumn Q1c）已知真值 x₀ = 20.144932，用近似值 x* = 20.15 来近似 x₀，按 Chp0 有效数字定义，x* 具有几位有效数字？",
+          options: [
+            "共有 4 位有效数字，因小数点后已精确到百分位",
+            "共有 2 位有效数字，因百分位与十分位均有偏差",
+            "共有 5 位有效数字，因绝对误差远小于零点零一",
+            "共有 3 位有效数字，因绝对误差略大于零点零零五"
+          ],
+          answer: 3,
+          explain: "绝对误差 |x* − x₀| = |20.15 − 20.144932| = 0.005068。因为 0.005068 > 0.005 = 0.5×10⁻²（超过了百分位半个单位），但 ≤ 0.05 = 0.5×10⁻¹（满足十分位半个单位），所以只有 2、0、1 共 3 位有效数字！"
+        },
+        {
+          stem: "（2024-Jan Q1c & 2023-Aut Q1b）引力公式 F = Gm₁m₂/r² 中 m₁ = 20000 ± 1 kg，m₂ = 100 ± 0.5 kg，r = 0.01 m，G = 6.67×10⁻¹¹ Nm²kg⁻²。由一阶偏导误差界算得的 |ΔF| 绝对与相对误差界（5 位有效数字）是：",
+          options: [
+            "绝对界 6.7367×10⁻⁶ N，相对界 0.0050500",
+            "绝对界 6.7367×10⁻³ N，相对界 0.0050500",
+            "绝对界 6.7367×10⁻³ N，相对界 0.0005050",
+            "绝对界 6.6700×10⁻³ N，相对界 0.0050000"
+          ],
+          answer: 1,
+          explain: "先核对量级：F* = 6.67×10⁻¹¹ × 20000 × 100 / (0.01)² = 1.334 N（注意 r² = 10⁻⁴！）。相对误差界 |ΔF|/|F*| = 1/20000 + 0.5/100 = 0.00005 + 0.005 = 0.0050500，绝对误差界 |ΔF| = 1.334 × 0.00505 = 0.0067367 N = 6.7367×10⁻³ N。选项 A 错把数量级算小 1000 倍，选项 D 漏加了 m₁ 的误差项。"
+        },
+        {
+          stem: "（2024-Jan Q1d）当 x 非常接近 π/4 时，直接计算 y = cos²(x) − sin²(x) 会发生严重有效数字损失。下列哪个等价改写能彻底消除这一问题？",
+          options: [
+            "cos(2x)，消除 cos²x 与 sin²x 在 π/4 附近的相近数相减",
+            "1 − 2sin²x，将两项相减改为常数一减去三角函数的平方",
+            "2cos²x − 1，将两项相减改为二倍余弦平方减去常数一",
+            "(cos x − sin x)(cos x + sin x)，先做差再乘以两项之和"
+          ],
+          answer: 0,
+          explain: "当 x → π/4 时，cos x ≈ sin x ≈ √2/2，故 cos²x ≈ sin²x ≈ 0.5、2sin²x ≈ 1、2cos²x ≈ 1，因此后三种改写中依然保留了“几乎相等的两个数相减”！唯有二倍角公式 cos(2x) 彻底消除了减法抵消。"
+        },
+        {
+          stem: "（Chp0 IEEE-754 标准）关于 IEEE-754 双精度（Double Precision）浮点数的位宽分配与机器精度 ε_mach，下列哪一项完全正确？",
+          options: [
+            "符号 1 位、指数 8 位、尾数 23 位，ε_mach = 2⁻²³",
+            "符号 1 位、指数 11 位、尾数 53 位，ε_mach = 2⁻⁵³",
+            "符号 1 位、指数 11 位、尾数 52 位，ε_mach = 2⁻⁵²",
+            "符号 1 位、指数 15 位、尾数 64 位，ε_mach = 2⁻⁶⁴"
+          ],
+          answer: 2,
+          explain: "IEEE-754 Double（64 位）存储结构为 1 位符号 + 11 位指数（bias = 1023）+ 52 位尾数，因此 1 与大于 1 的最小浮点数间距 ε_mach = 2⁻⁵² ≈ 2.22×10⁻¹⁶（隐含前导 1 不占存储位，故尾数存储 52 位而非 53 位）。1/8/23 是 Single，1/15/64 是 Long Double。"
+        }
+      ], "day01");
+
+      /* =====================================================================
+       * FEYNMAN & TRANSFER DRILL CHECK (2 Prompts)
+       * ===================================================================== */
+      CourseEngine.initFeynman("day01Feynman", [
+        {
+          prompt: "【概念+真题复述】不看公式，请写出万有引力 F = Gm₁m₂/r² 的多元误差界推导思路（解释一阶偏导界 6.7367×10⁻³ N 与精确极值 F_max − F = 6.7370×10⁻³ N 存在微小差异的原因），并解释为什么 y = cos²(x) − sin²(x) 在 x ≈ π/4 处会精度崩溃、cos(2x) 如何修复？",
+          rubric:
+            '<p><strong>满分核对要点：</strong></p>' +
+            '<ul>' +
+              '<li><strong>多元误差界</strong>：由全微分 <span class="math">ΔF ≈ (∂F/∂m₁)Δm₁ + (∂F/∂m₂)Δm₂</span> 取绝对值与三角不等式，得 <span class="math">|ΔF| ≤ (Gm₂/r²)|Δm₁| + (Gm₁/r²)|Δm₂| = F*(|Δm₁|/m₁ + |Δm₂|/m₂) = 1.334 × 0.00505 = 6.7367×10⁻³ N</span>。</li>' +
+              '<li><strong>线性界 vs 精确极值差异</strong>：真实展开 <span class="math">F(m₁+Δm₁, m₂+Δm₂) − F(m₁, m₂)</span> 还包含二阶交叉项 <span class="math">G·Δm₁·Δm₂/r² = 3.335×10⁻⁷ N</span>，加上后为 <span class="math">6.7370335×10⁻³ N ≈ 6.7370×10⁻³ N</span>（仅在第 5 位有效数字相差 3）。</li>' +
+              '<li><strong>抵消机理与修复</strong>：当 <span class="math">x ≈ π/4</span> 时，<span class="math">cos²x ≈ sin²x ≈ 0.5</span>，两个几乎相等的浮点近似值相减会使高位有效数字全部抵消、低位舍入噪声被放大成主导误差；用三角恒等式 <span class="math">cos²x − sin²x = cos(2x)</span> 直接求余弦，消除了相近数相减。</li>' +
+            '</ul>'
+        },
+        {
+          prompt: "【迁移手算练习】(a) 用 2ᵏy − y 方法将循环二进制数 (0.0<span class='overline'>11</span>)₂ 精确化为十进制；(b) 在 4 位有效数字精度下，求出二次方程 x² − 100x + 1 = 0 的两个根（务必避免小根有效数字损失！）。",
+          rubric:
+            '<p><strong>满分核对要点：</strong></p>' +
+            '<ul>' +
+              '<li><strong>(a) (0.0<span class="overline">11</span>)₂ → 十进制</strong>：令 <span class="math">y = (0.<span class="overline">11</span>)₂</span>（k = 2），则 <span class="math">(2² − 1)y = (11)₂ = 3 ⇒ 3y = 3 ⇒ y = 1</span>；回代前导 0 移位得 <span class="math">x = y / 2 = <strong>1/2 = 0.5</strong></span>！（几何级数验证：<span class="math">1/4 + 1/8 + 1/16 + … = (1/4)/(1 − 1/2) = 0.5</span>，类比十进制 <span class="math">0.0<span class="overline">9</span> = 0.1</span>）。</li>' +
+              '<li><strong>(b) x² − 100x + 1 = 0 四位精度求根</strong>：通解 <span class="math">x = 50 ± √2499</span>，4 位有效数字下 <span class="math">√2499 ≈ 49.99</span>。</li>' +
+              '<li>大根（同号相加）：<span class="math">x₁ = 50 + 49.99 = <strong>99.99</strong></span>（真值 99.989999）。</li>' +
+              '<li>小根避坑：若直接相减 <span class="math">50 − 49.99 = 0.01</span> 只剩 1 位有效数字！改用韦达定理 <span class="math">x₂ = 1 / x₁ = 1 / 99.99 ≈ 0.0100010 → <strong>0.01000</strong></span>（完整保留 4 位有效数字，真值 0.01000100）。</li>' +
+            '</ul>'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

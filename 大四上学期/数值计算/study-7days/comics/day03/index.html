@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS417 彩色漫画 · Day 3《哆啦A梦 × 大雄：Chp2 线性方程组全 18 页教授级详解》</title>
+  <style>
+    :root {
+      --paper-bg: #fbf7ef;
+      --surface: #ffffff;
+      --surface-soft: #f5efe3;
+      --ink: #1e293b;
+      --ink-muted: #576375;
+      --teal: #0f766e;
+      --teal-dark: #115e59;
+      --teal-soft: #e6f7f5;
+      --teal-border: #7fd4cb;
+      --amber: #b45309;
+      --amber-soft: #fef6e4;
+      --amber-border: #f5c976;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --blue-border: #bfdbfe;
+      --danger: #b91c1c;
+      --danger-soft: #fef2f2;
+      --danger-border: #fca5a5;
+      --border: #e5dccb;
+      --shadow-card: 0 6px 24px rgba(30, 41, 59, 0.08);
+      --shadow-page: 0 12px 32px rgba(30, 41, 59, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--paper-bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--teal); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Reading Progress Bar */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: transparent;
+      z-index: 90;
+      pointer-events: none;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0f766e, #f59e0b);
+      transition: width 0.12s linear;
+    }
+
+    /* Sticky Top Navigation & Reader Controls */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 253, 248, 0.96);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 2px 10px rgba(30, 41, 59, 0.04);
+    }
+
+    .topbar-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 16px;
+      color: var(--ink);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--teal-soft);
+      color: var(--teal);
+      border: 1px solid var(--teal-border);
+    }
+
+    .pill-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    .pill-blue {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: var(--blue-border);
+    }
+
+    .pill-exam {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: var(--danger-border);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--surface-soft);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      transition: all 0.15s ease;
+    }
+
+    .nav-link:hover {
+      background: var(--teal-soft);
+      border-color: var(--teal-border);
+      color: var(--teal);
+      text-decoration: none;
+    }
+
+    .action-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .action-btn:hover {
+      background: var(--teal-soft);
+      border-color: var(--teal-border);
+      color: var(--teal);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover { color: var(--teal); }
+
+    .seg-btn.active {
+      background: var(--teal);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 118, 110, 0.25);
+    }
+
+    /* Main Reader Container */
+    .reader-wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 22px 16px 64px;
+    }
+
+    .intro-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--teal);
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 16px;
+    }
+
+    .intro-banner h1 {
+      margin: 6px 0 6px;
+      font-size: 22px;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .intro-banner p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-muted);
+    }
+
+    /* 4-Chapter Navigation Card */
+    .chapter-nav {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 20px;
+    }
+
+    .chapter-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .chapter-tab {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .chapter-tab small {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .chapter-tab:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .chapter-tab.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    .chapter-tab.active small { color: rgba(255, 255, 255, 0.88); }
+
+    .jump-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .jump-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--paper-bg);
+      border: 1px solid transparent;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .jump-group.active-chapter {
+      border-color: var(--teal-border);
+      background: #f2fbfa;
+    }
+
+    .jump-group-label {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--teal);
+      min-width: 122px;
+      flex-shrink: 0;
+    }
+
+    .jump-pill {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .jump-pill.exam-pill {
+      border-color: var(--amber-border);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .jump-pill:hover {
+      border-color: var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .jump-pill.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+
+    /* Chapter Divider Banner in Scroll Mode */
+    .chapter-divider {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: linear-gradient(90deg, #e6f7f5 0%, #fef6e4 100%);
+      border: 1px solid var(--teal-border);
+      border-left: 5px solid var(--teal);
+      border-radius: 12px;
+      padding: 10px 16px;
+      margin-top: 4px;
+    }
+
+    .chapter-divider.hidden-divider { display: none; }
+
+    .chapter-divider-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--teal-dark);
+    }
+
+    .chapter-divider-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--amber);
+    }
+
+    /* Flip Mode Navigation Bar */
+    .flip-controls {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .flip-controls.visible { display: flex; }
+
+    .flip-btn {
+      border: 1px solid var(--teal-border);
+      background: var(--teal-soft);
+      color: var(--teal);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 7px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .flip-btn:hover:not(:disabled) {
+      background: var(--teal);
+      color: #ffffff;
+    }
+
+    .flip-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .flip-status {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    .flip-hint {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    /* Manga Page Card */
+    .manga-list {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .manga-page-card {
+      width: 100%;
+      max-width: 820px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      scroll-margin-top: 76px;
+    }
+
+    .manga-page-card.hidden-page { display: none; }
+
+    .page-meta {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed var(--border);
+    }
+
+    .page-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .page-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-num {
+      display: inline-block;
+      background: var(--teal);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    .manga-frame {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .manga-img {
+      display: block;
+      width: 100%;
+      max-width: 760px;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: var(--shadow-page);
+      border: 1px solid rgba(30, 41, 59, 0.12);
+      background: #fffdf8;
+      transition: max-height 0.2s ease, width 0.2s ease;
+    }
+
+    body.zoom-fit .manga-img {
+      width: auto;
+      max-width: 100%;
+      max-height: calc(100vh - 150px);
+      object-fit: contain;
+    }
+
+    /* Collapsible Verified Exam Formula Card */
+    .exam-card {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 14px;
+      background: var(--paper-bg);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .exam-card summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--teal);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .exam-card summary::-webkit-details-marker { display: none; }
+
+    .exam-card summary::after {
+      content: "展开 ▾";
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal);
+      background: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+      padding: 2px 9px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .exam-card[open] summary::after { content: "收起 ▴"; }
+
+    .exam-card[open] summary {
+      border-bottom: 1px solid var(--border);
+      background: var(--teal-soft);
+    }
+
+    .exam-body {
+      padding: 13px 16px 15px;
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .exam-body p { margin: 0 0 8px; }
+    .exam-body ul { margin: 4px 0 8px; padding-left: 20px; }
+    .exam-body li { margin-bottom: 4px; }
+
+    .formula-line {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin: 8px 0;
+      font-family: "Cambria Math", "STIX Two Math", Georgia, serif;
+      font-size: 14.5px;
+      overflow-x: auto;
+    }
+
+    .trap-note {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-top: 8px;
+      font-size: 13.5px;
+      color: var(--ink);
+    }
+
+    .trap-note strong { color: var(--danger); }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      background: var(--surface-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.93em;
+    }
+
+    /* Footer */
+    .reader-footer {
+      max-width: 820px;
+      margin: 30px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-card);
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 700;
+      background: var(--teal);
+      color: #ffffff;
+      border: 1px solid var(--teal);
+    }
+
+    .cta-btn:hover {
+      background: var(--teal-dark);
+      color: #ffffff;
+      text-decoration: none;
+    }
+
+    @media (max-width: 720px) {
+      .chapter-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .jump-group-label { min-width: 100%; }
+      .topbar-inner { padding: 8px 12px; }
+      .manga-page-card { padding: 12px; }
+      .intro-banner h1 { font-size: 19px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <span class="brand-title">CS417 彩色漫画 · Day 3</span>
+        <span class="pill-badge">Chp2 完整 18 页</span>
+        <span class="pill-badge pill-amber">哆啦A梦 × 大雄</span>
+      </div>
+
+      <div class="controls-row">
+        <a class="nav-link" href="../day02/index.html">← Day 2 漫画</a>
+        <a class="nav-link" href="../index.html">漫画合集</a>
+        <a class="nav-link" href="../day04/index.html">Day 4 漫画 →</a>
+        <a class="nav-link" href="../../index.html">7天总览</a>
+        <a class="nav-link" href="../../lessons/day03-linear-systems-lu-iterative.html">Day 3 交互实验室</a>
+
+        <div class="seg-group" role="group" aria-label="阅读模式切换">
+          <button type="button" class="seg-btn active" id="modeScrollBtn">条漫连读</button>
+          <button type="button" class="seg-btn" id="modeFlipBtn">单页翻页</button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="画面缩放切换">
+          <button type="button" class="seg-btn active" id="zoomWidthBtn">舒适宽度</button>
+          <button type="button" class="seg-btn" id="zoomFitBtn">适应屏高</button>
+        </div>
+
+        <button type="button" class="action-btn" id="toggleAllCardsBtn">展开全部考点卡</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="reader-wrap">
+    <section class="intro-banner">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+        <span class="pill-badge">离线高清 3:4 漫画 · 18 页不压缩版</span>
+        <span class="pill-badge pill-blue">完整覆盖 Chp2.pdf 全 79 页课件 + Sauer §2.3</span>
+        <span class="pill-badge pill-exam">涵盖 2023-Jan / 2023-Aut / 2024-Jan Q3 全部真题</span>
+      </div>
+      <h1>Day 3《线性方程组大作战：LU 分解、列主元 PA=LU 与迭代收敛性》—— Chp2 全 18 页教授级详解</h1>
+      <p>
+        全 18 页严格遵循<strong>【古代/早期困境】→【哆啦A梦掏法宝 + 老师黑板级硬核推导】→【痛点解决 &amp; 现代工程巨变】</strong>三幕展开，每页 4 格清爽不挤屏。所有 3×3 矩阵分解、乘子符号、PA=LU 换行追踪、条件数 κ(A)、Jacobi/Gauss-Seidel/SOR 手算与谱半径特征值均经 Python 精确核验！点击每页下方抽屉可展开精准课件与真题核对卡。
+      </p>
+    </section>
+
+    <section class="chapter-nav" aria-label="四章快速导航">
+      <div class="chapter-tabs" id="chapterTabs">
+        <button type="button" class="chapter-tab active" data-chapter="1" data-start-page="1">一、消元与 LU 实战<small>P1 – P6 · Chp2 P1–38</small></button>
+        <button type="button" class="chapter-tab" data-chapter="2" data-start-page="7">二、列主元与条件数<small>P7 – P10 · Chp2 P39–54</small></button>
+        <button type="button" class="chapter-tab" data-chapter="3" data-start-page="11">三、三大迭代法<small>P11 – P14 · Chp2 P55–67,75</small></button>
+        <button type="button" class="chapter-tab" data-chapter="4" data-start-page="15">四、收敛证明与通关<small>P15 – P18 · Chp2 P68–76</small></button>
+      </div>
+
+      <nav class="jump-groups" id="jumpBar" aria-label="18页快速跳转">
+        <div class="jump-group active-chapter" data-chapter-group="1">
+          <span class="jump-group-label">一、消元与 LU 实战</span>
+          <button type="button" class="jump-pill active" data-page="1">P1 · 高斯消元 O(n³)</button>
+          <button type="button" class="jump-pill" data-page="2">P2 · LU 原理与提速</button>
+          <button type="button" class="jump-pill exam-pill" data-page="3">P3 · 2024 Q3a 真题</button>
+          <button type="button" class="jump-pill exam-pill" data-page="4">P4 · 2023-Jan Q3a</button>
+          <button type="button" class="jump-pill exam-pill" data-page="5">P5 · 2023-Aut Q3a(i)</button>
+          <button type="button" class="jump-pill exam-pill" data-page="6">P6 · 顺序主子式 Q3b</button>
+        </div>
+        <div class="jump-group" data-chapter-group="2">
+          <span class="jump-group-label">二、列主元与条件数</span>
+          <button type="button" class="jump-pill" data-page="7">P7 · Swamping 吞噬陷阱</button>
+          <button type="button" class="jump-pill" data-page="8">P8 · 置换阵 P 与 PA=LU</button>
+          <button type="button" class="jump-pill" data-page="9">P9 · 3×3 Ex 2.16 手算</button>
+          <button type="button" class="jump-pill" data-page="10">P10 · 条件数 κ(A) 陷阱</button>
+        </div>
+        <div class="jump-group" data-chapter-group="3">
+          <span class="jump-group-label">三、三大迭代法</span>
+          <button type="button" class="jump-pill" data-page="11">P11 · D+L+U 与 Jacobi</button>
+          <button type="button" class="jump-pill exam-pill" data-page="12">P12 · 2023-Jan Q3c</button>
+          <button type="button" class="jump-pill exam-pill" data-page="13">P13 · G-S &amp; 2023-Aut</button>
+          <button type="button" class="jump-pill" data-page="14">P14 · SOR 与 Kahan</button>
+        </div>
+        <div class="jump-group" data-chapter-group="4">
+          <span class="jump-group-label">四、收敛证明与通关</span>
+          <button type="button" class="jump-pill" data-page="15">P15 · S1 对角占优反例</button>
+          <button type="button" class="jump-pill" data-page="16">P16 · S2 谱半径充要证</button>
+          <button type="button" class="jump-pill exam-pill" data-page="17">P17 · 2024 Q3b 证明</button>
+          <button type="button" class="jump-pill" data-page="18">P18 · 范数界与通关图</button>
+        </div>
+      </nav>
+    </section>
+
+    <div class="flip-controls" id="flipControlsTop" aria-label="顶部翻页导航">
+      <button type="button" class="flip-btn" id="prevPageTop">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelTop">第 1 / 18 页 · 高斯消元与 O(n³) 算力账</span>
+        <span class="flip-hint">支持键盘 ← / → / Home / End 快速翻页</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageTop">下一页 →</button>
+    </div>
+
+    <section class="manga-list" id="mangaList">
+      <!-- Chapter 1 Divider -->
+      <div class="chapter-divider" data-chapter-divider="1">
+        <span class="chapter-divider-title">第一章 · 高斯消元、LU 分解原理与三年真题连刷（P1 – P6）</span>
+        <span class="chapter-divider-sub">对应 Chp2 P01–P38 · 2024-Jan Q3(a) / 2023-Jan Q3(a)(b) / 2023-Aut Q3(a)(i)</span>
+      </div>
+
+      <!-- Page 1 -->
+      <article class="manga-page-card" id="page-1" data-page-index="1" data-chapter="1" data-short-title="高斯消元与 O(n³) 算力账">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P1 / 18</span>高斯消元 (Gaussian Elimination) 与 O(n³) 算力账</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P01–19</span>
+            <span class="pill-badge pill-amber">开篇导论</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-01.png" alt="第1页：高斯消元与 O(n³) 算力账" loading="eager">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P01–19 高斯消元与复杂度</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp2.pdf P01–P19</span> · 线性方程组 <span class="mono">Ax = b</span> 两大求解路线：<strong>直接法</strong>（高斯消元、LU / PA=LU 分解）与<strong>迭代法</strong>（Jacobi、Gauss-Seidel、SOR、共轭梯度）。</p>
+            <div class="formula-line">
+              两步求解：① 前向消元化增广矩阵 [A | b] 为上三角：<strong>O(2n³ / 3)</strong> &nbsp;→&nbsp; ② 回代求解：<strong>O(n²)</strong>
+            </div>
+            <ul>
+              <li><strong>课件 Example 1（P12–13）：</strong><span class="mono">[[1,1,1|6],[1,3,−2|1],[2,−2,1|1]] → [[1,1,1|6],[0,2,−3|−5],[0,0,−7|−21]]</span> ⇒ 回代得 <strong>x₃ = 3, x₂ = 2, x₁ = 1</strong>。</li>
+              <li><strong>复杂度放缩直觉（P19）：</strong>当阶数 <span class="mono">n</span> 扩大 10 倍（<span class="mono">50 → 500</span>），高斯消元耗时暴涨 <strong>10³ = 1000 倍</strong>！若固定 A 而更换 k 组右端项 b，重复高斯消元需 <strong>2kn³ / 3</strong> 次浮点运算，极大浪费算力。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 2 -->
+      <article class="manga-page-card" id="page-2" data-page-index="2" data-chapter="1" data-short-title="LU 分解：一次分解，终身复用">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P2 / 18</span>LU 分解核心原理 (A = LU) 与两步三角提速</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P20–28, P33</span>
+            <span class="pill-badge pill-amber">核心定理</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-02.png" alt="第2页：LU分解核心原理与两步三角提速" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P20–28, P33 乘子入 L 法则与运算量</summary>
+          <div class="exam-body">
+            <p><strong>对应课件：</strong><span class="mono">Chp2.pdf P20–P28, P33</span> · 将消元过程矩阵化：<span class="mono">A = LU</span>，其中 <strong>L 为单位下三角矩阵（主对角线全为 1）</strong>，<strong>U 为上三角矩阵</strong>。</p>
+            <div class="formula-line">
+              L<sub>ij</sub>(−c) · A = 第 i 行减 c × 第 j 行，且 <strong>L<sub>ij</sub>(−c)<sup>−1</sup> = L<sub>ij</sub>(+c)</strong> ⇒ 乘子 <strong>m<sub>ij</sub> = a<sub>ij</sub> / a<sub>jj</sub></strong> 原样存入 L(i, j)！
+            </div>
+            <ul>
+              <li><strong>两步三角求解（Ax = LUx = b）：</strong>① 前代解 <strong>Ly = b</strong>（因 L 主对角全 1，无需除法！）；② 回代解 <strong>Ux = y</strong>。</li>
+              <li><strong>k 组右端项算力对比（Chp2 P33）：</strong>经典高斯消元 <span class="mono">≈ 2kn³ / 3</span> vs LU 分解 <span class="mono">≈ 2n³ / 3 + 2kn²</span>（每个新右端项仅需 <strong>O(n²)</strong>！）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 3 -->
+      <article class="manga-page-card" id="page-3" data-page-index="3" data-chapter="1" data-short-title="2024真题实战：LU 分解与符号防坑">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P3 / 18</span>2024 真题实战：LU 分解与负乘子符号防坑</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P29–32, P37</span>
+            <span class="pill-badge pill-exam">真题：2024-Jan Q3(a) · 10分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-03.png" alt="第3页：2024真题实战 LU分解与符号防坑" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · 2024-Jan Q3(a) 完整标准解答（10 marks）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong><span class="mono">A = [[1, 1, 1], [2, 1, 3], [−1, −2, 2]]</span>，<span class="mono">b = [3, 0, −5]ᵀ</span>。</p>
+            <div class="formula-line">
+              消元乘子：m<sub>21</sub> = 2/1 = 2，m<sub>31</sub> = −1/1 = <strong>−1</strong>，m<sub>32</sub> = (−1)/(−1) = 1<br>
+              <strong>L</strong> = [[1, 0, 0], [2, 1, 0], [−1, 1, 1]]，<strong>U</strong> = [[1, 1, 1], [0, −1, 1], [0, 0, 2]]（验算 L·U = A ✓）
+            </div>
+            <ul>
+              <li><strong>① 前代 Ly = b：</strong><span class="mono">y₀ = 3</span>，<span class="mono">2(3) + y₁ = 0 ⇒ y₁ = −6</span>，<span class="mono">−3 − 6 + y₂ = −5 ⇒ y₂ = 4</span> ⇒ <strong>y = [3, −6, 4]ᵀ</strong>。</li>
+              <li><strong>② 回代 Ux = y：</strong><span class="mono">2x₂ = 4 ⇒ x₂ = 2</span>，<span class="mono">−x₁ + 2 = −6 ⇒ x₁ = 8</span>，<span class="mono">x₀ + 8 + 2 = 3 ⇒ x₀ = −7</span> ⇒ <strong>x = [−7, 8, 2]ᵀ</strong> ✓。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>高频扣分陷阱：</strong>第 3 行首元为 −1，做“R3 ← R3 + 1·R1”等价于“减去 (−1)·R1”，故 <strong>L<sub>31</sub> = −1</strong>（切忌填成 +1！）。写完 L、U 花 15 秒口算验算 <span class="mono">L·U = A</span> 百分百零失误！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 4 -->
+      <article class="manga-page-card" id="page-4" data-page-index="4" data-chapter="1" data-short-title="2023一月真题：LU 分解与零元捷径">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P4 / 18</span>2023 一月真题：3×3 LU 分解与零元直通捷径</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 §2.2</span>
+            <span class="pill-badge pill-exam">真题：2023-Jan Q3(a) · 10分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-04.png" alt="第4页：2023一月真题 LU分解与零元捷径" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · 2023-Jan Q3(a) 完整标准解答（10 marks）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong><span class="mono">A = [[3, 1, 2], [6, 3, 4], [3, 1, 5]]</span>，<span class="mono">b = [3, 3, 6]ᵀ</span>。</p>
+            <div class="formula-line">
+              消第 1 列：m<sub>21</sub> = 6/3 = 2 ⇒ R2=[0, 1, 0]；m<sub>31</sub> = 3/3 = 1 ⇒ R3=[0, 0, 3]<br>
+              消第 2 列：R3 第 2 列已为 0 ⇒ <strong>m<sub>32</sub> = 0</strong>，直接完成上三角 U！<br>
+              <strong>L</strong> = [[1, 0, 0], [2, 1, 0], [1, 0, 1]]，<strong>U</strong> = [[3, 1, 2], [0, 1, 0], [0, 0, 3]]（验算 L·U = A ✓）
+            </div>
+            <ul>
+              <li><strong>① 前代 Ly = b：</strong><span class="mono">y₀ = 3</span>，<span class="mono">2(3) + y₁ = 3 ⇒ y₁ = −3</span>，<span class="mono">3 + 0 + y₂ = 6 ⇒ y₂ = 3</span> ⇒ <strong>y = [3, −3, 3]ᵀ</strong>。</li>
+              <li><strong>② 回代 Ux = y：</strong><span class="mono">3x₂ = 3 ⇒ x₂ = 1</span>，<span class="mono">x₁ = −3</span>，<span class="mono">3x₀ − 3 + 2 = 3 ⇒ x₀ = 4/3</span> ⇒ <strong>x = [4/3, −3, 1]ᵀ</strong> ✓。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 5 -->
+      <article class="manga-page-card" id="page-5" data-page-index="5" data-chapter="1" data-short-title="2023秋季真题：小数矩阵 LU 精准拿下">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P5 / 18</span>2023 秋季真题：小数矩阵 LU 分解与整数真解</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 §2.2</span>
+            <span class="pill-badge pill-exam">真题：2023-Aut Q3(a)(i) · 8分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-05.png" alt="第5页：2023秋季真题 小数矩阵LU分解" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · 2023-Autumn Q3(a)(i) 完整标准解答（8 marks）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong><span class="mono">4x₁ − x₂ + x₃ = 3, −4x₁ + 6x₂ = −4, 2.5x₂ + 3.5x₃ = −3.5</span>。</p>
+            <div class="formula-line">
+              消元：m<sub>21</sub> = −4/4 = −1 ⇒ R2=[0, 5, 1]；m<sub>31</sub> = 0；m<sub>32</sub> = 2.5/5 = <strong>0.5</strong> ⇒ R3=[0, 0, 3]<br>
+              <strong>L</strong> = [[1, 0, 0], [−1, 1, 0], [0, 0.5, 1]]，<strong>U</strong> = [[4, −1, 1], [0, 5, 1], [0, 0, 3]]（验算 L·U = A ✓）
+            </div>
+            <ul>
+              <li><strong>① 前代 Ly = b：</strong><span class="mono">y₁ = 3</span>，<span class="mono">−3 + y₂ = −4 ⇒ y₂ = −1</span>，<span class="mono">0.5(−1) + y₃ = −3.5 ⇒ y₃ = −3</span> ⇒ <strong>y = [3, −1, −3]ᵀ</strong>。</li>
+              <li><strong>② 回代 Ux = y：</strong><span class="mono">3x₃ = −3 ⇒ x₃ = −1</span>，<span class="mono">5x₂ − 1 = −1 ⇒ x₂ = 0</span>，<span class="mono">4x₁ − 0 − 1 = 3 ⇒ x₁ = 1</span> ⇒ <strong>x = [1, 0, −1]ᵀ</strong> ✓。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 6 -->
+      <article class="manga-page-card" id="page-6" data-page-index="6" data-chapter="1" data-short-title="无换行 LU 存在条件与顺序主子式">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P6 / 18</span>无换行 LU 存在条件：顺序主子式定理 &amp; 2023-Jan Q3(b)</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P34–36</span>
+            <span class="pill-badge pill-exam">真题：2023-Jan Q3(b) · 3分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-06.png" alt="第6页：无换行LU存在条件与顺序主子式" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P34–36 &amp; 2023-Jan Q3(b) 满分双标准写法</summary>
+          <div class="exam-body">
+            <p><strong>反例（P34）：</strong><span class="mono">[[0,1],[1,1]] = [[1,0],[a,1]][[b,c],[0,d]]</span> ⇒ <span class="mono">b = 0</span> 且 <span class="mono">ab = 1</span> 矛盾，无 LU 分解！</p>
+            <div class="formula-line">
+              <strong>定理（Chp2 P35）：</strong>若矩阵 A 的<strong>所有顺序主子式</strong>均非零，即 <strong>Δ<sub>k</sub> = det(A<sub>1:k, 1:k</sub>) ≠ 0 (k = 1, …, n)</strong>，则 A 可无换行化为上三角 U，存在唯一无换行 LU 分解！（附 P36：若 A 列对角占优，列主元消元亦无需换行。）
+            </div>
+            <ul>
+              <li><strong>真题 2023-Jan Q3(b)：</strong><span class="mono">A = [[a+1, 2], [2, 1]]</span>。</li>
+              <li>① <strong>Δ₁ = a + 1 ≠ 0 ⇒ a ≠ −1</strong>（避开零主元，2×2 矩阵存在无换行 LU 的充要条件）。</li>
+              <li>② <strong>Δ₂ = det(A) = (a+1) − 4 = a − 3 ≠ 0 ⇒ a ≠ 3</strong>（套用课本定理保证 A 非奇异且唯一 LU）。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>考场满分策略：</strong>同时写明“避免零主元要求 <strong>a ≠ −1</strong>；按课本定理要求所有顺序主子式非零（A 非奇异）还需 <strong>a ≠ 3</strong>”，两档给分标准通吃！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 2 Divider -->
+      <div class="chapter-divider" data-chapter-divider="2">
+        <span class="chapter-divider-title">第二章 · 列主元 PA=LU、Swamping 陷阱与条件数 κ(A)（P7 – P10）</span>
+        <span class="chapter-divider-sub">对应 Chp2 P39–P54 · Sauer §2.3 范数与病态矩阵</span>
+      </div>
+
+      <!-- Page 7 -->
+      <article class="manga-page-card" id="page-7" data-page-index="7" data-chapter="2" data-short-title="小主元吞噬 (Swamping) 与列主元">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P7 / 18</span>小主元吞噬灾难 (Swamping) 与列主元选优策略</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P39–41</span>
+            <span class="pill-badge pill-amber">数值稳定性核心</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-07.png" alt="第7页：小主元吞噬灾难与列主元" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P39–41 Swamping 灾难与 Partial Pivoting</summary>
+          <div class="exam-body">
+            <p><strong>经典陷阱系统（Chp2 P41）：</strong><span class="mono">10<sup>−20</sup>x₁ + x₂ = 1</span>，<span class="mono">x₁ + 2x₂ = 4</span>（精确解 <span class="mono">x* = [2/(1 − 2×10<sup>−20</sup>), 1]ᵀ ≈ [2, 1]ᵀ</span>）。</p>
+            <div class="formula-line">
+              ❌ 不换行：乘子 m = 10<sup>20</sup> ⇒ IEEE-754 双精度下 2 − 10<sup>20</sup> ≈ −10<sup>20</sup>、4 − 10<sup>20</sup> ≈ −10<sup>20</sup> ⇒ 错解 <strong>[0, 1]ᵀ</strong>！<br>
+              ✅ 列主元换行 (R1↔R2)：主元变为 1，乘子 m = 10<sup>−20</sup>（|m| ≤ 1）⇒ 精准解 <strong>[2, 1]ᵀ</strong> ✓
+            </div>
+            <ul>
+              <li><strong>列主元法则（Partial Pivoting, P40）：</strong>消去第 k 列前，在 <span class="mono">k ≤ p ≤ n</span> 中选取 <span class="mono">|a<sub>pk</sub>|</span> 最大行与第 k 行互换，保证所有乘子满足 <strong>|m<sub>ik</sub>| ≤ 1</strong>，彻底杜绝大数吃小数！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 8 -->
+      <article class="manga-page-card" id="page-8" data-page-index="8" data-chapter="2" data-short-title="置换矩阵 P 与 PA = LU 原理">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P8 / 18</span>置换矩阵 P 与 PA = LU 分解两步求解法则</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P45–47, P51–53</span>
+            <span class="pill-badge pill-amber">矩阵分解原理</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-08.png" alt="第8页：置换矩阵 P 与 PA = LU 原理" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P45–53 置换矩阵性质与 Lc = Pb</summary>
+          <div class="exam-body">
+            <ul>
+              <li><strong>置换矩阵 P（P45）：</strong>每行每列恰有 1 个 1、其余全 0；左乘 <span class="mono">PA</span> 等价于对 A 执行相同的行交换。</li>
+              <li><strong>初等置换阵自逆（P47）：</strong>交换第 i, j 行的初等置换阵满足 <strong>P<sub>ij</sub><sup>−1</sup> = P<sub>ij</sub></strong>，即 <strong>P<sub>ij</sub> · P<sub>ij</sub> = I</strong>。</li>
+              <li><strong>同步交换法则（P51–52）：</strong><span class="mono">L<sub>n</sub>P<sub>n</sub>···L<sub>1</sub>P<sub>1</sub>A = U ⇒ PA = LU</span>，换行时已写入下三角的旧乘子必须随所在行一起互换！</li>
+            </ul>
+            <div class="formula-line">
+              <strong>PA = LU 两步求解（Chp2 P53）：</strong>Ax = b ⇒ PAx = Pb ⇒ LUx = Pb<br>
+              ① 前代解 <strong>Lc = Pb</strong>（千万别忘先对右端向量 b 左乘 P！） &nbsp;&nbsp; ② 回代解 <strong>Ux = c</strong>
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 9 -->
+      <article class="manga-page-card" id="page-9" data-page-index="9" data-chapter="2" data-short-title="3×3 PA = LU 完整手算 (Ex 2.16)">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P9 / 18</span>3×3 列主元 PA = LU 完整手算（课件 Ex 2.16）</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P48–50</span>
+            <span class="pill-badge pill-amber">课件核心例题</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-09.png" alt="第9页：3×3 PA = LU 完整手算 Ex 2.16" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 Ex 2.16 完整手算与乘子随行互换</summary>
+          <div class="exam-body">
+            <p><strong>矩阵：</strong><span class="mono">A = [[2, 1, 5], [4, 4, −4], [1, 3, 1]]</span>。</p>
+            <ol>
+              <li>第 1 列最大元为 4 → 换 <strong>R1 ↔ R2</strong>；消第 1 列存乘子 <span class="mono">m₂₁ = 1/2, m₃₁ = 1/4</span> ⇒ R2=[<span class="mono">(1/2)</span>, −1, 7]，R3=[<span class="mono">(1/4)</span>, 2, 2]。</li>
+              <li>第 2 列 <span class="mono">|2| &gt; |−1|</span> → 换 <strong>R2 ↔ R3</strong>（<strong>旧乘子 1/2 与 1/4 同步互换！</strong>）；消第 2 列存 <span class="mono">m₃₂ = −1/2</span> ⇒ U₃₃ = 8。</li>
+            </ol>
+            <div class="formula-line">
+              <strong>P</strong> = [[0,1,0],[0,0,1],[1,0,0]]，<strong>L</strong> = [[1,0,0],[1/4,1,0],[1/2,−1/2,1]]，<strong>U</strong> = [[4,4,−4],[0,2,2],[0,0,8]]（PA = LU ✓）
+            </div>
+            <p><strong>延伸求解验证：</strong>若 <span class="mono">b = [5, 0, 6]ᵀ</span>，先置换 <span class="mono">Pb = [0, 6, 5]ᵀ</span> → <span class="mono">Lc = Pb</span> 得 <span class="mono">c = [0, 6, 8]ᵀ</span> → <span class="mono">Ux = c</span> 得 <strong>x = [−1, 2, 1]ᵀ</strong> ✓。</p>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 10 -->
+      <article class="manga-page-card" id="page-10" data-page-index="10" data-chapter="2" data-short-title="范数、条件数 κ(A) 与残差陷阱">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P10 / 18</span>向量/矩阵范数、条件数 κ(A) 与残差陷阱 (Residual Trap)</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Sauer §2.3</span>
+            <span class="pill-badge pill-amber">病态矩阵陷阱</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-10.png" alt="第10页：范数、条件数与残差陷阱" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · 无穷范数、κ(A) 与极小残差陷阱</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              向量无穷范数：<strong>‖x‖<sub>∞</sub> = max<sub>i</sub> |x<sub>i</sub>|</strong> &nbsp;|&nbsp; 矩阵无穷范数（最大绝对行和）：<strong>‖A‖<sub>∞</sub> = max<sub>i</sub> ∑<sub>j</sub> |a<sub>ij</sub>|</strong><br>
+              条件数：<strong>κ(A) = ‖A‖ · ‖A<sup>−1</sup>‖ ≥ 1</strong> &nbsp;|&nbsp; 误差放大界：<strong>‖Δx‖ / ‖x‖ ≤ κ(A) · (‖r‖ / ‖b‖)</strong>
+            </div>
+            <ul>
+              <li><strong>经典残差陷阱实例：</strong><span class="mono">A = [[1, 1], [1, 1.0001]]</span>，<span class="mono">b = [2, 2.0001]ᵀ</span>，精确解 <span class="mono">x* = [1, 1]ᵀ</span>。</li>
+              <li>错误猜测 <span class="mono">x̃ = [2, 0]ᵀ</span> 代回得残差 <span class="mono">r = b − Ax̃ = [0, 0.0001]ᵀ</span>（<strong>‖r‖<sub>∞</sub> = 10<sup>−4</sup> 极小</strong>），但真实误差 <strong>‖x* − x̃‖<sub>∞</sub> = 1.0 巨大</strong>！</li>
+              <li><strong>根因：</strong><span class="mono">‖A‖<sub>∞</sub> = 2.0001</span>，<span class="mono">‖A<sup>−1</sup>‖<sub>∞</sub> = 20001</span> ⇒ <strong>κ<sub>∞</sub>(A) ≈ 40004</strong>（两条直线近乎平行，严重病态！）。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>核心警句：</strong>残差 <span class="mono">‖b − Ax̃‖</span> 极小<strong>绝不保证</strong>近似解 <span class="mono">x̃</span> 接近真解！当条件数 <span class="mono">κ(A) ≫ 1</span> 时，微小残差或数据扰动会被放大 <span class="mono">κ(A)</span> 倍！
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 3 Divider -->
+      <div class="chapter-divider" data-chapter-divider="3">
+        <span class="chapter-divider-title">第三章 · 线性迭代法三剑客：Jacobi、Gauss-Seidel 与 SOR（P11 – P14）</span>
+        <span class="chapter-divider-sub">对应 Chp2 P55–P67, P75, P77–P78 · 2023-Jan Q3(c) / 2023-Aut Q3(a)(ii)</span>
+      </div>
+
+      <!-- Page 11 -->
+      <article class="manga-page-card" id="page-11" data-page-index="11" data-chapter="3" data-short-title="稀疏迭代法与 Jacobi 雅可比法">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P11 / 18</span>矩阵分裂 A = D + L + U 与 Jacobi 迭代法原理</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P55–60</span>
+            <span class="pill-badge pill-amber">迭代法基石</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-11.png" alt="第11页：稀疏迭代法与Jacobi雅可比法" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P56–60 矩阵分裂与 Jacobi 格式</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              分裂：<strong>A = D + L + U</strong> ⇒ Jacobi：<strong>x<sup>(k+1)</sup> = B<sub>J</sub> x<sup>(k)</sup> + f<sub>J</sub></strong>，其中 <strong>B<sub>J</sub> = −D<sup>−1</sup>(L + U)</strong>，<strong>f<sub>J</sub> = D<sup>−1</sup>b</strong><br>
+              分量公式：<strong>x<sub>i</sub><sup>(k+1)</sup> = (b<sub>i</sub> − ∑<sub>j≠i</sub> a<sub>ij</sub> x<sub>j</sub><sup>(k)</sup>) / a<sub>ii</sub></strong>（全部使用上一轮旧值 x<sup>(k)</sup>，天然可并行！）
+            </div>
+            <div class="trap-note">
+              <strong>符号防混淆警告：</strong>此处的 <strong>L、U 是严格下/上三角部分（主对角线全为 0）</strong>，与前面 <span class="mono">A = LU</span> 分解中“主对角全 1 的单位下三角 L”完全不同！（注：课件 P58 底部漏写了一个负号，正确迭代矩阵必为 <strong>B<sub>J</sub> = −D<sup>−1</sup>(L + U)</strong>！）
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 12 -->
+      <article class="manga-page-card" id="page-12" data-page-index="12" data-chapter="3" data-short-title="2023一月真题：Jacobi 判收敛与两步手算">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P12 / 18</span>2023 一月真题：Jacobi 收敛判定与 2 步手算</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 §2.5, P76</span>
+            <span class="pill-badge pill-exam">真题：2023-Jan Q3(c) · 10分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-12.png" alt="第12页：2023一月真题 Jacobi判收敛与两步手算" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · 2023-Jan Q3(c) 完整标准解答（10 marks）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong><span class="mono">3x₁ + x₂ − x₃ = 3</span>，<span class="mono">2x₁ − 5x₂ + 2x₃ = 5</span>，<span class="mono">x₁ + 6x₂ + 8x₃ = 8</span>，初值 <span class="mono">x<sup>(0)</sup> = (0, 0, 0)ᵀ</span>。</p>
+            <ul>
+              <li><strong>(i) 严格对角占优证明：</strong>Row 1: <span class="mono">|3| &gt; |1|+|−1| = 2 ✓</span>；Row 2: <span class="mono">|−5| &gt; |2|+|2| = 4 ✓</span>；Row 3: <span class="mono">|8| &gt; |1|+|6| = 7 ✓</span> ⇒ A 严格对角占优，由 Theorem 2.10 <strong>Jacobi 对任意初值必收敛</strong>（实测 <span class="mono">ρ(B<sub>J</sub>) ≈ 0.7089 &lt; 1</span>）。</li>
+            </ul>
+            <div class="formula-line">
+              (ii) x<sub>1</sub><sup>(k+1)</sup> = (3 − x<sub>2</sub><sup>(k)</sup> + x<sub>3</sub><sup>(k)</sup>)/3 &nbsp;|&nbsp; x<sub>2</sub><sup>(k+1)</sup> = (2x<sub>1</sub><sup>(k)</sup> + 2x<sub>3</sub><sup>(k)</sup> − 5)/5 &nbsp;|&nbsp; x<sub>3</sub><sup>(k+1)</sup> = (8 − x<sub>1</sub><sup>(k)</sup> − 6x<sub>2</sub><sup>(k)</sup>)/8
+            </div>
+            <ul>
+              <li><strong>第 1 步：</strong><strong>x<sup>(1)</sup> = (1, −1, 1)ᵀ</strong>。</li>
+              <li><strong>第 2 步（全代旧值 x<sup>(1)</sup>）：</strong><span class="mono">x₁<sup>(2)</sup> = (3−(−1)+1)/3 = 5/3</span>，<span class="mono">x₂<sup>(2)</sup> = (2+2−5)/5 = −1/5</span>，<span class="mono">x₃<sup>(2)</sup> = (8−1−6(−1))/8 = 13/8</span> ⇒ <strong>x<sup>(2)</sup> = (5/3, −1/5, 13/8)ᵀ ≈ (1.6667, −0.2, 1.625)ᵀ</strong> ✓。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 13 -->
+      <article class="manga-page-card" id="page-13" data-page-index="13" data-chapter="3" data-short-title="Gauss-Seidel 迭代与 2023 秋季真题">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P13 / 18</span>Gauss-Seidel 现算现用原理 &amp; 2023 秋季真题 Q3(a)(ii)</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P61–65</span>
+            <span class="pill-badge pill-exam">真题：2023-Aut Q3(a)(ii) · 8分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-13.png" alt="第13页：Gauss-Seidel迭代与2023秋季真题" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P61–65 &amp; 2023-Aut Q3(a)(ii) 标准解答</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              矩阵式：<strong>(D + L)x<sup>(k+1)</sup> = b − Ux<sup>(k)</sup></strong> ⇒ <strong>B<sub>G</sub> = −(D + L)<sup>−1</sup>U</strong>，<strong>f<sub>G</sub> = (D + L)<sup>−1</sup>b</strong>（求 B<sub>G</sub> 巧法：<span class="mono">[D+L | −U] → [I | B<sub>G</sub>]</span>）
+            </div>
+            <ul>
+              <li><strong>2023-Aut Q3(a)(ii) 分量式：</strong>
+                <span class="mono">x₁<sup>(k+1)</sup> = (3 + x₂<sup>(k)</sup> − x₃<sup>(k)</sup>)/4</span>，
+                <span class="mono">x₂<sup>(k+1)</sup> = (−4 + 4x₁<sup>(k+1)</sup>)/6</span>，
+                <span class="mono">x₃<sup>(k+1)</sup> = (−3.5 − 2.5x₂<sup>(k+1)</sup>)/3.5</span>。
+              </li>
+              <li><strong>收敛证明：</strong><span class="mono">4 &gt; |−1|+|1|=2 ✓</span>，<span class="mono">6 &gt; |−4|=4 ✓</span>，<span class="mono">3.5 &gt; 2.5 ✓</span> ⇒ 严格对角占优，<strong>必收敛</strong>（<span class="mono">ρ(B<sub>G</sub>) = 2/7 ≈ 0.2857 &lt; 1</span>）。</li>
+              <li><strong>1 步对比（x<sup>(0)</sup>=0）：</strong>先得 <span class="mono">x₁<sup>(1)</sup> = 3/4</span>，G-S 立刻代入算得 <strong>x₂<sup>(1)</sup> = −1/6</strong>（而 Jacobi 用旧 0 得 −2/3！）；并谨记 P65 Remark：<strong>Jacobi 与 Gauss-Seidel 收敛性互不蕴含！</strong></li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 14 -->
+      <article class="manga-page-card" id="page-14" data-page-index="14" data-chapter="3" data-short-title="SOR 逐次超松弛法与 Kahan 条件">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P14 / 18</span>SOR 逐次超松弛加速法与 Kahan 必要条件 (0 &lt; ω &lt; 2)</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P66–67, P75, P77–78</span>
+            <span class="pill-badge pill-amber">松弛加速定理</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-14.png" alt="第14页：SOR逐次超松弛法与Kahan条件" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P66–67, P75, P78 SOR 公式与 Kahan 定理</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              <strong>x<sup>(k+1)</sup> = x<sup>(k)</sup> + ω r<sup>(k)</sup> = (1 − ω)x<sup>(k)</sup> + ω D<sup>−1</sup>(b − Ux<sup>(k)</sup> − Lx<sup>(k+1)</sup>)</strong><br>
+              迭代矩阵：<strong>B<sub>ω</sub> = (D + ωL)<sup>−1</sup>[(1 − ω)D − ωU]</strong>，<strong>f<sub>ω</sub> = ω(D + ωL)<sup>−1</sup>b</strong>
+            </div>
+            <ul>
+              <li><strong>三区间语义：</strong><span class="mono">0 &lt; ω &lt; 1</span> 欠松弛（抑制振荡/拉稳发散）；<span class="mono">ω = 1</span> 即 Gauss-Seidel；<span class="mono">1 &lt; ω &lt; 2</span> 超松弛（冲刺加速！）。</li>
+              <li><strong>Kahan 必要条件（P75）：</strong>若非奇异系统 SOR 对任意初值均收敛，则必满足 <strong>0 &lt; ω &lt; 2</strong>（因 <span class="mono">|det(B<sub>ω</sub>)| = |1 − ω|<sup>n</sup></span>）。</li>
+              <li><strong>课件 Ex 2.24（6×6 系统，P77–78）：</strong>真解全 1，6 步后 <span class="mono">SOR (ω=1.1, ρ=0.302)</span> 精度达 <span class="mono">0.999~1.001</span>，显著胜过 <span class="mono">G-S (ρ=0.374)</span> 与 <span class="mono">Jacobi (ρ=0.567)</span>！（注：课件 P75 第三行印刷有 −ωb 笔误，正确常数项为 +ωb。）</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Chapter 4 Divider -->
+      <div class="chapter-divider" data-chapter-divider="4">
+        <span class="chapter-divider-title">第四章 · 收敛判定 S1 → S2、2024 真题证明与全章通关（P15 – P18）</span>
+        <span class="chapter-divider-sub">对应 Chp2 P68–P76 · 2024-Jan Q3(b) 谱半径证明</span>
+      </div>
+
+      <!-- Page 15 -->
+      <article class="manga-page-card" id="page-15" data-page-index="15" data-chapter="4" data-short-title="收敛第一关 S1：严格对角占优与反例">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P15 / 18</span>收敛第一关 S1：严格对角占优 (SDD) 与反例陷阱</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P71–72, P76</span>
+            <span class="pill-badge pill-amber">充分非必要陷阱</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-15.png" alt="第15页：严格对角占优与反例陷阱" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P71, P76 SDD 定理与经典反例</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              严格对角占优（SDD）：对每一行 i = 1, …, n 均严格满足 <strong>|a<sub>ii</sub>| &gt; ∑<sub>j≠i</sub> |a<sub>ij</sub>|</strong>
+            </div>
+            <ul>
+              <li><strong>Theorem 2.10 &amp; 2.11（P71）：</strong>若 A 严格对角占优 ⇒ ① A 非奇异；② 对任意 b 与任意初值 x<sup>(0)</sup>，<strong>Jacobi 与 Gauss-Seidel 均必收敛</strong>！</li>
+              <li><strong>课件 P76 实例：</strong><span class="mono">A = [[3,1,−1],[2,−5,2],[1,6,8]]</span>（<span class="mono">3&gt;2, 5&gt;4, 8&gt;7 ✓</span>）严格占优；<span class="mono">B = [[3,2,6],[1,8,1],[9,2,−2]]</span>（行 1 <span class="mono">3&lt;8 ✗</span>）不占优。</li>
+            </ul>
+            <div class="trap-note">
+              <strong>必考反例警钟：</strong><span class="mono">A = [[2, 1], [3, 2]]</span> 第 2 行 <span class="mono">|2| &lt; |3|</span> <strong>不占优</strong>，但 <span class="mono">ρ(B<sub>J</sub>) = √3/2 ≈ 0.866 &lt; 1</span>、<span class="mono">ρ(B<sub>G</sub>) = 0.75 &lt; 1</span> 依然收敛！<strong>SDD 只是充分条件，S1 未过绝不可直接判发散，必须转入 S2！</strong>
+            </div>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 16 -->
+      <article class="manga-page-card" id="page-16" data-page-index="16" data-chapter="4" data-short-title="终极判据 S2：谱半径 ρ(B) < 1 证明">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P16 / 18</span>终极充要判据 S2：谱半径 ρ(B) &lt; 1 完整证明与决策梯</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P68–72</span>
+            <span class="pill-badge pill-amber">充要定理证明</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-16.png" alt="第16页：谱半径充要收敛定理证明" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P68–72 谱半径定义、证明与 S1→S2 决策梯</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              谱半径：<strong>ρ(B) = max<sub>1≤i≤n</sub> |λ<sub>i</sub>|</strong>（复数特征值取模 |a + bi| = √(a² + b²)）<br>
+              充要定理（P588 A.7）：<strong>x<sup>(k+1)</sup> = Bx<sup>(k)</sup> + f 对任意初值 x<sup>(0)</sup> 收敛 &nbsp;⇔&nbsp; ρ(B) &lt; 1</strong>
+            </div>
+            <ul>
+              <li><strong>充分性（P69）：</strong><span class="mono">e<sup>(k)</sup> = x<sup>(k)</sup> − x* = B(x<sup>(k−1)</sup> − x*) = ··· = B<sup>k</sup> e<sup>(0)</sup> → 0</span>（因 <span class="mono">ρ(B) &lt; 1 ⇒ B<sup>k</sup> → 0</span>）。</li>
+              <li><strong>必要性反证（P70）：</strong>若存在特征值 <span class="mono">|λ| ≥ 1</span> 及特征向量 <span class="mono">Bv = λv</span>，取 <span class="mono">x<sup>(0)</sup> = x* + v</span>，则 <span class="mono">e<sup>(k)</sup> = B<sup>k</sup>v = λ<sup>k</sup>v ↛ 0</span>，与任意初值均收敛矛盾！</li>
+              <li><strong>考场两步决策梯（P72）：</strong>先查 <strong>S1 严格对角占优</strong>（成立→秒判收敛）→ 若不成立，进 <strong>S2 算 ρ(B)</strong>（<span class="mono">&lt; 1</span> 收敛，<span class="mono">≥ 1</span> 发散）。</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 17 -->
+      <article class="manga-page-card" id="page-17" data-page-index="17" data-chapter="4" data-short-title="2024真题实战：Jacobi 谱半径发散证明">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P17 / 18</span>2024 真题实战：Jacobi 公式与复特征值发散证明</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 §2.5</span>
+            <span class="pill-badge pill-exam">真题：2024-Jan Q3(b) · 5分</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-17.png" alt="第17页：2024真题实战 Jacobi谱半径发散证明" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · 2024-Jan Q3(b) 满分标准证明（5 marks）</summary>
+          <div class="exam-body">
+            <p><strong>原题：</strong><span class="mono">A = [[2, 3], [2, −1]]</span>，<span class="mono">b = [0, 2]ᵀ</span>，写出 Jacobi 迭代公式并讨论其收敛性。</p>
+            <div class="formula-line">
+              ① Jacobi 公式：<strong>x<sub>1</sub><sup>(k+1)</sup> = −(3/2)x<sub>2</sub><sup>(k)</sup></strong>，<strong>x<sub>2</sub><sup>(k+1)</sup> = 2x<sub>1</sub><sup>(k)</sup> − 2</strong><br>
+              矩阵式：<strong>B<sub>J</sub> = −D<sup>−1</sup>(L + U) = [[0, −3/2], [2, 0]]</strong>，<strong>f<sub>J</sub> = [0, −2]ᵀ</strong>
+            </div>
+            <ul>
+              <li><strong>② Step S1：</strong><span class="mono">|2| &lt; |3|</span> 且 <span class="mono">|−1| &lt; |2|</span> ⇒ 不严格对角占优（不可直接判发散，转 S2）。</li>
+              <li><strong>③ Step S2：</strong><span class="mono">det(λI − B<sub>J</sub>) = λ² − (2)(−3/2) = λ² + 3 = 0 ⇒ λ = ±i√3</span>。</li>
+              <li><strong>结论：</strong><strong>ρ(B<sub>J</sub>) = |±i√3| = √3 ≈ 1.732 &gt; 1</strong> ⇒ <strong>Jacobi 方法发散！</strong>（附：G-S 的 <span class="mono">ρ(B<sub>G</sub>) = 3 &gt; 1</span> 亦发散；精确解 <span class="mono">x* = [3/4, −1/2]ᵀ</span>。）</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+
+      <!-- Page 18 -->
+      <article class="manga-page-card" id="page-18" data-page-index="18" data-chapter="4" data-short-title="范数误差界与 Chp2 通关总地图">
+        <div class="page-meta">
+          <div class="page-title"><span class="page-num">P18 / 18</span>矩阵范数误差界定理与 Day 3 全章通关总决胜图</div>
+          <div class="page-badges">
+            <span class="pill-badge pill-blue">Chp2 P73–74</span>
+            <span class="pill-badge pill-amber">Day 3 全章通关</span>
+          </div>
+        </div>
+        <div class="manga-frame">
+          <img class="manga-img" src="./page-18.png" alt="第18页：范数误差界与Chp2通关总地图" loading="lazy">
+        </div>
+        <details class="exam-card">
+          <summary>本页精准考点与公式核对卡 · Chp2 P73–74 误差界定理 &amp; 全章决策总表</summary>
+          <div class="exam-body">
+            <div class="formula-line">
+              若存在矩阵范数使 <strong>‖B‖ = q &lt; 1</strong>，则迭代收敛且：<br>
+              (a) 后验界：<strong>‖x* − x<sup>(k)</sup>‖ ≤ [q / (1 − q)] · ‖x<sup>(k)</sup> − x<sup>(k−1)</sup>‖</strong><br>
+              (b) 先验界：<strong>‖x* − x<sup>(k)</sup>‖ ≤ [q<sup>k</sup> / (1 − q)] · ‖x<sup>(1)</sup> − x<sup>(0)</sup>‖</strong>
+            </div>
+            <ul>
+              <li><strong>直接法总览：</strong>多右端项选 <span class="mono">A = LU</span>（无换行需 <span class="mono">Δ<sub>k</sub> ≠ 0</span>）；遇零/小主元（防 Swamping）必用列主元 <span class="mono">PA = LU</span>（两步解 <span class="mono">Lc = Pb, Ux = c</span>）；防病态查条件数 <span class="mono">κ(A) = ‖A‖·‖A<sup>−1</sup>‖</span>。<em>（进阶拓展：对称正定阵 SPD 可用 Cholesky 分解 <span class="mono">A = LLᵀ</span>，运算量再减半至 n³/3。）</em></li>
+              <li><strong>迭代法总览：</strong>大型稀疏阵拆 <span class="mono">A = D + L + U</span>，按场景选 <strong>Jacobi</strong>（并行）、<strong>Gauss-Seidel</strong>（现算现用）或 <strong>SOR</strong>（<span class="mono">0 &lt; ω &lt; 2</span>）；收敛证明锁死 <strong>S1 严格对角占优 → S2 谱半径 ρ(B) &lt; 1</strong>！</li>
+            </ul>
+          </div>
+        </details>
+      </article>
+    </section>
+
+    <div class="flip-controls" id="flipControlsBottom" aria-label="底部翻页导航" style="margin-top:18px;">
+      <button type="button" class="flip-btn" id="prevPageBottom">← 上一页</button>
+      <div class="flip-status">
+        <span id="flipLabelBottom">第 1 / 18 页 · 高斯消元与 O(n³) 算力账</span>
+        <span class="flip-hint">支持键盘 ← / → / Home / End 快速翻页</span>
+      </div>
+      <button type="button" class="flip-btn" id="nextPageBottom">下一页 →</button>
+    </div>
+
+    <footer class="reader-footer">
+      <div>
+        <strong>🎉 恭喜读完 Day 3《Chp2 线性方程组》全 18 页彩色漫画！</strong>
+        <div style="font-size:13px;color:var(--ink-muted);margin-top:2px;">下一步推荐：打开交互实验室亲手拖拽 LU 步进器与 SOR ω 滑块，再挑战 6 道防线索达标测验！</div>
+      </div>
+      <div class="footer-actions">
+        <a class="nav-link" href="../day02/index.html">← Day 2 漫画</a>
+        <a class="nav-link" href="../index.html">漫画总目录</a>
+        <a class="nav-link" href="../day04/index.html">Day 4 漫画 →</a>
+        <a class="cta-btn" href="../../lessons/day03-linear-systems-lu-iterative.html">进入 Day 3 交互实验室 →</a>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const cards = Array.from(document.querySelectorAll(".manga-page-card"));
+      const dividers = Array.from(document.querySelectorAll(".chapter-divider"));
+      const chapterTabs = Array.from(document.querySelectorAll(".chapter-tab"));
+      const jumpGroups = Array.from(document.querySelectorAll(".jump-group"));
+      const jumpPills = Array.from(document.querySelectorAll(".jump-pill"));
+      const examDetails = Array.from(document.querySelectorAll(".exam-card"));
+      const modeScrollBtn = document.getElementById("modeScrollBtn");
+      const modeFlipBtn = document.getElementById("modeFlipBtn");
+      const zoomWidthBtn = document.getElementById("zoomWidthBtn");
+      const zoomFitBtn = document.getElementById("zoomFitBtn");
+      const toggleAllCardsBtn = document.getElementById("toggleAllCardsBtn");
+      const flipControlsTop = document.getElementById("flipControlsTop");
+      const flipControlsBottom = document.getElementById("flipControlsBottom");
+      const prevTop = document.getElementById("prevPageTop");
+      const nextTop = document.getElementById("nextPageTop");
+      const prevBottom = document.getElementById("prevPageBottom");
+      const nextBottom = document.getElementById("nextPageBottom");
+      const labelTop = document.getElementById("flipLabelTop");
+      const labelBottom = document.getElementById("flipLabelBottom");
+      const progressFill = document.getElementById("progressFill");
+
+      const totalPages = cards.length;
+      let mode = "scroll";
+      let currentPage = 1;
+      let allExpanded = false;
+
+      function getChapterForPage(pageNum) {
+        const card = cards[pageNum - 1];
+        return card ? Number(card.getAttribute("data-chapter")) : 1;
+      }
+
+      function updateProgress() {
+        if (mode === "flip") {
+          progressFill.style.width = ((currentPage / totalPages) * 100).toFixed(1) + "%";
+        } else {
+          const docH = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = docH > 0 ? Math.min(100, Math.max(0, (window.scrollY / docH) * 100)) : 0;
+          progressFill.style.width = pct.toFixed(1) + "%";
+        }
+      }
+
+      function updateNavigationState(pageNum) {
+        const ch = getChapterForPage(pageNum);
+        jumpPills.forEach(function (pill) {
+          const p = Number(pill.getAttribute("data-page"));
+          pill.classList.toggle("active", p === pageNum);
+        });
+        chapterTabs.forEach(function (tab) {
+          const tabCh = Number(tab.getAttribute("data-chapter"));
+          tab.classList.toggle("active", tabCh === ch);
+        });
+        jumpGroups.forEach(function (group) {
+          const grpCh = Number(group.getAttribute("data-chapter-group"));
+          group.classList.toggle("active-chapter", grpCh === ch);
+        });
+        updateProgress();
+      }
+
+      function renderView(scrollToTop) {
+        modeScrollBtn.classList.toggle("active", mode === "scroll");
+        modeFlipBtn.classList.toggle("active", mode === "flip");
+        flipControlsTop.classList.toggle("visible", mode === "flip");
+        flipControlsBottom.classList.toggle("visible", mode === "flip");
+
+        if (mode === "scroll") {
+          cards.forEach(function (card) { card.classList.remove("hidden-page"); });
+          dividers.forEach(function (div) { div.classList.remove("hidden-divider"); });
+        } else {
+          cards.forEach(function (card, idx) {
+            card.classList.toggle("hidden-page", idx + 1 !== currentPage);
+          });
+          dividers.forEach(function (div) { div.classList.add("hidden-divider"); });
+          const activeCard = cards[currentPage - 1];
+          const shortTitle = activeCard ? activeCard.getAttribute("data-short-title") : "";
+          const statusText = "第 " + currentPage + " / " + totalPages + " 页 · " + shortTitle;
+          labelTop.textContent = statusText;
+          labelBottom.textContent = statusText;
+
+          const isFirst = currentPage <= 1;
+          const isLast = currentPage >= totalPages;
+          prevTop.disabled = isFirst;
+          prevBottom.disabled = isFirst;
+          nextTop.disabled = isLast;
+          nextBottom.disabled = isLast;
+
+          if (scrollToTop) {
+            flipControlsTop.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }
+        updateNavigationState(currentPage);
+      }
+
+      function goToPage(pageNum, shouldScroll) {
+        const clamped = Math.max(1, Math.min(totalPages, pageNum));
+        currentPage = clamped;
+        if (mode === "scroll") {
+          updateNavigationState(currentPage);
+          const target = document.getElementById("page-" + currentPage);
+          if (target) {
+            target.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        } else {
+          renderView(shouldScroll !== false);
+        }
+      }
+
+      modeScrollBtn.addEventListener("click", function () {
+        mode = "scroll";
+        renderView(false);
+        const target = document.getElementById("page-" + currentPage);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+
+      modeFlipBtn.addEventListener("click", function () {
+        mode = "flip";
+        renderView(true);
+      });
+
+      zoomWidthBtn.addEventListener("click", function () {
+        document.body.classList.remove("zoom-fit");
+        zoomWidthBtn.classList.add("active");
+        zoomFitBtn.classList.remove("active");
+      });
+
+      zoomFitBtn.addEventListener("click", function () {
+        document.body.classList.add("zoom-fit");
+        zoomFitBtn.classList.add("active");
+        zoomWidthBtn.classList.remove("active");
+      });
+
+      toggleAllCardsBtn.addEventListener("click", function () {
+        allExpanded = !allExpanded;
+        examDetails.forEach(function (d) { d.open = allExpanded; });
+        toggleAllCardsBtn.textContent = allExpanded ? "收起全部考点卡" : "展开全部考点卡";
+      });
+
+      chapterTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          const startPage = Number(tab.getAttribute("data-start-page"));
+          goToPage(startPage, true);
+        });
+      });
+
+      jumpPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          const targetPage = Number(pill.getAttribute("data-page"));
+          goToPage(targetPage, true);
+        });
+      });
+
+      function stepPage(delta) {
+        if (mode !== "flip") return;
+        goToPage(currentPage + delta, true);
+      }
+
+      prevTop.addEventListener("click", function () { stepPage(-1); });
+      nextTop.addEventListener("click", function () { stepPage(1); });
+      prevBottom.addEventListener("click", function () { stepPage(-1); });
+      nextBottom.addEventListener("click", function () { stepPage(1); });
+
+      document.addEventListener("keydown", function (e) {
+        if (mode !== "flip") return;
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          stepPage(-1);
+        } else if (e.key === "ArrowRight") {
+          e.preventDefault();
+          stepPage(1);
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          goToPage(1, true);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          goToPage(totalPages, true);
+        }
+      });
+
+      window.addEventListener("scroll", updateProgress, { passive: true });
+
+      if ("IntersectionObserver" in window) {
+        const observer = new IntersectionObserver(function (entries) {
+          if (mode !== "scroll") return;
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              const idx = Number(entry.target.getAttribute("data-page-index"));
+              if (idx) {
+                currentPage = idx;
+                updateNavigationState(idx);
+              }
+            }
+          });
+        }, { rootMargin: "-20% 0px -55% 0px", threshold: 0.05 });
+
+        cards.forEach(function (card) { observer.observe(card); });
+      }
+
+      renderView(false);
+    })();
+  </script>
+</body>
+</html>

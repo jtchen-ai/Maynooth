@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 7 · 常微分方程 IVP/BVP 与三年真题全卷冲刺 | CS417FZ</title>
+  <link rel="stylesheet" href="../assets/course.css">
+  <style>
+    .toggle-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .chip-label {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); font-size: 13px; font-weight: 600; cursor: pointer;
+      color: var(--text);
+    }
+    .chip-swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .stability-banner {
+      margin-top: 10px; padding: 10px 14px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 600; border: 1px solid var(--border-light);
+      background: var(--surface); color: var(--text);
+    }
+    .stability-banner.warn { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+    .stability-banner.ok { background: var(--success-soft); border-color: var(--success-border); color: var(--success); }
+    .timer-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 16px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border); margin-bottom: 14px;
+    }
+    .timer-display {
+      font-family: var(--font-mono); font-size: 26px; font-weight: 700;
+      color: var(--primary); letter-spacing: 0.04em;
+    }
+    .timer-display.urgent { color: var(--danger); }
+    .paper-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .q-select-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .q-check-card {
+      display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px;
+      border-radius: 9px; border: 1px solid var(--border); background: var(--surface);
+      cursor: pointer; font-size: 13.5px; color: var(--text);
+    }
+    .q-check-card.checked { border-color: var(--primary); background: var(--primary-soft); }
+    .q-check-card input { margin-top: 3px; accent-color: var(--primary); }
+    .rubric-item {
+      border: 1px solid var(--border-light); border-radius: 10px;
+      background: var(--surface); margin-bottom: 10px; overflow: hidden;
+    }
+    .rubric-item summary {
+      padding: 12px 14px; font-weight: 700; font-size: 14.5px; cursor: pointer;
+      color: var(--text); background: var(--surface-alt); list-style: none;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .rubric-item summary::-webkit-details-marker { display: none; }
+    .rubric-body { padding: 12px 16px; font-size: 14px; color: var(--text); border-top: 1px solid var(--border-light); }
+    .rubric-body ul { margin: 6px 0 0; padding-left: 18px; }
+    .rubric-body li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS417FZ · Day 7 / 7</span>
+        <span class="badge">Chp6 ODEs + 3-Year Capstone</span>
+      </div>
+      <nav class="nav-links" aria-label="Lesson navigation">
+        <a href="../index.html">7 天总控台</a>
+        <a href="../reference/cs417-exam-cheatsheet.html">公式速查表</a>
+        <a href="./day06-diff-integration-quadrature.html">← Day 6</a>
+        <a href="../index.html">完成全周 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. Hero & Outcome Hook -->
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Chp6 · IVP, Systems, Stiff &amp; BVP</span>
+        <span class="badge badge-exam">2024-Jan Q4 · 2023-Aut Q2(b) · 2023-Jan Q4</span>
+        <span class="badge badge-done">全周终极模考验收</span>
+      </div>
+      <h1>常微分方程 IVP / BVP 数值求解与三年真题实战冲刺</h1>
+      <p class="hook-text">
+        攻克 CS417FZ 压轴大题（Q4）：掌握一阶线性 ODE 积分因子解析解、Euler / 显式梯形法 / RK4 手算与误差阶（LTE vs GTE）、高阶 ODE 降阶为一阶系统、刚性方程后向欧拉法，以及高频必考的二阶边值问题（BVP）中心差分矩阵组装 <span class="math">Ax = b</span>，并在 3 份官方历年卷 2 小时“4 选 3”限时模考中完成全周总验收。
+      </p>
+    </section>
+
+    <!-- 2. Signature Interactive Sandbox #1 -->
+    <section class="section-card">
+      <h2>1. 可视化实验室：斜率场与多求解器轨迹对比（Euler · Trapezoid · RK4 · Backward Euler）</h2>
+      <p class="transition-in">先通过斜率场和步长滑块亲眼看到不同阶求解器的误差衰减速度，再切到刚性方程见证前向欧拉发散与后向欧拉无条件稳定的鲜明对比。</p>
+
+      <div class="sandbox">
+        <div class="controls-bar">
+          <div class="control-group" style="min-width:250px;">
+            <label for="odePreset">选择真题 / 刚性方程预设（Exam Preset）</label>
+            <select id="odePreset" aria-label="Select ODE preset">
+              <option value="2024q4a">2024-Jan Q4(a): y' = t + y, y(0) = 1</option>
+              <option value="2023q4a">2023-Jan Q4(a): y' = 2(1 − y), y(0) = 0.5</option>
+              <option value="2023aut2b">2023-Aut Q2(b): y' = 2y − 3, y(0) = 1</option>
+              <option value="stiff">Stiff ODE (Chp6.6): y' = 10(1 − y), y(0) = 0</option>
+            </select>
+          </div>
+          <div class="control-group" style="min-width:190px;">
+            <label for="odeStepH">步长 h = <strong id="odeStepVal">0.10</strong></label>
+            <input type="range" id="odeStepH" min="0.05" max="0.35" step="0.05" value="0.10" aria-label="ODE step size h">
+          </div>
+          <button type="button" class="btn btn-reset" id="odeResetBtn" aria-label="Reset ODE sandbox">Reset Lab</button>
+        </div>
+
+        <div class="controls-bar" style="margin-bottom:10px;">
+          <div class="toggle-chips" role="group" aria-label="Toggle ODE solvers">
+            <label class="chip-label"><input type="checkbox" id="chkExact" checked> <span class="chip-swatch" style="background:#0f172a;"></span>Exact y(t)</label>
+            <label class="chip-label"><input type="checkbox" id="chkEuler" checked> <span class="chip-swatch" style="background:#b91c1c;"></span>Euler O(h)</label>
+            <label class="chip-label"><input type="checkbox" id="chkTrap" checked> <span class="chip-swatch" style="background:#b45309;"></span>Explicit Trapezoid O(h²)</label>
+            <label class="chip-label"><input type="checkbox" id="chkRK4" checked> <span class="chip-swatch" style="background:#047857;"></span>RK4 O(h⁴)</label>
+            <label class="chip-label"><input type="checkbox" id="chkBackEuler" checked> <span class="chip-swatch" style="background:#0f766e;"></span>Backward Euler (Implicit)</label>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <canvas id="odeCanvas" width="880" height="400" aria-label="ODE slope field and numerical solver trajectories"></canvas>
+        </div>
+
+        <div class="readout-bar" id="odePills"></div>
+        <div id="odeStabilityBanner" class="stability-banner ok"></div>
+
+        <div style="overflow-x:auto;margin-top:10px;">
+          <table class="data-table" id="odeErrorTable" aria-label="Live global error comparison">
+            <thead>
+              <tr>
+                <th>求解器（Solver）</th>
+                <th>全局阶 / 性质</th>
+                <th>第 1 步 w<sub>1</sub></th>
+                <th>第 2 步 w<sub>2</sub></th>
+                <th>终点 w<sub>N</sub></th>
+                <th>终点全局误差 |w<sub>N</sub> − y(t<sub>N</sub>)|</th>
+              </tr>
+            </thead>
+            <tbody id="odeErrorBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Core Rules, Tables & Pitfalls -->
+    <section class="section-card">
+      <h2>2. 核心公式、误差定理、刚性稳定与 BVP 中心差分组装</h2>
+      <p class="transition-in">理解图像规律后，把 <code>Chp6.1–6.6</code> 与 BVP 闭卷必考公式压缩成四块可直接套用的考场工具。</p>
+
+      <h3>2.1 IVP 存在唯一性、条件数与一阶线性解析解（Chp6.1）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>Lipschitz 条件与 IVP“条件数”</h4>
+          <ul>
+            <li><strong>Lipschitz 条件</strong>：若在矩形 <span class="math">S</span> 上存在常数 <span class="math">L</span> 使 <span class="math">|f(t, y<sub>1</sub>) − f(t, y<sub>2</sub>)| ≤ L|y<sub>1</sub> − y<sub>2</sub>|</span>，则由 <strong>Theorem 6.2</strong>，IVP 存在唯一解（如 <span class="math">f = ty + t³</span> 在 <span class="math">[0,1]</span> 上 <span class="math">L = 1</span>）。</li>
+            <li><strong>Theorem 6.3 敏感度</strong>：初值扰动传播满足 <span class="math">|Y(t) − Z(t)| ≤ e<sup>L(t−a)</sup>|Y(a) − Z(a)|</span>，因此 <span class="math">e<sup>L(t−a)</sup></span> 称为固定时刻 <span class="math">t</span> 的 IVP <strong>“条件数”</strong>。</li>
+          </ul>
+        </div>
+        <div class="mini-card">
+          <h4>积分因子法（2023-Autumn Q2(b)(i) 真题）</h4>
+          <p>对 <span class="math">y' − g(t)y = h(t)</span>，两边同乘 <span class="math">e<sup>−∫g(t)dt</sup></span> 得 <span class="math">(y·e<sup>−∫g(t)dt</sup>)' = h(t)e<sup>−∫g(t)dt</sup></span>。</p>
+          <p style="margin-top:6px;"><strong>真题实例</strong>：<span class="math">y' − 2y = −3, y(0) = 1</span> ⇒ 同乘 <span class="math">e<sup>−2t</sup></span> ⇒ <span class="math">(y e<sup>−2t</sup>)' = −3e<sup>−2t</sup></span> ⇒ <span class="math">y e<sup>−2t</sup> = (3/2)e<sup>−2t</sup> + C</span> ⇒ <span class="math">y(t) = 3/2 + C e<sup>2t</sup></span>。由 <span class="math">y(0)=1</span> 得 <span class="math">C = −1/2</span>，即 <span class="math">y(t) = 3/2 − (1/2)e<sup>2t</sup></span>（<span class="math">y(0.1) ≈ 0.8893</span>）。</p>
+        </div>
+      </div>
+
+      <h3>2.2 单步 IVP 求解器与截断误差总对照（Chp6.2–6.4, 6.6）</h3>
+      <div class="formula-box">
+        <strong>Theorem 6.4（局部误差 → 全局误差降阶定理）</strong>：设 <span class="math">f</span> 满足 Lipschitz 常数 <span class="math">L</span>，若单步法的局部截断误差（LTE）满足 <span class="math">e<sub>i</sub> ≤ C h<sup>k+1</sup></span>，则其全局截断误差（GTE）满足：
+        <br><span class="math">g<sub>i</sub> = |w<sub>i</sub> − y(t<sub>i</sub>)| ≤ (C h<sup>k</sup> / L) · (e<sup>L(t<sub>i</sub> − a)</sup> − 1) = O(h<sup>k</sup>)</span>
+        <span style="font-size:13.5px;color:#475569;">（每步引入 <span class="math">O(h<sup>k+1</sup>)</span>，走 <span class="math">N = (b−a)/h</span> 步累积掉一阶 <span class="math">h</span>，并按 <span class="math">e<sup>L(t−a)</sup></span> 指数放大。）</span>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>方法（Method）</th>
+              <th>单步递推公式（w<sub>0</sub> = y<sub>0</sub>）</th>
+              <th>LTE（单步）</th>
+              <th>GTE（全局）</th>
+              <th>考场核心要点</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Euler（显式欧拉）</strong></td>
+              <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + h f(t<sub>i</sub>, w<sub>i</sub>)</span></td>
+              <td><span class="math">y''(ξ)h²/2 = O(h²)</span></td>
+              <td><span class="math">O(h)</span></td>
+              <td>2023-Jan Q4(a) &amp; 2023-Aut Q2(b)(ii) 必背</td>
+            </tr>
+            <tr>
+              <td><strong>Explicit Trapezoid（显式梯形 / Heun）</strong></td>
+              <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + (h/2)[f(t<sub>i</sub>, w<sub>i</sub>) + f(t<sub>i</sub>+h, w<sub>i</sub> + h f(t<sub>i</sub>, w<sub>i</sub>))]</span></td>
+              <td><span class="math">O(h³)</span></td>
+              <td><span class="math">O(h²)</span></td>
+              <td>2024-Jan Q4(a) 15 分核心；先用欧拉预测再用两端斜率均值校正</td>
+            </tr>
+            <tr>
+              <td><strong>Midpoint（中点法）</strong></td>
+              <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + h f(t<sub>i</sub> + h/2, w<sub>i</sub> + (h/2)f(t<sub>i</sub>, w<sub>i</sub>))</span></td>
+              <td><span class="math">O(h³)</span></td>
+              <td><span class="math">O(h²)</span></td>
+              <td>基于中点积分公式，与显式梯形同为 2 阶 RK</td>
+            </tr>
+            <tr>
+              <td><strong>Taylor Order k（k 阶泰勒）</strong></td>
+              <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + h f + (h²/2!)f' + … + (h<sup>k</sup>/k!)f<sup>(k−1)</sup></span></td>
+              <td><span class="math">O(h<sup>k+1</sup>)</span></td>
+              <td><span class="math">O(h<sup>k</sup>)</span></td>
+              <td>全导数 <span class="math">f' = f<sub>t</sub> + f<sub>y</sub>·f</span>，手算高阶导数较繁琐</td>
+            </tr>
+            <tr>
+              <td><strong>RK4（经典四阶龙格-库塔）</strong></td>
+              <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + (h/6)(s<sub>1</sub> + 2s<sub>2</sub> + 2s<sub>3</sub> + s<sub>4</sub>)</span><br><span style="font-size:12.5px;color:#475569;"><span class="math">s<sub>1</sub>=f(t<sub>i</sub>,w<sub>i</sub>)</span>, <span class="math">s<sub>2</sub>=f(t<sub>i</sub>+h/2,w<sub>i</sub>+(h/2)s<sub>1</sub>)</span>, <span class="math">s<sub>3</sub>=f(t<sub>i</sub>+h/2,w<sub>i</sub>+(h/2)s<sub>2</sub>)</span>, <span class="math">s<sub>4</sub>=f(t<sub>i</sub>+h,w<sub>i</sub>+h s<sub>3</sub>)</span></span></td>
+              <td><span class="math">O(h⁵)</span></td>
+              <td><span class="math">O(h⁴)</span></td>
+              <td>源于 Simpson 1:4:1 权；无需手求高阶导数即可达 4 阶精度</td>
+            </tr>
+            <tr>
+              <td><strong>Backward Euler（后向欧拉）</strong></td>
+              <td><span class="math">w<sub>i+1</sub> = w<sub>i</sub> + h f(t<sub>i+1</sub>, w<sub>i+1</sub>)</span></td>
+              <td><span class="math">O(h²)</span></td>
+              <td><span class="math">O(h)</span></td>
+              <td>隐式求解（线性可直接移项，非线性用牛顿法）；专治刚性方程</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">致命勘误与考场避坑（务必划重点！）</span>
+        1. <strong><code>Chp6.pdf</code> 第 51 页 RK4 印刷错误</strong>：课件 p.51 误将 RK4 写成了 <span class="math">w<sub>i+1</sub> = w<sub>i</sub> + (h/4)(s<sub>1</sub> + 2s<sub>2</sub> + 2s<sub>3</sub> + 4s<sub>4</sub>)</span>（系数和为 9 而非 4，完全错误！）。<strong>请严格以 p.47 正确公式为准</strong>：<span class="math">w<sub>i+1</sub> = w<sub>i</sub> + (h/6)(s<sub>1</sub> + 2s<sub>2</sub> + 2s<sub>3</sub> + s<sub>4</sub>)</span>。<br>
+        2. <strong>切勿混淆 LTE 与 GTE 阶数</strong>：若题目问“Euler / Trapezoid 的局部截断误差（LTE）”，必须答 <span class="math">O(h²)</span>（具体为 <span class="math">y''(ξ)h²/2</span>）与 <span class="math">O(h³)</span>；只有全局截断误差（GTE）才是 <span class="math">O(h)</span> 与 <span class="math">O(h²)</span>！
+      </div>
+
+      <div class="callout callout-exam">
+        <span class="callout-title">真题措辞双保险：2023-Autumn Q2(b)(iii) “Trapezoid Method of order four”</span>
+        2023 秋季补考 Q2(b)(iii) 原题将方法名混写为 <em>“Trapezoid Method of order four”</em>（针对 <span class="math">y' = 2y − 3, y(0) = 1, h = 0.1</span> 求 <span class="math">w<sub>1</sub></span>，精确解 <span class="math">y(0.1) ≈ 0.8892986</span>）：
+        <br>• 按 <strong>Explicit Trapezoid（二阶）</strong>：<span class="math">k<sub>1</sub> = 2(1)−3 = −1</span>，预测 <span class="math">w̃<sub>1</sub> = 1 + 0.1(−1) = 0.9</span>，<span class="math">k<sub>2</sub> = 2(0.9)−3 = −1.2</span> ⇒ <span class="math">w<sub>1</sub> = 1 + 0.05(−1 − 1.2) = <strong>0.8900</strong></span>；
+        <br>• 按 <strong>RK4（四阶）</strong>：<span class="math">s<sub>1</sub> = −1</span>，<span class="math">s<sub>2</sub> = 2(1−0.05)−3 = −1.1</span>，<span class="math">s<sub>3</sub> = 2(1−0.055)−3 = −1.11</span>，<span class="math">s<sub>4</sub> = 2(1−0.111)−3 = −1.222</span> ⇒ <span class="math">w<sub>1</sub> = 1 + (0.1/6)(−1 − 2.2 − 2.22 − 1.222) = <strong>0.88930</strong></span>（与真值仅差 <span class="math">1.38×10<sup>−6</sup></span>，且与 4 阶泰勒法完全一致）。考场遇此表述，简要注明并优先按四阶 RK4 给出 <span class="math">0.8893</span>，附注梯形法 <span class="math">0.89</span> 即可万无一失！
+      </div>
+
+      <h3>2.3 高阶 ODE 化一阶系统 &amp; 刚性方程平衡稳定性（Chp6.3 &amp; Chp6.6）</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>高阶 ODE 降阶通法（Chp6.3.1）</h4>
+          <p>对 <span class="math">n</span> 阶方程 <span class="math">y<sup>(n)</sup> = f(t, y, y', …, y<sup>(n−1)</sup>)</span>，令 <span class="math">y<sub>1</sub> = y, y<sub>2</sub> = y', …, y<sub>n</sub> = y<sup>(n−1)</sup></span>，立即化为：</p>
+          <ul>
+            <li><span class="math">y<sub>1</sub>' = y<sub>2</sub>, …, y<sub>n−1</sub>' = y<sub>n</sub></span></li>
+            <li><span class="math">y<sub>n</sub>' = f(t, y<sub>1</sub>, y<sub>2</sub>, …, y<sub>n</sub>)</span></li>
+          </ul>
+          <p style="margin-top:6px;">随后对向量 <span class="math"><strong>w</strong> = (w<sub>1</sub>, …, w<sub>n</sub>)<sup>T</sup></span> 同步套用 Euler 或显式梯形法（见下方 2023-Jan Q4(b) 步进器）。</p>
+        </div>
+        <div class="mini-card">
+          <h4>自治平衡点与刚性方程（Chp6.6）</h4>
+          <ul>
+            <li><strong>自治方程</strong> <span class="math">y' = f(y)</span>：满足 <span class="math">f(y<sub>0</sub>) = 0</span> 为平衡点；<span class="math">f'(y<sub>0</sub>) &lt; 0</span> <strong>渐近稳定</strong>，<span class="math">f'(y<sub>0</sub>) &gt; 0</span> <strong>不稳定</strong>。</li>
+            <li><strong>刚性判别</strong>：<span class="math">|∂f/∂y|</span> 很大（如 <span class="math">y' = 10(1−y)</span> 有 <span class="math">f'(1) = −10</span>）。前向欧拉 <span class="math">w<sub>i+1</sub> = (1−10h)w<sub>i</sub> + 10h</span> 当 <span class="math">h &gt; 0.2</span> 时 <span class="math">|1−10h| &gt; 1</span> 振荡发散；<strong>后向欧拉</strong> <span class="math">w<sub>i+1</sub> = (w<sub>i</sub> + 10h)/(1 + 10h)</span> 压缩因子 <span class="math">1/(1+10h) &lt; 1</span> 对所有 <span class="math">h &gt; 0</span> 稳定！非线性刚性方程每步用牛顿法解 <span class="math">g(z) = z − w<sub>i</sub> − h f(t<sub>i+1</sub>, z) = 0</span>。</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3>2.4 二阶边值问题（BVP）中心差分组装 Ax = b 四步套路（2024-Jan Q4b &amp; 2023-Jan Q4c）</h3>
+      <div class="grid-4">
+        <div class="mini-card">
+          <h4>Step 1 · 剖分节点</h4>
+          <p>将 <span class="math">[a, b]</span> 分 <span class="math">n</span> 等份，<span class="math">h = (b−a)/n</span>。端点 <span class="math">x<sub>0</sub> = x(a)</span> 与 <span class="math">x<sub>n</sub> = x(b)</span> 已知，仅内部 <span class="math">x<sub>1</sub>, …, x<sub>n−1</sub></span> 未知（<span class="math">h = 1/3</span> 时为 2×2 方程组）。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Step 2 · 中心差分</h4>
+          <p>在每个内点 <span class="math">t<sub>i</sub></span> 用二阶精度三点中心差分替换二阶导数：<span class="math">x''(t<sub>i</sub>) ≈ (x<sub>i−1</sub> − 2x<sub>i</sub> + x<sub>i+1</sub>) / h²</span>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Step 3 · 去分母整理</h4>
+          <p>将含未知量项全移至左端、去分母（同乘 <span class="math">h²</span> 或化整），写出通用离散式 <span class="math">α x<sub>i−1</sub> + β x<sub>i</sub> + γ x<sub>i+1</sub> = r<sub>i</sub></span>。</p>
+        </div>
+        <div class="mini-card">
+          <h4>Step 4 · 边界移项入 b</h4>
+          <p>首行（<span class="math">i=1</span>）将已知 <span class="math">α x<sub>0</sub></span> 变号移入 <span class="math">b<sub>1</sub></span>；末行（<span class="math">i=n−1</span>）将已知 <span class="math">γ x<sub>n</sub></span> 变号移入 <span class="math">b<sub>n−1</sub></span>，得 <span class="math">Ax = b</span>！</p>
+        </div>
+      </div>
+
+      <div class="callout callout-pitfall">
+        <span class="callout-title">BVP 最高频丢分坑：漏移边界项或弄反移项符号！</span>
+        在 <code>2024-Jan Q4(b)</code>（<span class="math">9x<sub>i−1</sub> − 19x<sub>i</sub> + 9x<sub>i+1</sub> = 2e<sup>t<sub>i</sub></sup></span>，<span class="math">x<sub>0</sub>=0, x<sub>3</sub>=e</span>）中，第 2 行 <span class="math">9x<sub>1</sub> − 19x<sub>2</sub> + 9x<sub>3</sub> = 2e<sup>2/3</sup></span> 必须把 <span class="math">+9x<sub>3</sub> = +9e</span> 移到等号右侧变成 <strong><span class="math">−9e</span></strong>，否则右端向量 <span class="math">b<sub>2</sub></span> 错误，整题失分！写完后务必把 <span class="math">Ax</span> 第一行和最后一行展开与原离散方程逐项核对。
+      </div>
+    </section>
+
+    <!-- 4. Worked Exam Derivation Stepper -->
+    <section class="section-card">
+      <h2>3. 真题手算推导步进器（逐题拆解近三年 Q4 满分解答）</h2>
+      <p class="transition-in">跟着以下 5 步走完 2023–2024 年全部 IVP、高阶系统与 BVP 真题的精确手算过程，每一步数据均经严格验算。</p>
+      <div id="day7Stepper"></div>
+    </section>
+
+    <!-- 5. Interactive 3-Year Timed Mock Exam Strategizer -->
+    <section class="section-card">
+      <h2>4. 三年真题 2 小时限时模考台（Best 3 of 4 策略 + 全卷核验答案）</h2>
+      <p class="transition-in">CS417FZ 闭卷 2 小时、仅允许科学计算器、无公式表、4 题等分取最高 3 题。选择任意一套真题启动真实倒计时，锁定你的“保底 3 题组合”，做完再展开核对逐题标准答案。</p>
+
+      <div class="sandbox">
+        <div class="paper-tabs" role="tablist" aria-label="Select CS417FZ past exam paper">
+          <button type="button" class="btn active" data-paper="2024jan" aria-label="Select 2024 January exam">2024-Jan 正考（25分 × 4）</button>
+          <button type="button" class="btn" data-paper="2023aut" aria-label="Select 2023 Autumn repeat exam">2023-Autumn 补考（33分 × 4）</button>
+          <button type="button" class="btn" data-paper="2023jan" aria-label="Select 2023 January exam">2023-Jan 正考（33分 × 4）</button>
+        </div>
+
+        <div class="timer-bar">
+          <div>
+            <div style="font-size:12.5px;color:#475569;font-weight:600;">考试剩余时间（推荐节奏：每题 35 分钟 × 3 + 15 分钟复核有效数字）</div>
+            <div class="timer-display" id="examTimerDisplay">02:00:00</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="timerStartBtn" aria-label="Start 2 hour exam timer">Start / 继续</button>
+            <button type="button" class="btn" id="timerPauseBtn" aria-label="Pause exam timer">Pause / 暂停</button>
+            <button type="button" class="btn btn-reset" id="timerResetBtn" aria-label="Reset exam timer to 2 hours">Reset 2:00:00</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <strong style="font-size:14.5px;">勾选本场拟作答题目（必须至少选 3 题）：</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn" id="toggleAllKeysBtn" aria-label="Expand or collapse all exam rubrics">展开/收起全部参考答案</button>
+            <button type="button" class="btn btn-reset" id="resetPaperSelectionBtn" aria-label="Reset selected exam questions">Reset 选题</button>
+          </div>
+        </div>
+
+        <div class="q-select-grid" id="examQuestionChecks"></div>
+        <div id="examSelectionFeedback" class="stability-banner ok" style="margin-bottom:14px;"></div>
+
+        <div id="examRubricsList"></div>
+      </div>
+    </section>
+
+    <!-- 6. Full-Week Interleaved Spaced-Recall Flashcards -->
+    <section class="section-card">
+      <h2>5. 全周 7 天跨章间隔回忆闪卡（Days 1–7 闭卷总检）</h2>
+      <p class="transition-in">考前最怕“学了后面忘了前面”：合上笔记，一口气回忆从 Day 1 有效数字到 Day 7 RK4 的 6 张高频失分公式卡。</p>
+      <div id="day7Flashcards"></div>
+    </section>
+
+    <!-- 7. Final Capstone Anti-Clue Quiz -->
+    <section class="section-card">
+      <h2>6. 终极掌握度测验（Day 7 + 全周综合 · 达 ≥85% 解锁全周掌握）</h2>
+      <p class="transition-in">6 道防线索等长干扰选择题，直击 LTE/GTE 阶数、RK4 勘误、摆方程系统、刚性后向欧拉、BVP 边界移项与跨章综合判定。</p>
+      <div id="day7Quiz"></div>
+    </section>
+
+    <!-- 8. Final Feynman & BVP Readiness Check -->
+    <section class="section-card">
+      <h2>7. 终极费曼检验与未见 BVP 独立迁移手算</h2>
+      <p class="transition-in">能用自己的话讲清误差降阶与刚性稳定机理，并在无提示下独立搞定一道全新的二阶 BVP，才算真正准备好走进考场。</p>
+      <div id="day7Feynman"></div>
+    </section>
+
+    <!-- Primary Sources & Reminder -->
+    <section class="section-card">
+      <h2>8. 主要参考来源与考前最后叮嘱</h2>
+      <div class="callout callout-tip">
+        <span class="callout-title">一手权威来源与复习建议</span>
+        本课内容严格对照 Maynooth University <strong>CS417FZ</strong> 课程讲义 <code>Chp6.pdf</code>（Timothy Sauer, <em>Numerical Analysis</em>, Chapter 6）以及 <code>2023-Jan</code>、<code>2023-Autumn</code>、<code>2024-Jan</code> 三份官方试卷逐数字复核。
+        考前最后 30 分钟请配合 <a href="../reference/cs417-exam-cheatsheet.html">考前公式与误差界速查表</a> 过一遍所有保留 4/5 位有效数字的手算流程；若有任何推导环节或真题步骤仍有疑问，随时直接提问，我们立刻切换到更直观的视角拆解。
+      </div>
+    </section>
+
+    <footer class="lesson-footer">
+      <a class="btn" href="./day06-diff-integration-quadrature.html">← Day 6：数值微分、积分与高斯求积</a>
+      <a class="btn btn-primary" href="../index.html">返回 7 天总控台（查看全周掌握进度）→</a>
+    </footer>
+  </main>
+
+  <script src="../assets/course.js"></script>
+  <script>
+    (function () {
+      /* ================================================================
+         1. Interactive ODE Slope-Field & Multi-Solver Lab (Canvas)
+         ================================================================ */
+      const ODE_PRESETS = {
+        "2024q4a": {
+          label: "2024-Jan Q4(a): y' = t + y, y(0) = 1",
+          f: function (t, y) { return t + y; },
+          exact: function (t) { return 2 * Math.exp(t) - t - 1; },
+          backEuler: function (tNext, w, h) { return (w + h * tNext) / (1 - h); },
+          dfdy: 1,
+          t0: 0, tEnd: 1.0, y0: 1.0, yMin: 0.5, yMax: 4.0, defaultH: 0.10,
+          note: "2024-Jan Q4(a) 解析解 y(t) = 2e^t − t − 1。取 h = 0.1 时显式梯形法两步即得 w₁ = 1.11、w₂ = 1.24205（真值 1.24281）。"
+        },
+        "2023q4a": {
+          label: "2023-Jan Q4(a): y' = 2(1 − y), y(0) = 1/2",
+          f: function (t, y) { return 2 * (1 - y); },
+          exact: function (t) { return 1 - 0.5 * Math.exp(-2 * t); },
+          backEuler: function (tNext, w, h) { return (w + 2 * h) / (1 + 2 * h); },
+          dfdy: -2,
+          t0: 0, tEnd: 1.0, y0: 0.5, yMin: 0.35, yMax: 1.15, defaultH: 0.10,
+          note: "2023-Jan Q4(a) 解析解 y(t) = 1 − 0.5e^(−2t)。取 h = 0.1 时欧拉法三步依次得 w₁ = 0.6、w₂ = 0.68、w₃ = 0.744。"
+        },
+        "2023aut2b": {
+          label: "2023-Aut Q2(b): y' = 2y − 3, y(0) = 1",
+          f: function (t, y) { return 2 * y - 3; },
+          exact: function (t) { return 1.5 - 0.5 * Math.exp(2 * t); },
+          backEuler: function (tNext, w, h) { return (w - 3 * h) / (1 - 2 * h); },
+          dfdy: 2,
+          t0: 0, tEnd: 0.8, y0: 1.0, yMin: -1.6, yMax: 1.3, defaultH: 0.10,
+          note: "2023-Aut Q2(b) 解析解 y(t) = 1.5 − 0.5e^(2t)。取 h = 0.1 时一步结果：Euler 0.9000、Trapezoid 0.8900、RK4 0.88930（真值 0.88930）。"
+        },
+        "stiff": {
+          label: "Stiff ODE (Chp6.6): y' = 10(1 − y), y(0) = 0",
+          f: function (t, y) { return 10 * (1 - y); },
+          exact: function (t) { return 1 - Math.exp(-10 * t); },
+          backEuler: function (tNext, w, h) { return (w + 10 * h) / (1 + 10 * h); },
+          dfdy: -10,
+          t0: 0, tEnd: 1.4, y0: 0.0, yMin: -2.5, yMax: 3.5, defaultH: 0.25,
+          note: "刚性方程 ∂f/∂y = −10：当 h > 0.2（如 h = 0.25）时，前向欧拉放大因子 |1 − 10h| = 1.5 > 1 剧烈振荡爆炸，而后向欧拉压缩因子 1/(1+10h) < 1 始终平滑收敛到 y = 1！"
+        }
+      };
+
+      const presetSel = document.getElementById("odePreset");
+      const hSlider = document.getElementById("odeStepH");
+      const hValEl = document.getElementById("odeStepVal");
+      const canvas = document.getElementById("odeCanvas");
+      const ctx = canvas.getContext("2d");
+
+      function runSolver(preset, h, kind) {
+        const pts = [{ t: preset.t0, y: preset.y0 }];
+        const nSteps = Math.max(1, Math.round((preset.tEnd - preset.t0) / h));
+        let t = preset.t0;
+        let w = preset.y0;
+        for (let i = 0; i < nSteps; i++) {
+          const tNext = Number((t + h).toFixed(6));
+          if (kind === "euler") {
+            w = w + h * preset.f(t, w);
+          } else if (kind === "trap") {
+            const k1 = preset.f(t, w);
+            const k2 = preset.f(tNext, w + h * k1);
+            w = w + (h / 2) * (k1 + k2);
+          } else if (kind === "rk4") {
+            const s1 = preset.f(t, w);
+            const s2 = preset.f(t + h / 2, w + (h / 2) * s1);
+            const s3 = preset.f(t + h / 2, w + (h / 2) * s2);
+            const s4 = preset.f(tNext, w + h * s3);
+            w = w + (h / 6) * (s1 + 2 * s2 + 2 * s3 + s4);
+          } else if (kind === "backEuler") {
+            w = preset.backEuler(tNext, w, h);
+          }
+          t = tNext;
+          pts.push({ t: t, y: w });
+        }
+        return pts;
+      }
+
+      function fmtNum(v) {
+        if (!Number.isFinite(v)) return "Overflow";
+        if (Math.abs(v) > 9999) return v.toExponential(2);
+        return v.toFixed(5);
+      }
+
+      function renderODE() {
+        const key = presetSel.value;
+        const P = ODE_PRESETS[key];
+        const h = Number(hSlider.value);
+        hValEl.textContent = h.toFixed(2);
+
+        const showExact = document.getElementById("chkExact").checked;
+        const showEuler = document.getElementById("chkEuler").checked;
+        const showTrap = document.getElementById("chkTrap").checked;
+        const showRK4 = document.getElementById("chkRK4").checked;
+        const showBack = document.getElementById("chkBackEuler").checked;
+
+        const dpr = window.devicePixelRatio || 1;
+        const cssW = 880, cssH = 400;
+        if (canvas.width !== cssW * dpr || canvas.height !== cssH * dpr) {
+          canvas.width = cssW * dpr;
+          canvas.height = cssH * dpr;
+          canvas.style.width = "100%";
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, cssW, cssH);
+
+        const padL = 62, padR = 24, padT = 26, padB = 46;
+        const plotW = cssW - padL - padR;
+        const plotH = cssH - padT - padB;
+        const tSpan = P.tEnd - P.t0;
+        const ySpan = P.yMax - P.yMin;
+
+        function tx(t) { return padL + ((t - P.t0) / tSpan) * plotW; }
+        function ty(y) {
+          const clamped = Math.max(P.yMin - ySpan * 0.4, Math.min(P.yMax + ySpan * 0.4, y));
+          return padT + ((P.yMax - clamped) / ySpan) * plotH;
+        }
+
+        // Grid & axes
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        const xTicks = 5, yTicks = 5;
+        ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+        ctx.fillStyle = "#475569";
+
+        for (let i = 0; i <= xTicks; i++) {
+          const tv = P.t0 + (tSpan * i) / xTicks;
+          const x = tx(tv);
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+          ctx.textAlign = "center";
+          ctx.fillText(tv.toFixed(2), x, padT + plotH + 18);
+        }
+        for (let j = 0; j <= yTicks; j++) {
+          const yv = P.yMin + (ySpan * j) / yTicks;
+          const y = padT + ((P.yMax - yv) / ySpan) * plotH;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+          ctx.textAlign = "right";
+          ctx.fillText(yv.toFixed(2), padL - 8, y + 4);
+        }
+
+        // Axis titles (>= 12px)
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("t (Time / Independent Variable)", padL + plotW / 2, cssH - 8);
+        ctx.save();
+        ctx.translate(16, padT + plotH / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("y(t)", 0, 0);
+        ctx.restore();
+
+        // Slope field
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padL, padT, plotW, plotH);
+        ctx.clip();
+
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.2;
+        const cols = 18, rows = 11;
+        for (let c = 0; c <= cols; c++) {
+          const tv = P.t0 + ((c + 0.5) / (cols + 1)) * tSpan;
+          for (let r = 0; r <= rows; r++) {
+            const yv = P.yMin + ((r + 0.5) / (rows + 1)) * ySpan;
+            const slope = P.f(tv, yv);
+            const dxPx = 1;
+            const dyPx = -slope * (plotH / ySpan) / (plotW / tSpan);
+            const norm = Math.hypot(dxPx, dyPx) || 1;
+            const halfLen = 9;
+            const ux = (dxPx / norm) * halfLen;
+            const uy = (dyPx / norm) * halfLen;
+            const cx = tx(tv), cy = ty(yv);
+            ctx.beginPath();
+            ctx.moveTo(cx - ux, cy - uy);
+            ctx.lineTo(cx + ux, cy + uy);
+            ctx.stroke();
+          }
+        }
+
+        // Exact solution curve
+        if (showExact) {
+          ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          const samples = 140;
+          for (let s = 0; s <= samples; s++) {
+            const tv = P.t0 + (tSpan * s) / samples;
+            const px = tx(tv), py = ty(P.exact(tv));
+            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.stroke();
+        }
+
+        const solverConfigs = [
+          { id: "euler", name: "Euler (显式欧拉)", order: "GTE O(h) · 显式", show: showEuler, color: "#b91c1c", dash: [6, 4], radius: 4 },
+          { id: "trap", name: "Explicit Trapezoid (显式梯形)", order: "GTE O(h²) · 显式", show: showTrap, color: "#b45309", dash: [3, 3], radius: 4 },
+          { id: "rk4", name: "RK4 (四阶龙格-库塔)", order: "GTE O(h⁴) · 显式", show: showRK4, color: "#047857", dash: [], radius: 3.5 },
+          { id: "backEuler", name: "Backward Euler (后向欧拉)", order: "GTE O(h) · 隐式", show: showBack, color: "#0f766e", dash: [8, 3], radius: 4 }
+        ];
+
+        const tableRows = [];
+        solverConfigs.forEach(function (sc) {
+          if (!sc.show) return;
+          const pts = runSolver(P, h, sc.id);
+          ctx.strokeStyle = sc.color;
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash(sc.dash);
+          ctx.beginPath();
+          pts.forEach(function (pt, idx) {
+            const px = tx(pt.t), py = ty(pt.y);
+            if (idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = sc.color;
+          pts.forEach(function (pt) {
+            const px = tx(pt.t), py = ty(pt.y);
+            ctx.beginPath();
+            ctx.arc(px, py, sc.radius, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          const last = pts[pts.length - 1];
+          const exactEnd = P.exact(last.t);
+          const errEnd = Math.abs(last.y - exactEnd);
+          const w1 = pts.length > 1 ? fmtNum(pts[1].y) : "—";
+          const w2 = pts.length > 2 ? fmtNum(pts[2].y) : "—";
+          tableRows.push(
+            '<tr>' +
+              '<td><span class="chip-swatch" style="background:' + sc.color + ';margin-right:6px;"></span><strong>' + sc.name + '</strong></td>' +
+              '<td>' + sc.order + '</td>' +
+              '<td><code>' + w1 + '</code></td>' +
+              '<td><code>' + w2 + '</code></td>' +
+              '<td><code>' + fmtNum(last.y) + '</code></td>' +
+              '<td><strong style="color:' + (errEnd > 0.5 ? '#b91c1c' : '#047857') + ';">' + errEnd.toExponential(3) + '</strong></td>' +
+            '</tr>'
+          );
+        });
+
+        ctx.restore();
+
+        // Plot border
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(padL, padT, plotW, plotH);
+
+        // Readout pills & stability banner
+        const nSteps = Math.max(1, Math.round((P.tEnd - P.t0) / h));
+        const tLast = P.t0 + nSteps * h;
+        const exactEndVal = P.exact(tLast);
+        const ampFE = 1 + h * P.dfdy;
+
+        document.getElementById("odePills").innerHTML =
+          '<span class="pill">当前方程：' + P.label + '</span>' +
+          '<span class="pill">步数 N = ' + nSteps + '（终点 t = ' + tLast.toFixed(2) + '）</span>' +
+          '<span class="pill">精确解 y(' + tLast.toFixed(2) + ') = ' + exactEndVal.toFixed(5) + '</span>' +
+          '<span class="pill">∂f/∂y = ' + P.dfdy + '</span>';
+
+        const banner = document.getElementById("odeStabilityBanner");
+        if (P.dfdy < 0 && Math.abs(ampFE) > 1) {
+          banner.className = "stability-banner warn";
+          banner.textContent = "⚠ 刚性失稳警报：|1 + h·(∂f/∂y)| = |" + ampFE.toFixed(2) + "| > 1！前向欧拉正在剧烈振荡发散，请观察青绿色虚线（后向欧拉）如何保持单调稳定收敛！";
+        } else if (P.dfdy < 0 && ampFE < 0) {
+          banner.className = "stability-banner warn";
+          banner.textContent = "⚠ 振荡临界区：1 + h·(∂f/∂y) = " + ampFE.toFixed(2) + " < 0，前向欧拉虽未爆炸但已出现过冲振荡（滑块调至 h ≥ 0.25 即可看到发散）。";
+        } else {
+          banner.className = "stability-banner ok";
+          banner.textContent = "✓ " + P.note;
+        }
+
+        document.getElementById("odeErrorBody").innerHTML = tableRows.length
+          ? tableRows.join("")
+          : '<tr><td colspan="6" style="text-align:center;color:#475569;">请至少勾选一个数值求解器以对比误差。</td></tr>';
+      }
+
+      presetSel.addEventListener("change", function () {
+        const P = ODE_PRESETS[presetSel.value];
+        hSlider.value = P.defaultH.toFixed(2);
+        renderODE();
+      });
+      hSlider.addEventListener("input", renderODE);
+      ["chkExact", "chkEuler", "chkTrap", "chkRK4", "chkBackEuler"].forEach(function (id) {
+        document.getElementById(id).addEventListener("change", renderODE);
+      });
+      document.getElementById("odeResetBtn").addEventListener("click", function () {
+        presetSel.value = "2024q4a";
+        hSlider.value = "0.10";
+        ["chkExact", "chkEuler", "chkTrap", "chkRK4", "chkBackEuler"].forEach(function (id) {
+          document.getElementById(id).checked = true;
+        });
+        renderODE();
+      });
+      renderODE();
+
+      /* ================================================================
+         2. Worked Exam Derivation Stepper (CourseEngine.initStepper)
+         ================================================================ */
+      CourseEngine.initStepper("day7Stepper", [
+        {
+          label: "2023-Jan Q4a",
+          title: "Euler 法 3 步手算 + LTE 公式（2023-Jan Q4a · 12 分）",
+          html:
+            '<p><strong>题目</strong>：<span class="math">y\'(t) = 2(1 − y(t)), y(0) = 1/2, h = 0.1</span>，写出 Euler 公式、算 3 步、写 LTE。</p>' +
+            '<div class="formula-box">' +
+              '(i) Euler 公式：<span class="math">w<sub>0</sub> = 0.5</span>，<span class="math">w<sub>i+1</sub> = w<sub>i</sub> + h · 2(1 − w<sub>i</sub>) = (1 − 2h)w<sub>i</sub> + 2h</span>（代入 <span class="math">h = 0.1</span> 即 <span class="math">w<sub>i+1</sub> = 0.8 w<sub>i</sub> + 0.2</span>）' +
+            '</div>' +
+            '<ul>' +
+              '<li><strong>Step 1 (t<sub>1</sub> = 0.1)</strong>：<span class="math">w<sub>1</sub> = 0.5 + 0.1 × 2(1 − 0.5) = 0.5 + 0.1 = <strong>0.6000</strong></span>（真值 <span class="math">1 − 0.5e<sup>−0.2</sup> ≈ 0.5906</span>）</li>' +
+              '<li><strong>Step 2 (t<sub>2</sub> = 0.2)</strong>：<span class="math">w<sub>2</sub> = 0.6 + 0.1 × 2(1 − 0.6) = 0.6 + 0.08 = <strong>0.6800</strong></span>（真值 <span class="math">≈ 0.6648</span>）</li>' +
+              '<li><strong>Step 3 (t<sub>3</sub> = 0.3)</strong>：<span class="math">w<sub>3</sub> = 0.68 + 0.1 × 2(1 − 0.68) = 0.68 + 0.064 = <strong>0.7440</strong></span>（真值 <span class="math">≈ 0.7256</span>）</li>' +
+              '<li><strong>(iii) LTE 公式</strong>：<span class="math">e<sub>i+1</sub> = |y(t<sub>i+1</sub>) − w<sub>i+1</sub>| = |y\'\'(ξ<sub>i</sub>)| h² / 2 = O(h²)</span>（本题 <span class="math">y\'\' = −4(1 − y)</span>，故 <span class="math">e<sub>i+1</sub> = 2|1 − y(ξ<sub>i</sub>)| h²</span>）。</li>' +
+            '</ul>'
+        },
+        {
+          label: "2024-Jan Q4a",
+          title: "Explicit Trapezoid 2 步手算 + LTE（2024-Jan Q4a · 15 分）",
+          html:
+            '<p><strong>题目</strong>：<span class="math">y\'(t) = t + y(t), y(0) = 1, h = 0.1</span>，写出显式梯形法公式、做 2 步、写 LTE。</p>' +
+            '<div class="formula-box">' +
+              '(i) 显式梯形法：<span class="math">w<sub>i+1</sub> = w<sub>i</sub> + (h/2)[(t<sub>i</sub> + w<sub>i</sub>) + (t<sub>i</sub> + h + w<sub>i</sub> + h(t<sub>i</sub> + w<sub>i</sub>))]</span>' +
+            '</div>' +
+            '<ul>' +
+              '<li><strong>Step 1 (t<sub>0</sub> = 0 → t<sub>1</sub> = 0.1)</strong>：<span class="math">k<sub>1</sub> = 0 + 1 = 1.0</span>；欧拉预测 <span class="math">w̃<sub>1</sub> = 1 + 0.1(1.0) = 1.1</span>；<span class="math">k<sub>2</sub> = 0.1 + 1.1 = 1.2</span> ⇒ <span class="math">w<sub>1</sub> = 1 + 0.05(1.0 + 1.2) = <strong>1.11</strong></span>。</li>' +
+              '<li><strong>Step 2 (t<sub>1</sub> = 0.1 → t<sub>2</sub> = 0.2)</strong>：<span class="math">k<sub>1</sub> = 0.1 + 1.11 = 1.21</span>；欧拉预测 <span class="math">w̃<sub>2</sub> = 1.11 + 0.1(1.21) = 1.231</span>；<span class="math">k<sub>2</sub> = 0.2 + 1.231 = 1.431</span> ⇒ <span class="math">w<sub>2</sub> = 1.11 + 0.05(1.21 + 1.431) = 1.11 + 0.13205 = <strong>1.24205</strong></span>（精确解 <span class="math">2e<sup>0.2</sup> − 1.2 ≈ 1.242806</span>，误差仅 <span class="math">7.56×10<sup>−4</sup></span>）。</li>' +
+              '<li><strong>(iii) LTE 公式</strong>：由 <code>Chp6 p.26</code>，显式梯形法局部截断误差为 <span class="math">e<sub>i+1</sub> = |y(t<sub>i+1</sub>) − w<sub>i+1</sub>| = O(h³)</span>（本题因 <span class="math">f(t,y)=t+y</span> 线性，Taylor 展开给出精确主项 <span class="math">(h³/6)y\'\'\'(ξ<sub>i</sub>) = (h³/3)e<sup>ξ<sub>i</sub></sup> = O(h³)</span>；全局误差为 <span class="math">O(h²)</span>）。</li>' +
+            '</ul>'
+        },
+        {
+          label: "2023-Jan Q4b",
+          title: "高阶摆方程化一阶系统 + 梯形法公式（2023-Jan Q4b · 9 分）",
+          html:
+            '<p><strong>题目</strong>：将 <span class="math">y\'\' + 2 sin(y) = 0</span> 化为一阶 ODE 系统，并写出该系统的显式梯形法递推公式（不要求算数值步）。</p>' +
+            '<div class="formula-box">' +
+              '(i) 令 <span class="math">y<sub>1</sub> = y</span>，<span class="math">y<sub>2</sub> = y\'</span>，得一阶系统：<br>' +
+              '<span class="math">y<sub>1</sub>\' = y<sub>2</sub></span> &nbsp;&nbsp;，&nbsp;&nbsp; <span class="math">y<sub>2</sub>\' = −2 sin(y<sub>1</sub>)</span>' +
+            '</div>' +
+            '<p><strong>(ii) 显式梯形法（严格对齐 <code>Chp6 p.41</code> 摆方程推导）</strong>：先用欧拉步预测 <span class="math">w̃<sub>i+1,1</sub> = w<sub>i,1</sub> + h w<sub>i,2</sub></span> 与 <span class="math">w̃<sub>i+1,2</sub> = w<sub>i,2</sub> − 2h sin(w<sub>i,1</sub>)</span>，再代入两端斜率平均：</p>' +
+            '<div class="formula-box">' +
+              '<span class="math">w<sub>i+1,1</sub> = w<sub>i,1</sub> + (h/2)[w<sub>i,2</sub> + (w<sub>i,2</sub> − 2h sin(w<sub>i,1</sub>))] = w<sub>i,1</sub> + h w<sub>i,2</sub> − h² sin(w<sub>i,1</sub>)</span><br>' +
+              '<span class="math">w<sub>i+1,2</sub> = w<sub>i,2</sub> + (h/2)[−2 sin(w<sub>i,1</sub>) − 2 sin(w<sub>i,1</sub> + h w<sub>i,2</sub>)] = w<sub>i,2</sub> − h [sin(w<sub>i,1</sub>) + sin(w<sub>i,1</sub> + h w<sub>i,2</sub>)]</span>' +
+            '</div>'
+        },
+        {
+          label: "2024-Jan Q4b",
+          title: "BVP x'' = x + 2e^t 中心差分组装 Ax = b（2024-Jan Q4b · 10 分）",
+          html:
+            '<p><strong>题目</strong>：<span class="math">x\'\'(t) = x(t) + 2e<sup>t</sup></span>，<span class="math">x(0) = 0, x(1) = e</span>，写出一般步长 <span class="math">h</span> 的中心差分形式及 <span class="math">h = 1/3</span> 时的 <span class="math">Ax = b</span>。</p>' +
+            '<div class="formula-box">' +
+              '(i) 中心差分离散式：<span class="math">(x<sub>i−1</sub> − 2x<sub>i</sub> + x<sub>i+1</sub>) / h² = x<sub>i</sub> + 2e<sup>t<sub>i</sub></sup></span><br>' +
+              '整理为：<span class="math">x<sub>i−1</sub> − (2 + h²)x<sub>i</sub> + x<sub>i+1</sub> = 2h² e<sup>t<sub>i</sub></sup></span>' +
+            '</div>' +
+            '<p><strong>(ii) 代入 <span class="math">h = 1/3</span>（即 <span class="math">1/h² = 9</span>）</strong>：节点 <span class="math">t<sub>0</sub>=0, t<sub>1</sub>=1/3, t<sub>2</sub>=2/3, t<sub>3</sub>=1</span>，已知 <span class="math">x<sub>0</sub> = 0, x<sub>3</sub> = e</span>。同乘 9 得 <span class="math">9x<sub>i−1</sub> − 19x<sub>i</sub> + 9x<sub>i+1</sub> = 2e<sup>t<sub>i</sub></sup></span>：</p>' +
+            '<ul>' +
+              '<li><span class="math">i = 1</span>：<span class="math">9(0) − 19x<sub>1</sub> + 9x<sub>2</sub> = 2e<sup>1/3</sup></span> ⇒ <span class="math">−19x<sub>1</sub> + 9x<sub>2</sub> = 2e<sup>1/3</sup></span></li>' +
+              '<li><span class="math">i = 2</span>：<span class="math">9x<sub>1</sub> − 19x<sub>2</sub> + 9e = 2e<sup>2/3</sup></span> ⇒ <span class="math">9x<sub>1</sub> − 19x<sub>2</sub> = 2e<sup>2/3</sup> − 9e</span>（<strong>边界项 <span class="math">9e</span> 移右变负！</strong>）</li>' +
+            '</ul>' +
+            '<div class="formula-box">' +
+              '<div class="matrix-wrap">' +
+                '<table class="matrix"><tr><td>−19</td><td>9</td></tr><tr><td>9</td><td>−19</td></tr></table>' +
+                '<table class="matrix"><tr><td>x<sub>1</sub></td></tr><tr><td>x<sub>2</sub></td></tr></table>' +
+                '<span>=</span>' +
+                '<table class="matrix"><tr><td>2e<sup>1/3</sup></td></tr><tr><td>2e<sup>2/3</sup> − 9e</td></tr></table>' +
+              '</div>' +
+              '<span style="font-size:13px;color:#475569;margin-left:10px;">（等价除以 9：<span class="math">[−19/9, 1; 1, −19/9] x = [(2/9)e<sup>1/3</sup>, (2/9)e<sup>2/3</sup> − e]<sup>T</sup></span>；验算解 <span class="math">x<sub>1</sub>≈0.4717, x<sub>2</sub>≈1.3060</span>，接近精确解 <span class="math">x(t)=te<sup>t</sup></span> 的 0.4652, 1.2985！）</span>' +
+            '</div>'
+        },
+        {
+          label: "2023-Jan Q4c",
+          title: "BVP x'' = 9x 组装 + 高斯消元 4 位有效数字（2023-Jan Q4c · 12 分）",
+          html:
+            '<p><strong>题目</strong>：<span class="math">x\'\'(t) = 9x(t)</span>，<span class="math">x(0) = 1, x(1) = e³</span>，<span class="math">h = 1/3</span>，组装 <span class="math">Ax = b</span> 并用高斯消元求 4 位有效数字。</p>' +
+            '<ul>' +
+              '<li><strong>(i) 离散形式</strong>：<span class="math">(x<sub>i−1</sub> − 2x<sub>i</sub> + x<sub>i+1</sub>) / h² = 9x<sub>i</sub></span> ⇒ <span class="math">x<sub>i−1</sub> − (2 + 9h²)x<sub>i</sub> + x<sub>i+1</sub> = 0</span>。</li>' +
+              '<li><strong>(ii) 取 <span class="math">h = 1/3</span></strong>：<span class="math">9h² = 1</span>，故 <span class="math">x<sub>i−1</sub> − 3x<sub>i</sub> + x<sub>i+1</sub> = 0</span>。代入 <span class="math">x<sub>0</sub> = 1, x<sub>3</sub> = e³</span> 移项得：</li>' +
+            '</ul>' +
+            '<div class="formula-box">' +
+              '<div class="matrix-wrap">' +
+                '<table class="matrix"><tr><td>−3</td><td>1</td></tr><tr><td>1</td><td>−3</td></tr></table>' +
+                '<table class="matrix"><tr><td>x<sub>1</sub></td></tr><tr><td>x<sub>2</sub></td></tr></table>' +
+                '<span>=</span>' +
+                '<table class="matrix"><tr><td>−1</td></tr><tr><td>−e³</td></tr></table>' +
+              '</div>' +
+            '</div>' +
+            '<ul>' +
+              '<li><strong>(iii) 高斯消元</strong>：<span class="math">R<sub>2</sub> ← R<sub>2</sub> + (1/3)R<sub>1</sub></span> 得 <span class="math">−(8/3)x<sub>2</sub> = −e³ − 1/3</span> ⇒ <span class="math">x<sub>2</sub> = (3e³ + 1)/8</span>。代入 <span class="math">e³ ≈ 20.0855</span>：<span class="math">x<sub>2</sub> = 61.2566 / 8 ≈ <strong>7.657</strong></span>；回代 <span class="math">x<sub>1</sub> = (x<sub>2</sub> + 1)/3 = (e³ + 3)/8 ≈ <strong>2.886</strong></span>（对比精确解 <span class="math">e<sup>3t</sup></span>：<span class="math">e ≈ 2.718, e² ≈ 7.389</span>）。</li>' +
+            '</ul>'
+        }
+      ]);
+
+      /* ================================================================
+         3. Interactive 3-Year Timed Mock Exam Strategizer (Best 3 of 4)
+         ================================================================ */
+      const EXAM_PAPERS = {
+        "2024jan": {
+          title: "2024-Jan 正考（2023-2024 Semester 1 · 每题 25 分 · Best 3 of 4）",
+          questions: [
+            {
+              id: "Q1", marks: 25,
+              short: "进制转换 + 万有引力误差界 + cos²−sin² 消去 + 二分步数",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) 二进制循环小数 0.0<span style="text-decoration:overline">101</span><sub>2</sub> → 十进制（4 位有效数字）</strong>：令 <span class="math">y = 0.0(101)̄<sub>2</sub></span>，得 <span class="math">16y − 2y = 14y = 101<sub>2</sub> = 5 ⇒ y = 5/14 ≈ <strong>0.3571</strong></span>（2 分）。</li>' +
+                  '<li><strong>(b) 55.4₁₀ → 二进制</strong>：整数 <span class="math">55 = 110111<sub>2</sub></span>，小数 <span class="math">0.4 = 0.(0110)̄<sub>2</sub></span> ⇒ <strong><span class="math">110111.0110̄<sub>2</sub></span></strong>（3 分）。</li>' +
+                  '<li><strong>(c) 万有引力 <span class="math">F = Gm<sub>1</sub>m<sub>2</sub>/r²</span>（5 位有效数字）</strong>：<span class="math">F = 1.3340 N</span>；<span class="math">|ΔF| ≤ (Gm<sub>2</sub>/r²)|Δm<sub>1</sub>| + (Gm<sub>1</sub>/r²)|Δm<sub>2</sub>| = 6.67×10<sup>−5</sup> + 6.67×10<sup>−3</sup> = <strong>0.0067367</strong></span>；相对误差 <span class="math">|ΔF|/F = 1/20000 + 0.5/100 = <strong>0.0050500</strong></span>（10 分）。</li>' +
+                  '<li><strong>(d) <span class="math">y = cos²x − sin²x</span> 在 <span class="math">x ≈ π/4</span></strong>：相近两数相减导致<strong>有效数字严重损失（Subtractive Cancellation）</strong>；改写为 <strong><span class="math">y = cos(2x)</span></strong>（5 分）。</li>' +
+                  '<li><strong>(e) 二分法 [0, 1] 精确 6 位小数</strong>：<span class="math">(1−0)/2<sup>n+1</sup> &lt; 0.5×10<sup>−6</sup> ⇒ 2<sup>n</sup> &gt; 10<sup>6</sup> ⇒ <strong>n = 20 步</strong></span>（<span class="math">2<sup>20</sup> = 1048576</span>；注：若用 <span class="math">1/2<sup>n</sup></span> 记法则 <span class="math">n = 21</span>，写清公式即可得分）（5 分）。</li>' +
+                '</ul>'
+            },
+            {
+              id: "Q2", marks: 25,
+              short: "FPI 局部收敛判定 + 最快收敛比较 + 牛顿法解 3x=e^x 3 步",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) FPI 收敛判定（算 <span class="math">|g\'(r)|</span>）</strong>：(i) <span class="math">g\'(1) = 2/3 &lt; 1</span> <strong>线性收敛</strong>；(ii) <span class="math">g\'(1) = 3/2 &gt; 1</span> <strong>发散</strong>；(iii) <span class="math">g\'(0) = 1 − cos 0 = 0</span> <strong>收敛</strong>（且 <span class="math">g\'\'(0) = 0, g\'\'\'(0) = 1</span> 达三阶收敛）（5 分）。</li>' +
+                  '<li><strong>(b) 最快收敛</strong>：<strong>(iii) <span class="math">g(x) = x − sin x</span> 最快</strong>，因为 <span class="math">g\'(0) = g\'\'(0) = 0</span>（三阶收敛），远快于 (i) 的线性收敛 <span class="math">S = 2/3</span>（5 分）。</li>' +
+                  '<li><strong>(c) 牛顿法解 <span class="math">f(x) = e<sup>x</sup> − 3x = 0</span></strong>：(i) <span class="math">f(0)=1 &gt; 0, f(1)=e−3 ≈ −0.2817 &lt; 0</span>，由 IVT 在 [0,1] 有根；公式 <span class="math">x<sub>k+1</sub> = x<sub>k</sub> − (e<sup>x<sub>k</sub></sup> − 3x<sub>k</sub>)/(e<sup>x<sub>k</sub></sup> − 3)</span>；(ii) <span class="math">x<sub>0</sub> = 0.5</span> 保留 4 位有效数字：<span class="math">x<sub>1</sub> = <strong>0.6101</strong></span>，<span class="math">x<sub>2</sub> = <strong>0.6190</strong></span>，<span class="math">x<sub>3</sub> = <strong>0.6191</strong></span>；(iii) 单根 <span class="math">f\'(r) ≠ 0</span>，<strong>二次收敛（Quadratic convergence）</strong>（15 分）。</li>' +
+                '</ul>'
+            },
+            {
+              id: "Q3", marks: 25,
+              short: "3×3 LU 分解与两步回代 + 2×2 Jacobi 发散证明 + CO₂ 牛顿插值",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) LU 分解与求解</strong>：<span class="math">L = [[1,0,0], [2,1,0], [−1,1,1]]</span>，<span class="math">U = [[1,1,1], [0,−1,1], [0,0,2]]</span>；前代 <span class="math">Ly = b</span> 得 <span class="math">y = [3, −6, 4]<sup>T</sup></span>；回代 <span class="math">Ux = y</span> 得 <strong><span class="math">x = [−7, 8, 2]<sup>T</sup></span></strong>（10 分）。</li>' +
+                  '<li><strong>(b) Jacobi 公式与收敛性</strong>：<span class="math">x<sub>1</sub><sup>(k+1)</sup> = −(3/2)x<sub>2</sub><sup>(k)</sup></span>，<span class="math">x<sub>2</sub><sup>(k+1)</sup> = 2x<sub>1</sub><sup>(k)</sup> − 2</span>；矩阵非对角占优，迭代矩阵 <span class="math">B<sub>J</sub> = [[0, −3/2], [2, 0]]</span> 的特征值满足 <span class="math">λ² = −3 ⇒ ρ(B<sub>J</sub>) = √3 ≈ 1.732 &gt; 1</span>，故<strong>发散</strong>（5 分）。</li>' +
+                  '<li><strong>(c) CO₂ 二次牛顿插值</strong>：差商 <span class="math">f[1850,1900] = 0.16</span>，<span class="math">f[1900,2000] = 0.79</span>，<span class="math">f[1850,1900,2000] = 0.0042</span>；<span class="math">P<sub>2</sub>(x) = 283 + 0.16(x−1850) + 0.0042(x−1850)(x−1900)</span>；代入 1950 得 <span class="math">P<sub>2</sub>(1950) = 283 + 16 + 21 = <strong>320 ppm</strong></span>（与实际 310 ppm 误差 10 ppm）（10 分）。</li>' +
+                '</ul>'
+            },
+            {
+              id: "Q4", marks: 25,
+              short: "显式梯形法解 y'=t+y 两步 (15分) + BVP x''=x+2e^t 组装 (10分)",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) 显式梯形法（详见上方步进器 Step 2）</strong>：<span class="math">w<sub>1</sub> = <strong>1.11</strong></span>，<span class="math">w<sub>2</sub> = <strong>1.24205</strong></span>；LTE 为 <span class="math">O(h³)</span>（本题具体为 <span class="math">(h³/6)y\'\'\'(ξ)</span>）（15 分）。</li>' +
+                  '<li><strong>(b) BVP 中心差分（详见上方步进器 Step 4）</strong>：离散式 <span class="math">(x<sub>i−1</sub>−2x<sub>i</sub>+x<sub>i+1</sub>)/h² = x<sub>i</sub> + 2e<sup>t<sub>i</sub></sup></span>；<span class="math">h = 1/3</span> 时 <span class="math">[[-19, 9], [9, -19]] [x<sub>1</sub>, x<sub>2</sub>]<sup>T</sup> = [2e<sup>1/3</sup>, 2e<sup>2/3</sup> − 9e]<sup>T</sup></span>（10 分）。</li>' +
+                '</ul>'
+            }
+          ]
+        },
+        "2023aut": {
+          title: "2023-Autumn 补考（2022-2023 Repeat · 每题 33 分 · Best 3 of 4）",
+          questions: [
+            {
+              id: "Q1", marks: 33,
+              short: "1/5 与 10.0101₂ 互转 + 万有引力误差界 + 有效数字半单位陷阱",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) 进制转换</strong>：(i) <span class="math">(1/5)<sub>10</sub> = 0.2<sub>10</sub> = <strong>0.<span style="text-decoration:overline">0011</span><sub>2</sub></strong></span>（5 分）；(ii) <span class="math">(10.0<span style="text-decoration:overline">101</span>)<sub>2</sub> = 2 + 5/14 = 33/14 ≈ <strong>2.3571</strong></span>（6 分）。</li>' +
+                  '<li><strong>(b) 万有引力误差界（5 位有效数字）</strong>：同 2024-Jan Q1(c)，<span class="math">|ΔF| ≤ <strong>0.0067367</strong></span>，相对误差 <strong><span class="math">0.0050500</span></strong>（11 分）。</li>' +
+                  '<li><strong>(c) 有效数字与陷阱 <span class="math">x<sub>0</sub> = 20.144932</span></strong>：(i) 4 位有效数字 <strong>20.14</strong>；(ii) 5 位小数 <strong>20.14493</strong>；(iii) <span class="math">|20.15 − 20.144932| = 0.005068 &gt; 0.005 = 0.5×10<sup>−2</sup></span> 但 <span class="math">≤ 0.05 = 0.5×10<sup>−1</sup></span>，故 <span class="math">x* = 20.15</span> 只有 <strong>3 位有效数字</strong>（经典半单位陷阱！）（11 分）。</li>' +
+                '</ul>'
+            },
+            {
+              id: "Q2", marks: 33,
+              short: "唯一根证明与构造线性/二次 FPI + ODE y'=2y−3 解析/欧拉/高阶",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) <span class="math">f(x) = x³ + 4x − 3</span></strong>：(i) <span class="math">f\'(x) = 3x² + 4 &gt; 0</span> 严格单增，且 <span class="math">f(0)=−3 &lt; 0, f(1)=2 &gt; 0</span> ⇒ 唯一实根在 <strong>(0, 1)</strong>；(ii) 线性收敛 FPI 如 <span class="math">x<sub>k+1</sub> = (3 − x<sub>k</sub>³)/4</span>（在 (0,1) 上 <span class="math">|g\'(x)| = 3x²/4 &lt; 3/4 &lt; 1</span> 且 <span class="math">g\'(r) ≈ −0.340 ≠ 0</span>）；(iii) 二次收敛 FPI 用牛顿法 <span class="math">x<sub>k+1</sub> = (2x<sub>k</sub>³ + 3)/(3x<sub>k</sub>² + 4)</span>（16 分）。</li>' +
+                  '<li><strong>(b) IVP <span class="math">y\' = 2y − 3, y(0) = 1, h = 0.1</span></strong>：(i) 同乘 <span class="math">e<sup>−2t</sup></span> 得 <strong><span class="math">y(t) = 3/2 − (1/2)e<sup>2t</sup></span></strong>（<span class="math">y(0.1) ≈ 0.8893</span>）；(ii) Euler <span class="math">w<sub>1</sub> = <strong>0.9</strong></span>；(iii) 显式梯形 <span class="math">w<sub>1</sub> = <strong>0.89</strong></span> / 四阶 RK4 <span class="math">w<sub>1</sub> = <strong>0.88930</strong></span>（17 分）。</li>' +
+                '</ul>'
+            },
+            {
+              id: "Q3", marks: 33,
+              short: "LU 与 Gauss-Seidel (SDD) + 非线性线性化 y=ln(a/(bx+1)) + 二次 FPI 参数",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) LU 与 Gauss-Seidel</strong>：<span class="math">L = [[1,0,0], [−1,1,0], [0,0.5,1]]</span>，<span class="math">U = [[4,−1,1], [0,5,1], [0,0,3]]</span>，<span class="math">y = [3, −1, −3]<sup>T</sup></span> ⇒ <strong><span class="math">x = [1, 0, −1]<sup>T</sup></span></strong>；G-S 公式立刻代入最新 <span class="math">x<sub>1</sub><sup>(k+1)</sup>, x<sub>2</sub><sup>(k+1)</sup></span>，且 <span class="math">|4|&gt;2, |6|&gt;4, |3.5|&gt;2.5</span> <strong>严格对角占优 → 必收敛</strong>（16 分）。</li>' +
+                  '<li><strong>(b) 线性化最小二乘 <span class="math">y = ln(a/(bx+1))</span></strong>：化为 <span class="math">e<sup>−y</sup> = (1/a) + (b/a)x = c<sub>0</sub> + c<sub>1</sub>x</span>，三点 <span class="math">(−2,2),(0,3),(1,4)</span> 正规方程 <span class="math">[[3,−1],[−1,5]] c = [9, 0]<sup>T</sup></span> ⇒ <span class="math">c<sub>0</sub> = 45/14, c<sub>1</sub> = 9/14</span> ⇒ <strong><span class="math">a = 14/45 ≈ 0.3111</span></strong>，<strong><span class="math">b = 0.2000</span></strong>（9 分）。</li>' +
+                  '<li><strong>(c) <span class="math">φ(x) = x + a(x² − 5)</span> 二次收敛至 <span class="math">√5</span></strong>：令 <span class="math">φ\'(√5) = 1 + 2a√5 = 0</span> ⇒ <strong><span class="math">a = −1/(2√5) = −√5/10 ≈ −0.2236</span></strong>（8 分）。</li>' +
+                '</ul>'
+            },
+            {
+              id: "Q4", marks: 33,
+              short: "sin(x) 数值表微积分 (3 点导 + Simpson) + 向量最小二乘 + 4 点牛顿插值",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) sin(x) 数值微积分（h = 0.1）</strong>：(i) <span class="math">sin\'(1.1) ≈ (0.9320 − 0.8414)/0.2 = <strong>0.4530</strong></span>，截断误差界 <span class="math">|−(h²/6)f\'\'\'(c)| ≤ 0.01/6 ≈ <strong>0.001667</strong></span>；(ii) <span class="math">sin\'\'(1.2) ≈ (0.8912 − 2×0.9320 + 0.9636)/0.01 = <strong>−0.9200</strong></span>；(iii) Simpson <span class="math">∫<sub>1.0</sub><sup>1.2</sup> sin(x)dx ≈ (0.1/3)(0.8414 + 4×0.8912 + 0.9320) = <strong>0.17794</strong></span>（15 分）。</li>' +
+                  '<li><strong>(b) 向量最小二乘 <span class="math">min ‖x − (c<sub>1</sub>v<sub>1</sub>+c<sub>2</sub>v<sub>2</sub>)‖²</span></strong>：正规方程 <span class="math">[[2,1],[1,2]] c = [3, 1]<sup>T</sup></span> ⇒ <strong><span class="math">c<sub>1</sub> = 5/3 ≈ 1.6667</span></strong>，<strong><span class="math">c<sub>2</sub> = −1/3 ≈ −0.3333</span></strong>（9 分）。</li>' +
+                  '<li><strong>(c) 4 点牛顿差商插值</strong>：差商主对角 <span class="math">−4, 3, −5/6, 5/12</span> ⇒ <span class="math">P<sub>3</sub>(x) = −4 + 3(x+1) − (5/6)(x+1)x + (5/12)(x+1)x(x−2)</span> ⇒ <span class="math">P<sub>3</sub>(1.5) = <strong>−0.40625</strong></span>（9 分）。</li>' +
+                '</ul>'
+            }
+          ]
+        },
+        "2023jan": {
+          title: "2023-Jan 正考（2022-2023 Semester 1 · 每题 33 分 · Best 3 of 4）",
+          questions: [
+            {
+              id: "Q1", marks: 33,
+              short: "Horner 嵌套与运算量 + π 舍入误差 + 进制 + 3 类消去改写 + 二次方程",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a)(b) Horner 嵌套与运算量</strong>：<span class="math">p(x) = 1 + x(1 + x(5 + x(1 + 6x)))</span>，<span class="math">p(3) = <strong>562</strong></span>；非嵌套需 <strong>10 乘 + 4 加</strong>（若不复用幂），嵌套仅需 <strong>4 乘 + 4 加</strong>（10 分）。</li>' +
+                  '<li><strong>(c) π 保留 6 位有效数字</strong>：<span class="math">π* = <strong>3.14159</strong></span>，相对误差界 <span class="math">≤ 0.5×10<sup>−5</sup> / 3.14159 ≈ <strong>1.59×10<sup>−6</sup></strong></span>（实际约 <span class="math">8.45×10<sup>−7</sup></span>）（5 分）。</li>' +
+                  '<li><strong>(d) 二进制</strong>：(i) <span class="math">17 = <strong>10001<sub>2</sub></strong></span>；(ii) <span class="math">11.25 = <strong>1011.01<sub>2</sub></strong></span>；(iii) <span class="math">7/8 = <strong>0.111<sub>2</sub></strong></span>（6 分）。</li>' +
+                  '<li><strong>(e)(f) 防相近数相减改写与二次方程</strong>：(i) <span class="math">2x / (√(1+x)+√(1−x))</span>；(ii) <span class="math">2sin²(x/2)</span>；(iii) <span class="math">ln(1 + 1/x)</span>；<span class="math">x² − 56x + 1 = 0</span> 先算大根 <span class="math">x<sub>1</sub> = 28 + √783 ≈ <strong>55.98</strong></span>，再用韦达定理 <span class="math">x<sub>2</sub> = 1/x<sub>1</sub> ≈ <strong>0.01786</strong></span>（12 分）。</li>' +
+                '</ul>'
+            },
+            {
+              id: "Q2", marks: 33,
+              short: "二分误差界与步数 + 3 个 FPI 收敛与速度 + 牛顿算 √2 + 风扇寿命插值",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a)(b) 二分误差公式与 [1, 2] 6 位小数步数</strong>：<span class="math">|r − c<sub>n</sub>| ≤ (b−a)/2<sup>n+1</sup></span>；令 <span class="math">1/2<sup>n+1</sup> &lt; 0.5×10<sup>−6</sup></span> ⇒ <strong><span class="math">n = 20</span> 步</strong>（8 分）。</li>' +
+                  '<li><strong>(c)(d) <span class="math">x³ + x − 1 = 0</span> 三个 FPI（<span class="math">x* = 0.6823</span>）</strong>：(i) <span class="math">|g\'(x*)| = 3(x*)² ≈ 1.397 &gt; 1</span> 发散；(ii) <span class="math">|g\'(x*)| ≈ 0.716 &lt; 1</span> 线性收敛；(iii) 即牛顿法，<span class="math">g\'(x*) = 0</span> <strong>二次收敛最快</strong>（10 分）。</li>' +
+                  '<li><strong>(e) 牛顿法算 √2（5 位有效数字）</strong>：<span class="math">x<sub>k+1</sub> = (x<sub>k</sub> + 2/x<sub>k</sub>)/2</span>，<span class="math">x<sub>0</sub> = 1</span> ⇒ <span class="math">x<sub>1</sub> = <strong>1.5000</strong></span>，<span class="math">x<sub>2</sub> = <strong>1.4167</strong></span>，<span class="math">x<sub>3</sub> = <strong>1.4142</strong></span>（10 分）。</li>' +
+                  '<li><strong>(f) 风扇寿命二次插值</strong>：<span class="math">(40,75), (50,63), (60,54)</span> 差商 <span class="math">−1.2, 0.015</span> ⇒ <span class="math">P<sub>2</sub>(55) = 75 − 1.2(15) + 0.015(15)(5) = <strong>58.125</strong></span>（×1000 小时）（5 分）。</li>' +
+                '</ul>'
+            },
+            {
+              id: "Q3", marks: 33,
+              short: "3×3 LU 分解 + 无换行 LU 条件 + Jacobi 2 步 (SDD) + 4 城市最小二乘",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) LU 分解与求解</strong>：<span class="math">L = [[1,0,0], [2,1,0], [1,0,1]]</span>，<span class="math">U = [[3,1,2], [0,1,0], [0,0,3]]</span>，<span class="math">y = [3, −3, 3]<sup>T</sup></span> ⇒ <strong><span class="math">x = [4/3, −3, 1]<sup>T</sup></span></strong>（10 分）。</li>' +
+                  '<li><strong>(b) 无换行 LU 条件</strong>：顺序主子式非零，首主元 <span class="math">a + 1 ≠ 0</span> ⇒ <strong><span class="math">a ≠ −1</span></strong>（若要求矩阵非奇异另加 <span class="math">a ≠ 3</span>）（3 分）。</li>' +
+                  '<li><strong>(c) Jacobi 收敛与 2 步手算</strong>：严格对角占优（<span class="math">|3|&gt;2, |−5|&gt;4, |8|&gt;7</span>）必收敛；<span class="math">x<sup>(1)</sup> = [1, −1, 1]<sup>T</sup></span>，<span class="math">x<sup>(2)</sup> = [5/3, −0.2, 1.625]<sup>T</sup> ≈ [1.667, −0.2, 1.625]<sup>T</sup></span>（10 分）。</li>' +
+                  '<li><strong>(d) 4 城市需求直线 <span class="math">S = c<sub>1</sub> + c<sub>2</sub>P</span></strong>：正规方程 <span class="math">[[4, 2.79], [2.79, 2.0931]] [c<sub>1</sub>, c<sub>2</sub>]<sup>T</sup> = [14130, 8610.7]<sup>T</sup></span> ⇒ <strong><span class="math">c<sub>1</sub> ≈ 9436.8</span></strong>，<strong><span class="math">c<sub>2</sub> ≈ −8464.9</span></strong>（10 分）。</li>' +
+                '</ul>'
+            },
+            {
+              id: "Q4", marks: 33,
+              short: "Euler 3 步 + 摆方程 y''+2sin(y)=0 系统 + BVP x''=9x 组装与消元",
+              rubric:
+                '<ul>' +
+                  '<li><strong>(a) Euler 3 步 + LTE（详见步进器 Step 1）</strong>：<span class="math">w<sub>1</sub> = 0.6, w<sub>2</sub> = 0.68, w<sub>3</sub> = <strong>0.744</strong></span>；LTE <span class="math">= y\'\'(ξ)h²/2 = O(h²)</span>（12 分）。</li>' +
+                  '<li><strong>(b) 摆方程系统 + 梯形法（详见步进器 Step 3）</strong>：<span class="math">y<sub>1</sub>\' = y<sub>2</sub>, y<sub>2</sub>\' = −2 sin(y<sub>1</sub>)</span>，按 <code>Chp6 p.41</code> 写出显式梯形递推式（9 分）。</li>' +
+                  '<li><strong>(c) BVP <span class="math">x\'\' = 9x</span>（详见步进器 Step 5）</strong>：<span class="math">[[-3, 1], [1, -3]] x = [-1, -e³]<sup>T</sup></span>，高斯消元得 <strong><span class="math">x<sub>1</sub> ≈ 2.886</span></strong>，<strong><span class="math">x<sub>2</sub> ≈ 7.657</span></strong>（4 位有效数字）（12 分）。</li>' +
+                '</ul>'
+            }
+          ]
+        }
+      };
+
+      let currentPaper = "2024jan";
+      let selectedQs = { Q1: true, Q2: true, Q3: true, Q4: false };
+      let allExpanded = false;
+
+      // Countdown Timer (2:00:00 = 7200s)
+      let remainingSec = 7200;
+      let timerId = null;
+      const timerDisplay = document.getElementById("examTimerDisplay");
+
+      function updateTimerUI() {
+        const hrs = Math.floor(remainingSec / 3600);
+        const mins = Math.floor((remainingSec % 3600) / 60);
+        const secs = remainingSec % 60;
+        const pad = function (n) { return n < 10 ? "0" + n : "" + n; };
+        timerDisplay.textContent = pad(hrs) + ":" + pad(mins) + ":" + pad(secs);
+        timerDisplay.className = "timer-display" + (remainingSec <= 900 ? " urgent" : "");
+      }
+      document.getElementById("timerStartBtn").addEventListener("click", function () {
+        if (timerId !== null) return;
+        timerId = setInterval(function () {
+          if (remainingSec > 0) {
+            remainingSec--;
+            updateTimerUI();
+          } else {
+            clearInterval(timerId);
+            timerId = null;
+          }
+        }, 1000);
+      });
+      document.getElementById("timerPauseBtn").addEventListener("click", function () {
+        if (timerId !== null) { clearInterval(timerId); timerId = null; }
+      });
+      document.getElementById("timerResetBtn").addEventListener("click", function () {
+        if (timerId !== null) { clearInterval(timerId); timerId = null; }
+        remainingSec = 7200;
+        updateTimerUI();
+      });
+      updateTimerUI();
+
+      function renderExamPaper() {
+        const paper = EXAM_PAPERS[currentPaper];
+        document.querySelectorAll(".paper-tabs .btn").forEach(function (btn) {
+          btn.classList.toggle("active", btn.getAttribute("data-paper") === currentPaper);
+        });
+
+        const checksEl = document.getElementById("examQuestionChecks");
+        checksEl.innerHTML = paper.questions.map(function (q) {
+          const isChecked = !!selectedQs[q.id];
+          return '<label class="q-check-card' + (isChecked ? ' checked' : '') + '">' +
+            '<input type="checkbox" data-qid="' + q.id + '"' + (isChecked ? ' checked' : '') + ' aria-label="Select ' + q.id + ' for mock exam">' +
+            '<div><strong>' + q.id + '（' + q.marks + ' 分）</strong><br><span style="font-size:12.5px;color:#475569;">' + q.short + '</span></div>' +
+          '</label>';
+        }).join("");
+
+        checksEl.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+          cb.addEventListener("change", function () {
+            selectedQs[cb.getAttribute("data-qid")] = cb.checked;
+            renderExamPaper();
+          });
+        });
+
+        const pickedList = paper.questions.filter(function (q) { return selectedQs[q.id]; });
+        const fb = document.getElementById("examSelectionFeedback");
+        if (pickedList.length < 3) {
+          fb.className = "stability-banner warn";
+          fb.textContent = "⚠ 当前仅勾选 " + pickedList.length + " 题（" + (pickedList.map(function (q) { return q.id; }).join(", ") || "无") + "）—— 考场规则要求至少答满 3 题（取 Best 3），请再补选至 ≥ 3 题！";
+        } else if (pickedList.length === 3) {
+          fb.className = "stability-banner ok";
+          fb.textContent = "✓ 已锁定 Best-3 组合：" + pickedList.map(function (q) { return q.id; }).join(" + ") + "（共 " + (pickedList[0].marks * 3) + " 分满分基数，建议每题 35 分钟 + 15 分钟复算有效数字）。";
+        } else {
+          fb.className = "stability-banner ok";
+          fb.textContent = "✓ 已勾选全部 4 题（保底策略）：先用前 100 分钟稳拿最有把握的 3 题并复核计算器精度，最后 20 分钟冲刺第 4 题争取更高 Best-3 总分！";
+        }
+
+        const rubricsEl = document.getElementById("examRubricsList");
+        rubricsEl.innerHTML =
+          '<p style="margin:0 0 8px;font-weight:700;color:#0f766e;">' + paper.title + ' · 逐题核验参考答案与得分要点</p>' +
+          paper.questions.map(function (q) {
+            return '<details class="rubric-item"' + (allExpanded ? ' open' : '') + '>' +
+              '<summary><span>' + q.id + '（' + q.marks + ' 分）· ' + q.short + '</span><span class="badge">展开/收起答案</span></summary>' +
+              '<div class="rubric-body">' + q.rubric + '</div>' +
+            '</details>';
+          }).join("");
+      }
+
+      document.querySelectorAll(".paper-tabs .btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          currentPaper = btn.getAttribute("data-paper");
+          renderExamPaper();
+        });
+      });
+      document.getElementById("toggleAllKeysBtn").addEventListener("click", function () {
+        allExpanded = !allExpanded;
+        renderExamPaper();
+      });
+      document.getElementById("resetPaperSelectionBtn").addEventListener("click", function () {
+        selectedQs = { Q1: true, Q2: true, Q3: true, Q4: false };
+        allExpanded = false;
+        renderExamPaper();
+      });
+      renderExamPaper();
+
+      /* ================================================================
+         4. Full-Week Interleaved Spaced-Recall Flashcards (Days 1–7)
+         ================================================================ */
+      CourseEngine.initFlashcards("day7Flashcards", [
+        {
+          tag: "Day 1 · Chp0 误差与有效数字",
+          q: "如何判定近似数 x* 对真值 x 具有几位有效数字？乘除公式 F = Gm₁m₂/r² 的相对误差界怎么写？",
+          a: "若 |x* − x| ≤ 0.5 × 10<sup>−k</sup>，则从首位非零到小数点后第 k 位全部有效（例：20.15 对 20.144932 误差 0.005068 &gt; 0.005，仅 3 位有效！）。乘除式相对误差界直接相加：|ΔF|/F = |Δm₁|/m₁ + |Δm₂|/m₂。"
+        },
+        {
+          tag: "Day 2 · Chp1 二分步数与 FPI/Newton",
+          q: "二分法在 [a, b] 达 p 位小数的步数不等式是什么？FPI 何时达二次收敛？m 重根牛顿法如何修正？",
+          a: "二分法 (b−a)/2<sup>n+1</sup> &lt; 0.5×10<sup>−p</sup>（[0,1] 精确 6 位小数需 n = 20 步）。FPI 满足 |g'(r)| &lt; 1 局部收敛，g'(r) = 0 达二次收敛。m 重根将步长乘 m：x<sub>k+1</sub> = x<sub>k</sub> − m·f(x<sub>k</sub>)/f'(x<sub>k</sub>) 恢复二次收敛。"
+        },
+        {
+          tag: "Day 3 · Chp2 LU 与迭代收敛两步法",
+          q: "矩阵无需换行即有 LU 分解的条件是什么？判断 Jacobi / Gauss-Seidel 收敛的标准两步（S1 → S2）是什么？",
+          a: "所有顺序主子式非零。迭代收敛两步法：S1 先看是否严格对角占优（|a<sub>ii</sub>| &gt; ∑<sub>j≠i</sub>|a<sub>ij</sub>|，成立必收敛）；S2 若不占优，必须算迭代矩阵谱半径 ρ(B) = max|λ<sub>i</sub>| &lt; 1（充要条件）。"
+        },
+        {
+          tag: "Day 4 · Chp3 牛顿插值与龙格现象",
+          q: "牛顿差商插值余项公式是什么？为什么高次等距多项式插值会出现 Runge 现象，如何解决？",
+          a: "余项 R<sub>n−1</sub>(x) = (f<sup>(n)</sup>(ξ)/n!) ∏(x − x<sub>i</sub>)。等距高次插值在区间端点产生剧烈振荡（Runge 现象），改用 Chebyshev 节点或分段低次的自然三次样条（S, S', S'' 连续且端点 S'' = 0）即可消除。"
+        },
+        {
+          tag: "Day 5 · Chp4 最小二乘与数据线性化",
+          q: "最小二乘正规方程是什么？遇到真题模型 y = ln(a / (bx + 1)) 如何线性化再求 a, b？",
+          a: "正规方程 A<sup>T</sup>Ax = A<sup>T</sup>b（QR 法则解 R̂x = Q̂<sup>T</sup>b）。对 y = ln(a/(bx+1)) 取倒数指数得 e<sup>−y</sup> = (1/a) + (b/a)x = c<sub>0</sub> + c<sub>1</sub>x，拟合出 c<sub>0</sub>, c<sub>1</sub> 后反解 a = 1/c<sub>0</sub>、b = c<sub>1</sub>/c<sub>0</sub>。"
+        },
+        {
+          tag: "Days 6–7 · Chp5–Chp6 精度阶大汇总",
+          q: "背出 Simpson 单段误差、Gauss 求积代数精度，以及 Euler / 显式梯形 / RK4 的 LTE 与 GTE 阶数。",
+          a: "Simpson 单段误差 −(h⁵/90)f<sup>(4)</sup>(c)（代数精度 3）；n 点 Gauss 求积精度 2n − 1。ODE 阶数：Euler LTE O(h²) / GTE O(h)；Explicit Trapezoid LTE O(h³) / GTE O(h²)；RK4 (h/6)(s₁+2s₂+2s₃+s₄) LTE O(h⁵) / GTE O(h⁴)。"
+        }
+      ]);
+
+      /* ================================================================
+         5. Final Capstone Anti-Clue Quiz (6 Balanced MCQs, 'day07')
+         ================================================================ */
+      CourseEngine.initQuiz("day7Quiz", [
+        {
+          stem: "根据 Theorem 6.4，对比 Euler 法与 Explicit Trapezoid（显式梯形）法在相同步长 h 下的局部截断误差（LTE）与全局截断误差（GTE），哪一项表述完全准确？",
+          options: [
+            "Euler 法的 LTE 为 O(h) 且 GTE 为 O(h²)，显式梯形法的 LTE 为 O(h²) 且 GTE 为 O(h³)",
+            "Euler 法的 LTE 与 GTE 同为 O(h²)，显式梯形法的 LTE 与 GTE 同为 O(h³)",
+            "Euler 法的 LTE 为 O(h²) 且 GTE 为 O(h)，显式梯形法的 LTE 为 O(h³) 且 GTE 为 O(h²)",
+            "Euler 法的 LTE 为 O(h³) 且 GTE 为 O(h)，显式梯形法的 LTE 为 O(h⁴) 且 GTE 为 O(h²)"
+          ],
+          answer: 2,
+          explain: "单步法在每个步长产生 O(h^(k+1)) 的局部截断误差（LTE），经过 N = (b−a)/h 步累积并受 e^(L(t−a)) 放大后，全局截断误差（GTE）降一阶变为 O(h^k)。因此 Euler 是 LTE O(h²) / GTE O(h)，Explicit Trapezoid 是 LTE O(h³) / GTE O(h²)。"
+        },
+        {
+          stem: "经典四阶 Runge-Kutta（RK4）单步更新公式中，四种斜率 s₁, s₂, s₃, s₄ 的正确加权组合是哪一项？（警惕 Chp6 p.51 印刷笔误！）",
+          options: [
+            "w_{i+1} = w_i + (h/6)(s₁ + 2s₂ + 2s₃ + s₄)，权重和等于 6 且与 Simpson 1:4:1 规则一致",
+            "w_{i+1} = w_i + (h/4)(s₁ + 2s₂ + 2s₃ + 4s₄)，权重和等于 9 且优先放大终点预测斜率",
+            "w_{i+1} = w_i + (h/6)(s₁ + 3s₂ + 3s₃ + s₄)，权重和等于 8 且对应三八辛普森积分规则",
+            "w_{i+1} = w_i + (h/8)(s₁ + 2s₂ + 2s₃ + 3s₄)，权重和等于 8 且用于抵消中点截断误差"
+          ],
+          answer: 0,
+          explain: "正确 RK4 公式见 Chp6 p.47–49：w_{i+1} = w_i + (h/6)(s₁ + 2s₂ + 2s₃ + s₄)，本质是用 (s₂+s₃)/2 近似中点斜率代入 Simpson 公式 (h/6)(f₀ + 4f_{1/2} + f₁)。p.51 的 (h/4)(...+4s₄) 权重总和为 9/4 ≠ 1，连常数斜率 y'=1 都算不对！"
+        },
+        {
+          stem: "对于 2023-Jan Q4(b) 摆方程 y'' + 2 sin(y) = 0，设 y₁ = y, y₂ = y' 化为一阶系统并应用显式梯形法，w_{i+1, 2} 的正确递推式是哪一项？",
+          options: [
+            "w_{i+1,2} = w_{i,2} + h [sin(w_{i,1}) + sin(w_{i,1} + h w_{i,2})]，两端正弦项均取正号",
+            "w_{i+1,2} = w_{i,2} − (h/2) [sin(w_{i,1}) + sin(w_{i,1} + h w_{i,2})]，系数漏乘因子 2",
+            "w_{i+1,2} = w_{i,2} − h [sin(w_{i,1}) + sin(w_{i,1} − 2h sin(w_{i,1}))]，把 y₂ 预测错代入 y₁",
+            "w_{i+1,2} = w_{i,2} − h [sin(w_{i,1}) + sin(w_{i,1} + h w_{i,2})]，由 (h/2)(−2) 化简得 −h"
+          ],
+          answer: 3,
+          explain: "化为一阶系统得 y₁' = y₂、y₂' = −2 sin(y₁)。欧拉预测 w̃_{i+1,1} = w_{i,1} + h w_{i,2}，代入梯形法得 w_{i+1,2} = w_{i,2} + (h/2)[−2 sin(w_{i,1}) − 2 sin(w_{i,1} + h w_{i,2})] = w_{i,2} − h[sin(w_{i,1}) + sin(w_{i,1} + h w_{i,2})]，与 Chp6 p.41 完全一致。"
+        },
+        {
+          stem: "针对刚性方程 y' = 10(1 − y), y(0) = 0，若选用较大步长 h = 0.25，对比前向欧拉（FE）与后向欧拉（BE）的行为，哪一项判断准确？",
+          options: [
+            "FE 每步误差按 0.5 倍衰减并平稳逼近 y = 1，BE 则因分母 1 − 10h = −1.5 而振荡发散",
+            "FE 放大因子 1 − 10h = −1.5 绝对值大于 1 而振荡发散，BE 压缩因子 1/3.5 < 1 单调收敛",
+            "FE 与 BE 的局部截断误差同为 O(h²)，因此在 h = 0.25 时两者都会发散且必须改用 RK4",
+            "BE 对该方程的平衡点 y = 1 仅在步长满足 0 < h < 0.2 时稳定，故 h = 0.25 必然发散"
+          ],
+          answer: 1,
+          explain: "对 y' = 10(1−y)，FE 递推为 w_{i+1} = (1−10h)w_i + 10h，h = 0.25 时 1−10h = −1.5，|−1.5| > 1 导致误差交替变号并指数爆炸；BE 为 w_{i+1} = (w_i + 10h)/(1 + 10h)，压缩因子 1/(1+10h) = 1/3.5 < 1 对任意 h > 0 无条件稳定收敛到平衡点 y = 1。"
+        },
+        {
+          stem: "对 2024-Jan Q4(b) 边值问题 x''(t) = x(t) + 2e^t，x(0) = 0, x(1) = e 取 h = 1/3 用中心差分组装 2×2 线性方程组 Ax = b，正确的去分母形式是哪一项？",
+          options: [
+            "A = [[-19, 9], [9, -19]]，右端向量 b = [2e^(1/3), 2e^(2/3) + 9e]^T（边界项移项取正）",
+            "A = [[-17, 9], [9, -17]]，右端向量 b = [2e^(1/3), 2e^(2/3) − 9e]^T（主对角漏减 h² 项）",
+            "A = [[-19, 9], [9, -19]]，右端向量 b = [2e^(1/3), 2e^(2/3) − 9e]^T（已知 9x₃ 移右变负）",
+            "A = [[-19, 9], [9, -19]]，右端向量 b = [2e^(1/3) − 9, 2e^(2/3) − 9e]^T（误将 x₀ 当作 1）"
+          ],
+          answer: 2,
+          explain: "中心差分 9(x_{i−1} − 2x_i + x_{i+1}) = x_i + 2e^{t_i} 整理得 9x_{i−1} − 19x_i + 9x_{i+1} = 2e^{t_i}。i=1 时 x₀=0 得 −19x₁ + 9x₂ = 2e^{1/3}；i=2 时把 +9x₃ = +9e 移到右端变负号，得 9x₁ − 19x₂ = 2e^{2/3} − 9e。"
+        },
+        {
+          stem: "【全周综合】跨 Day 1–Day 7 复核以下四条 CS417FZ 核心判据，哪一条表述完全符合课程定理且没有任何隐蔽错误？",
+          options: [
+            "严格对角占优保证 Jacobi 与 Gauss-Seidel 收敛；n 点 Gauss 求积代数精度为 2n−1；单根牛顿法二次收敛",
+            "严格对角占优保证仅 Gauss-Seidel 收敛；n 点 Gauss 求积代数精度为 n+1；重根牛顿法仍保持二次收敛",
+            "非对角占优矩阵的 Jacobi 法必然发散；单段 Simpson 公式误差为 O(h³)；自然三次样条要求端点一阶导为零",
+            "二分法在 [0, 1] 需 10 步即达 6 位小数精度；矩阵无换行 LU 只需行列式非零；显式梯形法无条件稳定"
+          ],
+          answer: 0,
+          explain: "选项 A 三条定理全部正确（Chp2 严格对角占优 → Jacobi/G-S 均收敛；Chp5 n 点 Gauss 求积精度 2n−1；Chp1 单根牛顿二次收敛）。其余选项均混入经典考场误区（重根牛顿退化为线性收敛；非对角占优仍可能 ρ(B) < 1 收敛；自然样条要求 S''=0 而非 S'=0；无换行 LU 需所有顺序主子式非零）。"
+        }
+      ], "day07");
+
+      /* ================================================================
+         6. Final Feynman & Unseen BVP Transfer Check
+         ================================================================ */
+      CourseEngine.initFeynman("day7Feynman", [
+        {
+          prompt: "【概念费曼检验】请脱离笔记，用 4–6 句话讲清楚：(1) 为什么单步 ODE 求解器的 LTE 是 O(h^(k+1)) 而 GTE 必定降一阶成 O(h^k)（结合步数与 Theorem 6.4 误差放大）？(2) 为什么在刚性方程 y' = 10(1−y) 上取 h = 0.25 时 Forward Euler 会爆炸而 Backward Euler 稳如磐石？",
+          rubric:
+            '<strong>评分要点（全覆盖即过关）：</strong>' +
+            '<ul>' +
+              '<li><strong>降阶机理</strong>：单步从精确点出发引入局部截断误差 <span class="math">e<sub>i</sub> ≤ C h<sup>k+1</sup></span>；在固定区间 <span class="math">[a, b]</span> 上共需走 <span class="math">N = (b−a)/h</span> 步，且每一步的旧误差还会随 Lipschitz 常数 <span class="math">L</span> 按 <span class="math">e<sup>L(t−a)</sup></span> 指数放大（Theorem 6.4：<span class="math">g<sub>i</sub> ≤ (C h<sup>k</sup>/L)(e<sup>L(t<sub>i</sub>−a)</sup> − 1)</span>），累积 <span class="math">O(1/h)</span> 步正好抵消掉一阶 <span class="math">h</span>，使全局误差变为 <span class="math">O(h<sup>k</sup>)</span>。</li>' +
+              '<li><strong>刚性稳定机理</strong>：方程 <span class="math">y\' = 10(1−y)</span> 的 <span class="math">∂f/∂y = −10</span> 绝对值很大（附近解极快趋向平衡点 <span class="math">y=1</span>）。Forward Euler 用起点斜率外推得到 <span class="math">w<sub>i+1</sub> = (1−10h)w<sub>i</sub> + 10h</span>，当 <span class="math">h = 0.25</span> 时放大因子 <span class="math">|1 − 10h| = 1.5 &gt; 1</span> 导致每次过冲越来越大；Backward Euler 用终点斜率反推得到 <span class="math">w<sub>i+1</sub> = (w<sub>i</sub> + 10h)/(1 + 10h)</span>，压缩因子 <span class="math">1/(1+10h) = 1/3.5 &lt; 1</span> 对任意 <span class="math">h &gt; 0</span> 恒成立，因此无条件稳定收敛。</li>' +
+            '</ul>'
+        },
+        {
+          prompt: "【未见 BVP 迁移手算】给定新边值问题 x''(t) = 4x(t)，边界条件 x(0) = 1, x(1) = e²，取步长 h = 1/3（将 [0, 1] 分为 3 等份）。请独立完成：(1) 写出一般步长 h 的中心差分离散式；(2) 组装 2×2 线性方程组 Ax = b；(3) 用高斯消元解出 x₁, x₂（保留 4 位有效数字）并与解析解 x(t) = e^(2t) 对比。",
+          rubric:
+            '<strong>标准核验解答（Python 逐位验证）：</strong>' +
+            '<ul>' +
+              '<li><strong>(1) 中心差分离散式</strong>：<span class="math">(x<sub>i−1</sub> − 2x<sub>i</sub> + x<sub>i+1</sub>) / h² = 4x<sub>i</sub></span> ⇒ <span class="math">x<sub>i−1</sub> − (2 + 4h²)x<sub>i</sub> + x<sub>i+1</sub> = 0</span>。</li>' +
+              '<li><strong>(2) 代入 <span class="math">h = 1/3</span>（同乘 9）</strong>：<span class="math">9x<sub>i−1</sub> − 22x<sub>i</sub> + 9x<sub>i+1</sub> = 0</span>。由 <span class="math">x<sub>0</sub> = 1, x<sub>3</sub> = e²</span> 移项得：<br>' +
+                '<span class="math">−22x<sub>1</sub> + 9x<sub>2</sub> = −9</span>，<span class="math">9x<sub>1</sub> − 22x<sub>2</sub> = −9e²</span>，即 ' +
+                '<span class="math">A = [[-22, 9], [9, -22]]</span>，<span class="math">b = [-9, -9e²]<sup>T</sup></span>（等价除以 9：<span class="math">[[-22/9, 1], [1, -22/9]] x = [-1, -e²]<sup>T</sup></span>）。</li>' +
+              '<li><strong>(3) 高斯消元（保留 4 位有效数字）</strong>：<span class="math">R<sub>2</sub> ← R<sub>2</sub> + (9/22)R<sub>1</sub></span> 得 <span class="math">−(403/22)x<sub>2</sub> = −9e² − 81/22</span> ⇒ <span class="math">x<sub>2</sub> = (198e² + 81)/403 ≈ <strong>3.831</strong></span>（精确 <span class="math">e<sup>4/3</sup> ≈ 3.794</span>）；回代得 <span class="math">x<sub>1</sub> = (9x<sub>2</sub> + 9)/22 = (198 + 81e²)/403 ≈ <strong>1.976</strong></span>（精确 <span class="math">e<sup>2/3</sup> ≈ 1.948</span>）。</li>' +
+            '</ul>'
+        }
+      ]);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS417FZ 数值计算 · 7 天交互式备考总控台</title>
+  <link rel="stylesheet" href="./assets/course.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>CS417FZ Numerical Computation</span>
+        <span class="badge">7-Day Deep-Teach Hub</span>
+      </div>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="./comics/index.html">🎨 7卷漫画总书架</a>
+        <a href="./reference/cs417-exam-cheatsheet.html">考前公式与误差界速查表</a>
+        <a href="./lessons/day01-errors-binary-horner.html">开始 Day 1 →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="lesson-hero">
+      <div class="lesson-meta">
+        <span class="badge">Maynooth University · MIEC</span>
+        <span class="badge badge-exam">2 Hours · Best 3 of 4 Equal-Mark Questions</span>
+        <span class="badge">Scientific Calculator Only · No Formula Sheet</span>
+      </div>
+      <h1>CS417FZ 数值计算：7 天吃透 Chp0–Chp6 与三年真题交互式课程</h1>
+      <p class="hook-text">
+        本套课程严格基于 <code>Chp0.pdf</code>–<code>Chp6.pdf</code>、<code>review_keypoints.pptx</code> 以及近三年 3 份官方历年卷（<code>2023-Jan</code>、<code>2023-Autumn</code>、<code>2024-Jan</code>）编写，每天攻克 1 章，配套可视化收敛/误差实验室、手算推导步进器、间隔闪卡与防线索真题演练。
+      </p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center;">
+        <a class="btn" href="./comics/index.html" style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#ffffff;border-color:#0f766e;padding:9px 18px;font-weight:700;box-shadow:0 4px 12px rgba(15,118,110,0.22);">🎨 哆啦A梦全彩漫画总书架 (7卷全)</a>
+        <a class="btn" href="./reference/cs417-exam-cheatsheet.html">📋 考前公式与误差界速查表</a>
+        <a class="btn" href="./lessons/day01-errors-binary-horner.html">🚀 直接开始 Day 1 交互课 →</a>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>学习进度总览与“4 选 3”考场策略</h2>
+      <p class="transition-in">按章节逐日推进，完成每日测验达 ≥85% 自动记录掌握状态。</p>
+      <div class="controls-bar">
+        <div class="control-group">
+          <label for="dayFilter">按考点模块筛选</label>
+          <select id="dayFilter" aria-label="Filter CS417 days">
+            <option value="all">全部 7 天 (Chp0–Chp6)</option>
+            <option value="algebra">误差、求根与线性方程组 (Day 1–3)</option>
+            <option value="approx">插值、最小二乘与微积分 (Day 4–6)</option>
+            <option value="ode">常微分方程 IVP/BVP 与真题冲刺 (Day 7)</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-reset" id="resetProgressBtn" aria-label="Reset all CS417 progress">Reset All Progress</button>
+      </div>
+      <div class="readout-bar" id="progressSummary"></div>
+
+      <div class="callout callout-exam" style="margin-top:14px;">
+        <span class="callout-title">三年真题规律与“4 选 3”最优抢分策略</span>
+        近三年试卷均为 <strong>4 题等分、答满至少 3 题取最高 3 题计分</strong>（2024-Jan 每题 25 分，2023 两卷每题 33 分）：
+        <strong>Q1</strong> 必考进制转换 + 万有引力/多元误差界 + 有效数字/消去误差 + 二分步数；
+        <strong>Q2</strong> 必考不动点收敛判定与速度比较 + 牛顿法 3 步手算；
+        <strong>Q3</strong> 必考 LU 分解求解 + Jacobi/Gauss-Seidel 收敛判据 + 牛顿插值或最小二乘；
+        <strong>Q4</strong> 必考欧拉/显式梯形法 IVP + 二阶 BVP 中心差分矩阵组装（或数值微积分）。
+        <strong>建议先稳拿 Q1、Q2、Q3（或用 Q4 替代最不稳的一题），严格按题干要求保留 4 或 5 位有效数字！</strong>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <h2>7 天独立交互式课程地图（Chp0–Chp6 一一对应）</h2>
+      <div id="dayGrid" class="grid-2"></div>
+    </section>
+
+    <section class="section-card">
+      <h2>考前速查与本地状态文档</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <h4>可打印考前核心公式与误差界速查表</h4>
+          <p>一页式浓缩全部闭卷必背公式：有效数字与多元误差界、二分步数、FPI/Newton 收敛阶、LU/Jacobi/G-S 判据、Lagrange/Newton 插值、正规方程与线性化、数值微积分误差项、Euler/Trapezoid/RK4/BVP 中心差分。</p>
+          <p style="margin-top:10px;"><a class="btn btn-primary" href="./reference/cs417-exam-cheatsheet.html">打开速查表 →</a></p>
+        </div>
+        <div class="mini-card">
+          <h4>Deep-Teach 状态文档</h4>
+          <ul>
+            <li><strong>MISSION.md</strong>：7 天目标与闭卷计算器精度要求</li>
+            <li><strong>SYLLABUS.md</strong>：Chp0–Chp6 目标清单与真题锚点</li>
+            <li><strong>RESOURCES.md</strong>：课件、16 条复习要点与 3 份真题映射</li>
+            <li><strong>GLOSSARY.md &amp; NOTES.md</strong>：掌握门控术语表与考场陷阱备忘</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./assets/course.js"></script>
+  <script>
+    (function () {
+      const DAYS = [
+        {
+          key: "day01", cat: "algebra", num: "Day 1",
+          title: "霍纳嵌套、进制转换、误差传播与有效数字损失",
+          en: "Chp0 · Horner, Binary, IEEE-754, Error Bounds & Cancellation",
+          href: "./lessons/day01-errors-binary-horner.html",
+          comicHref: "./comics/day01/index.html",
+          sources: "Chp0 · 2023-Jan/Aut & 2024-Jan Q1",
+          highlights: "嵌套乘法与运算次数、循环二进制↔十进制（0.0101̄, 55.4, 1/5）、万有引力 |ΔF| 多元误差界、半单位有效数字陷阱、消除相近数相减（cos²−sin², √, 二次方程）。"
+        },
+        {
+          key: "day02", cat: "algebra", num: "Day 2",
+          title: "非线性方程求根：二分法、不动点迭代与牛顿法",
+          en: "Chp1 · Bisection, Fixed-Point Iteration, Newton & Multiplicity",
+          href: "./lessons/day02-roots-bisection-fpi-newton.html",
+          comicHref: "./comics/day02/index.html",
+          sources: "Chp1 · 2023-Jan/Aut & 2024-Jan Q2",
+          highlights: "IVT 唯一根证明、二分步数 (b−a)/2^(n+1) < 0.5×10^(-p)、|g'(r)|<1 收敛判定与最快收敛、构造二次收敛 FPI、牛顿法 3 步手算（3x=e^x, √2）、重根修正牛顿与弦截法。"
+        },
+        {
+          key: "day03", cat: "algebra", num: "Day 3",
+          title: "线性方程组：LU 分解、列主元与迭代收敛性",
+          en: "Chp2 · LU Factorization, PA=LU, Jacobi, Gauss-Seidel & SOR",
+          href: "./lessons/day03-linear-systems-lu-iterative.html",
+          comicHref: "./comics/day03/index.html",
+          sources: "Chp2 · All 3 Exams Q3(a)(b)(c)",
+          highlights: "LU 分解与两步回代（Ly=b, Ux=y）、无换行 LU 存在条件（顺序主子式非零）、PA=LU 避免大数吃小数、Jacobi/Gauss-Seidel 手算与严格对角占优→谱半径 ρ(B)<1 判别。"
+        },
+        {
+          key: "day04", cat: "approx", num: "Day 4",
+          title: "多项式插值（Lagrange/Newton）与三次样条",
+          en: "Chp3 · Lagrange, Newton Divided Differences, Runge & Cubic Splines",
+          href: "./lessons/day04-interpolation-splines.html",
+          comicHref: "./comics/day04/index.html",
+          sources: "Chp3 · 2023-Jan Q2f, 2023-Aut Q4c, 2024-Jan Q3c",
+          highlights: "插值唯一性、Lagrange 基函数、Newton 差商表（CO2 1950 与 4 点预测真题）、余项与高阶差商导数定理、Runge 龙格振荡现象、自然三次样条 C² 连续与边界条件。"
+        },
+        {
+          key: "day05", cat: "approx", num: "Day 5",
+          title: "最小二乘法、数据线性化与 QR 正交分解",
+          en: "Chp4 · Normal Equations, Data Linearization & Gram-Schmidt/Householder QR",
+          href: "./lessons/day05-least-squares-qr.html",
+          comicHref: "./comics/day05/index.html",
+          sources: "Chp4 · 2023-Jan Q3d, 2023-Aut Q3b & Q4b",
+          highlights: "矛盾方程组与正规方程 A^T A x = A^T b、列空间正交投影、4 城市需求曲线拟合、非线性线性化（指数/幂律/y=ln(a/(bx+1)) 真题）、Gram-Schmidt 与 Householder QR。"
+        },
+        {
+          key: "day06", cat: "approx", num: "Day 6",
+          title: "数值微分、数值积分与高斯求积",
+          en: "Chp5 · Finite Differences, Newton-Cotes, Composite & Gaussian Quadrature",
+          href: "./lessons/day06-diff-integration-quadrature.html",
+          comicHref: "./comics/day06/index.html",
+          sources: "Chp5 · 2023-Autumn Q4(a) · Keypoints #13–#14",
+          highlights: "两点前向/三点中心一阶与二阶导数及误差项（sin 数值表真题）、截断与舍入误差平衡最优 h_best、梯形/辛普森及复化公式、代数精度（Degree of Precision）、高斯求积 2n−1。"
+        },
+        {
+          key: "day07", cat: "ode", num: "Day 7",
+          title: "常微分方程 IVP/BVP 求解与三年真题实战冲刺",
+          en: "Chp6 + 3-Year Capstone · Euler, Trapezoid, RK4, Stiff, BVP & Mock Exam",
+          href: "./lessons/day07-odes-bvps-past-exams.html",
+          comicHref: "./comics/day07/index.html",
+          sources: "Chp6 · All 3 Past Exams Q4 & Full Capstone",
+          highlights: "积分因子解析解、Euler/显式梯形法手算与 LTE/GTE、高阶 ODE 化一阶方程组（摆方程）、RK4 与刚性方程后向欧拉、二阶 BVP 中心差分组装 Ax=b，附 3 份历年卷 2 小时冲刺演练。"
+        }
+      ];
+
+      function render() {
+        const filter = document.getElementById("dayFilter").value;
+        const prog = CourseEngine.loadProgress();
+        const masteredCount = DAYS.filter(function (d) { return prog[d.key] && prog[d.key].mastered; }).length;
+        const startedCount = DAYS.filter(function (d) { return !!prog[d.key]; }).length;
+
+        document.getElementById("progressSummary").innerHTML =
+          '<span class="pill">已掌握天数：' + masteredCount + ' / 7</span>' +
+          '<span class="pill">已测试天数：' + startedCount + ' / 7</span>' +
+          '<span class="pill">达标标准：单日测验 ≥ 85% + 费曼推导手算过关</span>';
+
+        const shown = DAYS.filter(function (d) { return filter === "all" || d.cat === filter; });
+        document.getElementById("dayGrid").innerHTML = shown.map(function (d) {
+          const st = prog[d.key];
+          const badge = st
+            ? (st.mastered ? '<span class="badge badge-done">已掌握 ' + st.pct + '%</span>' : '<span class="badge badge-exam">进行中 ' + st.pct + '%</span>')
+            : '<span class="badge">待学习</span>';
+          return '<article class="mini-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">' +
+            '<div>' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+                '<strong style="color:#0f766e;font-size:15px;">' + d.num + ' · ' + d.title + '</strong>' +
+                badge +
+              '</div>' +
+              '<div style="font-size:12.5px;color:#475569;margin-bottom:6px;">' + d.en + ' · <code>' + d.sources + '</code></div>' +
+              '<p style="font-size:13.5px;color:#0f172a;margin:0;">' + d.highlights + '</p>' +
+            '</div>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+              '<a class="btn btn-primary" href="' + d.href + '">进入 ' + d.num + ' 交互式课程 →</a>' +
+              '<a class="btn" href="' + d.comicHref + '" style="background:#fef6e4;border-color:#f5c976;color:#b45309;">📖 看当日漫画</a>' +
+            '</div>' +
+          '</article>';
+        }).join("");
+      }
+
+      document.getElementById("dayFilter").addEventListener("change", render);
+      document.getElementById("resetProgressBtn").addEventListener("click", function () {
+        CourseEngine.resetAllProgress();
+        document.getElementById("dayFilter").value = "all";
+        render();
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
