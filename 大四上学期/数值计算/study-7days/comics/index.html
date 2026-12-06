@@ -733,8 +733,8 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand-block">
-        <span class="brand-title">CS417 数值计算 · 哆啦A梦全彩漫画总书架</span>
-        <span class="pill-badge">Chp0–Chp6 全 7 卷</span>
+        <span class="brand-title">CS417 数值计算 · 哆啦A梦 V2 零门槛纯大白话漫画总书架</span>
+        <span class="pill-badge">V2 重绘 · 全 7 卷 · 21 话 · 125 页</span>
         <span class="pill-badge pill-amber" id="topDoneBadge">阅读进度：0 / 7 卷</span>
       </div>
       <nav class="nav-links" aria-label="CS417 漫画书架主导航">
@@ -754,12 +754,12 @@
         <div class="hero-copy">
           <div class="hero-meta-row">
             <span class="meta-chip">Maynooth University · CS417FZ</span>
-            <span class="meta-chip meta-chip-teal">Python 验算全公式 · 100% 离线阅读</span>
-            <span class="meta-chip meta-chip-exam">全覆盖 Chp0–Chp6 &amp; 三年历年卷 (2023-Jan / 2023-Aut / 2024-Jan)</span>
+            <span class="meta-chip meta-chip-teal">V2 标准 · 先大白话演透 · 后揭晓学术术语 · 100% 离线阅读</span>
+            <span class="meta-chip meta-chip-exam">全 7 卷 · 21 话连载 · 125 页全彩 · 覆盖三年历年卷 (2023-Jan / 2023-Aut / 2024-Jan)</span>
           </div>
-          <h1>《哆啦A梦与大雄的数值大冒险》7 天全彩教授级漫画典藏总集</h1>
+          <h1>《哆啦A梦与大雄的数值大冒险》V2 零认知负担全彩连载总集</h1>
           <p>
-            每一卷严格按 <code>Chp0.pdf</code>–<code>Chp6.pdf</code>、<code>review_keypoints.pptx</code> 与 3 份历年卷绘制，所有迭代步骤、有效数字与误差界均经 Python 精确核验。先读漫画打通算法直觉，再一键进入交互实验室步进推导，闭卷“4 选 3”稳拿高分！
+            全 7 卷全面按 <strong>V2 零负担标准</strong> 重绘：彻底废除“黑板贴 PPT”写法，每话先用极小数字和生活道具把计算步骤一步步演透，再展开羊皮卷 1 对 1 挂接官方中英术语与公式，并由大雄现场用大白话口诀秒杀 CS417 历年真题！
           </p>
         </div>
         <div class="hero-actions">
@@ -815,7 +815,7 @@
 
   <script>
     (function () {
-      var STORAGE_KEY = "cs417_manga_progress_v1";
+      var STORAGE_KEY = "cs417_manga_progress_v2";
 
       var VOLUMES = [
         {
@@ -823,105 +823,105 @@
           volNum: 1,
           dayLabel: "Day 1",
           cat: "algebra",
-          title: "《数值大冒险》霍纳嵌套、进制浮点、误差传播与防相消",
-          en: "Chp0 · Horner, Binary, IEEE-754, Error Bounds & Cancellation",
-          cover: "./day01/page-01.png",
+          title: "霍纳套娃、迷你数字尺子与相减黑洞（3 话 · 18 页）",
+          en: "Chp0 · Horner, Binary, IEEE-754 Error Propagation & Catastrophic Cancellation",
+          cover: "./day01/ep01-p01.png",
           comicHref: "./day01/index.html",
           lessonHref: "../lessons/day01-errors-binary-horner.html",
-          sourceTag: "Chp0 · Keypoints #1–4",
+          sourceTag: "Chp0 · V2 全 3 话",
           examTag: "三年全考 Q1",
-          summary: "从巴比伦 √2 开方启程，完整覆盖 Horner 嵌套乘法与偶次换元、循环二进制↔十进制、IEEE-754 与 ε_mach、万有引力多元误差界 |ΔF|、有效数字半单位陷阱，以及消除灾难性相消与反复平方提速。",
-          keywords: ["Horner & 反复平方", "循环二进制", "万有引力误差界", "防相消四大改写"]
+          summary: "第1话用糖果套娃与二进制砝码讲透 Horner 嵌套和 0.1 循环小数；第2话用 4 格迷你尺子演透误差滚雪球与万有引力误差界；第3话拆穿相减黑洞，靠有理化与韦达改写保住有效数字！",
+          keywords: ["霍纳套娃 & 二进制", "迷你尺子误差传播", "相减黑洞改写", "2023/2024 Q1 真题"]
         },
         {
           key: "day02",
           volNum: 2,
           dayLabel: "Day 2",
           cat: "algebra",
-          title: "方程寻根记：二分法、不动点迭代与牛顿法",
-          en: "Chp1 · Bisection, Fixed-Point Iteration, Newton & Multiplicity",
-          cover: "./day02/page-01.png",
+          title: "折半夹逼术、滑梯回弹与切线火箭（3 话 · 17 页）",
+          en: "Chp1 · IVT & Bisection, Fixed-Point Contraction, Newton & Multiple Roots",
+          cover: "./day02/ep01-p01.png",
           comicHref: "./day02/index.html",
           lessonHref: "../lessons/day02-roots-bisection-fpi-newton.html",
-          sourceTag: "Chp1 · Keypoints #5–7",
+          sourceTag: "Chp1 · V2 全 3 话",
           examTag: "三年全考 Q2 + Q1(e)",
-          summary: "用 IVT 与单调性锁死唯一根，手算二分法步数 (b−a)/2^(n+1) < 0.5×10^(-p)；吃透不动点 |g'(r)| < 1 收敛判定与最快收敛，构造二次收敛 φ'(r)=0，手推牛顿法 3 步、重根修正牛顿与弦截法。",
-          keywords: ["二分步数公式", "|g'(r)| < 1 判定", "牛顿 3 步手算", "重根修正牛顿"]
+          summary: "第1话用过河木板与对折藏宝图算清 IVT 和二分步数；第2话借平缓碗底 vs 陡峭弹射板看懂 |g'(r)| < 1 与蛛网收敛；第3话用山坡直滑梯和重数 m 踹动平底锅重根，秒杀牛顿法真题！",
+          keywords: ["藏宝图二分步数", "滑梯坡度 |g'(r)|<1", "切线火箭牛顿法", "重根 m 修正"]
         },
         {
           key: "day03",
           volNum: 3,
           dayLabel: "Day 3",
           cat: "algebra",
-          title: "矩阵迷宫大突围：LU 分解、列主元与迭代收敛",
-          en: "Chp2 · LU Factorization, PA=LU, Jacobi, Gauss-Seidel & SOR",
-          cover: "./day03/page-01.png",
+          title: "粮仓账房 LU、换排救场与迭代大赛（3 话 · 18 页）",
+          en: "Chp2 · LU Factorization, Partial Pivoting PA=LU, Conditioning & Jacobi/G-S/SOR",
+          cover: "./day03/ep01-p01.png",
           comicHref: "./day03/index.html",
           lessonHref: "../lessons/day03-linear-systems-lu-iterative.html",
-          sourceTag: "Chp2 · Keypoints #8–9",
+          sourceTag: "Chp2 · V2 全 3 话",
           examTag: "三年全考 Q3(a)(b)",
-          summary: "一步步拆解高斯消元与 LU 两步回代（Ly=b, Ux=y）、无换行 LU 存在条件（顺序主子式非零）、PA=LU 列主元防范大数吃小数，以及 Jacobi/Gauss-Seidel/SOR 手算与严格对角占优→谱半径 ρ(B)<1 判据。",
-          keywords: ["A=LU 两步回代", "PA=LU 列主元", "Jacobi & G-S", "对角占优 & ρ(B)<1"]
+          summary: "第1话粮仓小纸条 + 阶梯架彻底讲透 A=LU、Ly=b、Ux=y；第2话靠 3 格算盘看穿大数吃小数并引入换排座位表 P 与平行铁轨条件数；第3话三位齿轮工匠演透 Jacobi/G-S/SOR 与 SDD→谱半径两步判据！",
+          keywords: ["纸条+阶梯 A=LU", "换排座位表 PA=LU", "Jacobi / G-S / SOR", "对角占优 & 谱半径"]
         },
         {
           key: "day04",
           volNum: 4,
           dayLabel: "Day 4",
           cat: "approx",
-          title: "连点成画魔法：拉格朗日、牛顿差商与三次样条",
-          en: "Chp3 · Lagrange, Newton Divided Differences, Runge & Cubic Splines",
-          cover: "./day04/page-01.png",
+          title: "开关拼图、增量积木塔与顺滑过山车（3 话 · 18 页）",
+          en: "Chp3 · Lagrange Switches, Newton Divided Differences, Runge & Natural Cubic Splines",
+          cover: "./day04/ep01-p01.png",
           comicHref: "./day04/index.html",
           lessonHref: "../lessons/day04-interpolation-splines.html",
-          sourceTag: "Chp3 · Keypoints #10–11",
+          sourceTag: "Chp3 · V2 全 3 话",
           examTag: "2023/2024 Q2f/Q3c/Q4c",
-          summary: "证明插值唯一性，掌握 Lagrange 基函数与免展开的 Newton 差商递归表（含 CO2 1950 与 4 点真题），理解余项公式与 Runge 龙格振荡危机，用自然三次样条 C² 光滑无缝连接所有数据点。",
-          keywords: ["Lagrange 基函数", "Newton 差商表", "Runge 龙格振荡", "自然三次样条 C²"]
+          summary: "第1话用亮1灭0电灯开关演透 Lagrange 与唯一性；第2话锁老积木补新块画清 Newton 差商表与误差公式；第3话拿硬铁丝甩尾对比过山车短弯轨，轻松拿捏龙格现象与自然三次样条！",
+          keywords: ["亮1灭0 Lagrange", "增量倒三角差商", "Runge 铁丝甩尾", "自然三次样条 S''=0"]
         },
         {
           key: "day05",
           volNum: 5,
           dayLabel: "Day 5",
           cat: "approx",
-          title: "最佳拟合神机：最小二乘、非线性线性化与 QR 分解",
-          en: "Chp4 · Normal Equations, Data Linearization & Gram-Schmidt/Householder QR",
-          cover: "./day05/page-01.png",
+          title: "垂直影子线、拉直香蕉与十字正交架（3 话 · 18 页）",
+          en: "Chp4 · Normal Equations, Nonlinear Linearization & Gram-Schmidt/Householder QR",
+          cover: "./day05/ep01-p01.png",
           comicHref: "./day05/index.html",
           lessonHref: "../lessons/day05-least-squares-qr.html",
-          sourceTag: "Chp4 · Keypoint #12",
+          sourceTag: "Chp4 · V2 全 3 话",
           examTag: "2023-Jan/Aut Q3 & Q4b",
-          summary: "破解无精确解的矛盾方程组，用正交投影建立正规方程 AᵀAx = Aᵀb；实战指数/幂律及真题 y=ln(a/(bx+1)) 数据线性化，再进军古典/改进 Gram-Schmidt 与 Householder 镜像 QR 分解。",
-          keywords: ["正规方程 AᵀAx=Aᵀb", "非线性数据线性化", "Gram-Schmidt QR", "Householder 反射"]
+          summary: "第1话橡皮筋与手电筒垂直影子直接导出 AᵀAx=Aᵀb；第2话对数压平机一压直二算线三必还原拿下非线性线性化；第3话减影子缩长1与平分镜子反射打穿 Gram-Schmidt 和 Householder QR！",
+          keywords: ["垂直影子 AᵀAx=Aᵀb", "压直香蕉必还原", "减影子 Gram-Schmidt", "镜子 Householder"]
         },
         {
           key: "day06",
           volNum: 6,
           dayLabel: "Day 6",
           cat: "approx",
-          title: "微积分精度天平：有限差分、牛顿-柯特斯与高斯求积",
-          en: "Chp5 · Finite Differences, Newton-Cotes, Composite & Gaussian Quadrature",
-          cover: "./day06/page-01.png",
+          title: "测速 V 字陷阱、拱桥量塘与黄金站位（3 话 · 18 页）",
+          en: "Chp5 · Finite Differences V-Curve, Composite Trapezoid/Simpson & Gaussian Quadrature",
+          cover: "./day06/ep01-p01.png",
           comicHref: "./day06/index.html",
           lessonHref: "../lessons/day06-diff-integration-quadrature.html",
-          sourceTag: "Chp5 · Keypoints #13–14",
+          sourceTag: "Chp5 · V2 全 3 话",
           examTag: "2023-Autumn Q4(a)",
-          summary: "推导两点前向与三点中心一/二阶差分及截断误差，找到截断与舍入误差的黄金平衡点 h_best；玩转梯形、辛普森与复化公式、代数精度（Degree of Precision），以及 2n−1 次精度的传奇高斯求积。",
-          keywords: ["三点中心差分", "最优步长 h_best", "复化梯形/辛普森", "高斯求积 2n−1"]
+          summary: "第1话借过山车测速看清前向偏歪、中心对称与截断-舍入 V 型最佳步长；第2话拿斜屋顶对比抛物线拱桥吃透 1-4-2-4-1 复化辛普森；第3话揭秘 ±1/√3 黄金站位如何靠 2 点精准吃下三次曲线！",
+          keywords: ["中心差分 V 型谷底", "复化梯形 & 1-4-2-4-1", "2n−1 黄金高斯点", "[a,b]→[-1,1] 搬家"]
         },
         {
           key: "day07",
           volNum: 7,
           dayLabel: "Day 7",
           cat: "ode",
-          title: "星际轨道终章：常微分方程 IVP/BVP 与三年真题大决战",
-          en: "Chp6 · Euler, Trapezoid, RK4, Stiff ODE, BVP Matrix & 3-Year Capstone",
-          cover: "./day07/page-01.png",
+          title: "顺风划船 RK4、硬弹簧刹车与晾衣绳 BVP（3 话 · 18 页）",
+          en: "Chp6 · Euler/Heun/RK4, Higher-Order Systems, Stiff Backward Euler & BVP Ax=b",
+          cover: "./day07/ep01-p01.png",
           comicHref: "./day07/index.html",
           lessonHref: "../lessons/day07-odes-bvps-past-exams.html",
-          sourceTag: "Chp6 · Keypoints #15–16",
+          sourceTag: "Chp6 · V2 全 3 话",
           examTag: "三年全考 Q4 + 全卷冲刺",
-          summary: "从积分因子解析解出发，手算欧拉与显式梯形法并辨析 LTE/GTE，学会高阶 ODE 降阶方程组、RK4 与刚性方程后向欧拉，最后用中心差分把二阶 BVP 组装成 Ax=b，打通三年真题“4 选 3”终极抢分战略！",
-          keywords: ["Euler & 显式梯形", "高阶降阶 & RK4", "刚性后向欧拉", "二阶 BVP 矩阵 Ax=b"]
+          summary: "第1话从闭眼直划 Euler 到纸船探路梯形法再到 1:2:2:1 四探头 RK4；第2话位置+速度拆包高阶 ODE，并用后向隐式刹车稳住刚性硬弹簧；第3话把两头钉死的晾衣绳 BVP 瞬间组装回三对角 Ax=b！",
+          keywords: ["Euler / 梯形 / RK4", "高阶拆包跟班", "硬弹簧后向刹车", "晾衣绳 BVP Ax=b"]
         }
       ];
 
