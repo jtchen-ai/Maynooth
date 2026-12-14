@@ -1,0 +1,76 @@
+{
+  "id": "l7-exam-boss",
+  "title": "CS426 期末真题五关 Boss 攻防战",
+  "subtitle": "2024 真题全交互图形学五连 Boss 战 · Q1–Q5 机制实操通关",
+  "tagline": "Beat all five 2024 CS426FZ exam bosses by firing DVST beams, transforming 3D matrices, stepping Bresenham pixels, clipping light, and rendering the citadel.",
+  "version": "1.0.0",
+  "entry": "game/index.html",
+  "genre": {
+    "zh-CN": "图形引擎 Boss 攻防战",
+    "en": "Graphics Engine Boss Rush"
+  },
+  "domain": "Maynooth University CS426FZ Computer Graphics (2023-2024 Semester 1 January Exam Q1-Q5)",
+  "knowledgeGoal": "Operate core CS426 computer graphics mechanisms directly—DVST charge-storage display pipeline, 2D translation and 3D homogeneous reflection/scaling matrices, seed/scan-line fill, DDA and Bresenham integer line stepping, text/point clipping and Lambertian/Phong reflection, and lighting, ray tracing, Z-buffer depth testing, and UV texture mapping—to clear all five 2024 exam bosses.",
+  "minutes": 10,
+  "platforms": [
+    "desktop",
+    "phone"
+  ],
+  "orientation": "any",
+  "presentation": "dom",
+  "claims": {
+    "agents": false,
+    "knowledge": true
+  },
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "zh-CN",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 2
+      }
+    }
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "look": {
+    "dimension": "2.5d",
+    "style": "neon-vector",
+    "stylisation": "Phosphor-lit cyber-arcane graphics laboratory with glowing CRT/DVST waveforms, isometric 3D wireframes, discrete raster grids, optical ray benches, and animated boss constructs.",
+    "palette": [
+      "#0b1020",
+      "#131c36",
+      "#34f5a4",
+      "#38bdf8",
+      "#fbbf24",
+      "#fb7185",
+      "#a78bfa"
+    ],
+    "camera": "Interactive 2D/2.5D orthographic and isometric dual-projection boss arena",
+    "conceit": "Five rogue 2024 exam constructs guard the CS426 Graphics Core; players defeat each boss by executing the exact underlying graphics algorithm on a live canvas."
+  },
+  "audio": {
+    "mode": "opt-in",
+    "music": false,
+    "line": "code"
+  },
+  "life": {
+    "cast": "scene",
+    "dialogue": "none",
+    "depth": "flat"
+  },
+  "ux": {
+    "consequences": "preview",
+    "numericMeters": true,
+    "turnLimits": false,
+    "loss": "meter"
+  }
+}

@@ -1,0 +1,3187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>色彩魔盒与齐次矩阵变换工坊 · Color &amp; Matrix Studio</title>
+  <style>
+    :root {
+      --bg: #070d1a;
+      --bg-panel: #0f172a;
+      --bg-card: #162238;
+      --bg-elev: #1e2d48;
+      --border: #2a3d5f;
+      --border-hi: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --violet: #a78bfa;
+      --mono: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+      --sans: 'Inter', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 18% 8%, #12213d 0%, #070d1a 62%);
+      color: var(--text);
+      font-family: var(--sans);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ===== TOP HUD BAR ===== */
+    .studio-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: rgba(11, 17, 32, 0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: conic-gradient(from 45deg, #ef4444, #22c55e, #3b82f6, #06b6d4, #d946ef, #eab308, #ef4444);
+      padding: 2px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .brand-logo-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 7px;
+      background: #0b1120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--cyan);
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand-text .sub {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .mission-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .tab-btn {
+      min-height: 38px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.15s, background 0.15s, color 0.15s;
+    }
+    .tab-btn:hover { border-color: var(--cyan); color: var(--text); }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(16, 185, 129, 0.2));
+      border-color: var(--cyan);
+      color: #ffffff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.22);
+    }
+    .tab-btn.cleared::after {
+      content: " ✓";
+      color: var(--emerald);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .meter-pill .lbl { color: var(--muted); font-family: var(--sans); font-weight: 600; font-size: 11px; }
+    .meter-pill.score .val { color: var(--amber); }
+    .meter-pill.shield .val { color: var(--emerald); }
+    .meter-pill.shield.warn .val { color: var(--rose); }
+
+    .util-btn {
+      min-height: 40px;
+      min-width: 40px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .util-btn:hover { border-color: var(--cyan); background: var(--bg-elev); }
+    .util-btn.accent {
+      border-color: rgba(245, 158, 11, 0.6);
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+    }
+
+    /* ===== MAIN STUDIO WORKSPACE ===== */
+    .studio-main {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 12px 14px 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(340px, 0.95fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    /* World & Art Stage */
+    .world-shell {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .stage-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: linear-gradient(90deg, rgba(22, 34, 56, 0.96), rgba(15, 23, 42, 0.92));
+      border-bottom: 1px solid var(--border);
+    }
+    .stage-banner-text { min-width: 0; }
+    .stage-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--cyan);
+      margin: 0 0 2px;
+    }
+    .stage-brief {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .stage-progress-badge {
+      flex-shrink: 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--cyan);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10.6;
+      min-height: 310px;
+      max-height: 540px;
+      background: #060b16;
+    }
+
+    #stageCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .canvas-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: rgba(10, 16, 30, 0.95);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .feedback-bar {
+      flex: 1;
+      min-width: 200px;
+      font-weight: 600;
+      color: #e2e8f0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .feedback-bar.ok { color: #34d399; }
+    .feedback-bar.err { color: #fb7185; }
+    .feedback-bar.info { color: #7dd3fc; }
+
+    .drag-hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ===== RIGHT CONTROL & MATRIX CONSOLE ===== */
+    .console-shell {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--amber);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .panel-heading .tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.32);
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: none;
+    }
+
+    /* Action Buttons (Touch-first >= 44x44px, gap >= 8px) */
+    .action-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .ga-btn {
+      min-height: 46px;
+      min-width: 46px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex: 1 1 auto;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+      user-select: none;
+    }
+    .ga-btn:hover { border-color: var(--cyan); background: var(--bg-elev); }
+    .ga-btn:active { transform: scale(0.97); }
+    .ga-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+      color: #fff;
+    }
+    .ga-btn.primary {
+      background: linear-gradient(135deg, #0284c7, #059669);
+      border-color: #34d399;
+      color: #ffffff;
+      font-size: 14px;
+      letter-spacing: 0.3px;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.32);
+    }
+    .ga-btn.primary:hover {
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+    }
+    .ga-btn.warn {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: rgba(245, 158, 11, 0.16);
+      color: #fde68a;
+    }
+    .ga-btn.idle-btn {
+      flex: 0 1 auto;
+      border-style: dashed;
+      border-color: #475569;
+      color: #cbd5e1;
+      font-size: 12px;
+    }
+
+    .dot-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      display: inline-block;
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      flex-shrink: 0;
+    }
+
+    /* Parameter Stepper Rows */
+    .stepper-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(22, 34, 56, 0.72);
+      border: 1px solid var(--border);
+    }
+    .stepper-label {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      min-width: 96px;
+    }
+    .stepper-label .val {
+      color: var(--amber);
+      font-size: 15px;
+    }
+    .stepper-btns {
+      display: flex;
+      gap: 8px;
+    }
+    .stepper-btns .ga-btn {
+      min-width: 48px;
+      min-height: 44px;
+      padding: 6px 12px;
+      font-family: var(--mono);
+      font-size: 15px;
+      flex: 0 0 auto;
+    }
+
+    /* Chain Cards (Mission 3) */
+    .chain-tray {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .chain-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(30, 45, 72, 0.95), rgba(22, 34, 56, 0.9));
+      border: 1.5px solid var(--cyan);
+      font-family: var(--mono);
+      font-size: 12.5px;
+    }
+    .chain-step-num {
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--cyan);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-weight: 800;
+      font-size: 11px;
+    }
+
+    /* Live Homogeneous Matrix Box */
+    .matrix-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 8px;
+      background: #080f1f;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      overflow-x: auto;
+    }
+
+    .mat-bracket {
+      display: inline-grid;
+      gap: 3px 6px;
+      padding: 5px 9px;
+      border-left: 2.5px solid var(--cyan);
+      border-right: 2.5px solid var(--cyan);
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.7);
+      text-align: center;
+    }
+    .mat-cell {
+      padding: 2px 5px;
+      border-radius: 4px;
+      min-width: 34px;
+      color: #cbd5e1;
+    }
+    .mat-cell.hi {
+      background: rgba(56, 189, 248, 0.22);
+      color: #7dd3fc;
+      font-weight: 800;
+    }
+    .mat-cell.neg {
+      background: rgba(244, 63, 94, 0.25);
+      color: #fda4af;
+      font-weight: 800;
+    }
+    .mat-cell.ok {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      font-weight: 800;
+    }
+
+    .eq-readout {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(8, 15, 31, 0.85);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+
+    .vertex-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+    .vertex-table th, .vertex-table td {
+      border: 1px solid var(--border);
+      padding: 4px 6px;
+      text-align: center;
+    }
+    .vertex-table th {
+      background: rgba(22, 34, 56, 0.85);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 11px;
+    }
+    .vertex-table td.hit { color: #34d399; font-weight: 800; }
+    .vertex-table td.cur { color: #38bdf8; font-weight: 700; }
+    .vertex-table td.tgt { color: #fbbf24; font-weight: 700; }
+
+    /* Sandbox Sliders */
+    .sb-sliders {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 8px;
+      margin: 8px 0;
+    }
+    .sb-field {
+      background: rgba(22, 34, 56, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+    .sb-field label {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      margin-bottom: 4px;
+    }
+    .sb-field input[type="range"] { width: 100%; accent-color: var(--cyan); }
+
+    /* Mission Complete Overlay Toast inside Canvas */
+    .victory-ribbon {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(56, 189, 248, 0.16));
+      border: 1.5px solid var(--emerald);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .victory-ribbon.show { display: flex; }
+
+    /* ===== EXAM RECAP MODAL ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.82);
+      backdrop-filter: blur(6px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 920px;
+      max-height: 88dvh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1.5px solid var(--cyan);
+      border-radius: 16px;
+      padding: 18px 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 17px; color: var(--cyan); }
+
+    .recap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .recap-box {
+      background: #162238;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .recap-box h3 {
+      margin: 0 0 8px;
+      font-size: 13.5px;
+      color: var(--amber);
+    }
+    .recap-box svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      background: #080f1f;
+      border: 1px solid var(--border);
+    }
+    .recap-code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      background: #080f1f;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      margin-top: 6px;
+      white-space: pre-wrap;
+      color: #e2e8f0;
+    }
+
+    /* ===== RESPONSIVE PHONE LAYOUT (390x844) ===== */
+    @media (max-width: 920px) {
+      .studio-header { padding: 6px 10px; gap: 6px; }
+      .brand-text h1 { font-size: 13px; }
+      .brand-text .sub { display: none; }
+      .hud-right { gap: 5px; width: 100%; justify-content: space-between; }
+      .meter-pill { padding: 4px 7px; font-size: 11px; }
+      .util-btn { min-height: 36px; min-width: 36px; padding: 4px 8px; font-size: 11px; }
+      .mission-tabs { width: 100%; order: 3; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+      .tab-btn { flex: 0 0 auto; min-height: 34px; padding: 5px 9px; font-size: 11.5px; }
+      .studio-main {
+        grid-template-columns: 1fr;
+        padding: 8px 10px 16px;
+        gap: 10px;
+      }
+      .canvas-wrap {
+        aspect-ratio: 16 / 11.2;
+        min-height: 245px;
+        max-height: 310px;
+      }
+      .stage-banner { padding: 8px 10px; }
+      .stage-title { font-size: 13.5px; }
+      .stage-brief { font-size: 11.5px; }
+      .panel-card { padding: 10px 11px; }
+      .ga-btn { min-height: 44px; font-size: 12.5px; padding: 7px 10px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- TOP HUD -->
+  <header class="studio-header" data-ga-hud>
+    <div class="brand-group">
+      <div class="brand-logo" aria-hidden="true"><div class="brand-logo-inner">M4</div></div>
+      <div class="brand-text">
+        <h1 id="uiTitle">色彩魔盒与齐次矩阵变换工坊</h1>
+        <span class="sub" id="uiSubtitle">CS426 Lecture 2 · 光学混色、图像格式与 2D/3D 齐次矩阵泊入实战</span>
+      </div>
+    </div>
+
+    <nav class="mission-tabs" id="missionTabs" aria-label="Mission Switcher">
+      <button type="button" class="tab-btn active" data-mission="m1" id="tabM1">M1 混光与印墨</button>
+      <button type="button" class="tab-btn" data-mission="m2" id="tabM2">M2 2D 齐次导航</button>
+      <button type="button" class="tab-btn" data-mission="m3" id="tabM3">M3 顺序陷阱</button>
+      <button type="button" class="tab-btn" data-mission="m4" id="tabM4">M4 3D 全息泊入</button>
+      <button type="button" class="tab-btn" data-mission="sandbox" id="tabSandbox">自由工坊</button>
+    </nav>
+
+    <div class="hud-right">
+      <div class="meter-pill score" data-ga-meter="score"><span class="lbl" id="lblScore">积分</span><span class="val" id="valScore">0</span></div>
+      <div class="meter-pill shield" id="pillShield" data-ga-meter="shield"><span class="lbl" id="lblShield">容错</span><span class="val" id="valShield">8/8</span></div>
+      <button type="button" class="util-btn accent" id="btnRecap" aria-label="Exam Recap">📖 <span id="lblRecap">考点速查</span></button>
+      <button type="button" class="util-btn" id="btnMute" data-ga-mute aria-label="Toggle Sound">🔇 <span id="lblMute">静音</span></button>
+      <button type="button" class="util-btn" id="btnLocale" data-ga-locale-switch aria-label="Switch Language">EN</button>
+      <button type="button" class="util-btn" id="btnResetTop" aria-label="Reset Run">↺</button>
+    </div>
+  </header>
+
+  <!-- MAIN STUDIO WORKSPACE -->
+  <main class="studio-main">
+    <!-- WORLD & ART STAGE -->
+    <section class="world-shell" data-ga-world data-ga-art-stage>
+      <div class="stage-banner">
+        <div class="stage-banner-text">
+          <h2 class="stage-title" id="stageTitle">1A · 舞台 RGB 加色聚光灯</h2>
+          <p class="stage-brief" id="stageBrief">开启对应色光聚光灯，在暗幕上加色混出目标色。</p>
+        </div>
+        <span class="stage-progress-badge" id="stageProgressBadge">1 / 15</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="stageCanvas" width="840" height="556" aria-label="Interactive Color and 2D 3D Matrix Stage"></canvas>
+      </div>
+
+      <div class="canvas-footer">
+        <div class="feedback-bar info" id="feedbackBar" role="status" aria-live="polite">
+          <span>●</span>
+          <span id="feedbackText">工坊就绪！点按光束或控制钮开始混色与矩阵泊入。</span>
+        </div>
+        <span class="drag-hint" id="dragHint">提示：可直接在画布拖动/点按操控</span>
+      </div>
+    </section>
+
+    <!-- RIGHT CONTROL & MATRIX CONSOLE -->
+    <aside class="console-shell" data-ga-hud>
+      <!-- Dynamic Controls Card -->
+      <section class="panel-card">
+        <div class="panel-heading">
+          <span id="ctrlHeading">操控台 · CONTROLS</span>
+          <span class="tag" id="ctrlPhaseTag">m1-rgb-1</span>
+        </div>
+        <div id="controlsMount"></div>
+        <div class="victory-ribbon" id="victoryRibbon">
+          <span id="victoryText" style="font-weight:800;font-size:13px;color:#6ee7b7;"></span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="util-btn accent" id="btnRibbonRecap">📖 Exam Recap</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Homogeneous Matrix & Coordinate Telemetry -->
+      <section class="panel-card">
+        <div class="panel-heading">
+          <span id="matHeading">实时数学引擎 · LIVE MATH</span>
+          <span class="tag" id="matDimTag">RGB [r,g,b]</span>
+        </div>
+        <div class="matrix-box" id="matrixMount"></div>
+        <div class="eq-readout" id="eqMount"></div>
+        <div id="vertexMount"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- EXAM RECAP MODAL -->
+  <div class="modal-backdrop" id="recapModal" role="dialog" aria-modal="true" aria-labelledby="recapModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="recapModalTitle">📖 CS426 Lecture 2 考场核心速记卡 · Exam Recap</h2>
+        <button type="button" class="util-btn" id="btnCloseRecap">✕</button>
+      </div>
+
+      <div class="recap-grid">
+        <!-- SVG 1: RGB vs CMYK Dual Venn -->
+        <div class="recap-box">
+          <h3>1. Additive RGB vs Subtractive CMYK（pp. 2–6）</h3>
+          <svg viewBox="0 0 420 175" role="img" aria-label="RGB Additive vs CMYK Subtractive Venn Diagram">
+            <!-- Left: RGB Dark -->
+            <rect x="6" y="6" width="198" height="163" rx="8" fill="#050914" stroke="#334155"/>
+            <text x="105" y="23" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700">RGB Additive (Screen 0-255)</text>
+            <circle cx="84" cy="76" r="36" fill="rgba(255,0,0,0.58)"/>
+            <circle cx="126" cy="76" r="36" fill="rgba(0,255,0,0.58)"/>
+            <circle cx="105" cy="112" r="36" fill="rgba(0,110,255,0.62)"/>
+            <circle cx="105" cy="89" r="13" fill="#ffffff"/>
+            <text x="64" y="66" fill="#fff" font-size="10" font-weight="700">R</text>
+            <text x="139" y="66" fill="#fff" font-size="10" font-weight="700">G</text>
+            <text x="101" y="139" fill="#fff" font-size="10" font-weight="700">B</text>
+            <text x="105" y="92" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="800">W</text>
+            <text x="105" y="161" text-anchor="middle" fill="#cbd5e1" font-size="9.5">R+G=Y · R+B=M · G+B=C · [1,1,1]=White</text>
+            <!-- Right: CMYK White Paper -->
+            <rect x="216" y="6" width="198" height="163" rx="8" fill="#f8fafc" stroke="#94a3b8"/>
+            <text x="315" y="23" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="700">CMYK Subtractive (Print %)</text>
+            <circle cx="294" cy="76" r="36" fill="rgba(0,210,255,0.65)"/>
+            <circle cx="336" cy="76" r="36" fill="rgba(236,72,153,0.62)"/>
+            <circle cx="315" cy="112" r="36" fill="rgba(250,204,21,0.72)"/>
+            <circle cx="315" cy="89" r="13" fill="#0f172a"/>
+            <text x="274" y="66" fill="#0f172a" font-size="10" font-weight="700">C</text>
+            <text x="348" y="66" fill="#0f172a" font-size="10" font-weight="700">M</text>
+            <text x="311" y="139" fill="#0f172a" font-size="10" font-weight="700">Y</text>
+            <text x="315" y="92" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800">K</text>
+            <text x="315" y="161" text-anchor="middle" fill="#1e293b" font-size="9.5">M+Y=R · C+Y=G · C+M=B · [1,1,1]=Black</text>
+          </svg>
+          <div class="recap-code">Formats (pp.13-14): JPEG (lossy photo) · PNG (lossless web/alpha) · GIF (≤256 colors) · TIFF (high-integrity print)
+Image = 2D pixel array Img(x,y) | Size = W×H | Aspect = W:H</div>
+        </div>
+
+        <!-- SVG 2: 2D vs 3D Exam Q1(d) -->
+        <div class="recap-box">
+          <h3>2. 2D vs 3D Representations（2024 Exam Q1d · 5 marks）</h3>
+          <svg viewBox="0 0 420 175" role="img" aria-label="2D vs 3D Comparison Exam Diagram">
+            <rect x="6" y="6" width="198" height="163" rx="8" fill="#081226" stroke="#334155"/>
+            <text x="105" y="23" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700">2D: x, y axes (Flat, No Depth)</text>
+            <line x1="34" y1="138" x2="180" y2="138" stroke="#94a3b8" stroke-width="1.8"/>
+            <line x1="34" y1="138" x2="34" y2="36" stroke="#94a3b8" stroke-width="1.8"/>
+            <rect x="56" y="68" width="66" height="48" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/>
+            <circle cx="154" cy="84" r="20" fill="rgba(16,185,129,0.22)" stroke="#10b981" stroke-width="2"/>
+            <text x="172" y="152" fill="#e2e8f0" font-size="10">X</text>
+            <text x="20" y="44" fill="#e2e8f0" font-size="10">Y</text>
+            <text x="105" y="162" text-anchor="middle" fill="#94a3b8" font-size="9.5">Length &amp; Width · Circle/Square/Triangle</text>
+
+            <rect x="216" y="6" width="198" height="163" rx="8" fill="#081226" stroke="#334155"/>
+            <text x="315" y="23" text-anchor="middle" fill="#10b981" font-size="11" font-weight="700">3D: x, y, z axes (Has Depth)</text>
+            <line x1="264" y1="126" x2="394" y2="126" stroke="#94a3b8" stroke-width="1.8"/>
+            <line x1="264" y1="126" x2="264" y2="36" stroke="#94a3b8" stroke-width="1.8"/>
+            <line x1="264" y1="126" x2="230" y2="152" stroke="#94a3b8" stroke-width="1.8"/>
+            <rect x="298" y="54" width="54" height="46" fill="none" stroke="#64748b" stroke-dasharray="4,3" stroke-width="1.4"/>
+            <rect x="278" y="72" width="54" height="46" fill="rgba(16,185,129,0.22)" stroke="#10b981" stroke-width="2"/>
+            <line x1="278" y1="72" x2="298" y2="54" stroke="#10b981" stroke-width="1.8"/>
+            <line x1="332" y1="72" x2="352" y2="54" stroke="#10b981" stroke-width="1.8"/>
+            <line x1="332" y1="118" x2="352" y2="100" stroke="#10b981" stroke-width="1.8"/>
+            <text x="392" y="140" fill="#e2e8f0" font-size="10">X</text>
+            <text x="270" y="44" fill="#e2e8f0" font-size="10">Y</text>
+            <text x="220" y="158" fill="#fbbf24" font-size="10">Z</text>
+            <text x="315" y="162" text-anchor="middle" fill="#94a3b8" font-size="9.5">Length/Width/Depth · Cube/Cone/Cylinder</text>
+          </svg>
+          <div class="recap-code">2D: Not suitable for conceptual drawing (traditional print/typography)
+3D: Suitable for conceptual drawing, stores front/side view geometry via CAD software</div>
+        </div>
+      </div>
+
+      <div class="recap-grid">
+        <div class="recap-box">
+          <h3>3. 2D 3×3 列向量齐次矩阵（M · [x₀, y₀, 1]ᵀ）</h3>
+          <div class="recap-code">Translation: [[1,0,Tx],[0,1,Ty],[0,0,1]]  → (2,4)+(4,2) = (6,6)
+Scaling:     [[Sx,0,0],[0,Sy,0],[0,0,1]]  → Square*(3,4): (3,16)(12,16)(12,4)(3,4)
+Rotate CCW:  [[cosβ,-sinβ,0],[sinβ,cosβ,0],[0,0,1]] (+CCW / -CW)
+  Line (0,0)→(5,5) +30° CCW ⇒ (1.83, 6.83)
+4 Reflections (size unchanged):
+  X-axis: diag(1,-1,1)   Y-axis: diag(-1,1,1)
+  Origin: diag(-1,-1,1)  Line y=x: [[0,1,0],[1,0,0],[0,0,1]]
+Order Matters: M_total = M₂ · M₁ (right-to-left), T·R ≠ R·T!</div>
+        </div>
+
+        <div class="recap-box">
+          <h3>4. 3D 4×4 齐次矩阵与 2024 Exam Q2(b)(c) 原题答案</h3>
+          <div class="recap-code">3D Trans: col 4 = [Tx,Ty,Tz,1]ᵀ → P(1,2,3)+(2,3,4) = Q(3,5,7)
+3D Scale (Q2c): diag(3,4,4,1) on P(1,4,4),Q(4,4,6),R(4,1,2),T(1,1,1)
+  ⇒ P'(3,16,16), Q'(12,16,24), R'(12,4,8), T'(3,4,4) ✓
+3D Reflection (Q2b): 缺谁取负! xy⇒z→-z, xz⇒y→-y, yz⇒x→-x
+  ΔPQR: P(4,5,2),Q(7,5,3),R(6,7,4) on xy plane
+  ⇒ P'(4,5,-2), Q'(7,5,-3), R'(6,7,-4) ✓
+3D Rotation (⚠️ Ry Sign Flip!):
+  Rx: (1,2)=-sin, (2,1)=+sin   Rz: (0,1)=-sin, (1,0)=+sin
+  Ry: (0,2)=+sin, (2,0)=-sin  (check: +Z rot +90° about Y → +X!)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    "use strict";
+    window.__GA_READY__ = false;
+
+    /* =====================================================================
+       1. URL PARAMS, SEEDED RNG & I18N (INLINE + MIRRORED IN game/i18n/)
+    ===================================================================== */
+    const qs = new URLSearchParams(window.location.search);
+    const FAST_MODE = qs.get("fast") === "1";
+    const INIT_SEED = parseInt(qs.get("seed") || "17", 10) || 17;
+    const INIT_LANG = qs.get("lang") === "en" ? "en" : "zh-CN";
+
+    function mulberry32(seed) {
+      let a = (seed >>> 0) || 1;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const I18N = {
+      "zh-CN": {
+        title: "色彩魔盒与齐次矩阵变换工坊",
+        subtitle: "CS426 Lecture 2 · 光学混色、图像格式与 2D/3D 齐次矩阵泊入实战",
+        missions: { m1: "M1 混光与印墨", m2: "M2 2D 齐次导航", m3: "M3 顺序陷阱", m4: "M4 3D 全息泊入", sandbox: "自由工坊" },
+        hud: {
+          score: "积分", shield: "容错", scan: "扫描脉冲", recap: "考点速查",
+          soundOn: "音效开", soundOff: "静音", lang: "EN", reset: "重开",
+          fire: "执行矩阵变换", lockMix: "锁定配色", launchChain: "发射复合链",
+          ctrlHeading: "操控台 · CONTROLS", matHeading: "实时数学引擎 · LIVE MATH",
+          dragHint2d: "提示：可直接在画布点按/拖动操控，或用右侧按钮精调",
+          dragHint3d: "提示：在 3D 画布直接拖动即可 360° 轨道旋转视角"
+        },
+        stages: {
+          "m1-rgb-1": { title: "1A · 舞台 RGB 加色聚光灯（Cue 1/2）", brief: "开启对应色光聚光灯，在暗幕上加色混出目标色：Yellow [1, 1, 0]（R=255, G=255, B=0）。" },
+          "m1-rgb-2": { title: "1A · 舞台 RGB 加色聚光灯（Cue 2/2）", brief: "将红绿蓝三束色光全部叠加，在屏幕上混合出纯白：White [1, 1, 1]（255, 255, 255）。" },
+          "m1-cmyk-1": { title: "1B · 印刷厂 CMYK 减色印版（Order 1/2）", brief: "在白纸上叠印油墨吸收反射光！用 CMYK 印出正红：Red [0, 1, 1]（M=100%, Y=100%）。" },
+          "m1-cmyk-2": { title: "1B · 印刷厂 CMYK 减色印版（Order 2/2）", brief: "体验对偶规律：把 C/M/Y 三色油墨叠满（或加 K 黑版），在纸面印出黑色 Black [1, 1, 1]！" },
+          "m1-format": { title: "1C · 像素阵列 Img(x,y) 与 4 大格式分拣", brief: "点按像素格查看坐标与分辨率，并为当前客户任务盖上最合适的图像格式印章（JPEG / PNG / GIF / TIFF）。" },
+          "m2-translate": { title: "2A · 2D 平移 3×3 齐次矩阵（Slide p.25 · Exam Q2a）", brief: "探测器在 P(2, 4)，调节平移向量 (Tx, Ty) 将它无形变泊入 Q(6, 6)！" },
+          "m2-scale": { title: "2B · 2D 缩放 3×3 齐次矩阵（Slide p.29–31）", brief: "正方形 P(1,4)Q(4,4)R(4,1)S(1,1) 需缩放对齐至 P'(3,16)Q'(12,16)R'(12,4)S'(3,4)。调好 (Sx, Sy) 并执行！" },
+          "m2-rotate": { title: "2C · 2D 旋转（Slide p.40–42 · +CCW / −CW）", brief: "激光臂 (0,0)→(5,5) 绕原点旋转对齐目标接收器 (1.83, 6.83)。注意逆时针为正 +β，顺时针为负 −β！" },
+          "m2-reflect": { title: "2D · 2D 四大标准反射（Slide p.45–54）", brief: "依次选择 X轴 / Y轴 / 原点⊥XY / 直线y=x 对应的 3×3 反射矩阵，将不对称飞船翻转 180° 泊入目标！" },
+          "m3-noncomm": { title: "3A · 复合矩阵顺序陷阱（T·R ≠ R·T）", brief: "飞船在 (2,1)，目标泊位在 (2,2)，(-1,5) 有红陨石！交换矩阵卡片顺序，对比虚影轨迹后安全发射。" },
+          "m3-chain3": { title: "3B · 三级齐次流水线（M = M₃·M₂·M₁）", brief: "调整 Scale(2,1)、Reflect X、Translate(0,4) 三张卡片的执行顺序，将 (1,1) 精准送达 (2,3)！" },
+          "m4-ref-xy": { title: "4A · 3D xy 平面反射（2024 真题 Q2b 原题！）", brief: "ΔPQR: P(4,5,2), Q(7,5,3), R(6,7,4) → 目标 P'(4,5,−2), Q'(7,5,−3), R'(6,7,−4)。口诀：缺谁取负！" },
+          "m4-scale3d": { title: "4B · 3D 缩放 (3,4,4)（2024 真题 Q2c 原题！）", brief: "P(1,4,4), Q(4,4,6), R(4,1,2), T(1,1,1) → 调好 4×4 缩放因子对齐 P'(3,16,16)...T'(3,4,4)！" },
+          "m4-rot3d": { title: "4C · 3D 主轴旋转与 Ry 符号陷阱（Slide p.78–79）", brief: "信标箭头沿 +Z(0,0,4)，需旋转泊入 +X(4,0,0)！选定主轴与角度，亲眼验证 Ry 的 +sin/−sin 翻转！" },
+          "m4-trans3d": { title: "4D · 3D 平移 4×4 齐次矩阵（Slide p.59–60）", brief: "卫星锚点在 P(1,2,3)，调节 4×4 矩阵第 4 列 (Tx, Ty, Tz) 泊入 Q(3,5,7) 完成全部战役！" },
+          "sandbox": { title: "自由工坊 · RGB/CMYK 与 2D/3D 齐次矩阵实验室", brief: "自由切换色彩模型、2D 3×3 与 3D 4×4 矩阵，实时观察每个顶点坐标与图形响应。" }
+        },
+        feedback: {
+          welcome: "工坊就绪！点按聚光灯、油墨版或右侧矩阵参数开始实战。",
+          docked: "完美泊入！矩阵方程与顶点坐标 100% 吻合！",
+          missColor: "色差未对齐！牢记：RGB 屏幕加色 [1,1,1]=白，CMYK 印刷减色 [1,1,1]=黑。",
+          missFormat: "格式不符！核对客户需求：照片→JPEG，透明网页→PNG，≤256色→GIF，专业高保真→TIFF。",
+          missMatrix: "未命中目标轮廓！观察当前顶点坐标偏差，修正矩阵数值或正负号。",
+          missOrder: "顺序撞上陨石！列向量左乘 M₂·M₁ 先执行右边 M₁ 再执行左边 M₂，T·R ≠ R·T！",
+          campaignWon: "全部 4 大战役满分通关！点击右侧按钮打开完整 Lecture 2 考场速记卡！",
+          campaignLost: "容错护盾耗尽！点击重新挑战再试一次，或查看考点速查。",
+          scanPulse: "光学校准扫描完成，坐标传感器与齐次矩阵已同步。"
+        },
+        formatJobs: [
+          { id: "jpeg", name: "数码相机风景照片（连续色调 · 有损压缩减小体积）", ext: ".jpeg", tag: "Lossy Photo" },
+          { id: "png", name: "网页透明 UI 图标（无损压缩 · 边缘锐利带 Alpha）", ext: ".png", tag: "Lossless Web" },
+          { id: "gif", name: "复古像素小动图（最多 256 种索引色 · 轻量循环）", ext: ".gif", tag: "≤256 Colors" },
+          { id: "tiff", name: "专业画册出版母版（最高清晰度与图像完整性）", ext: ".tif", tag: "Archival Print" }
+        ],
+        refNames: {
+          x: "沿 X 轴 (y→−y)", y: "沿 Y 轴 (x→−x)", o: "垂直 XY / 原点 (−x,−y)", xy: "沿直线 y = x (互换)"
+        },
+        ref3Names: {
+          xy: "xy 平面 (缺z → −z)", xz: "xz 平面 (缺y → −y)", yz: "yz 平面 (缺x → −x)"
+        }
+      },
+      "en": {
+        title: "Color & Matrix Studio",
+        subtitle: "CS426 Lecture 2 · Optical Color Mixing, Formats & 2D/3D Homogeneous Matrix Docking",
+        missions: { m1: "M1 Light & Ink", m2: "M2 2D Matrix", m3: "M3 Order Trap", m4: "M4 3D Hologram", sandbox: "Sandbox" },
+        hud: {
+          score: "Score", shield: "Shield", scan: "Scan Pulse", recap: "Exam Recap",
+          soundOn: "SFX On", soundOff: "Muted", lang: "中文", reset: "Reset",
+          fire: "Fire Transform", lockMix: "Lock Mix", launchChain: "Launch Chain",
+          ctrlHeading: "CONTROLS", matHeading: "LIVE MATH ENGINE",
+          dragHint2d: "Tip: Tap/drag directly on the canvas or dial controls on the right",
+          dragHint3d: "Tip: Drag anywhere on the 3D viewport to orbit the right-handed axes"
+        },
+        stages: {
+          "m1-rgb-1": { title: "1A · Stage RGB Additive Spotlights (Cue 1/2)", brief: "Blend additive spotlight beams on the dark stage to match Yellow [1, 1, 0] (R=255, G=255, B=0)." },
+          "m1-rgb-2": { title: "1A · Stage RGB Additive Spotlights (Cue 2/2)", brief: "Overlap all three primary light beams to mix pure White [1, 1, 1] (255, 255, 255)." },
+          "m1-cmyk-1": { title: "1B · Print Press CMYK Subtractive Plates (Order 1/2)", brief: "Layer ink plates on white paper! Mix subtractive CMYK to print pure Red [0, 1, 1] (M=100%, Y=100%)." },
+          "m1-cmyk-2": { title: "1B · Print Press CMYK Subtractive Plates (Order 2/2)", brief: "See the duality: stack C+M+Y inks (or Key K) to absorb all light and print Black [1, 1, 1]!" },
+          "m1-format": { title: "1C · Pixel Array Img(x,y) & Format Dispatch", brief: "Tap pixels to inspect Img(x,y) & resolution, then stamp the optimal format (JPEG / PNG / GIF / TIFF)." },
+          "m2-translate": { title: "2A · 2D Translation 3x3 Matrix (Slide p.25 · Exam Q2a)", brief: "Probe is at P(2, 4). Dial shift vector (Tx, Ty) to dock cleanly at Q(6, 6) without changing radius!" },
+          "m2-scale": { title: "2B · 2D Scaling 3x3 Matrix (Slide pp.29-31)", brief: "Scale square P(1,4)Q(4,4)R(4,1)S(1,1) to dock into P'(3,16)Q'(12,16)R'(12,4)S'(3,4). Dial (Sx, Sy) and fire!" },
+          "m2-rotate": { title: "2C · 2D Rotation (Slide pp.40-42 · +CCW / -CW)", brief: "Rotate laser arm (0,0)->(5,5) around origin to lock onto (1.83, 6.83). +beta is CCW, -beta is CW!" },
+          "m2-reflect": { title: "2D · All Four 2D Reflections (Slide pp.45-54)", brief: "Cycle through X-axis, Y-axis, Origin, and line y=x 3x3 reflection matrices to flip the ship 180° into dock!" },
+          "m3-noncomm": { title: "3A · Non-Commutativity Trap (T·R != R·T)", brief: "Ship at (2,1), target dock at (2,2), asteroid at (-1,5)! Swap matrix card order, compare ghost paths, and launch." },
+          "m3-chain3": { title: "3B · 3-Stage Homogeneous Pipeline (M = M3·M2·M1)", brief: "Order Scale(2,1), Reflect X, and Translate(0,4) to steer (1,1) cleanly into (2,3)!" },
+          "m4-ref-xy": { title: "4A · 3D xy-Plane Reflection (Exact 2024 Exam Q2b!)", brief: "Triangle P(4,5,2), Q(7,5,3), R(6,7,4) -> Target P'(4,5,-2), Q'(7,5,-3), R'(6,7,-4). Missing axis negates!" },
+          "m4-scale3d": { title: "4B · 3D Scaling (3,4,4) (Exact 2024 Exam Q2c!)", brief: "Scale P(1,4,4), Q(4,4,6), R(4,1,2), T(1,1,1) via the 4x4 diagonal matrix to hit P'(3,16,16)...T'(3,4,4)!" },
+          "m4-rot3d": { title: "4C · 3D Principal-Axis Rotation & Ry Sign Flip", brief: "Beacon points along +Z(0,0,4). Rotate it onto +X(4,0,0)! Verify Ry's +sin/-sin placement live." },
+          "m4-trans3d": { title: "4D · 3D Translation 4x4 Matrix (Slide pp.59-60)", brief: "Satellite anchor at P(1,2,3). Dial column 4 (Tx, Ty, Tz) to dock at Q(3,5,7) and clear the campaign!" },
+          "sandbox": { title: "Free Sandbox · Color & 2D/3D Matrix Lab", brief: "Freely explore RGB/CMYK, 2D 3x3, and 3D 4x4 homogeneous transforms with live vertex coordinates." }
+        },
+        feedback: {
+          welcome: "Studio online! Mix beams, stamp formats, or dial matrices to dock.",
+          docked: "Clean dock! Matrix math and vertices match 100%!",
+          missColor: "Color mismatch! Remember: RGB adds to White [1,1,1], CMYK subtracts to Black [1,1,1].",
+          missFormat: "Wrong format! Photo->JPEG, Transparent Web->PNG, <=256 colors->GIF, Archival Print->TIFF.",
+          missMatrix: "Missed target silhouette! Inspect vertex delta and sign conventions.",
+          missOrder: "Asteroid collision! Column-vector chains apply right-to-left: M2*M1 runs M1 first (T*R != R*T)!",
+          campaignWon: "All 4 missions cleared! Open Exam Recap for the full CS426 Lecture 2 reference!",
+          campaignLost: "Shield depleted! Retry the run or open Exam Recap to review matrices.",
+          scanPulse: "Optical scan pulse complete. Coordinate sensors synchronized."
+        },
+        formatJobs: [
+          { id: "jpeg", name: "Digital Camera Landscape Photo (continuous tone, lossy compact)", ext: ".jpeg", tag: "Lossy Photo" },
+          { id: "png", name: "Transparent Web UI Icon (lossless, crisp edges + alpha)", ext: ".png", tag: "Lossless Web" },
+          { id: "gif", name: "Retro Animated Badge (up to 256 indexed colors)", ext: ".gif", tag: "<=256 Colors" },
+          { id: "tiff", name: "Professional Magazine Print Master (integrity & clarity)", ext: ".tif", tag: "Archival Print" }
+        ],
+        refNames: {
+          x: "X-axis (y->-y)", y: "Y-axis (x->-x)", o: "Origin perp XY (-x,-y)", xy: "Line y = x (swap)"
+        },
+        ref3Names: {
+          xy: "xy-plane (z -> -z)", xz: "xz-plane (y -> -y)", yz: "yz-plane (x -> -x)"
+        }
+      }
+    };
+
+    /* =====================================================================
+       2. WEBAUDIO PROCEDURAL SYNTH (OPT-IN WITH MUTE TOGGLE)
+    ===================================================================== */
+    const AudioSynth = {
+      ctx: null,
+      muted: true, // opt-in per qa/audio-route.json; unmutes on first user gesture or toggle
+      unlocked: false,
+      ensure() {
+        if (this.muted) return null;
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            this.ctx = new AC();
+          }
+          if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+          return this.ctx;
+        } catch { return null; }
+      },
+      tone(freq, dur, type = "sine", gainVal = 0.08, slideTo = null) {
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, now + dur);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        } catch {}
+      },
+      click() { this.tone(540, 0.06, "triangle", 0.06, 680); },
+      scan() { this.tone(360, 0.16, "sine", 0.05, 760); },
+      hit() {
+        this.tone(523.25, 0.14, "triangle", 0.09);
+        setTimeout(() => this.tone(659.25, 0.16, "triangle", 0.09), 75);
+        setTimeout(() => this.tone(783.99, 0.24, "sine", 0.1), 150);
+      },
+      miss() { this.tone(210, 0.22, "sawtooth", 0.07, 125); },
+      fanfare() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          setTimeout(() => this.tone(f, 0.24, "triangle", 0.1), i * 95);
+        });
+      }
+    };
+
+    /* =====================================================================
+       3. EXACT 2D (3x3) & 3D (4x4) COLUMN-VECTOR HOMOGENEOUS MATH ENGINE
+    ===================================================================== */
+    function fmt(n) {
+      if (Math.abs(n) < 1e-6) return "0";
+      const r = Math.round(n * 100) / 100;
+      return Number.isInteger(r) ? String(r) : r.toFixed(2).replace(/0$/, "");
+    }
+
+    function mat3Identity() { return [[1,0,0],[0,1,0],[0,0,1]]; }
+    function mat3Trans(tx, ty) { return [[1,0,tx],[0,1,ty],[0,0,1]]; }
+    function mat3Scale(sx, sy) { return [[sx,0,0],[0,sy,0],[0,0,1]]; }
+    function mat3Rot(deg) {
+      const r = deg * Math.PI / 180;
+      return [[Math.cos(r), -Math.sin(r), 0], [Math.sin(r), Math.cos(r), 0], [0, 0, 1]];
+    }
+    function mat3Ref(axis) {
+      if (axis === "x") return [[1,0,0],[0,-1,0],[0,0,1]];
+      if (axis === "y") return [[-1,0,0],[0,1,0],[0,0,1]];
+      if (axis === "o") return [[-1,0,0],[0,-1,0],[0,0,1]];
+      return [[0,1,0],[1,0,0],[0,0,1]];
+    }
+    function mat3Mul(A, B) {
+      const C = [[0,0,0],[0,0,0],[0,0,0]];
+      for (let i = 0; i < 3; i++)
+        for (let j = 0; j < 3; j++)
+          C[i][j] = A[i][0]*B[0][j] + A[i][1]*B[1][j] + A[i][2]*B[2][j];
+      return C;
+    }
+    function mat3Apply(M, p) {
+      return {
+        id: p.id ? p.id + "'" : "",
+        x: M[0][0]*p.x + M[0][1]*p.y + M[0][2],
+        y: M[1][0]*p.x + M[1][1]*p.y + M[1][2]
+      };
+    }
+
+    function mat4Trans(tx, ty, tz) { return [[1,0,0,tx],[0,1,0,ty],[0,0,1,tz],[0,0,0,1]]; }
+    function mat4Scale(sx, sy, sz) { return [[sx,0,0,0],[0,sy,0,0],[0,0,sz,0],[0,0,0,1]]; }
+    function mat4Rot(axis, deg) {
+      const r = deg * Math.PI / 180;
+      const c = Math.cos(r), s = Math.sin(r);
+      if (axis === "x") return [[1,0,0,0],[0,c,-s,0],[0,s,c,0],[0,0,0,1]];
+      if (axis === "y") return [[c,0,s,0],[0,1,0,0],[-s,0,c,0],[0,0,0,1]]; // Ry sign flip!
+      return [[c,-s,0,0],[s,c,0,0],[0,0,1,0],[0,0,0,1]];
+    }
+    function mat4Ref(plane) {
+      if (plane === "xy") return [[1,0,0,0],[0,1,0,0],[0,0,-1,0],[0,0,0,1]];
+      if (plane === "xz") return [[1,0,0,0],[0,-1,0,0],[0,0,1,0],[0,0,0,1]];
+      return [[-1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+    }
+    function mat4Apply(M, p) {
+      return {
+        id: p.id ? p.id + "'" : "",
+        x: M[0][0]*p.x + M[0][1]*p.y + M[0][2]*p.z + M[0][3],
+        y: M[1][0]*p.x + M[1][1]*p.y + M[1][2]*p.z + M[1][3],
+        z: M[2][0]*p.x + M[2][1]*p.y + M[2][2]*p.z + M[2][3]
+      };
+    }
+
+    /* =====================================================================
+       4. CAMPAIGN STAGES DEFINITION (15 PROGRESSIVE STAGES + FREE SANDBOX)
+    ===================================================================== */
+    const CAMPAIGN_STAGES = [
+      { id: "m1-rgb-1", mission: "m1", kind: "rgb", target: [1, 1, 0], targetName: "Yellow [1,1,0]" },
+      { id: "m1-rgb-2", mission: "m1", kind: "rgb", target: [1, 1, 1], targetName: "White [1,1,1]" },
+      { id: "m1-cmyk-1", mission: "m1", kind: "cmyk", target: [0, 1, 1], targetName: "Red [0,1,1]" },
+      { id: "m1-cmyk-2", mission: "m1", kind: "cmyk", target: [1, 1, 1], targetName: "Black K [1,1,1]", allowKey: true },
+      { id: "m1-format", mission: "m1", kind: "format" },
+      { id: "m2-translate", mission: "m2", kind: "2d-trans" },
+      { id: "m2-scale", mission: "m2", kind: "2d-scale" },
+      { id: "m2-rotate", mission: "m2", kind: "2d-rot" },
+      { id: "m2-reflect", mission: "m2", kind: "2d-ref" },
+      { id: "m3-noncomm", mission: "m3", kind: "chain-2" },
+      { id: "m3-chain3", mission: "m3", kind: "chain-3" },
+      { id: "m4-ref-xy", mission: "m4", kind: "3d-ref" },
+      { id: "m4-scale3d", mission: "m4", kind: "3d-scale" },
+      { id: "m4-rot3d", mission: "m4", kind: "3d-rot" },
+      { id: "m4-trans3d", mission: "m4", kind: "3d-trans" }
+    ];
+
+    const REF2D_SEQ = ["x", "y", "o", "xy"];
+    const SHIP_2D_REF = [
+      { id: "A", x: 1, y: 2 }, { id: "B", x: 3, y: 2 }, { id: "C", x: 3, y: 3 },
+      { id: "D", x: 2, y: 3 }, { id: "E", x: 2, y: 5 }, { id: "F", x: 1, y: 5 }
+    ];
+    const SQUARE_2D = [
+      { id: "P", x: 1, y: 4 }, { id: "Q", x: 4, y: 4 },
+      { id: "R", x: 4, y: 1 }, { id: "S", x: 1, y: 1 }
+    ];
+    const EXAM_Q2B_VERTS = [
+      { id: "P", x: 4, y: 5, z: 2 },
+      { id: "Q", x: 7, y: 5, z: 3 },
+      { id: "R", x: 6, y: 7, z: 4 }
+    ];
+    const EXAM_Q2C_VERTS = [
+      { id: "P", x: 1, y: 4, z: 4 },
+      { id: "Q", x: 4, y: 4, z: 6 },
+      { id: "R", x: 4, y: 1, z: 2 },
+      { id: "T", x: 1, y: 1, z: 1 }
+    ];
+    const BEACON_3D_VERTS = [
+      { id: "O", x: 0, y: 0, z: 0 },
+      { id: "A", x: 0, y: 0, z: 4 },
+      { id: "B", x: 0, y: 2, z: 2 },
+      { id: "C", x: 0, y: -1.2, z: 2.5 }
+    ];
+    const SAT_3D_VERTS = [
+      { id: "P", x: 1, y: 2, z: 3 },
+      { id: "A", x: 2.5, y: 2, z: 3 },
+      { id: "B", x: 2.5, y: 3.5, z: 3 },
+      { id: "C", x: 1, y: 3.5, z: 3 },
+      { id: "D", x: 1, y: 2, z: 4.5 },
+      { id: "E", x: 2.5, y: 2, z: 4.5 },
+      { id: "F", x: 2.5, y: 3.5, z: 4.5 },
+      { id: "G", x: 1, y: 3.5, z: 4.5 }
+    ];
+
+    // 8x8 Pixel Art Pattern for Mission 1C (a colorful glowing crystal cube icon)
+    const PIXEL_GRID_8 = [
+      ["#0f172a","#0f172a","#38bdf8","#38bdf8","#38bdf8","#38bdf8","#0f172a","#0f172a"],
+      ["#0f172a","#38bdf8","#7dd3fc","#e0f2fe","#e0f2fe","#7dd3fc","#38bdf8","#0f172a"],
+      ["#38bdf8","#0284c7","#38bdf8","#facc15","#facc15","#38bdf8","#10b981","#38bdf8"],
+      ["#38bdf8","#0284c7","#f43f5e","#facc15","#facc15","#a78bfa","#10b981","#38bdf8"],
+      ["#38bdf8","#0369a1","#f43f5e","#fb7185","#c084fc","#a78bfa","#059669","#38bdf8"],
+      ["#38bdf8","#0369a1","#e11d48","#f43f5e","#7c3aed","#8b5cf6","#059669","#38bdf8"],
+      ["#0f172a","#1d4ed8","#2563eb","#3b82f6","#6366f1","#4f46e5","#047857","#0f172a"],
+      ["#0f172a","#0f172a","#1e3a8a","#1e40af","#312e81","#3730a3","#0f172a","#0f172a"]
+    ];
+
+    /* =====================================================================
+       5. DETERMINISTIC GAME STATE & ANIMATION STATE
+    ===================================================================== */
+    let lang = INIT_LANG;
+    let S = null;
+    // Render-only animation state (never part of deterministic state())
+    const Anim = {
+      t: 0,
+      morph: 0,        // 0..1 when firing a matrix transform
+      morphActive: false,
+      morphTimer: 0,
+      scanWave: 0,
+      flashOk: 0,
+      flashErr: 0,
+      camYaw: 38,
+      camPitch: 24,
+      dragging: false,
+      lastX: 0,
+      lastY: 0
+    };
+
+    function createInitialState(seed) {
+      const s = Number.isFinite(seed) ? Math.floor(seed) : INIT_SEED;
+      const rng = mulberry32(s);
+      // Deterministic ambient jitter seed (kept in state for replay integrity)
+      const jitter = Math.floor(rng() * 1000);
+      return {
+        seed: s,
+        jitter,
+        mode: "campaign", // "campaign" | "sandbox"
+        stageIdx: 0,
+        status: "playing", // "playing" | "won" | "lost"
+        score: 0,
+        mistakes: 0,
+        maxMistakes: 8,
+        tick: 0,
+        completedStages: [],
+        lastEvent: "init",
+        feedbackKey: "welcome",
+        feedbackKind: "info",
+        // Mission 1
+        rgb: { r: 0, g: 0, b: 0 },
+        cmyk: { c: 0, m: 0, y: 0, k: 0 },
+        formatStep: 0,
+        inspectedPx: { x: 3, y: 2 },
+        // Mission 2
+        m2d: { tx: 1, ty: 1, sx: 1, sy: 1, deg: -30, refAxis: "y", refSubIdx: 0, show3dCard: false },
+        // Mission 3
+        chain2: ["T", "R"],           // starts wrong: Translate then Rotate => R*T => asteroid!
+        chain3: ["T", "S", "RefX"],   // starts wrong
+        showGhost: true,
+        // Mission 4
+        m3d: { refPlane: "xz", sx: 2, sy: 2, sz: 2, rotAxis: "x", rotDeg: 90, tx: 1, ty: 1, tz: 2 },
+        // Sandbox
+        sb: {
+          tab: "3d", // "color" | "2d" | "3d"
+          colorModel: "rgb",
+          r: 255, g: 255, b: 0, c: 0, m: 100, y: 100, k: 0,
+          mode2d: "rotate", tx: 4, ty: 2, sx: 3, sy: 4, deg: 30, ref2d: "xy", preset2d: "rot",
+          mode3d: "ref_xy", preset3d: "q2b", t3x: 2, t3y: 3, t3z: 4, s3x: 3, s3y: 4, s3z: 4, r3deg: 90
+        }
+      };
+    }
+
+    function currentStage() {
+      if (S.mode === "sandbox") return { id: "sandbox", mission: "sandbox", kind: "sandbox" };
+      return CAMPAIGN_STAGES[Math.min(S.stageIdx, CAMPAIGN_STAGES.length - 1)];
+    }
+
+    function resetStageDefaults(stageId) {
+      if (stageId === "m1-rgb-1") { S.rgb = { r: 0, g: 0, b: 0 }; }
+      else if (stageId === "m1-rgb-2") { S.rgb = { r: 1, g: 0, b: 0 }; }
+      else if (stageId === "m1-cmyk-1") { S.cmyk = { c: 0, m: 0, y: 0, k: 0 }; }
+      else if (stageId === "m1-cmyk-2") { S.cmyk = { c: 1, m: 0, y: 0, k: 0 }; }
+      else if (stageId === "m1-format") { S.formatStep = 0; }
+      else if (stageId === "m2-translate") { S.m2d.tx = 1; S.m2d.ty = 1; }
+      else if (stageId === "m2-scale") { S.m2d.sx = 1; S.m2d.sy = 1; }
+      else if (stageId === "m2-rotate") { S.m2d.deg = -30; }
+      else if (stageId === "m2-reflect") { S.m2d.refSubIdx = 0; S.m2d.refAxis = "y"; }
+      else if (stageId === "m3-noncomm") { S.chain2 = ["T", "R"]; S.showGhost = true; }
+      else if (stageId === "m3-chain3") { S.chain3 = ["T", "S", "RefX"]; S.showGhost = true; }
+      else if (stageId === "m4-ref-xy") { S.m3d.refPlane = "xz"; }
+      else if (stageId === "m4-scale3d") { S.m3d.sx = 2; S.m3d.sy = 2; S.m3d.sz = 2; }
+      else if (stageId === "m4-rot3d") { S.m3d.rotAxis = "x"; S.m3d.rotDeg = 90; }
+      else if (stageId === "m4-trans3d") { S.m3d.tx = 1; S.m3d.ty = 1; S.m3d.tz = 2; }
+      Anim.morph = 0;
+      Anim.morphActive = false;
+    }
+
+    function triggerMorph() {
+      if (FAST_MODE) { Anim.morph = 1; Anim.morphActive = false; return; }
+      Anim.morph = 0.01;
+      Anim.morphActive = true;
+      Anim.morphTimer = 0;
+    }
+
+    /* =====================================================================
+       6. COMPOSITE CHAIN HELPERS (MISSION 3)
+    ===================================================================== */
+    function cardMatrix2D(code) {
+      if (code === "T") return mat3Trans(3, 0);
+      if (code === "R") return mat3Rot(90);
+      if (code === "T3") return mat3Trans(0, 4);
+      if (code === "S") return mat3Scale(2, 1);
+      if (code === "RefX") return mat3Ref("x");
+      return mat3Identity();
+    }
+
+    function cardLabel(code) {
+      if (code === "T") return "T(3, 0) · Translate +3 X";
+      if (code === "R") return "R(+90° CCW) · Rotate";
+      if (code === "T3") return "T(0, 4) · Translate +4 Y";
+      if (code === "S") return "S(2, 1) · Scale X×2";
+      if (code === "RefX") return "Ref_X · Mirror X-axis";
+      return code;
+    }
+
+    function evalChain(order, startPt, is3Card) {
+      const codes = is3Card ? order.map(c => (c === "T" ? "T3" : c)) : order;
+      let M = mat3Identity();
+      const trail = [{ x: startPt.x, y: startPt.y }];
+      let cur = { x: startPt.x, y: startPt.y };
+      for (let i = 0; i < codes.length; i++) {
+        const Mi = cardMatrix2D(codes[i]);
+        M = mat3Mul(Mi, M); // Column vector left multiplication: M_total = M_n * ... * M_1
+        cur = mat3Apply(Mi, cur);
+        trail.push({ x: cur.x, y: cur.y });
+      }
+      return { M, end: cur, trail, codes };
+    }
+
+    /* =====================================================================
+       7. GAME-ANYTHING V1 LEGAL ACTIONS, KNOWLEDGE TAGS & STEP RULES
+    ===================================================================== */
+    function getLegalActions() {
+      if (S.status !== "playing") {
+        return [
+          { id: "reset-run", label: I18N[lang].hud.reset, type: "reset" },
+          { id: "pulse-scan", label: I18N[lang].hud.scan, type: "wait", idle: true, input: { kind: "key", key: "Space" } }
+        ];
+      }
+      const st = currentStage();
+      const L = I18N[lang];
+      const idleAct = { id: "pulse-scan", label: L.hud.scan, type: "wait", idle: true, input: { kind: "key", key: "Space" } };
+
+      if (st.kind === "rgb") {
+        return [
+          { id: "rgb-r", label: "Red R [1,0,0]", type: "channel" },
+          { id: "rgb-g", label: "Green G [0,1,0]", type: "channel" },
+          { id: "rgb-b", label: "Blue B [0,0,1]", type: "channel" },
+          { id: "fire-stage", label: L.hud.lockMix, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "cmyk") {
+        return [
+          { id: "cmyk-c", label: "Cyan C [1,0,0]", type: "ink" },
+          { id: "cmyk-m", label: "Magenta M [0,1,0]", type: "ink" },
+          { id: "cmyk-y", label: "Yellow Y [0,0,1]", type: "ink" },
+          { id: "cmyk-k", label: "Key Black K", type: "ink" },
+          { id: "fire-stage", label: L.hud.lockMix, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "format") {
+        return [
+          { id: "fmt-jpeg", label: "JPEG (.jpeg)", type: "format" },
+          { id: "fmt-png", label: "PNG (.png)", type: "format" },
+          { id: "fmt-gif", label: "GIF (.gif)", type: "format" },
+          { id: "fmt-tiff", label: "TIFF (.tif)", type: "format" },
+          idleAct
+        ];
+      }
+      if (st.kind === "2d-trans") {
+        return [
+          { id: "tx-dec", label: "Tx −1", type: "dial" },
+          { id: "tx-inc", label: "Tx +1", type: "dial" },
+          { id: "ty-dec", label: "Ty −1", type: "dial" },
+          { id: "ty-inc", label: "Ty +1", type: "dial" },
+          { id: "toggle-2d3d", label: "2D vs 3D", type: "inspect" },
+          { id: "fire-stage", label: L.hud.fire, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "2d-scale") {
+        return [
+          { id: "sx-dec", label: "Sx −1", type: "dial" },
+          { id: "sx-inc", label: "Sx +1", type: "dial" },
+          { id: "sy-dec", label: "Sy −1", type: "dial" },
+          { id: "sy-inc", label: "Sy +1", type: "dial" },
+          { id: "fire-stage", label: L.hud.fire, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "2d-rot") {
+        return [
+          { id: "ang-dec", label: "β −15° (CW)", type: "dial" },
+          { id: "ang-inc", label: "β +15° (CCW)", type: "dial" },
+          { id: "ang-flip", label: "± Sign Flip", type: "dial" },
+          { id: "fire-stage", label: L.hud.fire, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "2d-ref") {
+        return [
+          { id: "ref-x", label: L.refNames.x, type: "mirror" },
+          { id: "ref-y", label: L.refNames.y, type: "mirror" },
+          { id: "ref-o", label: L.refNames.o, type: "mirror" },
+          { id: "ref-xy", label: L.refNames.xy, type: "mirror" },
+          { id: "fire-stage", label: L.hud.fire, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "chain-2") {
+        return [
+          { id: "swap-01", label: "⇄ Swap Step 1 ↔ Step 2", type: "order" },
+          { id: "toggle-ghost", label: "👻 Ghost Path", type: "inspect" },
+          { id: "fire-stage", label: L.hud.launchChain, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "chain-3") {
+        return [
+          { id: "swap-01", label: "⇄ Swap 1 ↔ 2", type: "order" },
+          { id: "swap-12", label: "⇄ Swap 2 ↔ 3", type: "order" },
+          { id: "toggle-ghost", label: "👻 Ghost Path", type: "inspect" },
+          { id: "fire-stage", label: L.hud.launchChain, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "3d-ref") {
+        return [
+          { id: "ref3-xy", label: L.ref3Names.xy, type: "mirror3d" },
+          { id: "ref3-xz", label: L.ref3Names.xz, type: "mirror3d" },
+          { id: "ref3-yz", label: L.ref3Names.yz, type: "mirror3d" },
+          { id: "orbit-left", label: "⟲ Orbit −25°", type: "camera" },
+          { id: "orbit-right", label: "⟳ Orbit +25°", type: "camera" },
+          { id: "fire-stage", label: L.hud.fire, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "3d-scale") {
+        return [
+          { id: "s3x-dec", label: "Sx −1", type: "dial" }, { id: "s3x-inc", label: "Sx +1", type: "dial" },
+          { id: "s3y-dec", label: "Sy −1", type: "dial" }, { id: "s3y-inc", label: "Sy +1", type: "dial" },
+          { id: "s3z-dec", label: "Sz −1", type: "dial" }, { id: "s3z-inc", label: "Sz +1", type: "dial" },
+          { id: "fire-stage", label: L.hud.fire, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "3d-rot") {
+        return [
+          { id: "rot3-x", label: "Axis X (Rx)", type: "axis" },
+          { id: "rot3-y", label: "Axis Y (Ry ⚠️)", type: "axis" },
+          { id: "rot3-z", label: "Axis Z (Rz)", type: "axis" },
+          { id: "rot3-neg", label: "θ = −90°", type: "angle" },
+          { id: "rot3-pos", label: "θ = +90°", type: "angle" },
+          { id: "rot3-180", label: "θ = 180°", type: "angle" },
+          { id: "fire-stage", label: L.hud.fire, type: "fire" },
+          idleAct
+        ];
+      }
+      if (st.kind === "3d-trans") {
+        return [
+          { id: "t3x-dec", label: "Tx −1", type: "dial" }, { id: "t3x-inc", label: "Tx +1", type: "dial" },
+          { id: "t3y-dec", label: "Ty −1", type: "dial" }, { id: "t3y-inc", label: "Ty +1", type: "dial" },
+          { id: "t3z-dec", label: "Tz −1", type: "dial" }, { id: "t3z-inc", label: "Tz +1", type: "dial" },
+          { id: "fire-stage", label: L.hud.fire, type: "fire" },
+          idleAct
+        ];
+      }
+      // Sandbox mode actions
+      return [
+        { id: "sb-color", label: "RGB / CMYK", type: "sandbox" },
+        { id: "sb-2d", label: "2D 3×3 Lab", type: "sandbox" },
+        { id: "sb-3d", label: "3D 4×4 Lab", type: "sandbox" },
+        { id: "orbit-right", label: "⟳ Orbit 3D", type: "camera" },
+        idleAct
+      ];
+    }
+
+    function isStageSolutionReady() {
+      const st = currentStage();
+      if (st.kind === "rgb") {
+        return S.rgb.r === st.target[0] && S.rgb.g === st.target[1] && S.rgb.b === st.target[2];
+      }
+      if (st.kind === "cmyk") {
+        if (st.allowKey && S.cmyk.k === 1) return true;
+        return S.cmyk.c === st.target[0] && S.cmyk.m === st.target[1] && S.cmyk.y === st.target[2] && S.cmyk.k === 0;
+      }
+      if (st.kind === "2d-trans") return S.m2d.tx === 4 && S.m2d.ty === 2;
+      if (st.kind === "2d-scale") return S.m2d.sx === 3 && S.m2d.sy === 4;
+      if (st.kind === "2d-rot") return S.m2d.deg === 30;
+      if (st.kind === "2d-ref") return S.m2d.refAxis === REF2D_SEQ[S.m2d.refSubIdx];
+      if (st.kind === "chain-2") {
+        const res = evalChain(S.chain2, { x: 2, y: 1 }, false);
+        return Math.hypot(res.end.x - 2, res.end.y - 2) < 0.08;
+      }
+      if (st.kind === "chain-3") {
+        const res = evalChain(S.chain3, { x: 1, y: 1 }, true);
+        return Math.hypot(res.end.x - 2, res.end.y - 3) < 0.08;
+      }
+      if (st.kind === "3d-ref") return S.m3d.refPlane === "xy";
+      if (st.kind === "3d-scale") return S.m3d.sx === 3 && S.m3d.sy === 4 && S.m3d.sz === 4;
+      if (st.kind === "3d-rot") return S.m3d.rotAxis === "y" && S.m3d.rotDeg === 90;
+      if (st.kind === "3d-trans") return S.m3d.tx === 2 && S.m3d.ty === 3 && S.m3d.tz === 4;
+      return false;
+    }
+
+    function computeActionTags(actionId) {
+      const id = typeof actionId === "string" ? actionId : actionId?.id;
+      const st = currentStage();
+      if (st.kind === "rgb" || st.kind === "cmyk") {
+        if (id === "fire-stage") return isStageSolutionReady() ? ["K1:follow"] : ["K1:violate"];
+      }
+      if (st.kind === "format" && id && id.startsWith("fmt-")) {
+        const want = I18N[lang].formatJobs[S.formatStep].id;
+        return id === "fmt-" + want ? ["K2:follow"] : ["K2:violate"];
+      }
+      if (st.mission === "m2" && id === "fire-stage") {
+        return isStageSolutionReady() ? ["K3:follow"] : ["K3:violate"];
+      }
+      if (st.mission === "m3" && id === "fire-stage") {
+        return isStageSolutionReady() ? ["K4:follow"] : ["K4:violate"];
+      }
+      if (st.mission === "m4" && id === "fire-stage") {
+        return isStageSolutionReady() ? ["K5:follow"] : ["K5:violate"];
+      }
+      return [];
+    }
+
+    function advanceCampaignStage(points) {
+      const st = currentStage();
+      S.score += points;
+      if (!S.completedStages.includes(st.id)) S.completedStages.push(st.id);
+      Anim.flashOk = 1.0;
+      S.feedbackKey = "docked";
+      S.feedbackKind = "ok";
+      S.lastEvent = "stage-clear:" + st.id;
+      if (S.stageIdx + 1 >= CAMPAIGN_STAGES.length) {
+        S.status = "won";
+        S.feedbackKey = "campaignWon";
+        AudioSynth.fanfare();
+      } else {
+        S.stageIdx += 1;
+        resetStageDefaults(CAMPAIGN_STAGES[S.stageIdx].id);
+        AudioSynth.hit();
+      }
+    }
+
+    function registerMistake(msgKey) {
+      S.mistakes += 1;
+      Anim.flashErr = 1.0;
+      S.feedbackKey = msgKey;
+      S.feedbackKind = "err";
+      S.lastEvent = "mistake:" + currentStage().id;
+      AudioSynth.miss();
+      if (S.mistakes >= S.maxMistakes) {
+        S.status = "lost";
+        S.feedbackKey = "campaignLost";
+      }
+    }
+
+    function stepAction(action) {
+      const id = typeof action === "string" ? action : action?.id;
+      if (!id) return;
+
+      if (id === "reset-run") {
+        S = createInitialState(S.seed);
+        resetStageDefaults(CAMPAIGN_STAGES[0].id);
+        AudioSynth.click();
+        syncUI();
+        return;
+      }
+
+      if (id === "pulse-scan") {
+        S.tick += 1;
+        Anim.scanWave = 1.0;
+        S.feedbackKey = "scanPulse";
+        S.feedbackKind = "info";
+        S.lastEvent = "scan:" + S.tick;
+        AudioSynth.scan();
+        syncUI();
+        return;
+      }
+
+      if (S.status !== "playing") return;
+
+      const st = currentStage();
+      S.tick += 1;
+
+      // Mission 1A: RGB
+      if (id === "rgb-r") { S.rgb.r = S.rgb.r ? 0 : 1; AudioSynth.click(); }
+      else if (id === "rgb-g") { S.rgb.g = S.rgb.g ? 0 : 1; AudioSynth.click(); }
+      else if (id === "rgb-b") { S.rgb.b = S.rgb.b ? 0 : 1; AudioSynth.click(); }
+      // Mission 1B: CMYK
+      else if (id === "cmyk-c") { S.cmyk.c = S.cmyk.c ? 0 : 1; AudioSynth.click(); }
+      else if (id === "cmyk-m") { S.cmyk.m = S.cmyk.m ? 0 : 1; AudioSynth.click(); }
+      else if (id === "cmyk-y") { S.cmyk.y = S.cmyk.y ? 0 : 1; AudioSynth.click(); }
+      else if (id === "cmyk-k") { S.cmyk.k = S.cmyk.k ? 0 : 1; AudioSynth.click(); }
+      // Mission 1C: Formats
+      else if (id.startsWith("fmt-") && st.kind === "format") {
+        const picked = id.slice(4);
+        const want = I18N[lang].formatJobs[S.formatStep].id;
+        if (picked === want) {
+          S.score += 40;
+          Anim.flashOk = 0.85;
+          AudioSynth.hit();
+          if (S.formatStep + 1 >= 4) {
+            advanceCampaignStage(60);
+          } else {
+            S.formatStep += 1;
+            S.feedbackKey = "docked";
+            S.feedbackKind = "ok";
+          }
+        } else {
+          registerMistake("missFormat");
+        }
+      }
+      // Mission 2: 2D dials
+      else if (id === "tx-dec") { S.m2d.tx = Math.max(-6, S.m2d.tx - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "tx-inc") { S.m2d.tx = Math.min(8, S.m2d.tx + 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "ty-dec") { S.m2d.ty = Math.max(-6, S.m2d.ty - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "ty-inc") { S.m2d.ty = Math.min(8, S.m2d.ty + 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "toggle-2d3d") { S.m2d.show3dCard = !S.m2d.show3dCard; AudioSynth.click(); }
+      else if (id === "sx-dec") { S.m2d.sx = Math.max(1, S.m2d.sx - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "sx-inc") { S.m2d.sx = Math.min(5, S.m2d.sx + 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "sy-dec") { S.m2d.sy = Math.max(1, S.m2d.sy - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "sy-inc") { S.m2d.sy = Math.min(5, S.m2d.sy + 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "ang-dec") { S.m2d.deg = Math.max(-90, S.m2d.deg - 15); triggerMorph(); AudioSynth.click(); }
+      else if (id === "ang-inc") { S.m2d.deg = Math.min(90, S.m2d.deg + 15); triggerMorph(); AudioSynth.click(); }
+      else if (id === "ang-flip") { S.m2d.deg = -S.m2d.deg; triggerMorph(); AudioSynth.click(); }
+      else if (id === "ref-x") { S.m2d.refAxis = "x"; triggerMorph(); AudioSynth.click(); }
+      else if (id === "ref-y") { S.m2d.refAxis = "y"; triggerMorph(); AudioSynth.click(); }
+      else if (id === "ref-o") { S.m2d.refAxis = "o"; triggerMorph(); AudioSynth.click(); }
+      else if (id === "ref-xy") { S.m2d.refAxis = "xy"; triggerMorph(); AudioSynth.click(); }
+      // Mission 3: Card swaps
+      else if (id === "swap-01") {
+        if (st.kind === "chain-2") { S.chain2 = [S.chain2[1], S.chain2[0]]; }
+        else { S.chain3 = [S.chain3[1], S.chain3[0], S.chain3[2]]; }
+        triggerMorph(); AudioSynth.click();
+      }
+      else if (id === "swap-12") {
+        S.chain3 = [S.chain3[0], S.chain3[2], S.chain3[1]];
+        triggerMorph(); AudioSynth.click();
+      }
+      else if (id === "toggle-ghost") { S.showGhost = !S.showGhost; AudioSynth.click(); }
+      // Mission 4: 3D controls
+      else if (id === "ref3-xy") { S.m3d.refPlane = "xy"; triggerMorph(); AudioSynth.click(); }
+      else if (id === "ref3-xz") { S.m3d.refPlane = "xz"; triggerMorph(); AudioSynth.click(); }
+      else if (id === "ref3-yz") { S.m3d.refPlane = "yz"; triggerMorph(); AudioSynth.click(); }
+      else if (id === "orbit-left") { Anim.camYaw -= 25; AudioSynth.click(); }
+      else if (id === "orbit-right") { Anim.camYaw += 25; AudioSynth.click(); }
+      else if (id === "s3x-dec") { S.m3d.sx = Math.max(1, S.m3d.sx - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "s3x-inc") { S.m3d.sx = Math.min(5, S.m3d.sx + 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "s3y-dec") { S.m3d.sy = Math.max(1, S.m3d.sy - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "s3y-inc") { S.m3d.sy = Math.min(5, S.m3d.sy + 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "s3z-dec") { S.m3d.sz = Math.max(1, S.m3d.sz - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "s3z-inc") { S.m3d.sz = Math.min(5, S.m3d.sz + 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "rot3-x") { S.m3d.rotAxis = "x"; triggerMorph(); AudioSynth.click(); }
+      else if (id === "rot3-y") { S.m3d.rotAxis = "y"; triggerMorph(); AudioSynth.click(); }
+      else if (id === "rot3-z") { S.m3d.rotAxis = "z"; triggerMorph(); AudioSynth.click(); }
+      else if (id === "rot3-neg") { S.m3d.rotDeg = -90; triggerMorph(); AudioSynth.click(); }
+      else if (id === "rot3-pos") { S.m3d.rotDeg = 90; triggerMorph(); AudioSynth.click(); }
+      else if (id === "rot3-180") { S.m3d.rotDeg = 180; triggerMorph(); AudioSynth.click(); }
+      else if (id === "t3x-dec") { S.m3d.tx = Math.max(-4, S.m3d.tx - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "t3x-inc") { S.m3d.tx = Math.min(6, S.m3d.tx + 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "t3y-dec") { S.m3d.ty = Math.max(-4, S.m3d.ty - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "t3y-inc") { S.m3d.ty = Math.min(6, S.m3d.ty + 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "t3z-dec") { S.m3d.tz = Math.max(-4, S.m3d.tz - 1); triggerMorph(); AudioSynth.click(); }
+      else if (id === "t3z-inc") { S.m3d.tz = Math.min(6, S.m3d.tz + 1); triggerMorph(); AudioSynth.click(); }
+      // Sandbox sub-tabs
+      else if (id === "sb-color") { S.sb.tab = "color"; AudioSynth.click(); }
+      else if (id === "sb-2d") { S.sb.tab = "2d"; AudioSynth.click(); }
+      else if (id === "sb-3d") { S.sb.tab = "3d"; AudioSynth.click(); }
+      // Fire / Lock stage evaluation
+      else if (id === "fire-stage") {
+        triggerMorph();
+        if (st.kind === "2d-ref") {
+          if (isStageSolutionReady()) {
+            S.score += 50;
+            Anim.flashOk = 0.9;
+            AudioSynth.hit();
+            if (S.m2d.refSubIdx + 1 >= REF2D_SEQ.length) {
+              advanceCampaignStage(50);
+            } else {
+              S.m2d.refSubIdx += 1;
+              S.m2d.refAxis = REF2D_SEQ[(S.m2d.refSubIdx + 1) % REF2D_SEQ.length];
+              S.feedbackKey = "docked";
+              S.feedbackKind = "ok";
+            }
+          } else {
+            registerMistake("missMatrix");
+          }
+        } else if (isStageSolutionReady()) {
+          advanceCampaignStage(100);
+        } else {
+          if (st.kind === "rgb" || st.kind === "cmyk") registerMistake("missColor");
+          else if (st.mission === "m3") registerMistake("missOrder");
+          else registerMistake("missMatrix");
+        }
+      }
+
+      syncUI();
+    }
+
+    function computeProgress() {
+      const base = S.completedStages.length / CAMPAIGN_STAGES.length;
+      return Math.min(1, Math.round(base * 1000) / 1000);
+    }
+
+    /* =====================================================================
+       8. UI & LIVE MATRIX DOM RENDERING
+    ===================================================================== */
+    const el = (id) => document.getElementById(id);
+
+    function renderMatrixTable(M, highlights) {
+      const cols = M[0].length;
+      let html = `<div class="mat-bracket" style="grid-template-columns:repeat(${cols},auto);">`;
+      for (let r = 0; r < M.length; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cls = highlights[`${r},${c}`] || "";
+          html += `<span class="mat-cell ${cls}">${fmt(M[r][c])}</span>`;
+        }
+      }
+      html += "</div>";
+      return html;
+    }
+
+    function renderColVec(entries) {
+      let html = `<div class="mat-bracket" style="grid-template-columns:auto;">`;
+      entries.forEach(v => { html += `<span class="mat-cell">${v}</span>`; });
+      html += "</div>";
+      return html;
+    }
+
+    function renderVertexComparison(orig, cur, target, is3D) {
+      let h = `<table class="vertex-table"><thead><tr><th>V</th><th>Original</th><th>Current M·P</th>${target ? "<th>Target</th>" : ""}</tr></thead><tbody>`;
+      for (let i = 0; i < orig.length; i++) {
+        const o = orig[i], c = cur[i], t = target ? target[i] : null;
+        const hit = t && (is3D
+          ? Math.hypot(c.x - t.x, c.y - t.y, c.z - t.z) < 0.08
+          : Math.hypot(c.x - t.x, c.y - t.y) < 0.08);
+        const oStr = is3D ? `(${fmt(o.x)},${fmt(o.y)},${fmt(o.z)})` : `(${fmt(o.x)},${fmt(o.y)})`;
+        const cStr = is3D ? `(${fmt(c.x)},${fmt(c.y)},${fmt(c.z)})` : `(${fmt(c.x)},${fmt(c.y)})`;
+        const tStr = t ? (is3D ? `(${fmt(t.x)},${fmt(t.y)},${fmt(t.z)})` : `(${fmt(t.x)},${fmt(t.y)})`) : "";
+        h += `<tr><td><strong>${o.id}</strong></td><td>${oStr}</td><td class="${hit ? "hit" : "cur"}">${cStr}</td>${t ? `<td class="tgt">${tStr}</td>` : ""}</tr>`;
+      }
+      h += "</tbody></table>";
+      return h;
+    }
+
+    function syncUI() {
+      const L = I18N[lang];
+      const st = currentStage();
+      document.documentElement.lang = lang;
+      el("uiTitle").textContent = L.title;
+      el("uiSubtitle").textContent = L.subtitle;
+      el("tabM1").textContent = L.missions.m1;
+      el("tabM2").textContent = L.missions.m2;
+      el("tabM3").textContent = L.missions.m3;
+      el("tabM4").textContent = L.missions.m4;
+      el("tabSandbox").textContent = L.missions.sandbox;
+      el("lblScore").textContent = L.hud.score;
+      el("lblShield").textContent = L.hud.shield;
+      el("lblRecap").textContent = L.hud.recap;
+      el("lblMute").textContent = AudioSynth.muted ? L.hud.soundOff : L.hud.soundOn;
+      el("btnMute").firstChild.textContent = AudioSynth.muted ? "🔇 " : "🔊 ";
+      el("btnLocale").textContent = L.hud.lang;
+      el("ctrlHeading").textContent = L.hud.ctrlHeading;
+      el("matHeading").textContent = L.hud.matHeading;
+      el("ctrlPhaseTag").textContent = st.id;
+
+      // Highlight mission tabs
+      const clearedByMission = {
+        m1: ["m1-rgb-1","m1-rgb-2","m1-cmyk-1","m1-cmyk-2","m1-format"].every(x => S.completedStages.includes(x)),
+        m2: ["m2-translate","m2-scale","m2-rotate","m2-reflect"].every(x => S.completedStages.includes(x)),
+        m3: ["m3-noncomm","m3-chain3"].every(x => S.completedStages.includes(x)),
+        m4: ["m4-ref-xy","m4-scale3d","m4-rot3d","m4-trans3d"].every(x => S.completedStages.includes(x))
+      };
+      ["m1","m2","m3","m4","sandbox"].forEach(m => {
+        const b = document.querySelector(`[data-mission="${m}"]`);
+        b.classList.toggle("active", st.mission === m);
+        b.classList.toggle("cleared", !!clearedByMission[m]);
+      });
+
+      // Score & Shield
+      el("valScore").textContent = String(S.score);
+      const left = Math.max(0, S.maxMistakes - S.mistakes);
+      el("valShield").textContent = `${left}/${S.maxMistakes}`;
+      el("pillShield").classList.toggle("warn", left <= 2);
+
+      // Stage Banner
+      const stCopy = L.stages[st.id] || L.stages.sandbox;
+      el("stageTitle").textContent = stCopy.title;
+      el("stageBrief").textContent = stCopy.brief;
+      el("stageProgressBadge").textContent = S.mode === "sandbox"
+        ? "SANDBOX"
+        : `${S.stageIdx + 1} / ${CAMPAIGN_STAGES.length}`;
+
+      // Drag Hint
+      const is3D = st.mission === "m4" || (st.kind === "sandbox" && S.sb.tab === "3d");
+      el("dragHint").textContent = is3D ? L.hud.dragHint3d : L.hud.dragHint2d;
+
+      // Feedback Bar
+      const fb = el("feedbackBar");
+      fb.className = "feedback-bar " + (S.feedbackKind || "info");
+      el("feedbackText").textContent = L.feedback[S.feedbackKey] || L.feedback.welcome;
+
+      // Victory / Loss ribbon
+      const vr = el("victoryRibbon");
+      if (S.status === "won" || S.status === "lost") {
+        vr.classList.add("show");
+        el("victoryText").textContent = S.status === "won" ? L.feedback.campaignWon : L.feedback.campaignLost;
+        el("victoryText").style.color = S.status === "won" ? "#6ee7b7" : "#fda4af";
+      } else {
+        vr.classList.remove("show");
+      }
+
+      // Render Controls & Live Math
+      renderControls(st, L);
+      renderLiveMath(st, L);
+      drawCanvas();
+    }
+
+    function renderControls(st, L) {
+      const mount = el("controlsMount");
+      if (S.status !== "playing") {
+        mount.innerHTML = `<div class="action-grid">
+          <button type="button" class="ga-btn primary" data-ga-action="reset-run">↺ ${L.hud.reset}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+        bindActionButtons();
+        return;
+      }
+
+      let html = "";
+      if (st.kind === "rgb") {
+        html = `<div class="action-grid">
+          <button type="button" class="ga-btn ${S.rgb.r ? "active" : ""}" data-ga-action="rgb-r"><span class="dot-swatch" style="background:#ef4444"></span>R: ${S.rgb.r ? 255 : 0}</button>
+          <button type="button" class="ga-btn ${S.rgb.g ? "active" : ""}" data-ga-action="rgb-g"><span class="dot-swatch" style="background:#22c55e"></span>G: ${S.rgb.g ? 255 : 0}</button>
+          <button type="button" class="ga-btn ${S.rgb.b ? "active" : ""}" data-ga-action="rgb-b"><span class="dot-swatch" style="background:#3b82f6"></span>B: ${S.rgb.b ? 255 : 0}</button>
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage" style="flex-basis:65%">✦ ${L.hud.lockMix}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "cmyk") {
+        html = `<div class="action-grid">
+          <button type="button" class="ga-btn ${S.cmyk.c ? "active" : ""}" data-ga-action="cmyk-c"><span class="dot-swatch" style="background:#06b6d4"></span>C: ${S.cmyk.c ? "100%" : "0%"}</button>
+          <button type="button" class="ga-btn ${S.cmyk.m ? "active" : ""}" data-ga-action="cmyk-m"><span class="dot-swatch" style="background:#ec4899"></span>M: ${S.cmyk.m ? "100%" : "0%"}</button>
+          <button type="button" class="ga-btn ${S.cmyk.y ? "active" : ""}" data-ga-action="cmyk-y"><span class="dot-swatch" style="background:#eab308"></span>Y: ${S.cmyk.y ? "100%" : "0%"}</button>
+          <button type="button" class="ga-btn ${S.cmyk.k ? "active" : ""}" data-ga-action="cmyk-k"><span class="dot-swatch" style="background:#0f172a"></span>K: ${S.cmyk.k ? "100%" : "0%"}</button>
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage" style="flex-basis:65%">✦ ${L.hud.lockMix}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "format") {
+        const job = L.formatJobs[S.formatStep];
+        html = `<div style="margin-bottom:10px;padding:9px 11px;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.45);font-size:12.5px;">
+          <strong style="color:#fbbf24;">Job ${S.formatStep + 1}/4:</strong> ${job.name}
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn" data-ga-action="fmt-jpeg">📷 JPEG (.jpeg)</button>
+          <button type="button" class="ga-btn" data-ga-action="fmt-png">🧩 PNG (.png)</button>
+          <button type="button" class="ga-btn" data-ga-action="fmt-gif">🎞 GIF (.gif)</button>
+          <button type="button" class="ga-btn" data-ga-action="fmt-tiff">🖨 TIFF (.tif)</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan" style="flex-basis:100%">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "2d-trans") {
+        html = `<div class="stepper-list">
+          <div class="stepper-row"><span class="stepper-label">Shift T<sub>x</sub> = <span class="val">${S.m2d.tx}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="tx-dec">−1</button><button type="button" class="ga-btn" data-ga-action="tx-inc">+1</button></div></div>
+          <div class="stepper-row"><span class="stepper-label">Shift T<sub>y</sub> = <span class="val">${S.m2d.ty}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="ty-dec">−1</button><button type="button" class="ga-btn" data-ga-action="ty-inc">+1</button></div></div>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage">▶ ${L.hud.fire}</button>
+          <button type="button" class="ga-btn ${S.m2d.show3dCard ? "active" : ""}" data-ga-action="toggle-2d3d">📐 2D vs 3D</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "2d-scale") {
+        html = `<div class="stepper-list">
+          <div class="stepper-row"><span class="stepper-label">Scale S<sub>x</sub> = <span class="val">${S.m2d.sx}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="sx-dec">−1</button><button type="button" class="ga-btn" data-ga-action="sx-inc">+1</button></div></div>
+          <div class="stepper-row"><span class="stepper-label">Scale S<sub>y</sub> = <span class="val">${S.m2d.sy}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="sy-dec">−1</button><button type="button" class="ga-btn" data-ga-action="sy-inc">+1</button></div></div>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage">▶ ${L.hud.fire}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "2d-rot") {
+        const dir = S.m2d.deg > 0 ? "+CCW" : (S.m2d.deg < 0 ? "−CW" : "0°");
+        html = `<div class="stepper-list">
+          <div class="stepper-row"><span class="stepper-label">Angle β = <span class="val">${S.m2d.deg}°</span> (${dir})</span>
+            <div class="stepper-btns">
+              <button type="button" class="ga-btn" data-ga-action="ang-dec">−15°</button>
+              <button type="button" class="ga-btn" data-ga-action="ang-inc">+15°</button>
+              <button type="button" class="ga-btn warn" data-ga-action="ang-flip">±</button>
+            </div></div>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage">▶ ${L.hud.fire}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "2d-ref") {
+        html = `<div style="margin-bottom:8px;font-size:12px;color:#fbbf24;font-weight:700;">Mirror Lock ${S.m2d.refSubIdx + 1} / 4</div>
+        <div class="action-grid" style="margin-bottom:8px;">
+          <button type="button" class="ga-btn ${S.m2d.refAxis === "x" ? "active" : ""}" data-ga-action="ref-x">${L.refNames.x}</button>
+          <button type="button" class="ga-btn ${S.m2d.refAxis === "y" ? "active" : ""}" data-ga-action="ref-y">${L.refNames.y}</button>
+          <button type="button" class="ga-btn ${S.m2d.refAxis === "o" ? "active" : ""}" data-ga-action="ref-o">${L.refNames.o}</button>
+          <button type="button" class="ga-btn ${S.m2d.refAxis === "xy" ? "active" : ""}" data-ga-action="ref-xy">${L.refNames.xy}</button>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage">▶ ${L.hud.fire}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "chain-2") {
+        html = `<div class="chain-tray">
+          <div class="chain-card"><span class="chain-step-num">Step 1 (M₁)</span><span>${cardLabel(S.chain2[0])}</span></div>
+          <div class="chain-card"><span class="chain-step-num">Step 2 (M₂)</span><span>${cardLabel(S.chain2[1])}</span></div>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn warn" data-ga-action="swap-01">⇄ Swap Step 1 ↔ 2</button>
+          <button type="button" class="ga-btn ${S.showGhost ? "active" : ""}" data-ga-action="toggle-ghost">👻 Ghost</button>
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage" style="flex-basis:65%">🚀 ${L.hud.launchChain}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "chain-3") {
+        const codes = S.chain3.map(c => (c === "T" ? "T3" : c));
+        html = `<div class="chain-tray">
+          <div class="chain-card"><span class="chain-step-num">Step 1 (M₁)</span><span>${cardLabel(codes[0])}</span></div>
+          <div class="chain-card"><span class="chain-step-num">Step 2 (M₂)</span><span>${cardLabel(codes[1])}</span></div>
+          <div class="chain-card"><span class="chain-step-num">Step 3 (M₃)</span><span>${cardLabel(codes[2])}</span></div>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn warn" data-ga-action="swap-01">⇄ Swap 1 ↔ 2</button>
+          <button type="button" class="ga-btn warn" data-ga-action="swap-12">⇄ Swap 2 ↔ 3</button>
+          <button type="button" class="ga-btn ${S.showGhost ? "active" : ""}" data-ga-action="toggle-ghost">👻 Ghost</button>
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage" style="flex-basis:62%">🚀 ${L.hud.launchChain}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "3d-ref") {
+        html = `<div class="action-grid" style="margin-bottom:8px;">
+          <button type="button" class="ga-btn ${S.m3d.refPlane === "xy" ? "active" : ""}" data-ga-action="ref3-xy">${L.ref3Names.xy}</button>
+          <button type="button" class="ga-btn ${S.m3d.refPlane === "xz" ? "active" : ""}" data-ga-action="ref3-xz">${L.ref3Names.xz}</button>
+          <button type="button" class="ga-btn ${S.m3d.refPlane === "yz" ? "active" : ""}" data-ga-action="ref3-yz">${L.ref3Names.yz}</button>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn" data-ga-action="orbit-left">⟲ −25°</button>
+          <button type="button" class="ga-btn" data-ga-action="orbit-right">⟳ +25°</button>
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage">▶ ${L.hud.fire}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "3d-scale") {
+        html = `<div class="stepper-list">
+          <div class="stepper-row"><span class="stepper-label">S<sub>x</sub> = <span class="val">${S.m3d.sx}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="s3x-dec">−1</button><button type="button" class="ga-btn" data-ga-action="s3x-inc">+1</button></div></div>
+          <div class="stepper-row"><span class="stepper-label">S<sub>y</sub> = <span class="val">${S.m3d.sy}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="s3y-dec">−1</button><button type="button" class="ga-btn" data-ga-action="s3y-inc">+1</button></div></div>
+          <div class="stepper-row"><span class="stepper-label">S<sub>z</sub> = <span class="val">${S.m3d.sz}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="s3z-dec">−1</button><button type="button" class="ga-btn" data-ga-action="s3z-inc">+1</button></div></div>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage">▶ ${L.hud.fire}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "3d-rot") {
+        html = `<div class="action-grid" style="margin-bottom:8px;">
+          <button type="button" class="ga-btn ${S.m3d.rotAxis === "x" ? "active" : ""}" data-ga-action="rot3-x">Rx (X-Axis)</button>
+          <button type="button" class="ga-btn ${S.m3d.rotAxis === "y" ? "active" : ""}" data-ga-action="rot3-y">Ry (Y-Axis ⚠️)</button>
+          <button type="button" class="ga-btn ${S.m3d.rotAxis === "z" ? "active" : ""}" data-ga-action="rot3-z">Rz (Z-Axis)</button>
+        </div>
+        <div class="action-grid" style="margin-bottom:8px;">
+          <button type="button" class="ga-btn ${S.m3d.rotDeg === -90 ? "active" : ""}" data-ga-action="rot3-neg">θ = −90°</button>
+          <button type="button" class="ga-btn ${S.m3d.rotDeg === 90 ? "active" : ""}" data-ga-action="rot3-pos">θ = +90°</button>
+          <button type="button" class="ga-btn ${S.m3d.rotDeg === 180 ? "active" : ""}" data-ga-action="rot3-180">θ = 180°</button>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage">▶ ${L.hud.fire}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "3d-trans") {
+        html = `<div class="stepper-list">
+          <div class="stepper-row"><span class="stepper-label">T<sub>x</sub> = <span class="val">${S.m3d.tx}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="t3x-dec">−1</button><button type="button" class="ga-btn" data-ga-action="t3x-inc">+1</button></div></div>
+          <div class="stepper-row"><span class="stepper-label">T<sub>y</sub> = <span class="val">${S.m3d.ty}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="t3y-dec">−1</button><button type="button" class="ga-btn" data-ga-action="t3y-inc">+1</button></div></div>
+          <div class="stepper-row"><span class="stepper-label">T<sub>z</sub> = <span class="val">${S.m3d.tz}</span></span>
+            <div class="stepper-btns"><button type="button" class="ga-btn" data-ga-action="t3z-dec">−1</button><button type="button" class="ga-btn" data-ga-action="t3z-inc">+1</button></div></div>
+        </div>
+        <div class="action-grid">
+          <button type="button" class="ga-btn primary" data-ga-action="fire-stage">▶ ${L.hud.fire}</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>`;
+      } else if (st.kind === "sandbox") {
+        html = `<div class="action-grid" style="margin-bottom:8px;">
+          <button type="button" class="ga-btn ${S.sb.tab === "color" ? "active" : ""}" data-ga-action="sb-color">🎨 RGB/CMYK</button>
+          <button type="button" class="ga-btn ${S.sb.tab === "2d" ? "active" : ""}" data-ga-action="sb-2d">📐 2D 3×3</button>
+          <button type="button" class="ga-btn ${S.sb.tab === "3d" ? "active" : ""}" data-ga-action="sb-3d">🧊 3D 4×4</button>
+          <button type="button" class="ga-btn" data-ga-action="orbit-right">⟳ Orbit</button>
+          <button type="button" class="ga-btn idle-btn" data-ga-action="pulse-scan">◎ ${L.hud.scan}</button>
+        </div>` + renderSandboxControls();
+      }
+
+      mount.innerHTML = html;
+      bindActionButtons();
+      if (st.kind === "sandbox") bindSandboxInputs();
+    }
+
+    function renderSandboxControls() {
+      const sb = S.sb;
+      if (sb.tab === "color") {
+        return `<div style="display:flex;gap:6px;margin-bottom:8px;">
+          <button type="button" class="tab-btn ${sb.colorModel === "rgb" ? "active" : ""}" data-sb-cmodel="rgb">Additive RGB</button>
+          <button type="button" class="tab-btn ${sb.colorModel === "cmyk" ? "active" : ""}" data-sb-cmodel="cmyk">Subtractive CMYK</button>
+        </div>
+        <div class="sb-sliders">${sb.colorModel === "rgb"
+          ? `<div class="sb-field"><label>R<span>${sb.r}</span></label><input type="range" min="0" max="255" value="${sb.r}" data-sb-key="r"></div>
+             <div class="sb-field"><label>G<span>${sb.g}</span></label><input type="range" min="0" max="255" value="${sb.g}" data-sb-key="g"></div>
+             <div class="sb-field"><label>B<span>${sb.b}</span></label><input type="range" min="0" max="255" value="${sb.b}" data-sb-key="b"></div>`
+          : `<div class="sb-field"><label>C<span>${sb.c}%</span></label><input type="range" min="0" max="100" value="${sb.c}" data-sb-key="c"></div>
+             <div class="sb-field"><label>M<span>${sb.m}%</span></label><input type="range" min="0" max="100" value="${sb.m}" data-sb-key="m"></div>
+             <div class="sb-field"><label>Y<span>${sb.y}%</span></label><input type="range" min="0" max="100" value="${sb.y}" data-sb-key="y"></div>
+             <div class="sb-field"><label>K<span>${sb.k}%</span></label><input type="range" min="0" max="100" value="${sb.k}" data-sb-key="k"></div>`
+        }</div>`;
+      }
+      if (sb.tab === "2d") {
+        return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          <select id="sbMode2d" style="flex:1;min-height:38px;border-radius:8px;background:#162238;color:#f1f5f9;border:1px solid #38bdf8;padding:4px 8px;">
+            <option value="translate" ${sb.mode2d==="translate"?"selected":""}>2D Translation (Tx, Ty)</option>
+            <option value="scale" ${sb.mode2d==="scale"?"selected":""}>2D Scaling (Sx, Sy)</option>
+            <option value="rotate" ${sb.mode2d==="rotate"?"selected":""}>2D Rotation (±β)</option>
+            <option value="ref_x" ${sb.mode2d==="ref_x"?"selected":""}>Reflect X-axis</option>
+            <option value="ref_y" ${sb.mode2d==="ref_y"?"selected":""}>Reflect Y-axis</option>
+            <option value="ref_o" ${sb.mode2d==="ref_o"?"selected":""}>Reflect Origin ⊥ XY</option>
+            <option value="ref_xy" ${sb.mode2d==="ref_xy"?"selected":""}>Reflect Line y = x</option>
+          </select>
+        </div>
+        <div class="sb-sliders">
+          <div class="sb-field"><label>Tx<span>${sb.tx}</span></label><input type="range" min="-6" max="8" step="1" value="${sb.tx}" data-sb-key="tx"></div>
+          <div class="sb-field"><label>Ty<span>${sb.ty}</span></label><input type="range" min="-6" max="8" step="1" value="${sb.ty}" data-sb-key="ty"></div>
+          <div class="sb-field"><label>Sx<span>${sb.sx}</span></label><input type="range" min="0.5" max="4" step="0.5" value="${sb.sx}" data-sb-key="sx"></div>
+          <div class="sb-field"><label>Sy<span>${sb.sy}</span></label><input type="range" min="0.5" max="4" step="0.5" value="${sb.sy}" data-sb-key="sy"></div>
+          <div class="sb-field"><label>β°<span>${sb.deg}°</span></label><input type="range" min="-180" max="180" step="15" value="${sb.deg}" data-sb-key="deg"></div>
+        </div>`;
+      }
+      return `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+        <button type="button" class="tab-btn ${sb.preset3d==="q2b"?"active":""}" data-sb-p3="q2b">Exam Q2(b)</button>
+        <button type="button" class="tab-btn ${sb.preset3d==="q2c"?"active":""}" data-sb-p3="q2c">Exam Q2(c)</button>
+        <button type="button" class="tab-btn ${sb.preset3d==="cube"?"active":""}" data-sb-p3="cube">3D Cube</button>
+        <select id="sbMode3d" style="flex:1;min-height:36px;border-radius:8px;background:#162238;color:#f1f5f9;border:1px solid #38bdf8;padding:4px 8px;">
+          <option value="ref_xy" ${sb.mode3d==="ref_xy"?"selected":""}>Reflect xy (z→−z)</option>
+          <option value="ref_xz" ${sb.mode3d==="ref_xz"?"selected":""}>Reflect xz (y→−y)</option>
+          <option value="ref_yz" ${sb.mode3d==="ref_yz"?"selected":""}>Reflect yz (x→−x)</option>
+          <option value="scale" ${sb.mode3d==="scale"?"selected":""}>3D Scale (Sx,Sy,Sz)</option>
+          <option value="translate" ${sb.mode3d==="translate"?"selected":""}>3D Translate (Tx,Ty,Tz)</option>
+          <option value="rx" ${sb.mode3d==="rx"?"selected":""}>Rotate X · Rx(θ)</option>
+          <option value="ry" ${sb.mode3d==="ry"?"selected":""}>Rotate Y · Ry(θ) ⚠️</option>
+          <option value="rz" ${sb.mode3d==="rz"?"selected":""}>Rotate Z · Rz(θ)</option>
+        </select>
+      </div>
+      <div class="sb-sliders">
+        <div class="sb-field"><label>Sx/Tx<span>${sb.mode3d==="scale"?sb.s3x:sb.t3x}</span></label><input type="range" min="${sb.mode3d==="scale"?0.5:-4}" max="5" step="${sb.mode3d==="scale"?0.5:1}" value="${sb.mode3d==="scale"?sb.s3x:sb.t3x}" data-sb-key="${sb.mode3d==="scale"?"s3x":"t3x"}"></div>
+        <div class="sb-field"><label>Sy/Ty<span>${sb.mode3d==="scale"?sb.s3y:sb.t3y}</span></label><input type="range" min="${sb.mode3d==="scale"?0.5:-4}" max="5" step="${sb.mode3d==="scale"?0.5:1}" value="${sb.mode3d==="scale"?sb.s3y:sb.t3y}" data-sb-key="${sb.mode3d==="scale"?"s3y":"t3y"}"></div>
+        <div class="sb-field"><label>Sz/Tz<span>${sb.mode3d==="scale"?sb.s3z:sb.t3z}</span></label><input type="range" min="${sb.mode3d==="scale"?0.5:-4}" max="5" step="${sb.mode3d==="scale"?0.5:1}" value="${sb.mode3d==="scale"?sb.s3z:sb.t3z}" data-sb-key="${sb.mode3d==="scale"?"s3z":"t3z"}"></div>
+        <div class="sb-field"><label>θ°<span>${sb.r3deg}°</span></label><input type="range" min="-180" max="180" step="15" value="${sb.r3deg}" data-sb-key="r3deg"></div>
+      </div>`;
+    }
+
+    function bindActionButtons() {
+      document.querySelectorAll("[data-ga-action]").forEach(btn => {
+        btn.onclick = () => {
+          if (!AudioSynth.unlocked) { AudioSynth.unlocked = true; }
+          stepAction(btn.getAttribute("data-ga-action"));
+        };
+      });
+    }
+
+    function bindSandboxInputs() {
+      document.querySelectorAll("[data-sb-cmodel]").forEach(b => {
+        b.onclick = () => { S.sb.colorModel = b.getAttribute("data-sb-cmodel"); syncUI(); };
+      });
+      document.querySelectorAll("[data-sb-p3]").forEach(b => {
+        b.onclick = () => {
+          const p = b.getAttribute("data-sb-p3");
+          S.sb.preset3d = p;
+          if (p === "q2b") S.sb.mode3d = "ref_xy";
+          else if (p === "q2c") { S.sb.mode3d = "scale"; S.sb.s3x = 3; S.sb.s3y = 4; S.sb.s3z = 4; }
+          else S.sb.mode3d = "ry";
+          syncUI();
+        };
+      });
+      const m2 = el("sbMode2d");
+      if (m2) m2.onchange = () => { S.sb.mode2d = m2.value; syncUI(); };
+      const m3 = el("sbMode3d");
+      if (m3) m3.onchange = () => { S.sb.mode3d = m3.value; syncUI(); };
+      document.querySelectorAll("[data-sb-key]").forEach(inp => {
+        inp.oninput = () => {
+          S.sb[inp.getAttribute("data-sb-key")] = parseFloat(inp.value);
+          syncUI();
+        };
+      });
+    }
+
+    function renderLiveMath(st, L) {
+      const mBox = el("matrixMount");
+      const eqBox = el("eqMount");
+      const vBox = el("vertexMount");
+      const dimTag = el("matDimTag");
+
+      if (st.kind === "rgb") {
+        dimTag.textContent = "Additive RGB [0–255]";
+        const R = S.rgb.r * 255, G = S.rgb.g * 255, B = S.rgb.b * 255;
+        mBox.innerHTML = `<span>Current</span> ${renderColVec([`R=${S.rgb.r}`, `G=${S.rgb.g}`, `B=${S.rgb.b}`])} <span>→</span> <span style="padding:6px 12px;border-radius:8px;border:1.5px solid #fff;background:rgb(${R},${G},${B});color:${R+G+B>380?"#0f172a":"#fff"};font-weight:800;">rgb(${R},${G},${B})</span>`;
+        eqBox.innerHTML = `Target: <strong>${st.targetName}</strong><br>Screen Light Rule: R+G=Yellow · R+B=Magenta · G+B=Cyan · [1,1,1]=White`;
+        vBox.innerHTML = "";
+        return;
+      }
+      if (st.kind === "cmyk") {
+        dimTag.textContent = "Subtractive CMYK [0–100%]";
+        const R = Math.round(255 * (1 - S.cmyk.c) * (1 - S.cmyk.k));
+        const G = Math.round(255 * (1 - S.cmyk.m) * (1 - S.cmyk.k));
+        const B = Math.round(255 * (1 - S.cmyk.y) * (1 - S.cmyk.k));
+        mBox.innerHTML = `<span>Ink</span> ${renderColVec([`C=${S.cmyk.c}`, `M=${S.cmyk.m}`, `Y=${S.cmyk.y}`, `K=${S.cmyk.k}`])} <span>→</span> <span style="padding:6px 12px;border-radius:8px;border:1.5px solid #cbd5e1;background:rgb(${R},${G},${B});color:${R+G+B>340?"#0f172a":"#fff"};font-weight:800;">Paper Mix</span>`;
+        eqBox.innerHTML = `Target: <strong>${st.targetName}</strong><br>Paper Ink Rule: M+Y=Red · C+Y=Green · C+M=Blue · [1,1,1]=Black K`;
+        vBox.innerHTML = "";
+        return;
+      }
+      if (st.kind === "format") {
+        dimTag.textContent = "2D Array Img(x, y)";
+        const px = S.inspectedPx;
+        const hex = PIXEL_GRID_8[px.y][px.x];
+        mBox.innerHTML = `<span>Pixel Address:</span> <strong style="color:#38bdf8;">Img(${px.x}, ${px.y})</strong> <span class="dot-swatch" style="background:${hex};width:18px;height:18px;"></span> <span>${hex}</span>`;
+        eqBox.innerHTML = `Sample Size: <strong>1024 × 768</strong> | Aspect Ratio: <strong>4 : 3</strong> | Resolution: <strong>pixels / unit</strong><br>Image Processing: Photography · Medical · OCR · Biometrics · Remote Sensing · Industrial QC`;
+        vBox.innerHTML = "";
+        return;
+      }
+
+      // 2D Homogeneous 3x3 stages
+      if (st.mission === "m2") {
+        dimTag.textContent = "2D 3×3 Homogeneous";
+        let M, hi = {}, eq = "", orig = [], tgt = [];
+        if (st.kind === "2d-trans") {
+          M = mat3Trans(S.m2d.tx, S.m2d.ty);
+          hi = { "0,2": "hi", "1,2": "hi" };
+          eq = `x₁ = x₀ + (${S.m2d.tx}),  y₁ = y₀ + (${S.m2d.ty})  [Q = P + T, radius unchanged]`;
+          orig = [{ id: "P", x: 2, y: 4 }];
+          tgt = [{ id: "Q", x: 6, y: 6 }];
+        } else if (st.kind === "2d-scale") {
+          M = mat3Scale(S.m2d.sx, S.m2d.sy);
+          hi = { "0,0": "hi", "1,1": "hi" };
+          eq = `P₁ = P₀ · ${S.m2d.sx},  Q₁ = Q₀ · ${S.m2d.sy}`;
+          orig = SQUARE_2D;
+          tgt = SQUARE_2D.map(v => mat3Apply(mat3Scale(3, 4), v));
+        } else if (st.kind === "2d-rot") {
+          M = mat3Rot(S.m2d.deg);
+          hi = { "0,0": "hi", "0,1": "neg", "1,0": "hi", "1,1": "hi" };
+          eq = `x₁ = x₀cos(${S.m2d.deg}°) − y₀sin(${S.m2d.deg}°)<br>y₁ = x₀sin(${S.m2d.deg}°) + y₀cos(${S.m2d.deg}°)`;
+          orig = [{ id: "O", x: 0, y: 0 }, { id: "E", x: 5, y: 5 }];
+          tgt = orig.map(v => mat3Apply(mat3Rot(30), v));
+        } else {
+          M = mat3Ref(S.m2d.refAxis);
+          hi = S.m2d.refAxis === "x" ? { "1,1": "neg" }
+            : S.m2d.refAxis === "y" ? { "0,0": "neg" }
+            : S.m2d.refAxis === "o" ? { "0,0": "neg", "1,1": "neg" }
+            : { "0,1": "ok", "1,0": "ok" };
+          eq = `Mirror 180° (size unchanged) · Active: <strong>${L.refNames[S.m2d.refAxis]}</strong>`;
+          orig = [SHIP_2D_REF[0], SHIP_2D_REF[1], SHIP_2D_REF[4]];
+          const wantAxis = REF2D_SEQ[S.m2d.refSubIdx];
+          tgt = orig.map(v => mat3Apply(mat3Ref(wantAxis), v));
+        }
+        const cur = orig.map(v => mat3Apply(M, v));
+        mBox.innerHTML = renderColVec(["x₁", "y₁", "1"]) + "<span>=</span>" + renderMatrixTable(M, hi) + "<span>·</span>" + renderColVec(["x₀", "y₀", "1"]);
+        eqBox.innerHTML = eq;
+        vBox.innerHTML = renderVertexComparison(orig, cur, tgt, false);
+        return;
+      }
+
+      // Mission 3: Composite matrix chains
+      if (st.mission === "m3") {
+        dimTag.textContent = "Composite M_total (3×3)";
+        const is3 = st.kind === "chain-3";
+        const start = is3 ? { id: "P", x: 1, y: 1 } : { id: "P", x: 2, y: 1 };
+        const tgt = is3 ? { id: "T", x: 2, y: 3 } : { id: "T", x: 2, y: 2 };
+        const res = evalChain(is3 ? S.chain3 : S.chain2, start, is3);
+        const formula = is3
+          ? `M_total = ${res.codes[2]} · ${res.codes[1]} · ${res.codes[0]}`
+          : `M_total = ${res.codes[1]} · ${res.codes[0]}  (Right-to-left on P!)`;
+        mBox.innerHTML = `<span>M =</span>` + renderMatrixTable(res.M, { "0,0": "hi", "0,1": "hi", "0,2": "ok", "1,0": "hi", "1,1": "hi", "1,2": "ok" });
+        eqBox.innerHTML = `<strong>${formula}</strong><br>Path: ` + res.trail.map(p => `(${fmt(p.x)},${fmt(p.y)})`).join(" → ");
+        vBox.innerHTML = renderVertexComparison([start], [{ id: "P'", x: res.end.x, y: res.end.y }], [tgt], false);
+        return;
+      }
+
+      // Mission 4: 3D 4x4 Homogeneous Matrix
+      if (st.mission === "m4") {
+        dimTag.textContent = "3D 4×4 Homogeneous";
+        let M, hi = {}, eq = "", orig = [], tgt = [];
+        if (st.kind === "3d-ref") {
+          M = mat4Ref(S.m3d.refPlane);
+          hi = S.m3d.refPlane === "xy" ? { "2,2": "neg" } : (S.m3d.refPlane === "xz" ? { "1,1": "neg" } : { "0,0": "neg" });
+          eq = `Exam Q2(b): xy-plane ⇒ x₁=x₀, y₁=y₀, <strong>z₁=−z₀</strong> (size unchanged)`;
+          orig = EXAM_Q2B_VERTS;
+          tgt = EXAM_Q2B_VERTS.map(v => mat4Apply(mat4Ref("xy"), v));
+        } else if (st.kind === "3d-scale") {
+          M = mat4Scale(S.m3d.sx, S.m3d.sy, S.m3d.sz);
+          hi = { "0,0": "hi", "1,1": "hi", "2,2": "hi" };
+          eq = `Exam Q2(c): x₁=x₀·${S.m3d.sx}, y₁=y₀·${S.m3d.sy}, z₁=z₀·${S.m3d.sz}`;
+          orig = EXAM_Q2C_VERTS;
+          tgt = EXAM_Q2C_VERTS.map(v => mat4Apply(mat4Scale(3, 4, 4), v));
+        } else if (st.kind === "3d-rot") {
+          M = mat4Rot(S.m3d.rotAxis, S.m3d.rotDeg);
+          hi = S.m3d.rotAxis === "x" ? { "1,1": "hi", "1,2": "neg", "2,1": "hi", "2,2": "hi" }
+            : S.m3d.rotAxis === "y" ? { "0,0": "hi", "0,2": "ok", "2,0": "neg", "2,2": "hi" }
+            : { "0,0": "hi", "0,1": "neg", "1,0": "hi", "1,1": "hi" };
+          eq = S.m3d.rotAxis === "y"
+            ? `⚠️ <strong>Ry(${S.m3d.rotDeg}°)</strong>: x₁ = x₀cosθ <strong>+</strong> z₀sinθ, z₁ = <strong>−</strong>x₀sinθ + z₀cosθ`
+            : `Principal Axis <strong>R${S.m3d.rotAxis}(${S.m3d.rotDeg}°)</strong> · ${S.m3d.rotAxis}-coord unchanged`;
+          orig = [BEACON_3D_VERTS[1], BEACON_3D_VERTS[2]];
+          tgt = orig.map(v => mat4Apply(mat4Rot("y", 90), v));
+        } else {
+          M = mat4Trans(S.m3d.tx, S.m3d.ty, S.m3d.tz);
+          hi = { "0,3": "hi", "1,3": "hi", "2,3": "hi" };
+          eq = `x₁=x₀+(${S.m3d.tx}), y₁=y₀+(${S.m3d.ty}), z₁=z₀+(${S.m3d.tz})`;
+          orig = [SAT_3D_VERTS[0], SAT_3D_VERTS[6]];
+          tgt = orig.map(v => mat4Apply(mat4Trans(2, 3, 4), v));
+        }
+        const cur = orig.map(v => mat4Apply(M, v));
+        mBox.innerHTML = renderMatrixTable(M, hi) + "<span>·</span>" + renderColVec(["x₀", "y₀", "z₀", "1"]);
+        eqBox.innerHTML = eq;
+        vBox.innerHTML = renderVertexComparison(orig, cur, tgt, true);
+        return;
+      }
+
+      // Sandbox live math
+      const sb = S.sb;
+      if (sb.tab === "color") {
+        dimTag.textContent = sb.colorModel === "rgb" ? "Sandbox RGB" : "Sandbox CMYK";
+        if (sb.colorModel === "rgb") {
+          mBox.innerHTML = renderColVec([`R=${sb.r}`, `G=${sb.g}`, `B=${sb.b}`]) + `<span style="padding:6px 12px;border-radius:8px;background:rgb(${sb.r},${sb.g},${sb.b});color:${sb.r+sb.g+sb.b>380?"#000":"#fff"};font-weight:800;">[${fmt(sb.r/255)}, ${fmt(sb.g/255)}, ${fmt(sb.b/255)}]</span>`;
+          eqBox.innerHTML = "Additive light model: screen emission [0..255]. Max = White.";
+        } else {
+          const R = Math.round(255*(1-sb.c/100)*(1-sb.k/100));
+          const G = Math.round(255*(1-sb.m/100)*(1-sb.k/100));
+          const B = Math.round(255*(1-sb.y/100)*(1-sb.k/100));
+          mBox.innerHTML = renderColVec([`C=${sb.c}%`, `M=${sb.m}%`, `Y=${sb.y}%`, `K=${sb.k}%`]) + `<span style="padding:6px 12px;border-radius:8px;background:rgb(${R},${G},${B});color:${R+G+B>340?"#000":"#fff"};font-weight:800;">Print Preview</span>`;
+          eqBox.innerHTML = "Subtractive ink model: absorbs light from white paper. Max = Black.";
+        }
+        vBox.innerHTML = "";
+      } else if (sb.tab === "2d") {
+        dimTag.textContent = "Sandbox 2D 3×3";
+        const M = sb.mode2d === "translate" ? mat3Trans(sb.tx, sb.ty)
+          : sb.mode2d === "scale" ? mat3Scale(sb.sx, sb.sy)
+          : sb.mode2d === "rotate" ? mat3Rot(sb.deg)
+          : mat3Ref(sb.mode2d.slice(4));
+        const cur = SQUARE_2D.map(v => mat3Apply(M, v));
+        mBox.innerHTML = renderMatrixTable(M, { "0,0":"hi","1,1":"hi","0,2":"ok","1,2":"ok" });
+        eqBox.innerHTML = "Live 2D 3×3 homogeneous column-vector transform on Square P(1,4)Q(4,4)R(4,1)S(1,1).";
+        vBox.innerHTML = renderVertexComparison(SQUARE_2D, cur, null, false);
+      } else {
+        dimTag.textContent = "Sandbox 3D 4×4";
+        const M = getSandbox3DMatrix();
+        const verts = getSandbox3DVerts().verts;
+        const cur = verts.map(v => mat4Apply(M, v));
+        mBox.innerHTML = renderMatrixTable(M, { "0,0":"hi","1,1":"hi","2,2":"hi","0,3":"ok","1,3":"ok","2,3":"ok" });
+        eqBox.innerHTML = `Preset: <strong>${sb.preset3d.toUpperCase()}</strong> · Transform: <strong>${sb.mode3d}</strong> (drag canvas to orbit!)`;
+        vBox.innerHTML = renderVertexComparison(verts.slice(0, 4), cur.slice(0, 4), null, true);
+      }
+    }
+
+    function getSandbox3DMatrix() {
+      const sb = S.sb;
+      if (sb.mode3d === "ref_xy") return mat4Ref("xy");
+      if (sb.mode3d === "ref_xz") return mat4Ref("xz");
+      if (sb.mode3d === "ref_yz") return mat4Ref("yz");
+      if (sb.mode3d === "scale") return mat4Scale(sb.s3x, sb.s3y, sb.s3z);
+      if (sb.mode3d === "translate") return mat4Trans(sb.t3x, sb.t3y, sb.t3z);
+      if (sb.mode3d === "rx") return mat4Rot("x", sb.r3deg);
+      if (sb.mode3d === "ry") return mat4Rot("y", sb.r3deg);
+      return mat4Rot("z", sb.r3deg);
+    }
+
+    function getSandbox3DVerts() {
+      if (S.sb.preset3d === "q2b") return { verts: EXAM_Q2B_VERTS, edges: [[0,1],[1,2],[2,0]], faces: [[0,1,2]] };
+      if (S.sb.preset3d === "q2c") return { verts: EXAM_Q2C_VERTS, edges: [[0,1],[1,2],[2,3],[3,0],[0,2],[1,3]], faces: [[0,1,2],[0,2,3]] };
+      return { verts: SAT_3D_VERTS, edges: [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]], faces: [[4,5,6,7]] };
+    }
+
+    /* =====================================================================
+       9. HIGH-DPI HTML5 CANVAS RENDERER (OPTICAL STAGE + 2D + 3D ENGINE)
+    ===================================================================== */
+    const canvas = el("stageCanvas");
+    const ctx = canvas.getContext("2d");
+    let canvasLogicalW = 840, canvasLogicalH = 556;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(300, Math.round(rect.width));
+      const h = Math.max(220, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      canvasLogicalW = w;
+      canvasLogicalH = h;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawAmbientGrid(W, H, lightTheme) {
+      ctx.fillStyle = lightTheme ? "#f4f6fa" : "#060c1a";
+      ctx.fillRect(0, 0, W, H);
+      // Subtle animated studio optical particles & scanlines
+      ctx.strokeStyle = lightTheme ? "rgba(15,23,42,0.06)" : "rgba(56,189,248,0.06)";
+      ctx.lineWidth = 1;
+      const step = 36;
+      const drift = (Anim.t * 10) % step;
+      for (let x = drift; x < W; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+      }
+      for (let y = 0; y < H; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      }
+      // Subtle floating calibration orbs (guarantees lively motion on every frame)
+      for (let i = 0; i < 6; i++) {
+        const px = ((i * 157 + Anim.t * (14 + i * 3)) % (W + 40)) - 20;
+        const py = 30 + ((i * 89) % Math.max(80, H - 60)) + Math.sin(Anim.t * 1.6 + i) * 10;
+        ctx.fillStyle = lightTheme ? "rgba(14,165,233,0.14)" : "rgba(56,189,248,0.16)";
+        ctx.beginPath();
+        ctx.arc(px, py, 2.5 + (i % 3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawRGBStage(W, H, r, g, b, target, targetName) {
+      drawAmbientGrid(W, H, false);
+      const pulse = 0.5 + 0.5 * Math.sin(Anim.t * 3.2);
+      const cx = W * 0.42, cy = H * 0.55;
+      const rad = Math.min(W, H) * 0.22;
+
+      // Overhead lamp truss
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(W * 0.1, 24); ctx.lineTo(W * 0.74, 24); ctx.stroke();
+
+      const lamps = [
+        { k: "r", on: r > 0, val: r, lx: W * 0.2, ox: cx - rad * 0.52, oy: cy - rad * 0.34, col: `rgb(${r},0,0)`, pilot: "rgba(239,68,68,", label: "R [1,0,0]" },
+        { k: "g", on: g > 0, val: g, lx: W * 0.42, ox: cx + rad * 0.52, oy: cy - rad * 0.34, col: `rgb(0,${g},0)`, pilot: "rgba(34,197,94,", label: "G [0,1,0]" },
+        { k: "b", on: b > 0, val: b, lx: W * 0.64, ox: cx, oy: cy + rad * 0.46, col: `rgb(0,0,${b})`, pilot: "rgba(59,130,246,", label: "B [0,0,1]" }
+      ];
+
+      // Draw additive volumetric beams + overlapping circles (plus soft standby pilot glow when OFF)
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      lamps.forEach(lp => {
+        const shim = 0.88 + 0.12 * Math.sin(Anim.t * 4 + lp.lx);
+        if (lp.val <= 0) {
+          const pGrad = ctx.createRadialGradient(lp.ox, lp.oy, rad * 0.08, lp.ox, lp.oy, rad * 0.94);
+          pGrad.addColorStop(0, lp.pilot + (0.16 * shim).toFixed(3) + ")");
+          pGrad.addColorStop(0.75, lp.pilot + "0.06)");
+          pGrad.addColorStop(1, "rgba(0,0,0,0)");
+          ctx.fillStyle = pGrad;
+          ctx.beginPath(); ctx.arc(lp.ox, lp.oy, rad * 0.94, 0, Math.PI * 2); ctx.fill();
+          return;
+        }
+        const grad = ctx.createLinearGradient(lp.lx, 26, lp.ox, lp.oy);
+        grad.addColorStop(0, lp.col.replace("rgb", "rgba").replace(")", `,${0.45 * shim})`));
+        grad.addColorStop(1, lp.col.replace("rgb", "rgba").replace(")", `,0.06)`));
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(lp.lx - 10, 28); ctx.lineTo(lp.lx + 10, 28);
+        ctx.lineTo(lp.ox + rad * 0.9, lp.oy); ctx.lineTo(lp.ox - rad * 0.9, lp.oy);
+        ctx.closePath();
+        ctx.fill();
+
+        const rGrad = ctx.createRadialGradient(lp.ox, lp.oy, rad * 0.12, lp.ox, lp.oy, rad * (0.98 + 0.03 * pulse));
+        rGrad.addColorStop(0, lp.col);
+        rGrad.addColorStop(0.82, lp.col.replace("rgb", "rgba").replace(")", ",0.85)"));
+        rGrad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = rGrad;
+        ctx.beginPath();
+        ctx.arc(lp.ox, lp.oy, rad, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // Lamp housings (interactive tap targets on canvas!)
+      lamps.forEach(lp => {
+        ctx.fillStyle = lp.on ? lp.col : "#1e293b";
+        ctx.strokeStyle = lp.on ? "#ffffff" : "#64748b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(lp.lx - 26, 12, 52, 26, 7);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = lp.on && lp.k === "g" ? "#0f172a" : "#ffffff";
+        ctx.font = "700 11px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(lp.k.toUpperCase() + (lp.on ? " ON" : " OFF"), lp.lx, 29);
+
+        // Outline ring
+        ctx.strokeStyle = "rgba(255,255,255,0.22)";
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.arc(lp.ox, lp.oy, rad * 0.92, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "700 11px monospace";
+        ctx.fillText(lp.label, lp.ox, lp.oy + (lp.k === "b" ? rad + 15 : -rad - 8));
+      });
+
+      // Right-hand Target vs Current Cue Comparator Orb
+      const rx = W * 0.84;
+      drawColorComparePanel(rx, H * 0.34, `rgb(${r},${g},${b})`, "MIX", target ? `rgb(${target[0]*255},${target[1]*255},${target[2]*255})` : null, targetName, false);
+    }
+
+    function drawCMYKStage(W, H, c, m, y, k, target, targetName) {
+      drawAmbientGrid(W, H, true);
+      const pulse = 0.5 + 0.5 * Math.sin(Anim.t * 3.0);
+      const cx = W * 0.42, cy = H * 0.55;
+      const rad = Math.min(W, H) * 0.22;
+
+      // White lithograph paper sheet
+      ctx.fillStyle = "#ffffff";
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(W * 0.08, 46, W * 0.66, H - 64, 12);
+      ctx.fill(); ctx.stroke();
+
+      const plates = [
+        { key: "c", val: c, lx: W * 0.17, ox: cx - rad * 0.5, oy: cy - rad * 0.32, col: `rgb(${Math.round(255*(1-c))},255,255)`, badge: "#06b6d4", label: "C [1,0,0]" },
+        { key: "m", val: m, lx: W * 0.33, ox: cx + rad * 0.5, oy: cy - rad * 0.32, col: `rgb(255,${Math.round(255*(1-m))},255)`, badge: "#ec4899", label: "M [0,1,0]" },
+        { key: "y", val: y, lx: W * 0.49, ox: cx, oy: cy + rad * 0.44, col: `rgb(255,255,${Math.round(255*(1-y))})`, badge: "#eab308", label: "Y [0,0,1]" },
+        { key: "k", val: k, lx: W * 0.65, ox: cx, oy: cy + rad * 0.05, col: `rgb(${Math.round(255*(1-k))},${Math.round(255*(1-k))},${Math.round(255*(1-k))})`, badge: "#0f172a", label: "Key K" }
+      ];
+
+      ctx.save();
+      ctx.globalCompositeOperation = "multiply";
+      plates.forEach(pl => {
+        if (pl.val <= 0) return;
+        ctx.fillStyle = pl.col;
+        ctx.beginPath();
+        ctx.arc(pl.ox, pl.oy, (pl.key === "k" ? rad * 0.55 : rad * (0.94 + 0.02 * pulse)), 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+
+      // Top Ink Rollers (clickable!)
+      plates.forEach(pl => {
+        ctx.fillStyle = pl.val > 0 ? pl.badge : "#e2e8f0";
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(pl.lx - 26, 12, 52, 26, 7);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = (pl.val > 0 && pl.key !== "y") ? "#ffffff" : "#0f172a";
+        ctx.font = "700 11px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(pl.key.toUpperCase() + (pl.val > 0 ? " ON" : ""), pl.lx, 29);
+
+        if (pl.key !== "k") {
+          ctx.strokeStyle = "rgba(15,23,42,0.18)";
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.arc(pl.ox, pl.oy, rad * 0.94, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillText(pl.label, pl.ox, pl.oy + (pl.key === "y" ? rad + 15 : -rad - 6));
+        }
+      });
+
+      // Right Comparator
+      const R = Math.round(255 * (1 - c) * (1 - k));
+      const G = Math.round(255 * (1 - m) * (1 - k));
+      const B = Math.round(255 * (1 - y) * (1 - k));
+      let tCol = null;
+      if (target) {
+        tCol = `rgb(${Math.round(255*(1-target[0]))},${Math.round(255*(1-target[1]))},${Math.round(255*(1-target[2]))})`;
+      }
+      drawColorComparePanel(W * 0.86, H * 0.34, `rgb(${R},${G},${B})`, "PRINT", tCol, targetName, true);
+    }
+
+    function drawColorComparePanel(x, y, curCol, curLbl, tgtCol, tgtName, light) {
+      const r = 34;
+      const pulse = 2 + 3 * Math.sin(Anim.t * 4);
+      if (tgtCol) {
+        ctx.strokeStyle = light ? "#0284c7" : "#38bdf8";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(x, y, r + pulse, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = tgtCol;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = light ? "#0f172a" : "#e2e8f0";
+        ctx.font = "800 11px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("TARGET", x, y - r - 10);
+        ctx.fillText(tgtName || "", x, y + r + 15);
+      }
+      const y2 = tgtCol ? y + 118 : y + 30;
+      ctx.fillStyle = curCol;
+      ctx.strokeStyle = light ? "#334155" : "#ffffff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y2, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = light ? "#0f172a" : "#38bdf8";
+      ctx.font = "800 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(curLbl, x, y2 + r + 15);
+    }
+
+    function drawFormatStage(W, H) {
+      drawAmbientGrid(W, H, false);
+      const gridSize = Math.min(W * 0.44, H * 0.72);
+      const gx = W * 0.08, gy = (H - gridSize) * 0.5;
+      const cell = gridSize / 8;
+
+      ctx.fillStyle = "#0f172a";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(gx - 8, gy - 26, gridSize + 16, gridSize + 44, 10);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "700 12px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("2D Pixel Array · Img(x, y)", gx, gy - 9);
+
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          ctx.fillStyle = PIXEL_GRID_8[r][c];
+          ctx.fillRect(gx + c * cell + 1, gy + r * cell + 1, cell - 2, cell - 2);
+        }
+      }
+
+      // Highlight inspected pixel with animated scanner box
+      const px = S.inspectedPx;
+      const pulse = 1 + Math.sin(Anim.t * 6) * 0.8;
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 2.5 + pulse * 0.4;
+      ctx.strokeRect(gx + px.x * cell, gy + px.y * cell, cell, cell);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "700 11px monospace";
+      ctx.fillText(`Img(${px.x},${px.y}) = ${PIXEL_GRID_8[px.y][px.x]}`, gx, gy + gridSize + 14);
+
+      // Right side: Animated Conveyor & Active Client Crate
+      const cx = W * 0.58, cw = W * 0.36;
+      const job = I18N[lang].formatJobs[S.formatStep];
+      const beltShift = (Anim.t * 42) % 28;
+      ctx.fillStyle = "#162238";
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx, gy, cw, gridSize * 0.66, 12);
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "800 12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`CLIENT CRATE ${S.formatStep + 1} / 4`, cx + cw / 2, gy + 26);
+
+      // Stylized crate icon
+      const bob = Math.sin(Anim.t * 3.5) * 4;
+      ctx.fillStyle = "rgba(56,189,248,0.16)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(cx + cw * 0.2, gy + 44 + bob, cw * 0.6, 56, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 16px monospace";
+      ctx.fillText(job.tag, cx + cw / 2, gy + 78 + bob);
+
+      // Conveyor belt bars
+      const by = gy + gridSize * 0.78;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(cx, by, cw, 18);
+      ctx.strokeStyle = "#38bdf8";
+      for (let x = cx + beltShift; x < cx + cw; x += 28) {
+        ctx.beginPath(); ctx.moveTo(x, by); ctx.lineTo(x - 10, by + 18); ctx.stroke();
+      }
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 11px monospace";
+      ctx.fillText("STAMP: JPEG / PNG / GIF / TIFF", cx + cw / 2, by + 34);
+    }
+
+    function draw2DPlane(W, H, opts) {
+      drawAmbientGrid(W, H, false);
+      const range = opts.range || 8;
+      const pad = 34;
+      const scale = Math.min((W - pad * 2) / (range * 2), (H - pad * 2) / (range * 2));
+      const ox = opts.originX != null ? opts.originX : W * 0.5;
+      const oy = opts.originY != null ? opts.originY : H * 0.52;
+      const toS = (p) => ({ x: ox + p.x * scale, y: oy - p.y * scale });
+
+      // Cartesian grid & quadrant labels
+      ctx.strokeStyle = "rgba(148,163,184,0.14)";
+      ctx.lineWidth = 1;
+      const step = range > 12 ? 2 : 1;
+      for (let i = -range; i <= range; i += step) {
+        const a = toS({ x: i, y: -range }), b = toS({ x: i, y: range });
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        const c = toS({ x: -range, y: i }), d = toS({ x: range, y: i });
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+      }
+
+      // Main Axes
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(16, oy); ctx.lineTo(W - 16, oy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(ox, 16); ctx.lineTo(ox, H - 16); ctx.stroke();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.font = "700 12px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("+X", W - 34, oy - 8);
+      ctx.fillText("+Y", ox + 8, 28);
+      ctx.fillStyle = "rgba(148,163,184,0.45)";
+      ctx.font = "700 10px monospace";
+      ctx.fillText("Q I (+,+)", ox + 12, oy - 12);
+      ctx.fillText("Q II (−,+)", ox - 74, oy - 12);
+      ctx.fillText("Q III (−,−)", ox - 74, oy + 20);
+      ctx.fillText("Q IV (+,−)", ox + 12, oy + 20);
+
+      // Optional mirror line
+      if (opts.mirrorAxis) {
+        ctx.save();
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([8, 5]);
+        ctx.beginPath();
+        if (opts.mirrorAxis === "x") { ctx.moveTo(20, oy); ctx.lineTo(W - 20, oy); }
+        else if (opts.mirrorAxis === "y") { ctx.moveTo(ox, 20); ctx.lineTo(ox, H - 20); }
+        else if (opts.mirrorAxis === "xy") {
+          const p1 = toS({ x: -range, y: -range }), p2 = toS({ x: range, y: range });
+          ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+        } else {
+          ctx.arc(ox, oy, 14 + Math.sin(Anim.t * 4) * 3, 0, Math.PI * 2);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Optional asteroid hazards (Mission 3)
+      if (opts.hazards) {
+        opts.hazards.forEach(hz => {
+          const hp = toS(hz);
+          const pr = 16 + Math.sin(Anim.t * 5) * 3;
+          ctx.fillStyle = "rgba(244,63,94,0.22)";
+          ctx.strokeStyle = "#f43f5e";
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(hp.x, hp.y, pr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = "#fda4af";
+          ctx.font = "800 11px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("☄ HAZARD", hp.x, hp.y - pr - 5);
+        });
+      }
+
+      // Optional ghost path (Mission 3 reversed order)
+      if (opts.ghostTrail) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(232,121,249,0.55)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        opts.ghostTrail.forEach((pt, i) => {
+          const sp = toS(pt);
+          if (i === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.stroke();
+        const endG = toS(opts.ghostTrail[opts.ghostTrail.length - 1]);
+        ctx.fillStyle = "rgba(232,121,249,0.85)";
+        ctx.beginPath(); ctx.arc(endG.x, endG.y, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.font = "700 10px monospace";
+        ctx.fillText("Alt Order", endG.x + 10, endG.y - 6);
+        ctx.restore();
+      }
+
+      // Active chain trail
+      if (opts.activeTrail) {
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        opts.activeTrail.forEach((pt, i) => {
+          const sp = toS(pt);
+          if (i === 0) ctx.moveTo(sp.x, sp.y); else ctx.lineTo(sp.x, sp.y);
+        });
+        ctx.stroke();
+      }
+
+      // Helper to draw shape (point, segment, or polygon)
+      function drawPoly(pts, fill, stroke, dashed, glow) {
+        if (!pts || !pts.length) return;
+        ctx.save();
+        if (dashed) ctx.setLineDash([6, 4]);
+        if (glow) { ctx.shadowColor = stroke; ctx.shadowBlur = 14; }
+        const sPts = pts.map(toS);
+        if (sPts.length === 1) {
+          ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(sPts[0].x, sPts[0].y, 13 + (glow ? Math.sin(Anim.t * 4) * 2 : 0), 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        } else if (sPts.length === 2) {
+          ctx.strokeStyle = stroke; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(sPts[0].x, sPts[0].y); ctx.lineTo(sPts[1].x, sPts[1].y); ctx.stroke();
+        } else {
+          ctx.fillStyle = fill; ctx.strokeStyle = stroke; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          sPts.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        sPts.forEach((p, i) => {
+          ctx.fillStyle = stroke;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); ctx.fill();
+          if (pts[i].id) {
+            ctx.font = "700 11px monospace";
+            ctx.textAlign = "left";
+            ctx.fillText(`${pts[i].id}(${fmt(pts[i].x)},${fmt(pts[i].y)})`, p.x + 7, p.y - 6);
+          }
+        });
+        ctx.restore();
+      }
+
+      // Target silhouette (glowing emerald)
+      if (opts.target) drawPoly(opts.target, "rgba(16,185,129,0.16)", "#10b981", true, true);
+      // Original geometry (slate-blue)
+      drawPoly(opts.orig, "rgba(148,163,184,0.15)", "#94a3b8", false, false);
+
+      // Interpolated current geometry (luminous cyan)
+      const ease = Anim.morphActive ? (1 - Math.pow(1 - Anim.morph, 3)) : 1;
+      const interp = opts.cur.map((c, i) => ({
+        id: c.id,
+        x: opts.orig[i].x + (c.x - opts.orig[i].x) * ease,
+        y: opts.orig[i].y + (c.y - opts.orig[i].y) * ease
+      }));
+      // Dotted connector vectors
+      ctx.strokeStyle = "rgba(56,189,248,0.35)";
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([3, 4]);
+      for (let i = 0; i < opts.orig.length; i++) {
+        const a = toS(opts.orig[i]), b = toS(interp[i]);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      drawPoly(interp, "rgba(56,189,248,0.24)", "#38bdf8", false, true);
+
+      // Optional 2D vs 3D Blueprint Mini-Card overlay in Stage 2A
+      if (opts.show2d3d) {
+        ctx.fillStyle = "rgba(11,17,32,0.92)";
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(14, 14, 240, 86, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "800 11px monospace";
+        ctx.textAlign = "left";
+        ctx.fillText("2D vs 3D (2024 Exam Q1d)", 24, 32);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.font = "600 11px sans-serif";
+        ctx.fillText("2D: x,y axes · Length & Width · Flat", 24, 52);
+        ctx.fillText("3D: x,y,z axes · +Depth · Cube/Sphere", 24, 70);
+        ctx.fillStyle = "#34d399";
+        ctx.fillText("3D suits conceptual CAD front/side views", 24, 88);
+      }
+    }
+
+    function draw3DChamber(W, H, opts) {
+      drawAmbientGrid(W, H, false);
+      const ease = Anim.morphActive ? (1 - Math.pow(1 - Anim.morph, 3)) : 1;
+      const interp = opts.cur.map((c, i) => ({
+        id: c.id,
+        x: opts.orig[i].x + (c.x - opts.orig[i].x) * ease,
+        y: opts.orig[i].y + (c.y - opts.orig[i].y) * ease,
+        z: opts.orig[i].z + (c.z - opts.orig[i].z) * ease
+      }));
+
+      let maxAbs = 5.5;
+      opts.orig.concat(opts.cur, opts.target || []).forEach(v => {
+        maxAbs = Math.max(maxAbs, Math.abs(v.x), Math.abs(v.y), Math.abs(v.z));
+      });
+      const axisLen = maxAbs * 1.18;
+      const scale = Math.min(W, H) * 0.36 / axisLen;
+      const cx = W * 0.5, cy = H * 0.54;
+
+      const yaw = (Anim.camYaw + Math.sin(Anim.t * 0.7) * 2.2) * Math.PI / 180;
+      const pitch = Math.max(-65, Math.min(65, Anim.camPitch)) * Math.PI / 180;
+      const sy = Math.sin(yaw), cyw = Math.cos(yaw);
+      const sp = Math.sin(pitch), cp = Math.cos(pitch);
+
+      // Right-handed Z-up orthographic projection (X x Y = Z)
+      function proj(x, y, z) {
+        const u = -sy * x + cyw * y;
+        const v = -sp * cyw * x - sp * sy * y + cp * z;
+        return { x: cx + u * scale, y: cy - v * scale };
+      }
+
+      // Draw translucent reflection mirror plane if applicable
+      if (opts.mirrorPlane) {
+        const ps = axisLen * 0.85;
+        let corners = [];
+        if (opts.mirrorPlane === "xy") corners = [[-ps,-ps,0],[ps,-ps,0],[ps,ps,0],[-ps,ps,0]];
+        else if (opts.mirrorPlane === "xz") corners = [[-ps,0,-ps],[ps,0,-ps],[ps,0,ps],[-ps,0,ps]];
+        else corners = [[0,-ps,-ps],[0,ps,-ps],[0,ps,ps],[0,-ps,ps]];
+        ctx.fillStyle = "rgba(245,158,11,0.13)";
+        ctx.strokeStyle = "rgba(245,158,11,0.65)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        corners.forEach((c3, idx) => {
+          const p = proj(c3[0], c3[1], c3[2]);
+          if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        });
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+
+      // Draw 3D coordinate axes
+      const axes = [
+        { to: [axisLen,0,0], neg: [-axisLen*0.5,0,0], col: "#f59e0b", lbl: "+X" },
+        { to: [0,axisLen,0], neg: [0,-axisLen*0.5,0], col: "#10b981", lbl: "+Y" },
+        { to: [0,0,axisLen], neg: [0,0,-axisLen*0.75], col: "#38bdf8", lbl: "+Z" }
+      ];
+      axes.forEach(ax => {
+        const p0 = proj(ax.neg[0], ax.neg[1], ax.neg[2]);
+        const p1 = proj(ax.to[0], ax.to[1], ax.to[2]);
+        ctx.strokeStyle = ax.col;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+        ctx.fillStyle = ax.col;
+        ctx.font = "800 12px monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(ax.lbl, p1.x + 5, p1.y + 4);
+      });
+
+      function drawWire(verts, edges, faces, fill, stroke, dashed, glow, showLabels) {
+        const pts = verts.map(v => proj(v.x, v.y, v.z));
+        ctx.save();
+        if (dashed) ctx.setLineDash([6, 4]);
+        if (glow) { ctx.shadowColor = stroke; ctx.shadowBlur = 12; }
+        if (faces) {
+          ctx.fillStyle = fill;
+          faces.forEach(f => {
+            ctx.beginPath();
+            f.forEach((idx, i) => (i === 0 ? ctx.moveTo(pts[idx].x, pts[idx].y) : ctx.lineTo(pts[idx].x, pts[idx].y)));
+            ctx.closePath(); ctx.fill();
+          });
+        }
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 2.4;
+        edges.forEach(([a, b]) => {
+          ctx.beginPath(); ctx.moveTo(pts[a].x, pts[a].y); ctx.lineTo(pts[b].x, pts[b].y); ctx.stroke();
+        });
+        pts.forEach((p, i) => {
+          ctx.fillStyle = stroke;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+          if (showLabels && verts[i].id && i < 4) {
+            ctx.font = "700 10.5px monospace";
+            ctx.fillText(`${verts[i].id}(${fmt(verts[i].x)},${fmt(verts[i].y)},${fmt(verts[i].z)})`, p.x + 6, p.y - 5);
+          }
+        });
+        ctx.restore();
+      }
+
+      // Dashed correspondence rays
+      ctx.strokeStyle = "rgba(148,163,184,0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+      for (let i = 0; i < Math.min(4, opts.orig.length); i++) {
+        const a = proj(opts.orig[i].x, opts.orig[i].y, opts.orig[i].z);
+        const b = proj(interp[i].x, interp[i].y, interp[i].z);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      if (opts.target) drawWire(opts.target, opts.edges, opts.faces, "rgba(16,185,129,0.16)", "#10b981", true, true, false);
+      drawWire(opts.orig, opts.edges, opts.faces, "rgba(148,163,184,0.14)", "#94a3b8", false, false, true);
+      drawWire(interp, opts.edges, opts.faces, "rgba(56,189,248,0.22)", "#38bdf8", false, true, true);
+
+      // Orbit HUD compass readout
+      ctx.fillStyle = "rgba(15,23,42,0.8)";
+      ctx.strokeStyle = "#334155";
+      ctx.beginPath(); ctx.roundRect(12, 12, 168, 28, 7); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "700 11px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`3D Orbit: ${Math.round(Anim.camYaw)}° / ${Math.round(Anim.camPitch)}°`, 20, 30);
+    }
+
+    function drawCanvas() {
+      resizeCanvas();
+      const W = canvasLogicalW, H = canvasLogicalH;
+      const st = currentStage();
+
+      if (st.kind === "rgb") {
+        drawRGBStage(W, H, S.rgb.r * 255, S.rgb.g * 255, S.rgb.b * 255, st.target, st.targetName);
+      } else if (st.kind === "cmyk") {
+        drawCMYKStage(W, H, S.cmyk.c, S.cmyk.m, S.cmyk.y, S.cmyk.k, st.target, st.targetName);
+      } else if (st.kind === "format") {
+        drawFormatStage(W, H);
+      } else if (st.kind === "2d-trans") {
+        const orig = [{ id: "P", x: 2, y: 4 }];
+        const cur = orig.map(v => mat3Apply(mat3Trans(S.m2d.tx, S.m2d.ty), v));
+        draw2DPlane(W, H, { orig, cur, target: [{ id: "Q", x: 6, y: 6 }], range: 9, show2d3d: S.m2d.show3dCard });
+      } else if (st.kind === "2d-scale") {
+        const cur = SQUARE_2D.map(v => mat3Apply(mat3Scale(S.m2d.sx, S.m2d.sy), v));
+        const tgt = SQUARE_2D.map(v => mat3Apply(mat3Scale(3, 4), v));
+        draw2DPlane(W, H, { orig: SQUARE_2D, cur, target: tgt, range: 18, originX: W * 0.25, originY: H * 0.85 });
+      } else if (st.kind === "2d-rot") {
+        const orig = [{ id: "O", x: 0, y: 0 }, { id: "E", x: 5, y: 5 }];
+        const cur = orig.map(v => mat3Apply(mat3Rot(S.m2d.deg), v));
+        const tgt = orig.map(v => mat3Apply(mat3Rot(30), v));
+        draw2DPlane(W, H, { orig, cur, target: tgt, range: 9 });
+      } else if (st.kind === "2d-ref") {
+        const cur = SHIP_2D_REF.map(v => mat3Apply(mat3Ref(S.m2d.refAxis), v));
+        const want = REF2D_SEQ[S.m2d.refSubIdx];
+        const tgt = SHIP_2D_REF.map(v => mat3Apply(mat3Ref(want), v));
+        draw2DPlane(W, H, { orig: SHIP_2D_REF, cur, target: tgt, range: 7, mirrorAxis: S.m2d.refAxis });
+      } else if (st.kind === "chain-2") {
+        const hull = [{ id: "P", x: 2, y: 1 }, { id: "", x: 1.4, y: 0.4 }, { id: "", x: 2.6, y: 0.6 }];
+        const res = evalChain(S.chain2, { x: 2, y: 1 }, false);
+        const alt = evalChain([S.chain2[1], S.chain2[0]], { x: 2, y: 1 }, false);
+        const cur = hull.map(v => mat3Apply(res.M, v));
+        const tgtM = mat3Mul(mat3Trans(3, 0), mat3Rot(90));
+        const tgt = hull.map(v => mat3Apply(tgtM, v));
+        draw2DPlane(W, H, {
+          orig: hull, cur, target: tgt, range: 7,
+          activeTrail: res.trail,
+          ghostTrail: S.showGhost ? alt.trail : null,
+          hazards: [{ x: -1, y: 5 }]
+        });
+      } else if (st.kind === "chain-3") {
+        const hull = [{ id: "P", x: 1, y: 1 }, { id: "", x: 0.6, y: 0.5 }, { id: "", x: 1.4, y: 0.5 }];
+        const res = evalChain(S.chain3, { x: 1, y: 1 }, true);
+        const alt = evalChain(["S", "RefX", "T"], { x: 1, y: 1 }, true);
+        const cur = hull.map(v => mat3Apply(res.M, v));
+        const tgt = hull.map(v => mat3Apply(alt.M, v));
+        draw2DPlane(W, H, {
+          orig: hull, cur, target: tgt, range: 7,
+          activeTrail: res.trail,
+          ghostTrail: S.showGhost ? alt.trail : null,
+          hazards: [{ x: 2, y: -5 }]
+        });
+      } else if (st.kind === "3d-ref") {
+        const cur = EXAM_Q2B_VERTS.map(v => mat4Apply(mat4Ref(S.m3d.refPlane), v));
+        const tgt = EXAM_Q2B_VERTS.map(v => mat4Apply(mat4Ref("xy"), v));
+        draw3DChamber(W, H, { orig: EXAM_Q2B_VERTS, cur, target: tgt, edges: [[0,1],[1,2],[2,0]], faces: [[0,1,2]], mirrorPlane: S.m3d.refPlane });
+      } else if (st.kind === "3d-scale") {
+        const cur = EXAM_Q2C_VERTS.map(v => mat4Apply(mat4Scale(S.m3d.sx, S.m3d.sy, S.m3d.sz), v));
+        const tgt = EXAM_Q2C_VERTS.map(v => mat4Apply(mat4Scale(3, 4, 4), v));
+        draw3DChamber(W, H, { orig: EXAM_Q2C_VERTS, cur, target: tgt, edges: [[0,1],[1,2],[2,3],[3,0],[0,2],[1,3]], faces: [[0,1,2],[0,2,3]] });
+      } else if (st.kind === "3d-rot") {
+        const cur = BEACON_3D_VERTS.map(v => mat4Apply(mat4Rot(S.m3d.rotAxis, S.m3d.rotDeg), v));
+        const tgt = BEACON_3D_VERTS.map(v => mat4Apply(mat4Rot("y", 90), v));
+        draw3DChamber(W, H, { orig: BEACON_3D_VERTS, cur, target: tgt, edges: [[0,1],[1,2],[2,0],[1,3],[3,0]], faces: [[0,1,2]] });
+      } else if (st.kind === "3d-trans") {
+        const cur = SAT_3D_VERTS.map(v => mat4Apply(mat4Trans(S.m3d.tx, S.m3d.ty, S.m3d.tz), v));
+        const tgt = SAT_3D_VERTS.map(v => mat4Apply(mat4Trans(2, 3, 4), v));
+        const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+        draw3DChamber(W, H, { orig: SAT_3D_VERTS, cur, target: tgt, edges, faces: [[4,5,6,7]] });
+      } else {
+        // Sandbox canvas
+        const sb = S.sb;
+        if (sb.tab === "color") {
+          if (sb.colorModel === "rgb") drawRGBStage(W, H, sb.r, sb.g, sb.b, null, "");
+          else drawCMYKStage(W, H, sb.c / 100, sb.m / 100, sb.y / 100, sb.k / 100, null, "");
+        } else if (sb.tab === "2d") {
+          const M = sb.mode2d === "translate" ? mat3Trans(sb.tx, sb.ty)
+            : sb.mode2d === "scale" ? mat3Scale(sb.sx, sb.sy)
+            : sb.mode2d === "rotate" ? mat3Rot(sb.deg)
+            : mat3Ref(sb.mode2d.slice(4));
+          draw2DPlane(W, H, {
+            orig: SQUARE_2D, cur: SQUARE_2D.map(v => mat3Apply(M, v)), range: 16,
+            mirrorAxis: sb.mode2d.startsWith("ref_") ? sb.mode2d.slice(4) : null
+          });
+        } else {
+          const M = getSandbox3DMatrix();
+          const p3 = getSandbox3DVerts();
+          draw3DChamber(W, H, {
+            orig: p3.verts, cur: p3.verts.map(v => mat4Apply(M, v)),
+            edges: p3.edges, faces: p3.faces,
+            mirrorPlane: sb.mode3d.startsWith("ref_") ? sb.mode3d.slice(4) : null
+          });
+        }
+      }
+
+      // Scan wave overlay (pulse-scan action)
+      if (Anim.scanWave > 0.01) {
+        const y = (1 - Anim.scanWave) * H;
+        const grad = ctx.createLinearGradient(0, y - 24, 0, y + 6);
+        grad.addColorStop(0, "rgba(56,189,248,0)");
+        grad.addColorStop(1, `rgba(56,189,248,${0.45 * Anim.scanWave})`);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, y - 24, W, 30);
+      }
+
+      // Hit / Miss border flash
+      if (Anim.flashOk > 0.01) {
+        ctx.strokeStyle = `rgba(16,185,129,${Anim.flashOk * 0.85})`;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, W - 8, H - 8);
+      }
+      if (Anim.flashErr > 0.01) {
+        ctx.strokeStyle = `rgba(244,63,94,${Anim.flashErr * 0.85})`;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, W - 8, H - 8);
+      }
+    }
+
+    /* =====================================================================
+       10. DIRECT CANVAS POINTER / TOUCH INTERACTION
+    ===================================================================== */
+    canvas.addEventListener("pointerdown", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const W = rect.width, H = rect.height;
+      const st = currentStage();
+
+      if (st.kind === "rgb" && y < 60) {
+        if (x < W * 0.31) stepAction("rgb-r");
+        else if (x < W * 0.53) stepAction("rgb-g");
+        else if (x < W * 0.74) stepAction("rgb-b");
+        return;
+      }
+      if (st.kind === "cmyk" && y < 60) {
+        if (x < W * 0.25) stepAction("cmyk-c");
+        else if (x < W * 0.41) stepAction("cmyk-m");
+        else if (x < W * 0.57) stepAction("cmyk-y");
+        else if (x < W * 0.73) stepAction("cmyk-k");
+        return;
+      }
+      if (st.kind === "format") {
+        const gridSize = Math.min(W * 0.44, H * 0.72);
+        const gx = W * 0.08, gy = (H - gridSize) * 0.5;
+        const cell = gridSize / 8;
+        const cx = Math.floor((x - gx) / cell);
+        const cy = Math.floor((y - gy) / cell);
+        if (cx >= 0 && cx < 8 && cy >= 0 && cy < 8) {
+          S.inspectedPx = { x: cx, y: cy };
+          AudioSynth.click();
+          syncUI();
+          return;
+        }
+      }
+      Anim.dragging = true;
+      Anim.lastX = e.clientX;
+      Anim.lastY = e.clientY;
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!Anim.dragging) return;
+      const dx = e.clientX - Anim.lastX;
+      const dy = e.clientY - Anim.lastY;
+      Anim.lastX = e.clientX;
+      Anim.lastY = e.clientY;
+      const st = currentStage();
+      if (st.mission === "m4" || (st.kind === "sandbox" && S.sb.tab === "3d")) {
+        Anim.camYaw = (Anim.camYaw + dx * 0.65) % 360;
+        Anim.camPitch = Math.max(-55, Math.min(60, Anim.camPitch + dy * 0.45));
+      }
+    });
+
+    canvas.addEventListener("pointerup", () => { Anim.dragging = false; });
+    canvas.addEventListener("pointercancel", () => { Anim.dragging = false; });
+
+    /* =====================================================================
+       11. HEADER CONTROLS, KEYBOARD SHORTCUTS & RECAP MODAL
+    ===================================================================== */
+    document.querySelectorAll("[data-mission]").forEach(btn => {
+      btn.onclick = () => {
+        const m = btn.getAttribute("data-mission");
+        AudioSynth.click();
+        if (m === "sandbox") {
+          S.mode = "sandbox";
+        } else {
+          S.mode = "campaign";
+          if (S.status !== "playing") {
+            S.status = "playing";
+            S.mistakes = 0;
+          }
+          const idx = CAMPAIGN_STAGES.findIndex(x => x.mission === m);
+          if (idx >= 0) {
+            S.stageIdx = idx;
+            resetStageDefaults(CAMPAIGN_STAGES[idx].id);
+          }
+        }
+        syncUI();
+      };
+    });
+
+    el("btnLocale").onclick = () => {
+      lang = lang === "zh-CN" ? "en" : "zh-CN";
+      AudioSynth.click();
+      syncUI();
+    };
+
+    el("btnMute").onclick = () => {
+      AudioSynth.muted = !AudioSynth.muted;
+      AudioSynth.unlocked = true;
+      if (!AudioSynth.muted) AudioSynth.click();
+      syncUI();
+    };
+
+    el("btnResetTop").onclick = () => {
+      window.__GA__.reset(S.seed);
+    };
+
+    const openRecap = () => { el("recapModal").classList.add("open"); AudioSynth.click(); };
+    const closeRecap = () => { el("recapModal").classList.remove("open"); };
+    el("btnRecap").onclick = openRecap;
+    el("btnRibbonRecap").onclick = openRecap;
+    el("btnCloseRecap").onclick = closeRecap;
+    el("recapModal").onclick = (e) => { if (e.target === el("recapModal")) closeRecap(); };
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && !el("recapModal").classList.contains("open")) {
+        e.preventDefault();
+        stepAction("pulse-scan");
+      } else if (e.code === "Escape") {
+        closeRecap();
+      }
+    });
+
+    /* =====================================================================
+       12. ANIMATION LOOP (CONTINUOUS LIVE SCENE MOTION)
+    ===================================================================== */
+    let lastTs = performance.now();
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      Anim.t += dt;
+      if (Anim.morphActive) {
+        Anim.morphTimer += dt;
+        Anim.morph = Math.min(1, Anim.morphTimer / 0.45);
+        if (Anim.morph >= 1) Anim.morphActive = false;
+      }
+      if (Anim.scanWave > 0) Anim.scanWave = Math.max(0, Anim.scanWave - dt * 1.4);
+      if (Anim.flashOk > 0) Anim.flashOk = Math.max(0, Anim.flashOk - dt * 1.8);
+      if (Anim.flashErr > 0) Anim.flashErr = Math.max(0, Anim.flashErr - dt * 1.8);
+      drawCanvas();
+      requestAnimationFrame(loop);
+    }
+
+    /* =====================================================================
+       13. GAME-ANYTHING V1 API EXPOSURE
+    ===================================================================== */
+    window.__GA__ = {
+      version: 1,
+      reset(seed) {
+        S = createInitialState(seed);
+        resetStageDefaults(CAMPAIGN_STAGES[0].id);
+        syncUI();
+        return this.state();
+      },
+      state() {
+        return JSON.parse(JSON.stringify({
+          seed: S.seed,
+          mode: S.mode,
+          stageId: currentStage().id,
+          stageIdx: S.stageIdx,
+          totalStages: CAMPAIGN_STAGES.length,
+          status: S.status,
+          score: S.score,
+          mistakes: S.mistakes,
+          maxMistakes: S.maxMistakes,
+          tick: S.tick,
+          progress: computeProgress(),
+          rgb: S.rgb,
+          cmyk: S.cmyk,
+          formatStep: S.formatStep,
+          m2d: S.m2d,
+          chain2: S.chain2,
+          chain3: S.chain3,
+          m3d: S.m3d,
+          completedStages: S.completedStages,
+          lastEvent: S.lastEvent
+        }));
+      },
+      status() { return S.status; },
+      legalActions() { return getLegalActions(); },
+      step(action) { stepAction(action); return this.state(); },
+      progress() { return computeProgress(); },
+      snapshot() { return JSON.parse(JSON.stringify({ S, lang })); },
+      restore(snap) {
+        if (!snap || !snap.S) return;
+        S = JSON.parse(JSON.stringify(snap.S));
+        if (snap.lang) lang = snap.lang;
+        syncUI();
+      },
+      actionTags(action) { return computeActionTags(action); },
+      phase() { return currentStage().id; }
+    };
+
+    // Boot synchronously, paint first frame, then signal ready!
+    S = createInitialState(INIT_SEED);
+    resetStageDefaults(CAMPAIGN_STAGES[0].id);
+    syncUI();
+    window.__GA_READY__ = true;
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>

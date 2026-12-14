@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "mode": "opt-in",
+  "mute": "#btn-mute",
+  "loudness": false,
+  "scenes": [
+    {
+      "seed": 1,
+      "steps": [
+        {
+          "event": "start",
+          "selector": "[data-ga-action='route-interactive']",
+          "impact": "#boss-hp-fill",
+          "waitMs": 200
+        },
+        {
+          "event": "enable",
+          "selector": "#btn-mute",
+          "impact": "#btn-mute",
+          "waitMs": 150
+        },
+        {
+          "event": "success",
+          "selector": "[data-ga-action='route-passive']",
+          "impact": "#score-all5",
+          "waitMs": 200
+        },
+        {
+          "event": "win",
+          "selector": "[data-ga-action='route-interactive']",
+          "impact": "#score-exam60",
+          "waitMs": 250
+        },
+        {
+          "event": "retry",
+          "selector": "[data-ga-ui='reset']",
+          "impact": "#score-all5",
+          "waitMs": 150
+        }
+      ]
+    }
+  ]
+}

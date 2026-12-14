@@ -1,0 +1,1228 @@
+{
+  "version": 1,
+  "game": "l4-clip-commander",
+  "gameVersion": "1.0.0",
+  "at": "2026-12-14T08:57:47.725Z",
+  "scope": "subset",
+  "status": "PASS",
+  "suites": {
+    "launch": {
+      "status": "PASS",
+      "summary": "loads, API complete, no errors",
+      "details": {
+        "url": "http://127.0.0.1:54729/game/index.html?seed=1",
+        "errors": [],
+        "api": {
+          "missing": [],
+          "json": true,
+          "status": "playing",
+          "n": 3,
+          "idle": 1,
+          "noId": 0
+        }
+      }
+    },
+    "render": {
+      "status": "PASS",
+      "summary": "drawn and alive on supported platforms",
+      "details": {
+        "platform": "desktop",
+        "width": 1280,
+        "height": 800,
+        "start": {
+          "variance": 252.95255931583654,
+          "colors": 87,
+          "hash": "7b1442aa"
+        },
+        "later": {
+          "variance": 254.1419794142265,
+          "colors": 86,
+          "hash": "d3e8906c"
+        },
+        "profiles": {
+          "desktop": {
+            "status": "PASS",
+            "summary": "drawn (87 colours) and alive",
+            "details": {
+              "platform": "desktop",
+              "width": 1280,
+              "height": 800,
+              "start": {
+                "variance": 252.95255931583654,
+                "colors": 87,
+                "hash": "7b1442aa"
+              },
+              "later": {
+                "variance": 254.1419794142265,
+                "colors": 86,
+                "hash": "d3e8906c"
+              }
+            }
+          },
+          "phone": {
+            "status": "PASS",
+            "summary": "drawn (357 colours) and alive",
+            "details": {
+              "platform": "phone",
+              "width": 390,
+              "height": 844,
+              "start": {
+                "variance": 908.953504087553,
+                "colors": 357,
+                "hash": "e3c56149"
+              },
+              "later": {
+                "variance": 908.9730225345213,
+                "colors": 359,
+                "hash": "12a0796f"
+              }
+            }
+          }
+        }
+      }
+    },
+    "input": {
+      "status": "PASS",
+      "summary": "live touch changed state on phone",
+      "details": {
+        "desktop": {
+          "status": "PASS",
+          "summary": "pointer on \"m1-accept\", state changed; all 3 actions clickable",
+          "details": {
+            "ids": [
+              "m1-accept",
+              "m1-reject",
+              "radar-sweep"
+            ],
+            "missing": [],
+            "target": "m1-accept",
+            "cold": {
+              "profile": "desktop",
+              "viewport": {
+                "width": 1280,
+                "height": 800
+              },
+              "method": "pointer",
+              "seed": 1,
+              "url": "http://127.0.0.1:54729/game/index.html?seed=1&lang=zh-CN",
+              "primary": false,
+              "locale": "zh-CN",
+              "opening": {
+                "state": {
+                  "seed": 1,
+                  "status": "playing",
+                  "mode": "campaign",
+                  "mission": "m1",
+                  "waveIndex": 0,
+                  "clearedWaves": [],
+                  "score": 0,
+                  "shields": 100,
+                  "turn": 0,
+                  "lastFeedback": {
+                    "tone": "info",
+                    "zh": "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。",
+                    "en": "Radar online! Check if beacon A=(45, 55) satisfies all 4 Point Clipping inequalities."
+                  },
+                  "sbTool": "line",
+                  "sbPresetIdx": 0,
+                  "sbWin": {
+                    "xmin": 20,
+                    "xmax": 80,
+                    "ymin": 20,
+                    "ymax": 80
+                  },
+                  "sbPoint": {
+                    "x": 48,
+                    "y": 56
+                  },
+                  "sbP1": {
+                    "x": 10,
+                    "y": 30
+                  },
+                  "sbP2": {
+                    "x": 40,
+                    "y": 90
+                  },
+                  "sbPoly": [
+                    {
+                      "x": 10,
+                      "y": 72,
+                      "name": "A"
+                    },
+                    {
+                      "x": 60,
+                      "y": 72,
+                      "name": "B"
+                    },
+                    {
+                      "x": 60,
+                      "y": 59,
+                      "name": "C"
+                    },
+                    {
+                      "x": 10,
+                      "y": 54,
+                      "name": "D"
+                    },
+                    {
+                      "x": 60,
+                      "y": 44,
+                      "name": "E"
+                    },
+                    {
+                      "x": 60,
+                      "y": 28,
+                      "name": "F"
+                    },
+                    {
+                      "x": 10,
+                      "y": 33,
+                      "name": "G"
+                    }
+                  ],
+                  "sbText": "STRING",
+                  "sbTxtX": 37,
+                  "sbTxtY": 44,
+                  "sbTxtMode": "individual",
+                  "sbShowWA": true,
+                  "win": {
+                    "xmin": 20,
+                    "xmax": 80,
+                    "ymin": 20,
+                    "ymax": 80
+                  },
+                  "m1Point": {
+                    "x": 45,
+                    "y": 55
+                  },
+                  "csP1": {
+                    "x": 10,
+                    "y": 30
+                  },
+                  "csP2": {
+                    "x": 40,
+                    "y": 90
+                  },
+                  "csCode1": 0,
+                  "csCode2": 0,
+                  "csLastSlice": null,
+                  "lbT1": 0,
+                  "lbT2": 1,
+                  "lbApplied": [],
+                  "mpSeg": {
+                    "x1": 10,
+                    "y1": 50,
+                    "x2": 50,
+                    "y2": 50
+                  },
+                  "mpMidpoints": [],
+                  "mpKept": [],
+                  "mpSteps": 0,
+                  "shPoly": [],
+                  "shEdgeIdx": 0,
+                  "shOutput": [],
+                  "shStageIdx": 0,
+                  "waStage": 0,
+                  "waShowSH": true,
+                  "txtStr": "STRING",
+                  "txtX": 42,
+                  "txtY": 44,
+                  "txtMode": "string"
+                },
+                "status": "playing",
+                "flow": null,
+                "feedback": [
+                  "信标 A=(45, 55) 进入窗口 [20,80]×[20,80]。核对 4 项点裁剪不等式并执行保留或裁剪！",
+                  "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。"
+                ]
+              },
+              "frames": {
+                "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l4-clip-commander\\qa\\subsets\\launch-render-input\\shots\\input-desktop-opening.png",
+                "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l4-clip-commander\\qa\\subsets\\launch-render-input\\shots\\input-desktop-first-move.png"
+              },
+              "mode": "direct",
+              "move": {
+                "action": "m1-accept",
+                "before": {
+                  "state": {
+                    "seed": 1,
+                    "status": "playing",
+                    "mode": "campaign",
+                    "mission": "m1",
+                    "waveIndex": 0,
+                    "clearedWaves": [],
+                    "score": 0,
+                    "shields": 100,
+                    "turn": 0,
+                    "lastFeedback": {
+                      "tone": "info",
+                      "zh": "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。",
+                      "en": "Radar online! Check if beacon A=(45, 55) satisfies all 4 Point Clipping inequalities."
+                    },
+                    "sbTool": "line",
+                    "sbPresetIdx": 0,
+                    "sbWin": {
+                      "xmin": 20,
+                      "xmax": 80,
+                      "ymin": 20,
+                      "ymax": 80
+                    },
+                    "sbPoint": {
+                      "x": 48,
+                      "y": 56
+                    },
+                    "sbP1": {
+                      "x": 10,
+                      "y": 30
+                    },
+                    "sbP2": {
+                      "x": 40,
+                      "y": 90
+                    },
+                    "sbPoly": [
+                      {
+                        "x": 10,
+                        "y": 72,
+                        "name": "A"
+                      },
+                      {
+                        "x": 60,
+                        "y": 72,
+                        "name": "B"
+                      },
+                      {
+                        "x": 60,
+                        "y": 59,
+                        "name": "C"
+                      },
+                      {
+                        "x": 10,
+                        "y": 54,
+                        "name": "D"
+                      },
+                      {
+                        "x": 60,
+                        "y": 44,
+                        "name": "E"
+                      },
+                      {
+                        "x": 60,
+                        "y": 28,
+                        "name": "F"
+                      },
+                      {
+                        "x": 10,
+                        "y": 33,
+                        "name": "G"
+                      }
+                    ],
+                    "sbText": "STRING",
+                    "sbTxtX": 37,
+                    "sbTxtY": 44,
+                    "sbTxtMode": "individual",
+                    "sbShowWA": true,
+                    "win": {
+                      "xmin": 20,
+                      "xmax": 80,
+                      "ymin": 20,
+                      "ymax": 80
+                    },
+                    "m1Point": {
+                      "x": 45,
+                      "y": 55
+                    },
+                    "csP1": {
+                      "x": 10,
+                      "y": 30
+                    },
+                    "csP2": {
+                      "x": 40,
+                      "y": 90
+                    },
+                    "csCode1": 0,
+                    "csCode2": 0,
+                    "csLastSlice": null,
+                    "lbT1": 0,
+                    "lbT2": 1,
+                    "lbApplied": [],
+                    "mpSeg": {
+                      "x1": 10,
+                      "y1": 50,
+                      "x2": 50,
+                      "y2": 50
+                    },
+                    "mpMidpoints": [],
+                    "mpKept": [],
+                    "mpSteps": 0,
+                    "shPoly": [],
+                    "shEdgeIdx": 0,
+                    "shOutput": [],
+                    "shStageIdx": 0,
+                    "waStage": 0,
+                    "waShowSH": true,
+                    "txtStr": "STRING",
+                    "txtX": 42,
+                    "txtY": 44,
+                    "txtMode": "string"
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "信标 A=(45, 55) 进入窗口 [20,80]×[20,80]。核对 4 项点裁剪不等式并执行保留或裁剪！",
+                    "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。"
+                  ]
+                },
+                "after": {
+                  "state": {
+                    "seed": 1,
+                    "status": "playing",
+                    "mode": "campaign",
+                    "mission": "m1",
+                    "waveIndex": 1,
+                    "clearedWaves": [
+                      "m1-w1"
+                    ],
+                    "score": 100,
+                    "shields": 100,
+                    "turn": 1,
+                    "lastFeedback": {
+                      "tone": "ok",
+                      "zh": "精确保留 A=(45, 55)！4 项点裁剪不等式全部满足 (+100)。",
+                      "en": "Accepted A=(45, 55)! All 4 Point Clipping inequalities satisfied (+100)."
+                    },
+                    "sbTool": "line",
+                    "sbPresetIdx": 0,
+                    "sbWin": {
+                      "xmin": 20,
+                      "xmax": 80,
+                      "ymin": 20,
+                      "ymax": 80
+                    },
+                    "sbPoint": {
+                      "x": 48,
+                      "y": 56
+                    },
+                    "sbP1": {
+                      "x": 10,
+                      "y": 30
+                    },
+                    "sbP2": {
+                      "x": 40,
+                      "y": 90
+                    },
+                    "sbPoly": [
+                      {
+                        "x": 10,
+                        "y": 72,
+                        "name": "A"
+                      },
+                      {
+                        "x": 60,
+                        "y": 72,
+                        "name": "B"
+                      },
+                      {
+                        "x": 60,
+                        "y": 59,
+                        "name": "C"
+                      },
+                      {
+                        "x": 10,
+                        "y": 54,
+                        "name": "D"
+                      },
+                      {
+                        "x": 60,
+                        "y": 44,
+                        "name": "E"
+                      },
+                      {
+                        "x": 60,
+                        "y": 28,
+                        "name": "F"
+                      },
+                      {
+                        "x": 10,
+                        "y": 33,
+                        "name": "G"
+                      }
+                    ],
+                    "sbText": "STRING",
+                    "sbTxtX": 37,
+                    "sbTxtY": 44,
+                    "sbTxtMode": "individual",
+                    "sbShowWA": true,
+                    "win": {
+                      "xmin": 20,
+                      "xmax": 80,
+                      "ymin": 20,
+                      "ymax": 80
+                    },
+                    "m1Point": {
+                      "x": 86,
+                      "y": 52
+                    },
+                    "csP1": {
+                      "x": 10,
+                      "y": 30
+                    },
+                    "csP2": {
+                      "x": 40,
+                      "y": 90
+                    },
+                    "csCode1": 0,
+                    "csCode2": 0,
+                    "csLastSlice": null,
+                    "lbT1": 0,
+                    "lbT2": 1,
+                    "lbApplied": [],
+                    "mpSeg": {
+                      "x1": 10,
+                      "y1": 50,
+                      "x2": 50,
+                      "y2": 50
+                    },
+                    "mpMidpoints": [],
+                    "mpKept": [],
+                    "mpSteps": 0,
+                    "shPoly": [],
+                    "shEdgeIdx": 0,
+                    "shOutput": [],
+                    "shStageIdx": 0,
+                    "waStage": 0,
+                    "waShowSH": true,
+                    "txtStr": "STRING",
+                    "txtX": 42,
+                    "txtY": 44,
+                    "txtMode": "string"
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "信标 A=(86, 52) 突破右边界 xwmax=80！只要任意一项不等式不满足，立即裁剪移除！",
+                    "精确保留 A=(45, 55)！4 项点裁剪不等式全部满足 (+100)。"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "profiles": {
+          "phone": {
+            "status": "PASS",
+            "summary": "touch on \"m1-accept\", state changed; all 3 actions clickable",
+            "details": {
+              "ids": [
+                "m1-accept",
+                "m1-reject",
+                "radar-sweep"
+              ],
+              "missing": [],
+              "target": "m1-accept",
+              "cold": {
+                "profile": "phone",
+                "viewport": {
+                  "width": 390,
+                  "height": 844,
+                  "dpr": 3
+                },
+                "method": "touch",
+                "seed": 1,
+                "url": "http://127.0.0.1:54729/game/index.html?seed=1&lang=zh-CN",
+                "primary": true,
+                "locale": "zh-CN",
+                "opening": {
+                  "state": {
+                    "seed": 1,
+                    "status": "playing",
+                    "mode": "campaign",
+                    "mission": "m1",
+                    "waveIndex": 0,
+                    "clearedWaves": [],
+                    "score": 0,
+                    "shields": 100,
+                    "turn": 0,
+                    "lastFeedback": {
+                      "tone": "info",
+                      "zh": "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。",
+                      "en": "Radar online! Check if beacon A=(45, 55) satisfies all 4 Point Clipping inequalities."
+                    },
+                    "sbTool": "line",
+                    "sbPresetIdx": 0,
+                    "sbWin": {
+                      "xmin": 20,
+                      "xmax": 80,
+                      "ymin": 20,
+                      "ymax": 80
+                    },
+                    "sbPoint": {
+                      "x": 48,
+                      "y": 56
+                    },
+                    "sbP1": {
+                      "x": 10,
+                      "y": 30
+                    },
+                    "sbP2": {
+                      "x": 40,
+                      "y": 90
+                    },
+                    "sbPoly": [
+                      {
+                        "x": 10,
+                        "y": 72,
+                        "name": "A"
+                      },
+                      {
+                        "x": 60,
+                        "y": 72,
+                        "name": "B"
+                      },
+                      {
+                        "x": 60,
+                        "y": 59,
+                        "name": "C"
+                      },
+                      {
+                        "x": 10,
+                        "y": 54,
+                        "name": "D"
+                      },
+                      {
+                        "x": 60,
+                        "y": 44,
+                        "name": "E"
+                      },
+                      {
+                        "x": 60,
+                        "y": 28,
+                        "name": "F"
+                      },
+                      {
+                        "x": 10,
+                        "y": 33,
+                        "name": "G"
+                      }
+                    ],
+                    "sbText": "STRING",
+                    "sbTxtX": 37,
+                    "sbTxtY": 44,
+                    "sbTxtMode": "individual",
+                    "sbShowWA": true,
+                    "win": {
+                      "xmin": 20,
+                      "xmax": 80,
+                      "ymin": 20,
+                      "ymax": 80
+                    },
+                    "m1Point": {
+                      "x": 45,
+                      "y": 55
+                    },
+                    "csP1": {
+                      "x": 10,
+                      "y": 30
+                    },
+                    "csP2": {
+                      "x": 40,
+                      "y": 90
+                    },
+                    "csCode1": 0,
+                    "csCode2": 0,
+                    "csLastSlice": null,
+                    "lbT1": 0,
+                    "lbT2": 1,
+                    "lbApplied": [],
+                    "mpSeg": {
+                      "x1": 10,
+                      "y1": 50,
+                      "x2": 50,
+                      "y2": 50
+                    },
+                    "mpMidpoints": [],
+                    "mpKept": [],
+                    "mpSteps": 0,
+                    "shPoly": [],
+                    "shEdgeIdx": 0,
+                    "shOutput": [],
+                    "shStageIdx": 0,
+                    "waStage": 0,
+                    "waShowSH": true,
+                    "txtStr": "STRING",
+                    "txtX": 42,
+                    "txtY": 44,
+                    "txtMode": "string"
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "信标 A=(45, 55) 进入窗口 [20,80]×[20,80]。核对 4 项点裁剪不等式并执行保留或裁剪！",
+                    "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。"
+                  ]
+                },
+                "frames": {
+                  "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l4-clip-commander\\qa\\subsets\\launch-render-input\\shots\\input-phone-opening.png",
+                  "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l4-clip-commander\\qa\\subsets\\launch-render-input\\shots\\input-phone-first-move.png",
+                  "result": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l4-clip-commander\\qa\\subsets\\launch-render-input\\shots\\input-phone-result.png",
+                  "retry": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l4-clip-commander\\qa\\subsets\\launch-render-input\\shots\\input-phone-retry.png"
+                },
+                "mode": "direct",
+                "move": {
+                  "action": "m1-accept",
+                  "before": {
+                    "state": {
+                      "seed": 1,
+                      "status": "playing",
+                      "mode": "campaign",
+                      "mission": "m1",
+                      "waveIndex": 0,
+                      "clearedWaves": [],
+                      "score": 0,
+                      "shields": 100,
+                      "turn": 0,
+                      "lastFeedback": {
+                        "tone": "info",
+                        "zh": "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。",
+                        "en": "Radar online! Check if beacon A=(45, 55) satisfies all 4 Point Clipping inequalities."
+                      },
+                      "sbTool": "line",
+                      "sbPresetIdx": 0,
+                      "sbWin": {
+                        "xmin": 20,
+                        "xmax": 80,
+                        "ymin": 20,
+                        "ymax": 80
+                      },
+                      "sbPoint": {
+                        "x": 48,
+                        "y": 56
+                      },
+                      "sbP1": {
+                        "x": 10,
+                        "y": 30
+                      },
+                      "sbP2": {
+                        "x": 40,
+                        "y": 90
+                      },
+                      "sbPoly": [
+                        {
+                          "x": 10,
+                          "y": 72,
+                          "name": "A"
+                        },
+                        {
+                          "x": 60,
+                          "y": 72,
+                          "name": "B"
+                        },
+                        {
+                          "x": 60,
+                          "y": 59,
+                          "name": "C"
+                        },
+                        {
+                          "x": 10,
+                          "y": 54,
+                          "name": "D"
+                        },
+                        {
+                          "x": 60,
+                          "y": 44,
+                          "name": "E"
+                        },
+                        {
+                          "x": 60,
+                          "y": 28,
+                          "name": "F"
+                        },
+                        {
+                          "x": 10,
+                          "y": 33,
+                          "name": "G"
+                        }
+                      ],
+                      "sbText": "STRING",
+                      "sbTxtX": 37,
+                      "sbTxtY": 44,
+                      "sbTxtMode": "individual",
+                      "sbShowWA": true,
+                      "win": {
+                        "xmin": 20,
+                        "xmax": 80,
+                        "ymin": 20,
+                        "ymax": 80
+                      },
+                      "m1Point": {
+                        "x": 45,
+                        "y": 55
+                      },
+                      "csP1": {
+                        "x": 10,
+                        "y": 30
+                      },
+                      "csP2": {
+                        "x": 40,
+                        "y": 90
+                      },
+                      "csCode1": 0,
+                      "csCode2": 0,
+                      "csLastSlice": null,
+                      "lbT1": 0,
+                      "lbT2": 1,
+                      "lbApplied": [],
+                      "mpSeg": {
+                        "x1": 10,
+                        "y1": 50,
+                        "x2": 50,
+                        "y2": 50
+                      },
+                      "mpMidpoints": [],
+                      "mpKept": [],
+                      "mpSteps": 0,
+                      "shPoly": [],
+                      "shEdgeIdx": 0,
+                      "shOutput": [],
+                      "shStageIdx": 0,
+                      "waStage": 0,
+                      "waShowSH": true,
+                      "txtStr": "STRING",
+                      "txtX": 42,
+                      "txtY": 44,
+                      "txtMode": "string"
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "信标 A=(45, 55) 进入窗口 [20,80]×[20,80]。核对 4 项点裁剪不等式并执行保留或裁剪！",
+                      "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。"
+                    ]
+                  },
+                  "after": {
+                    "state": {
+                      "seed": 1,
+                      "status": "playing",
+                      "mode": "campaign",
+                      "mission": "m1",
+                      "waveIndex": 1,
+                      "clearedWaves": [
+                        "m1-w1"
+                      ],
+                      "score": 100,
+                      "shields": 100,
+                      "turn": 1,
+                      "lastFeedback": {
+                        "tone": "ok",
+                        "zh": "精确保留 A=(45, 55)！4 项点裁剪不等式全部满足 (+100)。",
+                        "en": "Accepted A=(45, 55)! All 4 Point Clipping inequalities satisfied (+100)."
+                      },
+                      "sbTool": "line",
+                      "sbPresetIdx": 0,
+                      "sbWin": {
+                        "xmin": 20,
+                        "xmax": 80,
+                        "ymin": 20,
+                        "ymax": 80
+                      },
+                      "sbPoint": {
+                        "x": 48,
+                        "y": 56
+                      },
+                      "sbP1": {
+                        "x": 10,
+                        "y": 30
+                      },
+                      "sbP2": {
+                        "x": 40,
+                        "y": 90
+                      },
+                      "sbPoly": [
+                        {
+                          "x": 10,
+                          "y": 72,
+                          "name": "A"
+                        },
+                        {
+                          "x": 60,
+                          "y": 72,
+                          "name": "B"
+                        },
+                        {
+                          "x": 60,
+                          "y": 59,
+                          "name": "C"
+                        },
+                        {
+                          "x": 10,
+                          "y": 54,
+                          "name": "D"
+                        },
+                        {
+                          "x": 60,
+                          "y": 44,
+                          "name": "E"
+                        },
+                        {
+                          "x": 60,
+                          "y": 28,
+                          "name": "F"
+                        },
+                        {
+                          "x": 10,
+                          "y": 33,
+                          "name": "G"
+                        }
+                      ],
+                      "sbText": "STRING",
+                      "sbTxtX": 37,
+                      "sbTxtY": 44,
+                      "sbTxtMode": "individual",
+                      "sbShowWA": true,
+                      "win": {
+                        "xmin": 20,
+                        "xmax": 80,
+                        "ymin": 20,
+                        "ymax": 80
+                      },
+                      "m1Point": {
+                        "x": 86,
+                        "y": 52
+                      },
+                      "csP1": {
+                        "x": 10,
+                        "y": 30
+                      },
+                      "csP2": {
+                        "x": 40,
+                        "y": 90
+                      },
+                      "csCode1": 0,
+                      "csCode2": 0,
+                      "csLastSlice": null,
+                      "lbT1": 0,
+                      "lbT2": 1,
+                      "lbApplied": [],
+                      "mpSeg": {
+                        "x1": 10,
+                        "y1": 50,
+                        "x2": 50,
+                        "y2": 50
+                      },
+                      "mpMidpoints": [],
+                      "mpKept": [],
+                      "mpSteps": 0,
+                      "shPoly": [],
+                      "shEdgeIdx": 0,
+                      "shOutput": [],
+                      "shStageIdx": 0,
+                      "waStage": 0,
+                      "waShowSH": true,
+                      "txtStr": "STRING",
+                      "txtX": 42,
+                      "txtY": 44,
+                      "txtMode": "string"
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "信标 A=(86, 52) 突破右边界 xwmax=80！只要任意一项不等式不满足，立即裁剪移除！",
+                      "精确保留 A=(45, 55)！4 项点裁剪不等式全部满足 (+100)。"
+                    ]
+                  }
+                },
+                "result": {
+                  "method": "touch",
+                  "actions": [
+                    "radar-sweep",
+                    "radar-sweep",
+                    "radar-sweep",
+                    "radar-sweep",
+                    "radar-sweep"
+                  ],
+                  "expected": "lost",
+                  "beforeRetry": {
+                    "state": {
+                      "seed": 1,
+                      "status": "lost",
+                      "mode": "campaign",
+                      "mission": "m1",
+                      "waveIndex": 1,
+                      "clearedWaves": [
+                        "m1-w1"
+                      ],
+                      "score": 100,
+                      "shields": 0,
+                      "turn": 6,
+                      "lastFeedback": {
+                        "tone": "bad",
+                        "zh": "雷达空扫一次：未处理越界信号，视口护盾 -20！ 视口护盾归零！",
+                        "en": "Idle radar sweep: unclipped traffic struck viewport shields (-20)! Viewport shields depleted!"
+                      },
+                      "sbTool": "line",
+                      "sbPresetIdx": 0,
+                      "sbWin": {
+                        "xmin": 20,
+                        "xmax": 80,
+                        "ymin": 20,
+                        "ymax": 80
+                      },
+                      "sbPoint": {
+                        "x": 48,
+                        "y": 56
+                      },
+                      "sbP1": {
+                        "x": 10,
+                        "y": 30
+                      },
+                      "sbP2": {
+                        "x": 40,
+                        "y": 90
+                      },
+                      "sbPoly": [
+                        {
+                          "x": 10,
+                          "y": 72,
+                          "name": "A"
+                        },
+                        {
+                          "x": 60,
+                          "y": 72,
+                          "name": "B"
+                        },
+                        {
+                          "x": 60,
+                          "y": 59,
+                          "name": "C"
+                        },
+                        {
+                          "x": 10,
+                          "y": 54,
+                          "name": "D"
+                        },
+                        {
+                          "x": 60,
+                          "y": 44,
+                          "name": "E"
+                        },
+                        {
+                          "x": 60,
+                          "y": 28,
+                          "name": "F"
+                        },
+                        {
+                          "x": 10,
+                          "y": 33,
+                          "name": "G"
+                        }
+                      ],
+                      "sbText": "STRING",
+                      "sbTxtX": 37,
+                      "sbTxtY": 44,
+                      "sbTxtMode": "individual",
+                      "sbShowWA": true,
+                      "win": {
+                        "xmin": 20,
+                        "xmax": 80,
+                        "ymin": 20,
+                        "ymax": 80
+                      },
+                      "m1Point": {
+                        "x": 86,
+                        "y": 52
+                      },
+                      "csP1": {
+                        "x": 10,
+                        "y": 30
+                      },
+                      "csP2": {
+                        "x": 40,
+                        "y": 90
+                      },
+                      "csCode1": 0,
+                      "csCode2": 0,
+                      "csLastSlice": null,
+                      "lbT1": 0,
+                      "lbT2": 1,
+                      "lbApplied": [],
+                      "mpSeg": {
+                        "x1": 10,
+                        "y1": 50,
+                        "x2": 50,
+                        "y2": 50
+                      },
+                      "mpMidpoints": [],
+                      "mpKept": [],
+                      "mpSteps": 0,
+                      "shPoly": [],
+                      "shEdgeIdx": 0,
+                      "shOutput": [],
+                      "shStageIdx": 0,
+                      "waStage": 0,
+                      "waShowSH": true,
+                      "txtStr": "STRING",
+                      "txtX": 42,
+                      "txtY": 44,
+                      "txtMode": "string"
+                    },
+                    "status": "lost",
+                    "flow": null,
+                    "feedback": [
+                      "信标 A=(86, 52) 突破右边界 xwmax=80！只要任意一项不等式不满足，立即裁剪移除！",
+                      "雷达空扫一次：未处理越界信号，视口护盾 -20！ 视口护盾归零！",
+                      "越界信号或雷达超时击穿了视口护盾，点击重新出击再次迎战。"
+                    ]
+                  },
+                  "control": "retry",
+                  "afterRetry": {
+                    "state": {
+                      "seed": 1,
+                      "status": "playing",
+                      "mode": "campaign",
+                      "mission": "m1",
+                      "waveIndex": 0,
+                      "clearedWaves": [],
+                      "score": 0,
+                      "shields": 100,
+                      "turn": 0,
+                      "lastFeedback": {
+                        "tone": "info",
+                        "zh": "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。",
+                        "en": "Radar online! Check if beacon A=(45, 55) satisfies all 4 Point Clipping inequalities."
+                      },
+                      "sbTool": "line",
+                      "sbPresetIdx": 0,
+                      "sbWin": {
+                        "xmin": 20,
+                        "xmax": 80,
+                        "ymin": 20,
+                        "ymax": 80
+                      },
+                      "sbPoint": {
+                        "x": 48,
+                        "y": 56
+                      },
+                      "sbP1": {
+                        "x": 10,
+                        "y": 30
+                      },
+                      "sbP2": {
+                        "x": 40,
+                        "y": 90
+                      },
+                      "sbPoly": [
+                        {
+                          "x": 10,
+                          "y": 72,
+                          "name": "A"
+                        },
+                        {
+                          "x": 60,
+                          "y": 72,
+                          "name": "B"
+                        },
+                        {
+                          "x": 60,
+                          "y": 59,
+                          "name": "C"
+                        },
+                        {
+                          "x": 10,
+                          "y": 54,
+                          "name": "D"
+                        },
+                        {
+                          "x": 60,
+                          "y": 44,
+                          "name": "E"
+                        },
+                        {
+                          "x": 60,
+                          "y": 28,
+                          "name": "F"
+                        },
+                        {
+                          "x": 10,
+                          "y": 33,
+                          "name": "G"
+                        }
+                      ],
+                      "sbText": "STRING",
+                      "sbTxtX": 37,
+                      "sbTxtY": 44,
+                      "sbTxtMode": "individual",
+                      "sbShowWA": true,
+                      "win": {
+                        "xmin": 20,
+                        "xmax": 80,
+                        "ymin": 20,
+                        "ymax": 80
+                      },
+                      "m1Point": {
+                        "x": 45,
+                        "y": 55
+                      },
+                      "csP1": {
+                        "x": 10,
+                        "y": 30
+                      },
+                      "csP2": {
+                        "x": 40,
+                        "y": 90
+                      },
+                      "csCode1": 0,
+                      "csCode2": 0,
+                      "csLastSlice": null,
+                      "lbT1": 0,
+                      "lbT2": 1,
+                      "lbApplied": [],
+                      "mpSeg": {
+                        "x1": 10,
+                        "y1": 50,
+                        "x2": 50,
+                        "y2": 50
+                      },
+                      "mpMidpoints": [],
+                      "mpKept": [],
+                      "mpSteps": 0,
+                      "shPoly": [],
+                      "shEdgeIdx": 0,
+                      "shOutput": [],
+                      "shStageIdx": 0,
+                      "waStage": 0,
+                      "waShowSH": true,
+                      "txtStr": "STRING",
+                      "txtX": 42,
+                      "txtY": 44,
+                      "txtMode": "string"
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "信标 A=(45, 55) 进入窗口 [20,80]×[20,80]。核对 4 项点裁剪不等式并执行保留或裁剪！",
+                      "雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。"
+                    ]
+                  }
+                }
+              }
+            },
+            "viewport": {
+              "width": 390,
+              "height": 844,
+              "dpr": 3
+            }
+          }
+        }
+      }
+    }
+  },
+  "profile": "default",
+  "buildDigest": "sha256:a393986c8a799823619be1d226dfbcaf0f0217b75ed68b28f2716aec3496abbe",
+  "runtimeDigest": "64e3089847a51ae28bc694d29731e6c3d43942c1d5f0759faa63b06fc5e7e930",
+  "evidenceSet": {
+    "id": "browser",
+    "version": 3,
+    "buildDigest": "sha256:a393986c8a799823619be1d226dfbcaf0f0217b75ed68b28f2716aec3496abbe"
+  },
+  "reportFile": "qa/subsets/launch-render-input/verification.json",
+  "savedFullReport": null
+}

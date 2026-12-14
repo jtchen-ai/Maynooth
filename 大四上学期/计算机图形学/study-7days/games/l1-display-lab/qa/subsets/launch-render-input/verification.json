@@ -1,0 +1,548 @@
+{
+  "version": 1,
+  "game": "l1-display-lab",
+  "gameVersion": "1.0.0",
+  "at": "2026-12-14T08:52:22.191Z",
+  "scope": "subset",
+  "status": "PASS",
+  "suites": {
+    "launch": {
+      "status": "PASS",
+      "summary": "loads, API complete, no errors",
+      "details": {
+        "url": "http://127.0.0.1:42486/game/index.html?seed=1",
+        "errors": [],
+        "api": {
+          "missing": [],
+          "json": true,
+          "status": "playing",
+          "n": 5,
+          "idle": 1,
+          "noId": 0
+        }
+      }
+    },
+    "render": {
+      "status": "PASS",
+      "summary": "drawn and alive on supported platforms",
+      "details": {
+        "platform": "desktop",
+        "width": 1280,
+        "height": 800,
+        "start": {
+          "variance": 553.7116263690643,
+          "colors": 101,
+          "hash": "ec4b4c58"
+        },
+        "later": {
+          "variance": 565.287501494608,
+          "colors": 102,
+          "hash": "dedf880a"
+        },
+        "profiles": {
+          "desktop": {
+            "status": "PASS",
+            "summary": "drawn (101 colours) and alive",
+            "details": {
+              "platform": "desktop",
+              "width": 1280,
+              "height": 800,
+              "start": {
+                "variance": 553.7116263690643,
+                "colors": 101,
+                "hash": "ec4b4c58"
+              },
+              "later": {
+                "variance": 565.287501494608,
+                "colors": 102,
+                "hash": "dedf880a"
+              }
+            }
+          },
+          "phone": {
+            "status": "PASS",
+            "summary": "drawn (222 colours) and alive",
+            "details": {
+              "platform": "phone",
+              "width": 390,
+              "height": 844,
+              "start": {
+                "variance": 1194.0026547676557,
+                "colors": 222,
+                "hash": "ac57b2c3"
+              },
+              "later": {
+                "variance": 1207.560580072221,
+                "colors": 224,
+                "hash": "4cfff8c6"
+              }
+            }
+          }
+        }
+      }
+    },
+    "input": {
+      "status": "PASS",
+      "summary": "live touch changed state on phone",
+      "details": {
+        "desktop": {
+          "status": "PASS",
+          "summary": "pointer on \"m1-route-iv\", state changed; all 5 actions clickable",
+          "details": {
+            "ids": [
+              "m1-route-iv",
+              "m1-route-ir",
+              "m1-route-pr",
+              "m1-route-pv",
+              "cycle-wait"
+            ],
+            "missing": [],
+            "target": "m1-route-iv",
+            "cold": {
+              "profile": "desktop",
+              "viewport": {
+                "width": 1280,
+                "height": 800
+              },
+              "method": "pointer",
+              "seed": 1,
+              "url": "http://127.0.0.1:42486/game/index.html?seed=1&lang=zh-CN",
+              "primary": false,
+              "locale": "zh-CN",
+              "opening": {
+                "state": {
+                  "seed": 1,
+                  "mode": "campaign",
+                  "sandboxLab": "zoom",
+                  "missionIndex": 0,
+                  "orderIndex": 0,
+                  "completedSteps": 0,
+                  "clearedMissions": [
+                    false,
+                    false,
+                    false,
+                    false
+                  ],
+                  "recapOpen": false,
+                  "recapMission": 0,
+                  "score": 0,
+                  "integrity": 3,
+                  "maxIntegrity": 3,
+                  "shiftTicks": 18,
+                  "turn": 0,
+                  "status": "playing",
+                  "lossCause": null,
+                  "dvstStored": false,
+                  "dvstLit": false,
+                  "guiAssembled": false,
+                  "lastFeedback": {
+                    "kind": "neutral",
+                    "zh": "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。",
+                    "en": "Forge energized! Drag the job to a bay or click a hardware actuator below."
+                  },
+                  "events": []
+                },
+                "status": "playing",
+                "flow": null,
+                "feedback": [
+                  "任务 1 · 图形流水线调度台 · 1/4\nK1 · 2024 Q1(A)\n可无限缩放 CAD 机翼蓝图\n\n设计师用鼠标实时修改曲线，8× 放大零锯齿（1963 Ivan Sutherland Sketchpad 交互传统）",
+                  "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。"
+                ]
+              },
+              "frames": {
+                "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l1-display-lab\\qa\\subsets\\launch-render-input\\shots\\input-desktop-opening.png",
+                "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l1-display-lab\\qa\\subsets\\launch-render-input\\shots\\input-desktop-first-move.png"
+              },
+              "mode": "direct",
+              "move": {
+                "action": "m1-route-iv",
+                "before": {
+                  "state": {
+                    "seed": 1,
+                    "mode": "campaign",
+                    "sandboxLab": "zoom",
+                    "missionIndex": 0,
+                    "orderIndex": 0,
+                    "completedSteps": 0,
+                    "clearedMissions": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "recapOpen": false,
+                    "recapMission": 0,
+                    "score": 0,
+                    "integrity": 3,
+                    "maxIntegrity": 3,
+                    "shiftTicks": 18,
+                    "turn": 0,
+                    "status": "playing",
+                    "lossCause": null,
+                    "dvstStored": false,
+                    "dvstLit": false,
+                    "guiAssembled": false,
+                    "lastFeedback": {
+                      "kind": "neutral",
+                      "zh": "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。",
+                      "en": "Forge energized! Drag the job to a bay or click a hardware actuator below."
+                    },
+                    "events": []
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "任务 1 · 图形流水线调度台 · 1/4\nK1 · 2024 Q1(A)\n可无限缩放 CAD 机翼蓝图\n\n设计师用鼠标实时修改曲线，8× 放大零锯齿（1963 Ivan Sutherland Sketchpad 交互传统）",
+                    "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。"
+                  ]
+                },
+                "after": {
+                  "state": {
+                    "seed": 1,
+                    "mode": "campaign",
+                    "sandboxLab": "zoom",
+                    "missionIndex": 0,
+                    "orderIndex": 1,
+                    "completedSteps": 1,
+                    "clearedMissions": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "recapOpen": false,
+                    "recapMission": 0,
+                    "score": 160,
+                    "integrity": 3,
+                    "maxIntegrity": 3,
+                    "shiftTicks": 18,
+                    "turn": 1,
+                    "status": "playing",
+                    "lossCause": null,
+                    "dvstStored": false,
+                    "dvstLit": false,
+                    "guiAssembled": false,
+                    "lastFeedback": {
+                      "kind": "ok",
+                      "zh": "✓ 精准路由！Interactive + Vector：双向鼠标键盘闭环 + 数学公式曲线（SVG/EPS/PDF/AI），8× 缩放零锯齿！",
+                      "en": "✓ Routed! Interactive + Vector: bidirectional control loop + mathematical formulas (SVG/EPS/PDF/AI), crisp at 8x!"
+                    },
+                    "events": [
+                      {
+                        "kind": "route-ok",
+                        "order": "m1-o1",
+                        "action": "m1-route-iv"
+                      }
+                    ]
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "任务 1 · 图形流水线调度台 · 2/4\nK1 · 2024 Q1(A)\n医学 MRI 照片交互修图台\n\n医生实时调整像素亮度与对比度，输出 JPEG/PNG 像素网格（Bitmap）",
+                    "✓ 精准路由！Interactive + Vector：双向鼠标键盘闭环 + 数学公式曲线（SVG/EPS/PDF/AI），8× 缩放零锯齿！"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "profiles": {
+          "phone": {
+            "status": "PASS",
+            "summary": "touch on \"m1-route-iv\", state changed; all 5 actions clickable",
+            "details": {
+              "ids": [
+                "m1-route-iv",
+                "m1-route-ir",
+                "m1-route-pr",
+                "m1-route-pv",
+                "cycle-wait"
+              ],
+              "missing": [],
+              "target": "m1-route-iv",
+              "cold": {
+                "profile": "phone",
+                "viewport": {
+                  "width": 390,
+                  "height": 844,
+                  "dpr": 2
+                },
+                "method": "touch",
+                "seed": 1,
+                "url": "http://127.0.0.1:42486/game/index.html?seed=1&lang=zh-CN",
+                "primary": true,
+                "locale": "zh-CN",
+                "opening": {
+                  "state": {
+                    "seed": 1,
+                    "mode": "campaign",
+                    "sandboxLab": "zoom",
+                    "missionIndex": 0,
+                    "orderIndex": 0,
+                    "completedSteps": 0,
+                    "clearedMissions": [
+                      false,
+                      false,
+                      false,
+                      false
+                    ],
+                    "recapOpen": false,
+                    "recapMission": 0,
+                    "score": 0,
+                    "integrity": 3,
+                    "maxIntegrity": 3,
+                    "shiftTicks": 18,
+                    "turn": 0,
+                    "status": "playing",
+                    "lossCause": null,
+                    "dvstStored": false,
+                    "dvstLit": false,
+                    "guiAssembled": false,
+                    "lastFeedback": {
+                      "kind": "neutral",
+                      "zh": "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。",
+                      "en": "Forge energized! Drag the job to a bay or click a hardware actuator below."
+                    },
+                    "events": []
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "任务 1 · 图形流水线调度台 · 1/4\nK1 · 2024 Q1(A)\n可无限缩放 CAD 机翼蓝图\n\n设计师用鼠标实时修改曲线，8× 放大零锯齿（1963 Ivan Sutherland Sketchpad 交互传统）",
+                    "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。"
+                  ]
+                },
+                "frames": {
+                  "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l1-display-lab\\qa\\subsets\\launch-render-input\\shots\\input-phone-opening.png",
+                  "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l1-display-lab\\qa\\subsets\\launch-render-input\\shots\\input-phone-first-move.png",
+                  "result": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l1-display-lab\\qa\\subsets\\launch-render-input\\shots\\input-phone-result.png",
+                  "retry": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l1-display-lab\\qa\\subsets\\launch-render-input\\shots\\input-phone-retry.png"
+                },
+                "mode": "direct",
+                "move": {
+                  "action": "m1-route-iv",
+                  "before": {
+                    "state": {
+                      "seed": 1,
+                      "mode": "campaign",
+                      "sandboxLab": "zoom",
+                      "missionIndex": 0,
+                      "orderIndex": 0,
+                      "completedSteps": 0,
+                      "clearedMissions": [
+                        false,
+                        false,
+                        false,
+                        false
+                      ],
+                      "recapOpen": false,
+                      "recapMission": 0,
+                      "score": 0,
+                      "integrity": 3,
+                      "maxIntegrity": 3,
+                      "shiftTicks": 18,
+                      "turn": 0,
+                      "status": "playing",
+                      "lossCause": null,
+                      "dvstStored": false,
+                      "dvstLit": false,
+                      "guiAssembled": false,
+                      "lastFeedback": {
+                        "kind": "neutral",
+                        "zh": "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。",
+                        "en": "Forge energized! Drag the job to a bay or click a hardware actuator below."
+                      },
+                      "events": []
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "任务 1 · 图形流水线调度台 · 1/4\nK1 · 2024 Q1(A)\n可无限缩放 CAD 机翼蓝图\n\n设计师用鼠标实时修改曲线，8× 放大零锯齿（1963 Ivan Sutherland Sketchpad 交互传统）",
+                      "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。"
+                    ]
+                  },
+                  "after": {
+                    "state": {
+                      "seed": 1,
+                      "mode": "campaign",
+                      "sandboxLab": "zoom",
+                      "missionIndex": 0,
+                      "orderIndex": 1,
+                      "completedSteps": 1,
+                      "clearedMissions": [
+                        false,
+                        false,
+                        false,
+                        false
+                      ],
+                      "recapOpen": false,
+                      "recapMission": 0,
+                      "score": 160,
+                      "integrity": 3,
+                      "maxIntegrity": 3,
+                      "shiftTicks": 18,
+                      "turn": 1,
+                      "status": "playing",
+                      "lossCause": null,
+                      "dvstStored": false,
+                      "dvstLit": false,
+                      "guiAssembled": false,
+                      "lastFeedback": {
+                        "kind": "ok",
+                        "zh": "✓ 精准路由！Interactive + Vector：双向鼠标键盘闭环 + 数学公式曲线（SVG/EPS/PDF/AI），8× 缩放零锯齿！",
+                        "en": "✓ Routed! Interactive + Vector: bidirectional control loop + mathematical formulas (SVG/EPS/PDF/AI), crisp at 8x!"
+                      },
+                      "events": [
+                        {
+                          "kind": "route-ok",
+                          "order": "m1-o1",
+                          "action": "m1-route-iv"
+                        }
+                      ]
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "任务 1 · 图形流水线调度台 · 2/4\nK1 · 2024 Q1(A)\n医学 MRI 照片交互修图台\n\n医生实时调整像素亮度与对比度，输出 JPEG/PNG 像素网格（Bitmap）",
+                      "✓ 精准路由！Interactive + Vector：双向鼠标键盘闭环 + 数学公式曲线（SVG/EPS/PDF/AI），8× 缩放零锯齿！"
+                    ]
+                  }
+                },
+                "result": {
+                  "method": "touch",
+                  "actions": [
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait",
+                    "cycle-wait"
+                  ],
+                  "expected": "lost",
+                  "beforeRetry": {
+                    "state": {
+                      "seed": 1,
+                      "mode": "campaign",
+                      "sandboxLab": "zoom",
+                      "missionIndex": 0,
+                      "orderIndex": 1,
+                      "completedSteps": 1,
+                      "clearedMissions": [
+                        false,
+                        false,
+                        false,
+                        false
+                      ],
+                      "recapOpen": false,
+                      "recapMission": 0,
+                      "score": 160,
+                      "integrity": 3,
+                      "maxIntegrity": 3,
+                      "shiftTicks": 0,
+                      "turn": 19,
+                      "status": "lost",
+                      "lossCause": "shift-timeout",
+                      "dvstStored": false,
+                      "dvstLit": false,
+                      "guiAssembled": false,
+                      "lastFeedback": {
+                        "kind": "info",
+                        "zh": "推进 1 个工坊周期，当前工单仍在产线上等待处理。",
+                        "en": "Advanced 1 shift cycle — current order is still waiting on the bench."
+                      },
+                      "events": [
+                        {
+                          "kind": "wait",
+                          "shiftTicks": 0
+                        },
+                        {
+                          "kind": "loss",
+                          "cause": "shift-timeout"
+                        }
+                      ]
+                    },
+                    "status": "lost",
+                    "flow": null,
+                    "feedback": [
+                      "任务 1 · 图形流水线调度台 · 2/4\nK1 · 2024 Q1(A)\n医学 MRI 照片交互修图台\n\n医生实时调整像素亮度与对比度，输出 JPEG/PNG 像素网格（Bitmap）",
+                      "推进 1 个工坊周期，当前工单仍在产线上等待处理。",
+                      "班次周期耗尽，订单未能按时交付。重启班次再战！"
+                    ]
+                  },
+                  "control": "retry",
+                  "afterRetry": {
+                    "state": {
+                      "seed": 1,
+                      "mode": "campaign",
+                      "sandboxLab": "zoom",
+                      "missionIndex": 0,
+                      "orderIndex": 0,
+                      "completedSteps": 0,
+                      "clearedMissions": [
+                        false,
+                        false,
+                        false,
+                        false
+                      ],
+                      "recapOpen": false,
+                      "recapMission": 0,
+                      "score": 0,
+                      "integrity": 3,
+                      "maxIntegrity": 3,
+                      "shiftTicks": 18,
+                      "turn": 0,
+                      "status": "playing",
+                      "lossCause": null,
+                      "dvstStored": false,
+                      "dvstLit": false,
+                      "guiAssembled": false,
+                      "lastFeedback": {
+                        "kind": "neutral",
+                        "zh": "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。",
+                        "en": "Forge energized! Drag the job to a bay or click a hardware actuator below."
+                      },
+                      "events": []
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "任务 1 · 图形流水线调度台 · 1/4\nK1 · 2024 Q1(A)\n可无限缩放 CAD 机翼蓝图\n\n设计师用鼠标实时修改曲线，8× 放大零锯齿（1963 Ivan Sutherland Sketchpad 交互传统）",
+                      "工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。"
+                    ]
+                  }
+                }
+              }
+            },
+            "viewport": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2
+            }
+          }
+        }
+      }
+    }
+  },
+  "profile": "default",
+  "buildDigest": "sha256:81b0fc1c065fd244db0aaa0dd7fffd8fbbae3804d06e83ef45353693a7219e04",
+  "runtimeDigest": "cf7c0fb4b5336465668da2fb24cb15651814c3b4e78b40ba5f5517b078907d2c",
+  "evidenceSet": {
+    "id": "browser",
+    "version": 3,
+    "buildDigest": "sha256:81b0fc1c065fd244db0aaa0dd7fffd8fbbae3804d06e83ef45353693a7219e04"
+  },
+  "reportFile": "qa/subsets/launch-render-input/verification.json",
+  "savedFullReport": null
+}

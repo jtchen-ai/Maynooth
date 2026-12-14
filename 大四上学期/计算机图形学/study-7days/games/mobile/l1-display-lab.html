@@ -1,0 +1,3480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>显示硬件与图形系统工坊 · Display &amp; Graphics Forge (CS426 L1)</title>
+  <style>
+    :root {
+      --bg-deep: #090e17;
+      --bg-panel: #111827;
+      --bg-card: #162033;
+      --bg-elev: #1e293b;
+      --border: #2b3b55;
+      --border-hi: #38bdf8;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
+      --cyan: #38bdf8;
+      --green: #34d399;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --violet: #a78bfa;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      background: var(--bg-deep);
+      color: var(--text);
+      font-family: var(--font);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100dvh;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.08), transparent 42%),
+        radial-gradient(circle at 82% 88%, rgba(52, 211, 153, 0.07), transparent 45%),
+        var(--bg-deep);
+    }
+
+    /* ===== Top Instrument HUD ===== */
+    .hud-bar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: rgba(17, 24, 39, 0.94);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      background: linear-gradient(135deg, #0284c7, #059669);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mission-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .mission-tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      min-height: 36px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-dim);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--cyan); color: var(--text); }
+    .tab-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25) inset;
+    }
+    .tab-btn.cleared::after {
+      content: " ✓";
+      color: var(--green);
+    }
+
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .meter-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--mono);
+      white-space: nowrap;
+    }
+    .meter-pill .m-lbl {
+      color: var(--text-dim);
+      font-family: var(--font);
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .meter-pill.warn { border-color: var(--amber); color: var(--amber); }
+    .meter-pill.danger { border-color: var(--rose); color: var(--rose); animation: pulseWarn 0.9s infinite; }
+    .meter-pill.ok { color: var(--green); }
+    .meter-pill.score { color: var(--cyan); }
+
+    @keyframes pulseWarn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.35); }
+      50% { box-shadow: 0 0 0 5px rgba(244, 63, 94, 0); }
+    }
+
+    .util-btn {
+      min-width: 44px;
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .util-btn:hover { border-color: var(--cyan); background: #26354c; }
+    .util-btn.active { border-color: var(--green); color: var(--green); }
+
+    /* ===== Playable World Stage ===== */
+    .world-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      overflow: hidden;
+      background: #070b13;
+    }
+
+    #world-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #world-canvas:active { cursor: grabbing; }
+
+    /* Floating Compact Order Brief on Canvas Top */
+    .order-banner {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 6;
+    }
+
+    .order-card {
+      pointer-events: auto;
+      max-width: 680px;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-left: 4px solid var(--cyan);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .order-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--cyan);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .order-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 2px 0;
+      line-height: 1.25;
+    }
+
+    .order-spec {
+      font-size: 12.5px;
+      color: #cbd5e1;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    /* Sandbox floating quick controls */
+    .sandbox-controls {
+      pointer-events: auto;
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+    }
+    .sandbox-controls.visible { display: flex; }
+
+    .sb-slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #e2e8f0;
+      font-weight: 700;
+    }
+    .sb-slider-wrap input[type="range"] {
+      width: 110px;
+      accent-color: var(--cyan);
+    }
+
+    .sb-pill {
+      min-height: 36px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sb-pill.on { border-color: var(--green); background: rgba(52, 211, 153, 0.18); color: #a7f3d0; }
+
+    /* Live Diagnostic Feedback Strip */
+    .feedback-bar {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 8px;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 6;
+    }
+
+    .feedback-pill {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #e2e8f0;
+      max-width: 820px;
+      line-height: 1.35;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+    .feedback-pill.ok {
+      border-color: var(--green);
+      background: rgba(6, 78, 59, 0.9);
+      color: #ecfdf5;
+    }
+    .feedback-pill.err {
+      border-color: var(--rose);
+      background: rgba(136, 19, 55, 0.92);
+      color: #fff1f2;
+    }
+    .feedback-pill.info {
+      border-color: var(--amber);
+      background: rgba(120, 53, 15, 0.88);
+      color: #fffbeb;
+    }
+
+    .stage-hint {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+
+    /* ===== Tactile Action Control Dock ===== */
+    .action-dock {
+      flex: 0 0 auto;
+      background: rgba(17, 24, 39, 0.97);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px;
+      z-index: 15;
+    }
+
+    .dock-grid {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      max-width: 1260px;
+      margin: 0 auto;
+    }
+
+    .dock-primary {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .dock-idle {
+      flex: 0 0 142px;
+      display: flex;
+    }
+
+    .ga-btn {
+      position: relative;
+      min-height: 54px;
+      min-width: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #334155;
+      background: linear-gradient(180deg, #1e293b 0%, #131c2e 100%);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      text-align: left;
+      transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+    .ga-btn:hover {
+      border-color: var(--cyan);
+      background: linear-gradient(180deg, #253651 0%, #172338 100%);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+    }
+    .ga-btn:active { transform: translateY(1px) scale(0.985); }
+
+    .ga-btn .btn-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .ga-btn .btn-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .ga-btn .btn-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-dim);
+      line-height: 1.2;
+    }
+
+    .ga-btn.accent-cyan .btn-dot { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+    .ga-btn.accent-green .btn-dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .ga-btn.accent-amber .btn-dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .ga-btn.accent-violet .btn-dot { background: var(--violet); box-shadow: 0 0 8px var(--violet); }
+    .ga-btn.accent-rose .btn-dot { background: var(--rose); box-shadow: 0 0 8px var(--rose); }
+
+    .ga-btn.idle-btn {
+      width: 100%;
+      align-items: center;
+      text-align: center;
+      border-style: dashed;
+      border-color: #475569;
+      background: rgba(30, 41, 59, 0.55);
+      color: #cbd5e1;
+    }
+    .ga-btn.idle-btn:hover {
+      border-color: var(--amber);
+      color: #fef3c7;
+    }
+
+    .ga-btn.cta-btn {
+      background: linear-gradient(135deg, #0284c7, #059669);
+      border-color: #34d399;
+      color: #ffffff;
+      align-items: center;
+      text-align: center;
+      font-size: 15px;
+    }
+    .ga-btn.cta-btn:hover {
+      box-shadow: 0 0 22px rgba(52, 211, 153, 0.45);
+    }
+
+    /* ===== Modals (Exam Recap Card & End Screen) ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 16, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 40;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 820px;
+      max-height: calc(100dvh - 28px);
+      background: #111827;
+      border: 1.5px solid var(--cyan);
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-card.win { border-color: var(--green); }
+    .modal-card.loss { border-color: var(--rose); }
+
+    .modal-head {
+      padding: 12px 16px;
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(52, 211, 153, 0.08));
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-card.loss .modal-head {
+      background: linear-gradient(90deg, rgba(244, 63, 94, 0.2), rgba(245, 158, 11, 0.08));
+    }
+
+    .modal-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    .recap-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .recap-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .recap-box h4 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: var(--cyan);
+    }
+    .recap-box p, .recap-box ul {
+      margin: 0;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .recap-box ul { padding-left: 16px; }
+    .recap-box li { margin-bottom: 3px; }
+
+    .svg-box {
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      overflow-x: auto;
+    }
+    .svg-box svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 230px;
+    }
+
+    .modal-foot {
+      padding: 12px 16px;
+      background: #0d1422;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .modal-foot .ga-btn {
+      min-height: 46px;
+      padding: 8px 18px;
+      align-items: center;
+      text-align: center;
+    }
+
+    /* ===== Responsive Mobile Portrait (390x844) ===== */
+    @media (max-width: 820px) {
+      .hud-bar {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .brand-title { font-size: 13.5px; max-width: 155px; }
+      .mission-tabs { order: 3; width: 100%; gap: 5px; }
+      .tab-btn { min-height: 34px; padding: 4px 8px; font-size: 11.5px; flex: 1 0 auto; text-align: center; }
+      .meter-pill { padding: 3px 6px; font-size: 11px; }
+      .meter-pill .m-lbl { display: none; }
+      .util-btn { min-width: 40px; min-height: 34px; padding: 3px 7px; font-size: 11.5px; }
+      .order-banner { top: 6px; left: 8px; right: 8px; flex-direction: column; gap: 6px; }
+      .order-card { padding: 6px 9px; max-width: 100%; width: 100%; }
+      .order-title { font-size: 13.5px; }
+      .order-spec { font-size: 11.5px; }
+      .stage-hint { display: none; }
+      .feedback-bar { left: 8px; right: 8px; bottom: 6px; }
+      .feedback-pill { font-size: 11.5px; padding: 5px 9px; }
+      .action-dock { padding: 8px; }
+      .dock-grid { flex-direction: column; gap: 8px; }
+      .dock-primary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .dock-idle { flex: 0 0 auto; width: 100%; }
+      .ga-btn { min-height: 46px; padding: 6px 9px; font-size: 12px; }
+      .ga-btn .btn-sub { font-size: 10px; }
+      .recap-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Top Instrument Header -->
+    <header class="hud-bar" data-ga-hud>
+      <div class="brand-group">
+        <span class="brand-badge">CS426·L1</span>
+        <span class="brand-title" id="hud-title">显示硬件与图形系统工坊</span>
+      </div>
+
+      <nav class="mission-tabs" id="mission-tabs" aria-label="Mission switcher">
+        <button type="button" class="tab-btn active" data-tab="m1">M1 流水线</button>
+        <button type="button" class="tab-btn" data-tab="m2">M2 制片台</button>
+        <button type="button" class="tab-btn" data-tab="m3">M3 印绘湾</button>
+        <button type="button" class="tab-btn" data-tab="m4">M4 显像管</button>
+        <button type="button" class="tab-btn" data-tab="sandbox">自由沙盒</button>
+      </nav>
+
+      <div class="hud-right">
+        <div class="meter-strip">
+          <span class="meter-pill score" data-ga-meter="score"><span class="m-lbl" id="lbl-score">积分</span> <span id="val-score">0</span></span>
+          <span class="meter-pill ok" id="pill-integrity" data-ga-meter="integrity"><span class="m-lbl" id="lbl-integrity">良率</span> <span id="val-integrity">3/3</span></span>
+          <span class="meter-pill" id="pill-shift" data-ga-meter="shift"><span class="m-lbl" id="lbl-shift">周期</span> <span id="val-shift">18</span></span>
+        </div>
+        <button type="button" class="util-btn" id="btn-notes" title="Exam Notes">📋</button>
+        <button type="button" class="util-btn" id="btn-mute" aria-pressed="false">🔇</button>
+        <button type="button" class="util-btn" id="btn-lang" data-ga-locale-switch>EN</button>
+      </div>
+    </header>
+
+    <!-- Main Interactive Playable Canvas Stage -->
+    <main class="world-stage" data-ga-world data-ga-art-stage>
+      <canvas id="world-canvas" aria-label="Interactive Display Hardware & Graphics Pipeline Workbench"></canvas>
+
+      <!-- Live Order Brief Overlay -->
+      <div class="order-banner">
+        <div class="order-card" id="order-card" data-ga-goal>
+          <div class="order-meta">
+            <span id="order-mission-tag">MISSION 1 · 1/4</span>
+            <span id="order-rule-tag">K1 · 2024 Q1(a)</span>
+          </div>
+          <div class="order-title" id="order-title">可无限缩放 CAD 机翼蓝图</div>
+          <p class="order-spec" id="order-spec">设计师用鼠标实时修改曲线，8× 放大零锯齿</p>
+        </div>
+
+        <!-- Sandbox Floating Hardware Controls -->
+        <div class="sandbox-controls" id="sandbox-controls">
+          <div class="sb-slider-wrap" id="sb-slider-box">
+            <span id="sb-slider-label">Zoom 4.0×</span>
+            <input type="range" id="sb-slider" min="1" max="10" step="0.5" value="4">
+          </div>
+          <button type="button" class="sb-pill on" id="sb-toggle-a">Primary Gun</button>
+          <button type="button" class="sb-pill" id="sb-toggle-b">Flood Gun</button>
+          <button type="button" class="sb-pill" id="sb-action-c">Collector Erase</button>
+        </div>
+      </div>
+
+      <!-- Diagnostic Status / Engineer Comms -->
+      <div class="feedback-bar">
+        <div class="feedback-pill" id="feedback-pill" data-ga-feedback role="status" aria-live="polite">
+          工坊已通电！把当前工单路由到正确硬件，或在画布上直接操作。
+        </div>
+        <div class="stage-hint" id="stage-hint">拖动工单至硬件槽 · 拖动放大镜对比像素/矢量</div>
+      </div>
+    </main>
+
+    <!-- Bottom Tactile Control Dock -->
+    <section class="action-dock" id="action-dock" aria-label="Hardware controls">
+      <div class="dock-grid">
+        <div class="dock-primary" id="dock-primary"></div>
+        <div class="dock-idle" id="dock-idle"></div>
+      </div>
+    </section>
+
+    <!-- Post-Level Exam Recap Card Modal (考卷直通复盘卡) -->
+    <div class="modal-backdrop" id="recap-modal" role="dialog" aria-modal="true" aria-labelledby="recap-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <span class="modal-badge" id="recap-badge">考卷直通复盘卡 · CS426 Exam Anchor</span>
+            <h2 class="modal-title" id="recap-title">Mission 1 Exam Recap</h2>
+          </div>
+          <button type="button" class="util-btn" id="btn-close-notes" style="display:none;">✕</button>
+        </div>
+        <div class="modal-body" id="recap-body"></div>
+        <div class="modal-foot" id="recap-foot"></div>
+      </div>
+    </div>
+
+    <!-- Victory / Shift Loss End Screen -->
+    <div class="modal-backdrop" id="end-overlay" role="dialog" aria-modal="true" aria-labelledby="end-title">
+      <div class="modal-card" id="end-card">
+        <div class="modal-head">
+          <div>
+            <span class="modal-badge" id="end-badge">CS426 GRAPHICS FORGE</span>
+            <h2 class="modal-title" id="end-title">Forge Cleared!</h2>
+          </div>
+        </div>
+        <div class="modal-body" id="end-body"></div>
+        <div class="modal-foot" id="end-foot"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__GA_READY__ = false;
+
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+       * 1. INLINE BILINGUAL DICTIONARIES (ZERO FETCH — 100% OFFLINE READY)
+       * ===================================================================== */
+      const I18N = {
+        'zh-CN': {
+          title: '显示硬件与图形系统工坊',
+          subtitle: 'CS426 Lecture 1 · 交互工程实验室',
+          'hud.score': '工坊积分',
+          'hud.integrity': '设备良率',
+          'hud.shift': '剩余周期',
+          'hud.step': '进度',
+          'hud.langBtn': 'EN',
+          'hud.soundOn': '音效开',
+          'hud.soundOff': '静音',
+          'hud.recapBtn': '考点',
+          'tab.m1': 'M1 流水线',
+          'tab.m2': 'M2 制片台',
+          'tab.m3': 'M3 印绘湾',
+          'tab.m4': 'M4 显像管',
+          'tab.sandbox': '自由沙盒',
+          'act.wait': '推进周期',
+          'act.nextMission': '进入下一关 →',
+          'act.retry': '重启班次',
+          'act.restart': '再来一轮',
+          'act.sandbox': '进入自由沙盒',
+          'm1.title': '任务 1 · 图形流水线调度台',
+          'm1.hint': '拖动订单卡或点击下方槽位 · 在画布左侧拖动放大镜对比像素锯齿与矢量曲线',
+          'm1.act.iv': '交互 · 矢量',
+          'm1.sub.iv': '双向反馈 + SVG/CAD 公式',
+          'm1.act.ir': '交互 · 光栅',
+          'm1.sub.ir': '双向反馈 + 像素位图',
+          'm1.act.pr': '被动 · 光栅',
+          'm1.sub.pr': '单向播放 + 位图帧 (TV)',
+          'm1.act.pv': '被动 · 矢量',
+          'm1.sub.pv': '单向静态 + EPS/PDF 公式',
+          'm1.o1.name': '可无限缩放 CAD 机翼蓝图',
+          'm1.o1.spec': '设计师用鼠标实时修改曲线，8× 放大零锯齿（1963 Ivan Sutherland Sketchpad 交互传统）',
+          'm1.o2.name': '医学 MRI 照片交互修图台',
+          'm1.o2.spec': '医生实时调整像素亮度与对比度，输出 JPEG/PNG 像素网格（Bitmap）',
+          'm1.o3.name': '黄金档预渲染电视节目',
+          'm1.o3.spec': '屏幕逐帧播放位图画面，观众对已显示图像无任何控制权（Slide 1-20 经典案例）',
+          'm1.o4.name': '只读矢量施工海报 (EPS/PDF)',
+          'm1.o4.spec': '数学公式存储线条且无限清晰，但客户端只能静态浏览不可编辑',
+          'm2.title': '任务 2 · 八大应用与 GUI/娱乐制片台',
+          'm2.hint': '拖动工单至制片监视器或点击下方模块，实时装配 GUI 七要素与 CG 产线',
+          'm2.act.gui': 'GUI 七要素装配台',
+          'm2.sub.gui': 'Window/Menu/Icon/Dialog 等7件',
+          'm2.act.ent': '娱乐 CGI 合成台',
+          'm2.sub.ent': '建模 + 表面渲染 + 真人合成',
+          'm2.act.cad': 'CAD 线框与简报图表',
+          'm2.sub.cad': '多窗口线框 + 4种标准图表',
+          'm2.act.vis': '医疗·模拟·可视化套件',
+          'm2.sub.vis': 'MRI/CT + 飞行模拟 + 科学/商业可视化',
+          'm2.o1.name': '操作系统可视化桌面 (2024 Q1b)',
+          'm2.o1.spec': '替代纯命令行：需装配 Window、Menu bar、Menu、Tab、Icon、Button、Dialog box 全部 7 要素',
+          'm2.o2.name': '科幻剧集与短片特效 (2024 Q1b)',
+          'm2.o2.spec': '像 Stay Tuned 将 3D 线框人物与真人实景合成，或如 Red\'s Dream / Knick-knack / Star Trek 表面渲染',
+          'm2.o3.name': '汽车工程与财报图表联排',
+          'm2.o3.spec': '多窗口线框检查车轮并加光照表面渲染，同时生成 Bar/Pie/Line/3D Surface 报告图',
+          'm2.o4.name': '医院 CT、飞行模拟与海量数据',
+          'm2.o4.spec': 'MRI/CT 医学成像、带 pen plotter 航迹记录的飞行模拟器、以及科学/商业颜色编码等高线可视化',
+          'm3.title': '任务 3 · I/O 外设与印绘工厂',
+          'm3.hint': '辨别输入陷阱（麦克风/光笔 = 手动！），操作击打/非击打打印头与 A0 矢量绘图仪',
+          'm3.act.manual': '手动输入总线 (Manual)',
+          'm3.sub.manual': '键鼠/摇杆/触屏/麦克风/光笔',
+          'm3.act.direct': '直接输入总线 (Direct)',
+          'm3.sub.direct': '扫描仪/条码/OCR/传感器',
+          'm3.act.impact': '击打式打印湾 (Impact)',
+          'm3.sub.impact': '针打9-24针/菊花轮90cps/鼓式132轨',
+          'm3.act.nonimpact': '非击打打印湾 (Non-Impact)',
+          'm3.sub.nonimpact': '无接触无色带 · 激光整页/4喷嘴喷墨',
+          'm3.act.plotter': 'A0 滚筒矢量绘图仪',
+          'm3.sub.plotter': 'Drum/Roller Plotter · 专绘矢量',
+          'm3.o1.name': '工单 A：麦克风语音 + 光笔手绘入机',
+          'm3.o1.spec': '操作员边说话边用光笔触屏录入——注意 Lecture 1 陷阱：属于 Manual 还是 Direct？',
+          'm3.o2.name': '工单 B：物理击打色带打印复写图表',
+          'm3.o2.spec': '要求 9–24 根针物理撞击墨带（同家族：菊花轮 90 cps、鼓式 132 轨 150–2500 lpm）',
+          'm3.o3.name': '工单 C：静音无色带整页高速办公印件',
+          'm3.o3.spec': '打印头不碰纸，Laser 整页缓存大批量打印，或 4 喷嘴 Inkjet 喷墨成像',
+          'm3.o4.name': '工单 D：A0 超大幅面建筑矢量施工图',
+          'm3.o4.spec': '纸张绕在滚筒上前后滚动，多支绘图笔左右绘制精准 Vector Graphics（vs 平板纸静止）',
+          'm4.title': '任务 4 · 终极显像管与平板实验室',
+          'm4.hint': '直接点击真空管剖面上的部件或下方控制台，完成 CRT、彩色 CRT、DVST 双枪与平板校准',
+          'm4.act.raster': '光栅扫描 (Raster)',
+          'm4.sub.raster': '逐行从上到下 + 帧缓冲',
+          'm4.act.random': '随机矢量扫描 (Random)',
+          'm4.sub.random': '铅笔式直绘直线 · 30-60 Hz',
+          'm4.act.penetration': '束穿透法 (Beam-Pen)',
+          'm4.sub.penetration': '红绿双层荧光粉 · 仅4色',
+          'm4.act.shadow': '荫罩法 (Shadow-Mask)',
+          'm4.sub.shadow': 'RGB 三色点阵 · 数百万色',
+          'm4.act.primary': '主枪 Primary Gun',
+          'm4.sub.primary': '高速写入正电荷 → Storage Grid',
+          'm4.act.flood': '泛光枪 Flood Gun',
+          'm4.sub.flood': '持续低速电子流 → 稳态显示',
+          'm4.act.collector': '集电极 Collector',
+          'm4.sub.collector': '平缓电子流 / 整屏擦除',
+          'm4.act.lcd': 'LCD 液晶面板',
+          'm4.sub.lcd': '反光板·不自发光·AC·省电',
+          'm4.act.led': 'LED 硅半导体屏',
+          'm4.sub.led': '通电直接发光 · 耐高温',
+          'm4.act.plasma': 'Plasma 等离子屏',
+          'm4.sub.plasma': '电离气体 · 阳/阴极+电容气板',
+          'm4.act.d3': '3D Stereoscope',
+          'm4.sub.d3': '深度感知 · 全息/视网膜显示',
+          'm4.o1.name': '校准 1/5 · CRT 矢量线框直绘',
+          'm4.o1.spec': '让电子束像铅笔一样只偏转到需要画直线的位置（30–60 Hz，不浪费时间扫空白区）',
+          'm4.o2.name': '校准 2/5 · 广色域彩色电视显像管',
+          'm4.o2.spec': '需要数百万种色彩的光栅彩色 CRT，每像素配 R/G/B 三个荧光点（非红绿4色限制）',
+          'm4.o3.name': '校准 3/5 · DVST 步骤一：存图 (2024 Q1c)',
+          'm4.o3.spec': '免帧缓冲无闪烁显像！先触发哪把枪将正电荷分布写入 Storage Grid？',
+          'm4.o4.name': '校准 4/5 · DVST 步骤二：显像 (2024 Q1c)',
+          'm4.o4.spec': 'Storage Grid 已存满正电荷 (+)！现在发射持续低速电子流照亮荧光屏',
+          'm4.o5.name': '校准 5/5 · 超低功耗便携平板屏',
+          'm4.o5.spec': '不自发光、靠反光板与液态晶体开关像素、需 AC 交流电源且比 LED 更省电',
+          'sb.title': '自由物理沙盒 · Open Hardware Bench',
+          'sb.hint': '点击下方按钮切换 5 套实时硬件实验室：拖动放大镜、调束穿透电压、或直接在 DVST 网格手绘电荷！',
+          'sb.mode.zoom': '光栅/矢量放大镜',
+          'sb.mode.crt': 'CRT 光栅/随机',
+          'sb.mode.color': '彩色 CRT 双机制',
+          'sb.mode.dvst': 'DVST 双枪手绘',
+          'sb.mode.flat': '四大平板/3D 墙',
+          'fb.ready': '工坊已通电！拖动工单到对应硬件槽，或点击下方控制台立即校准。',
+          'fb.wait': '推进 1 个工坊周期，当前工单仍在产线上等待处理。',
+          'end.won.title': '恭喜通关！CS426 显示硬件总工程师',
+          'end.won.body': '你已亲手调度全部 4 条 Lecture 1 核心硬件产线，并打通 2024 必答题 Q1(a)(b)(c) 全部 15 分考点！',
+          'end.lost.title': '班次中断 · 硬件过载或超时',
+          'end.lost.timeout': '班次周期耗尽，订单未能按时交付。重启班次再战！',
+          'end.lost.fault': '连续 3 次硬件失配触发保护跳闸。查看诊断要点后重启班次！',
+          'recap.badge': '考卷直通复盘卡 · CS426 Exam Anchor',
+          'wait.sub': '跳过/等待 1 周期'
+        },
+        en: {
+          title: 'Display & Graphics Forge',
+          subtitle: 'CS426 Lecture 1 · Interactive Hardware Lab',
+          'hud.score': 'Score',
+          'hud.integrity': 'Integrity',
+          'hud.shift': 'Cycles',
+          'hud.step': 'Progress',
+          'hud.langBtn': '中文',
+          'hud.soundOn': 'SFX On',
+          'hud.soundOff': 'Muted',
+          'hud.recapBtn': 'Notes',
+          'tab.m1': 'M1 Pipeline',
+          'tab.m2': 'M2 Studio',
+          'tab.m3': 'M3 I/O Bay',
+          'tab.m4': 'M4 Tubes',
+          'tab.sandbox': 'Sandbox',
+          'act.wait': 'Advance Cycle',
+          'act.nextMission': 'Next Mission →',
+          'act.retry': 'Retry Shift',
+          'act.restart': 'Play Again',
+          'act.sandbox': 'Open Sandbox',
+          'm1.title': 'Mission 1 · Graphics Pipeline Dispatcher',
+          'm1.hint': 'Drag job card to a hardware bay or click below · Scrub the zoom loupe to inspect pixels vs math curves',
+          'm1.act.iv': 'Interactive · Vector',
+          'm1.sub.iv': 'Feedback loop + SVG/CAD math',
+          'm1.act.ir': 'Interactive · Raster',
+          'm1.sub.ir': 'Feedback loop + Pixel bitmap',
+          'm1.act.pr': 'Passive · Raster',
+          'm1.sub.pr': 'One-way TV/Film pixel frames',
+          'm1.act.pv': 'Passive · Vector',
+          'm1.sub.pv': 'Static read-only EPS/PDF curves',
+          'm1.o1.name': 'Infinite-Zoom CAD Wing Blueprint',
+          'm1.o1.spec': 'Designer edits curves live with mouse; razor-sharp at 8x zoom (1963 Ivan Sutherland Sketchpad)',
+          'm1.o2.name': 'Live Medical MRI Photo Retouch',
+          'm1.o2.spec': 'Clinician adjusts bitmap pixel contrast interactively; outputs JPEG/PNG pixel grid',
+          'm1.o3.name': 'Prime-Time Pre-Rendered TV Show',
+          'm1.o3.spec': 'Pixel frames play one-way on monitor; user has NO control over displayed images (Slide 1-20)',
+          'm1.o4.name': 'Read-Only Vector Poster (EPS/PDF)',
+          'm1.o4.spec': 'Mathematical formula shapes scale infinitely without jaggies, but viewers cannot alter it',
+          'm2.title': 'Mission 2 · 8 Applications & GUI/Entertainment Desk',
+          'm2.hint': 'Drag or click the matching CG production module to assemble the live studio monitor',
+          'm2.act.gui': '7-Element GUI Kit',
+          'm2.sub.gui': 'Window/Menu/Icon/Button/Dialog...',
+          'm2.act.ent': 'Entertainment CGI Rig',
+          'm2.sub.ent': 'Modeling + Surface Render + Live',
+          'm2.act.cad': 'CAD & Presentation Deck',
+          'm2.sub.cad': 'Wireframe + Bar/Pie/Line/Surface',
+          'm2.act.vis': 'Medical · Sim · Viz Suite',
+          'm2.sub.vis': 'MRI/CT + Flight Sim + Contours',
+          'm2.o1.name': 'OS Graphical User Interface (2024 Q1b)',
+          'm2.o1.spec': 'Assemble all 7 GUI elements: Window, Menu bar, Menu, Tab, Icon, Button, Dialog box',
+          'm2.o2.name': 'Sci-Fi TV & Short Film VFX (2024 Q1b)',
+          'm2.o2.spec': 'Combine 3D wireframe people with live actors (Stay Tuned) & surface render (Red\'s Dream, Star Trek)',
+          'm2.o3.name': 'Auto CAD & Financial Report Deck',
+          'm2.o3.spec': 'Multi-window wireframe + lighting/surface rendering AND Bar, Pie, Line, 3D Surface graphs',
+          'm2.o4.name': 'MRI/CT, Flight Sim & Data Viz',
+          'm2.o4.spec': 'Image processing medical scans, flight simulator with pen plotter, and scientific/business contour plots',
+          'm3.title': 'Mission 3 · I/O Peripherals & Print/Plot Bay',
+          'm3.hint': 'Watch the Input Trap (Microphone & Light pen = Manual!) and run Impact, Non-Impact & A0 Plotters',
+          'm3.act.manual': 'Manual Data Entry',
+          'm3.sub.manual': 'KB/Mouse/Joystick/Mic/Light pen',
+          'm3.act.direct': 'Direct Data Entry',
+          'm3.sub.direct': 'Scanner/Barcode/OCR/Sensor',
+          'm3.act.impact': 'Impact Printer Bay',
+          'm3.sub.impact': 'Dot Matrix 9-24p / Daisy / Drum',
+          'm3.act.nonimpact': 'Non-Impact Printer Bay',
+          'm3.sub.nonimpact': 'No ribbon · Laser page / 4-nozzle Inkjet',
+          'm3.act.plotter': 'A0 Drum Vector Plotter',
+          'm3.sub.plotter': 'Roller paper moves · Vector Graphics',
+          'm3.o1.name': 'Order A: Microphone & Light Pen Station',
+          'm3.o1.spec': 'Operator speaks commands & draws directly on screen by hand — Manual or Direct data entry?',
+          'm3.o2.name': 'Order B: Ribbon-Strike Carbon Charts',
+          'm3.o2.spec': 'Needs 9-24 pins physically striking ink ribbon (family: Daisy Wheel 90 cps, Drum 132 tracks)',
+          'm3.o3.name': 'Order C: Quiet Ribbon-Free Page Prints',
+          'm3.o3.spec': 'Zero head-paper contact; Laser buffers full pages for office volume or 4-nozzle Inkjet sprays color',
+          'm3.o4.name': 'Order D: A0 Architectural Vector Plan',
+          'm3.o4.spec': 'Paper rolls back & forth on a cylinder while pens draw crisp Vector Graphics up to A0 size',
+          'm4.title': 'Mission 4 · Ultimate CRT, DVST & Flat-Panel Lab',
+          'm4.hint': 'Click components right inside the vacuum tube or use the dock to calibrate CRT, DVST & Panels',
+          'm4.act.raster': 'Raster Scan CRT',
+          'm4.sub.raster': 'Top-to-bottom + Frame Buffer',
+          'm4.act.random': 'Random/Vector Scan',
+          'm4.sub.random': 'Stroke-writing lines · 30-60 Hz',
+          'm4.act.penetration': 'Beam-Penetration',
+          'm4.sub.penetration': 'Red/Green layers · 4 colors only',
+          'm4.act.shadow': 'Shadow-Mask CRT',
+          'm4.sub.shadow': 'RGB 3-dot triads · Wide gamut',
+          'm4.act.primary': 'Primary Gun',
+          'm4.sub.primary': 'Write charge → Storage Grid',
+          'm4.act.flood': 'Flood / Secondary Gun',
+          'm4.sub.flood': 'Slow electrons → Steady glow',
+          'm4.act.collector': 'Collector Mesh',
+          'm4.sub.collector': 'Smooth flow / Full-screen erase',
+          'm4.act.lcd': 'LCD Panel',
+          'm4.sub.lcd': 'Reflector · AC power · Low power',
+          'm4.act.led': 'LED Panel',
+          'm4.sub.led': 'Silicon direct light · High temp',
+          'm4.act.plasma': 'Plasma Panel',
+          'm4.sub.plasma': 'Ionized gas · Capacitor plates',
+          'm4.act.d3': '3D Stereoscope',
+          'm4.sub.d3': 'Depth · Holographic / Retina',
+          'm4.o1.name': 'Stage 1/5 · CRT Stroke-Writing Vector',
+          'm4.o1.spec': 'Aim electron beam like a pencil only along straight-line segments at 30-60 Hz (no blank scanlines)',
+          'm4.o2.name': 'Stage 2/5 · Wide-Gamut Color Broadcast Tube',
+          'm4.o2.spec': 'Raster Color CRT producing millions of colors via R/G/B 3-dot pixel triads (not 4-color limit)',
+          'm4.o3.name': 'Stage 3/5 · DVST Step 1: Store (2024 Q1c)',
+          'm4.o3.spec': 'Flicker-free storage tube! Which gun writes the positive charge distribution onto Storage Grid first?',
+          'm4.o4.name': 'Stage 4/5 · DVST Step 2: Display (2024 Q1c)',
+          'm4.o4.spec': 'Storage Grid holds (+) charge! Now fire continuous slow electrons to illuminate Phosphor Screen',
+          'm4.o5.name': 'Stage 5/5 · Ultra-Low-Power Portable Panel',
+          'm4.o5.spec': 'Does NOT emit light directly, uses reflector + liquid crystals, requires AC power, less power than LED',
+          'sb.title': 'Free Physics Sandbox · Open Hardware Bench',
+          'sb.hint': 'Switch between 5 live hardware labs: scrub zoom, tune beam voltage, or paint (+) charges on DVST!',
+          'sb.mode.zoom': 'Raster/Vector Loupe',
+          'sb.mode.crt': 'CRT Raster/Random',
+          'sb.mode.color': 'Color CRT Dual Lab',
+          'sb.mode.dvst': 'DVST Draw Bench',
+          'sb.mode.flat': 'Flat & 3D Wall',
+          'fb.ready': 'Forge energized! Drag the job to a bay or click a hardware actuator below.',
+          'fb.wait': 'Advanced 1 shift cycle — current order is still waiting on the bench.',
+          'end.won.title': 'Forge Cleared! Chief CS426 Display Engineer',
+          'end.won.body': 'You operated all 4 Lecture 1 hardware lines and mastered all 15 marks of 2024 Exam Q1(a)(b)(c)!',
+          'end.lost.title': 'Shift Halted · Overload or Timeout',
+          'end.lost.timeout': 'Shift cycles ran out before all commissions shipped. Restart the shift!',
+          'end.lost.fault': '3 hardware mismatches tripped the safety breaker. Check the clue and retry!',
+          'recap.badge': 'Exam Direct Recap Card · CS426 Anchor',
+          'wait.sub': 'Wait / tick 1 cycle'
+        }
+      };
+
+      const urlParams = new URLSearchParams(window.location.search);
+      let currentLang = urlParams.get('lang') === 'en' ? 'en' : 'zh-CN';
+      const FAST_MODE = urlParams.get('fast') === '1';
+
+      function t(key) {
+        return (I18N[currentLang] && I18N[currentLang][key]) || (I18N['zh-CN'][key]) || key;
+      }
+
+      /* =====================================================================
+       * 2. PROCEDURAL WEBAUDIO SYNTH (UNLOCKED ON USER GESTURE)
+       * ===================================================================== */
+      let audioCtx = null;
+      let audioEnabled = false;
+
+      function ensureAudio() {
+        if (!audioEnabled) return null;
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          try { audioCtx = new Ctx(); } catch (e) { return null; }
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playSfx(kind) {
+        if (FAST_MODE) return;
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        try {
+          if (kind === 'ok' || kind === 'beam') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = kind === 'beam' ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(kind === 'beam' ? 320 : 520, now);
+            osc.frequency.exponentialRampToValueAtTime(kind === 'beam' ? 980 : 780, now + 0.14);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.21);
+          } else if (kind === 'err') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(190, now);
+            osc.frequency.linearRampToValueAtTime(115, now + 0.22);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.25);
+          } else if (kind === 'win') {
+            [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'triangle';
+              const start = now + i * 0.08;
+              osc.frequency.setValueAtTime(freq, start);
+              gain.gain.setValueAtTime(0.1, start);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + 0.26);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(start);
+              osc.stop(start + 0.28);
+            });
+          } else if (kind === 'click') {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(420, now);
+            gain.gain.setValueAtTime(0.045, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.06);
+          }
+        } catch (e) { /* safe fallback */ }
+      }
+
+      /* =====================================================================
+       * 3. MISSION DEFINITIONS (100% LECTURE 1 COVERAGE)
+       * ===================================================================== */
+      const MISSIONS = [
+        {
+          id: 'm1',
+          phase: 'm1-pipeline',
+          rule: 'K1',
+          examTag: 'K1 · 2024 Q1(a)',
+          orders: [
+            {
+              id: 'm1-o1',
+              nameKey: 'm1.o1.name',
+              specKey: 'm1.o1.spec',
+              correct: 'm1-route-iv',
+              actions: [
+                { id: 'm1-route-iv', labelKey: 'm1.act.iv', subKey: 'm1.sub.iv', accent: 'cyan' },
+                { id: 'm1-route-ir', labelKey: 'm1.act.ir', subKey: 'm1.sub.ir', accent: 'green' },
+                { id: 'm1-route-pr', labelKey: 'm1.act.pr', subKey: 'm1.sub.pr', accent: 'amber' },
+                { id: 'm1-route-pv', labelKey: 'm1.act.pv', subKey: 'm1.sub.pv', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 精准路由！Interactive + Vector：双向鼠标键盘闭环 + 数学公式曲线（SVG/EPS/PDF/AI），8× 缩放零锯齿！',
+                en: '✓ Routed! Interactive + Vector: bidirectional control loop + mathematical formulas (SVG/EPS/PDF/AI), crisp at 8x!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！设计师需实时编辑（Interactive）且 8× 放大无锯齿（Vector 数学公式，不能用像素位图 Raster）！',
+                en: '✗ Mismatch! Needs live user editing (Interactive) AND mathematical formula curves (Vector, not pixelated Raster)!'
+              }
+            },
+            {
+              id: 'm1-o2',
+              nameKey: 'm1.o2.name',
+              specKey: 'm1.o2.spec',
+              correct: 'm1-route-ir',
+              actions: [
+                { id: 'm1-route-iv', labelKey: 'm1.act.iv', subKey: 'm1.sub.iv', accent: 'cyan' },
+                { id: 'm1-route-ir', labelKey: 'm1.act.ir', subKey: 'm1.sub.ir', accent: 'green' },
+                { id: 'm1-route-pr', labelKey: 'm1.act.pr', subKey: 'm1.sub.pr', accent: 'amber' },
+                { id: 'm1-route-pv', labelKey: 'm1.act.pv', subKey: 'm1.sub.pv', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 校准完成！照片与医学影像由大量离散 Pixels 组成（Raster / Bitmap: JPEG, PNG, APNG, GIF），支持实时交互修饰！',
+                en: '✓ Calibrated! Photographs & scans are Pixel bitmaps (Raster: JPEG, PNG, APNG, GIF) with live user control!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！修图需用户实时控制（Interactive），且照片是离散像素网格（Raster Bitmap），不是矢量公式！',
+                en: '✗ Mismatch! Live retouching is Interactive AND photographic images use a Raster pixel grid (Bitmap)!'
+              }
+            },
+            {
+              id: 'm1-o3',
+              nameKey: 'm1.o3.name',
+              specKey: 'm1.o3.spec',
+              correct: 'm1-route-pr',
+              actions: [
+                { id: 'm1-route-iv', labelKey: 'm1.act.iv', subKey: 'm1.sub.iv', accent: 'cyan' },
+                { id: 'm1-route-ir', labelKey: 'm1.act.ir', subKey: 'm1.sub.ir', accent: 'green' },
+                { id: 'm1-route-pr', labelKey: 'm1.act.pr', subKey: 'm1.sub.pr', accent: 'amber' },
+                { id: 'm1-route-pv', labelKey: 'm1.act.pv', subKey: 'm1.sub.pv', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 满分直击 Q1(a)！TV Show 是 Slide 1-20 原文经典 Passive Graphics 案例：单向显示，用户无控制权！',
+                en: '✓ Exam Q1(a) bullseye! TV show is Slide 1-20\'s textbook Passive Graphics example: one-way bitmap, no user control!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！画面会动不代表交互！电视观众无法修改已显示图像 → 必须选 Passive + Raster！',
+                en: '✗ Mismatch! Motion does not equal interactivity! TV viewers have NO control over displayed images → Passive + Raster!'
+              }
+            },
+            {
+              id: 'm1-o4',
+              nameKey: 'm1.o4.name',
+              specKey: 'm1.o4.spec',
+              correct: 'm1-route-pv',
+              actions: [
+                { id: 'm1-route-iv', labelKey: 'm1.act.iv', subKey: 'm1.sub.iv', accent: 'cyan' },
+                { id: 'm1-route-ir', labelKey: 'm1.act.ir', subKey: 'm1.sub.ir', accent: 'green' },
+                { id: 'm1-route-pr', labelKey: 'm1.act.pr', subKey: 'm1.sub.pr', accent: 'amber' },
+                { id: 'm1-route-pv', labelKey: 'm1.act.pv', subKey: 'm1.sub.pv', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 流水线完工！只读 EPS/PDF 海报无交互控制（Passive）但底层用数学公式存线（Vector）！',
+                en: '✓ Pipeline complete! Read-only EPS/PDF posters are non-interactive (Passive) yet stored as Vector math formulas!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！只读展示意味着 Passive（无控制权），EPS/PDF 数学线条则是 Vector！',
+                en: '✗ Mismatch! Read-only display means Passive (no control), while EPS/PDF math formulas mean Vector!'
+              }
+            }
+          ]
+        },
+        {
+          id: 'm2',
+          phase: 'm2-studio',
+          rule: 'K2',
+          examTag: 'K2 · 2024 Q1(b)',
+          orders: [
+            {
+              id: 'm2-o1',
+              nameKey: 'm2.o1.name',
+              specKey: 'm2.o1.spec',
+              correct: 'm2-gui',
+              actions: [
+                { id: 'm2-gui', labelKey: 'm2.act.gui', subKey: 'm2.sub.gui', accent: 'cyan' },
+                { id: 'm2-ent', labelKey: 'm2.act.ent', subKey: 'm2.sub.ent', accent: 'rose' },
+                { id: 'm2-cad', labelKey: 'm2.act.cad', subKey: 'm2.sub.cad', accent: 'amber' },
+                { id: 'm2-vis', labelKey: 'm2.act.vis', subKey: 'm2.sub.vis', accent: 'green' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ GUI 七要素全亮！牢记 2024 Q1(b)：Button, Dialog box, Icon, Menu, Menu bar, Tab, Window！',
+                en: '✓ All 7 GUI elements live! Memorize for Q1(b): Button, Dialog box, Icon, Menu, Menu bar, Tab, Window!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！操作系统窗口/图标/菜单/按钮/对话框交互必须装配 GUI 七要素套件！',
+                en: '✗ Mismatch! OS windows, icons, menus, tabs, buttons & dialog boxes belong to the 7-Element GUI Kit!'
+              }
+            },
+            {
+              id: 'm2-o2',
+              nameKey: 'm2.o2.name',
+              specKey: 'm2.o2.spec',
+              correct: 'm2-ent',
+              actions: [
+                { id: 'm2-gui', labelKey: 'm2.act.gui', subKey: 'm2.sub.gui', accent: 'cyan' },
+                { id: 'm2-ent', labelKey: 'm2.act.ent', subKey: 'm2.sub.ent', accent: 'rose' },
+                { id: 'm2-cad', labelKey: 'm2.act.cad', subKey: 'm2.sub.cad', accent: 'amber' },
+                { id: 'm2-vis', labelKey: 'm2.act.vis', subKey: 'm2.sub.vis', accent: 'green' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 娱乐特效合成成功！2024 Q1(b) 必背案例：Star Trek、Red\'s Dream、Knick-knack、Deep Space Nine、Stay Tuned！',
+                en: '✓ Entertainment VFX live! Q1(b) exam examples: Star Trek, Red\'s Dream, Knick-knack, Deep Space Nine, Stay Tuned!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！电影/短片/电视剧的 3D 建模、表面渲染（Surface Rendering）与真人实景合成属于 Entertainment！',
+                en: '✗ Mismatch! Movies, short films & TV serials with surface rendering & live-actor compositing are Entertainment!'
+              }
+            },
+            {
+              id: 'm2-o3',
+              nameKey: 'm2.o3.name',
+              specKey: 'm2.o3.spec',
+              correct: 'm2-cad',
+              actions: [
+                { id: 'm2-gui', labelKey: 'm2.act.gui', subKey: 'm2.sub.gui', accent: 'cyan' },
+                { id: 'm2-ent', labelKey: 'm2.act.ent', subKey: 'm2.sub.ent', accent: 'rose' },
+                { id: 'm2-cad', labelKey: 'm2.act.cad', subKey: 'm2.sub.cad', accent: 'amber' },
+                { id: 'm2-vis', labelKey: 'm2.act.vis', subKey: 'm2.sub.vis', accent: 'green' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ CAD 与 Presentation 双联启动！Wireframe → 光照表面渲染 + Bar/Pie/Line/3D Surface 四大图！',
+                en: '✓ CAD & Presentation synced! Wireframe → shaded surface rendering + Bar, Pie, Line & 3D Surface graphs!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！汽车多窗口线框设计属于 CAD，财报/科研四类图表属于 Presentation Graphics！',
+                en: '✗ Mismatch! Multi-window car wireframes are CAD; Bar/Pie/Line/Surface report charts are Presentation Graphics!'
+              }
+            },
+            {
+              id: 'm2-o4',
+              nameKey: 'm2.o4.name',
+              specKey: 'm2.o4.spec',
+              correct: 'm2-vis',
+              actions: [
+                { id: 'm2-gui', labelKey: 'm2.act.gui', subKey: 'm2.sub.gui', accent: 'cyan' },
+                { id: 'm2-ent', labelKey: 'm2.act.ent', subKey: 'm2.sub.ent', accent: 'rose' },
+                { id: 'm2-cad', labelKey: 'm2.act.cad', subKey: 'm2.sub.cad', accent: 'amber' },
+                { id: 'm2-vis', labelKey: 'm2.act.vis', subKey: 'm2.sub.vis', accent: 'green' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 八大应用制片台全部贯通！记住：MRI/CT = Image Processing，飞行模拟 = Education & Training，科学/商业数据 = Visualization！',
+                en: '✓ All 8 CG areas online! MRI/CT = Image Processing, Simulators = Education & Training, Data patterns = Visualization!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！医学扫描增强、飞行模拟器与海量数据等高线可视化需要医疗·模拟·可视化套件！',
+                en: '✗ Mismatch! Medical scans, flight simulators & massive data contour plots require the Medical/Sim/Viz Suite!'
+              }
+            }
+          ]
+        },
+        {
+          id: 'm3',
+          phase: 'm3-iofactory',
+          rule: 'K3',
+          examTag: 'K3 · I/O Peripherals',
+          orders: [
+            {
+              id: 'm3-o1',
+              nameKey: 'm3.o1.name',
+              specKey: 'm3.o1.spec',
+              correct: 'm3-manual',
+              actions: [
+                { id: 'm3-manual', labelKey: 'm3.act.manual', subKey: 'm3.sub.manual', accent: 'cyan' },
+                { id: 'm3-direct', labelKey: 'm3.act.direct', subKey: 'm3.sub.direct', accent: 'violet' },
+                { id: 'm3-impact', labelKey: 'm3.act.impact', subKey: 'm3.sub.impact', accent: 'amber' },
+                { id: 'm3-nonimpact', labelKey: 'm3.act.nonimpact', subKey: 'm3.sub.nonimpact', accent: 'green' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 避开高频陷阱！Slide 1-61 明确规定 Microphone 与 Light pen 属于 Manual Data Entry（人工操作输入），Direct 是 Scanner/Barcode/OCR/Sensor！',
+                en: '✓ Trap avoided! Slide 1-61 classifies Microphone & Light pen as Manual Data Entry; Direct is Scanner/Barcode/OCR/Sensor!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 踩坑啦！Microphone 和 Light pen 需要人亲自说话/手绘录入，Lecture 1 明确归类为 Manual Data Entry！',
+                en: '✗ Trap triggered! Microphone & Light pen require human action during processing — they are Manual Data Entry!'
+              }
+            },
+            {
+              id: 'm3-o2',
+              nameKey: 'm3.o2.name',
+              specKey: 'm3.o2.spec',
+              correct: 'm3-impact',
+              actions: [
+                { id: 'm3-manual', labelKey: 'm3.act.manual', subKey: 'm3.sub.manual', accent: 'cyan' },
+                { id: 'm3-impact', labelKey: 'm3.act.impact', subKey: 'm3.sub.impact', accent: 'amber' },
+                { id: 'm3-nonimpact', labelKey: 'm3.act.nonimpact', subKey: 'm3.sub.nonimpact', accent: 'green' },
+                { id: 'm3-plotter', labelKey: 'm3.act.plotter', subKey: 'm3.sub.plotter', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 击打针头点火！Dot Matrix（9–24 pins）虽能印图表，但仍物理撞击色带，与 Daisy Wheel (90 cps)、Drum (132 tracks) 同属 Impact！',
+                en: '✓ Impact hammers firing! Dot Matrix (9-24 pins) hits the ink ribbon — Impact Printer alongside Daisy Wheel (90 cps) & Drum (132 tracks)!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！只要打印头与墨带/纸张有物理接触（像打字机），就属于 Impact Printer（击打式）！',
+                en: '✗ Mismatch! Physical contact between pins/head, ink ribbon & paper defines an Impact Printer!'
+              }
+            },
+            {
+              id: 'm3-o3',
+              nameKey: 'm3.o3.name',
+              specKey: 'm3.o3.spec',
+              correct: 'm3-nonimpact',
+              actions: [
+                { id: 'm3-manual', labelKey: 'm3.act.manual', subKey: 'm3.sub.manual', accent: 'cyan' },
+                { id: 'm3-impact', labelKey: 'm3.act.impact', subKey: 'm3.sub.impact', accent: 'amber' },
+                { id: 'm3-nonimpact', labelKey: 'm3.act.nonimpact', subKey: 'm3.sub.nonimpact', accent: 'green' },
+                { id: 'm3-plotter', labelKey: 'm3.act.plotter', subKey: 'm3.sub.plotter', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 静音整页出纸！Non-Impact 无色带无接触：Laser（Page Printer）整页缓存高速高质，Inkjet 4 喷嘴（蓝/红/黄/黑）清晰成像！',
+                en: '✓ Whisper-quiet page out! Non-Impact uses no ribbon: Laser (Page Printer) caches full pages; Inkjet uses 4 nozzles!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！无物理接触、无色带、整页打印（Laser / Inkjet）必须走 Non-Impact 打印湾！',
+                en: '✗ Mismatch! No contact, no ribbon, full-page printing (Laser / Inkjet) belongs in the Non-Impact Bay!'
+              }
+            },
+            {
+              id: 'm3-o4',
+              nameKey: 'm3.o4.name',
+              specKey: 'm3.o4.spec',
+              correct: 'm3-plotter',
+              actions: [
+                { id: 'm3-manual', labelKey: 'm3.act.manual', subKey: 'm3.sub.manual', accent: 'cyan' },
+                { id: 'm3-impact', labelKey: 'm3.act.impact', subKey: 'm3.sub.impact', accent: 'amber' },
+                { id: 'm3-nonimpact', labelKey: 'm3.act.nonimpact', subKey: 'm3.sub.nonimpact', accent: 'green' },
+                { id: 'm3-plotter', labelKey: 'm3.act.plotter', subKey: 'm3.sub.plotter', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ A0 巨图完美出图！Drum/Roller Plotter 靠滚筒前后滚纸 + 多笔左右绘图（高达 A0），专攻 Vector Graphics！',
+                en: '✓ A0 blueprint complete! Drum (Roller) Plotter rolls paper back & forth while pens draw crisp Vector Graphics up to A0!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！超大幅面 A0 工程施工图且强调 Vector Graphics，必须用 Drum Vector Plotter（滚筒矢量绘图仪）！',
+                en: '✗ Mismatch! Large A0 engineering plans requiring Vector Graphics must route to the A0 Drum Vector Plotter!'
+              }
+            }
+          ]
+        },
+        {
+          id: 'm4',
+          phase: 'm4-displays',
+          rule: 'K4',
+          examTag: 'K4/K5 · 2024 Q1(c)',
+          orders: [
+            {
+              id: 'm4-o1',
+              rule: 'K4',
+              stageKind: 'crt',
+              nameKey: 'm4.o1.name',
+              specKey: 'm4.o1.spec',
+              correct: 'm4-random',
+              actions: [
+                { id: 'm4-raster', labelKey: 'm4.act.raster', subKey: 'm4.sub.raster', accent: 'cyan' },
+                { id: 'm4-random', labelKey: 'm4.act.random', subKey: 'm4.sub.random', accent: 'green' },
+                { id: 'm4-penetration', labelKey: 'm4.act.penetration', subKey: 'm4.sub.penetration', accent: 'amber' },
+                { id: 'm4-shadow', labelKey: 'm4.act.shadow', subKey: 'm4.sub.shadow', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 偏转板锁定！Random (Vector / Stroke-writing) Scan 像铅笔一样只扫直线段，刷新率 30–60 Hz！',
+                en: '✓ Deflection locked! Random (Vector / Stroke-writing) Scan acts like a pencil drawing straight lines at 30-60 Hz!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！逐行扫全屏是 Raster Scan；只向需要画线处偏转、似铅笔画直线是 Random (Vector) Scan！',
+                en: '✗ Mismatch! Top-to-bottom sweeps are Raster Scan; pencil-like direct line drawing at 30-60 Hz is Random (Vector) Scan!'
+              }
+            },
+            {
+              id: 'm4-o2',
+              rule: 'K4',
+              stageKind: 'color',
+              nameKey: 'm4.o2.name',
+              specKey: 'm4.o2.spec',
+              correct: 'm4-shadow',
+              actions: [
+                { id: 'm4-penetration', labelKey: 'm4.act.penetration', subKey: 'm4.sub.penetration', accent: 'amber' },
+                { id: 'm4-shadow', labelKey: 'm4.act.shadow', subKey: 'm4.sub.shadow', accent: 'cyan' },
+                { id: 'm4-raster', labelKey: 'm4.act.raster', subKey: 'm4.sub.raster', accent: 'green' },
+                { id: 'm4-random', labelKey: 'm4.act.random', subKey: 'm4.sub.random', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 三束电子精准穿孔！Shadow-Mask 用于光栅显示器，每像素配 R/G/B 三个荧光点，色域远超 4 色束穿透法！',
+                en: '✓ RGB beams converged! Shadow-Mask uses R/G/B 3-dot phosphor triads per pixel for millions of colors on TVs & monitors!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！Beam-Penetration 只有红/绿双层荧光粉，最多出 4 色（红/绿/橙/黄）！广色域彩电必须选 Shadow-Mask！',
+                en: '✗ Mismatch! Beam-Penetration has only Red/Green layers (4 colors: Red, Green, Orange, Yellow)! Wide gamut needs Shadow-Mask!'
+              }
+            },
+            {
+              id: 'm4-o3',
+              rule: 'K5',
+              stageKind: 'dvst-store',
+              nameKey: 'm4.o3.name',
+              specKey: 'm4.o3.spec',
+              correct: 'm4-primary',
+              actions: [
+                { id: 'm4-primary', labelKey: 'm4.act.primary', subKey: 'm4.sub.primary', accent: 'cyan' },
+                { id: 'm4-flood', labelKey: 'm4.act.flood', subKey: 'm4.sub.flood', accent: 'green' },
+                { id: 'm4-collector', labelKey: 'm4.act.collector', subKey: 'm4.sub.collector', accent: 'amber' },
+                { id: 'm4-raster', labelKey: 'm4.act.raster', subKey: 'm4.sub.raster', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ Storage Grid 正电荷写入成功！记牢 2024 Q1(c)：Primary Gun = Picture Store（负责写入存储电荷分布）！',
+                en: '✓ Storage Grid charged (+)! Memorize for Q1(c): Primary Gun stores the picture information as a charge distribution!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 千万别记反两把枪！Flood Gun 只能“显像”不能“存图”！必须先开 Primary Gun 向 Storage Grid 写入电荷！',
+                en: '✗ Never swap the two guns! Flood Gun only displays — you MUST fire Primary Gun first to store charge on Storage Grid!'
+              }
+            },
+            {
+              id: 'm4-o4',
+              rule: 'K5',
+              stageKind: 'dvst-display',
+              nameKey: 'm4.o4.name',
+              specKey: 'm4.o4.spec',
+              correct: 'm4-flood',
+              actions: [
+                { id: 'm4-primary', labelKey: 'm4.act.primary', subKey: 'm4.sub.primary', accent: 'cyan' },
+                { id: 'm4-flood', labelKey: 'm4.act.flood', subKey: 'm4.sub.flood', accent: 'green' },
+                { id: 'm4-collector', labelKey: 'm4.act.collector', subKey: 'm4.sub.collector', accent: 'amber' },
+                { id: 'm4-shadow', labelKey: 'm4.act.shadow', subKey: 'm4.sub.shadow', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ DVST 零闪烁常亮！Flood / Secondary Gun 发射持续低速电子流穿过正电荷网格照亮屏幕（省时、高分辨率、低成本）！',
+                en: '✓ Steady zero-flicker glow! Flood/Secondary Gun showers slow electrons through Storage Grid (Less Time Consuming, High-Res, Less Cost)!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！正电荷已经存好，现在需要 Flood / Secondary Gun 发射大面积低速电子流把画面持续显示在荧光屏上！',
+                en: '✗ Mismatch! Charge is already stored — now trigger the Flood / Secondary Gun to continuously display the image!'
+              }
+            },
+            {
+              id: 'm4-o5',
+              rule: 'K5',
+              stageKind: 'flat',
+              nameKey: 'm4.o5.name',
+              specKey: 'm4.o5.spec',
+              correct: 'm4-lcd',
+              actions: [
+                { id: 'm4-lcd', labelKey: 'm4.act.lcd', subKey: 'm4.sub.lcd', accent: 'cyan' },
+                { id: 'm4-led', labelKey: 'm4.act.led', subKey: 'm4.sub.led', accent: 'amber' },
+                { id: 'm4-plasma', labelKey: 'm4.act.plasma', subKey: 'm4.sub.plasma', accent: 'rose' },
+                { id: 'm4-d3', labelKey: 'm4.act.d3', subKey: 'm4.sub.d3', accent: 'violet' }
+              ],
+              okMsg: {
+                'zh-CN': '✓ 全系列显示设备校准通关！LCD 不自发光（用 reflector）、需 AC 电源且功耗低于 LED！',
+                en: '✓ Full display lab cleared! LCD does not emit light directly (uses reflector), requires AC power & consumes less power than LED!'
+              },
+              errMsg: {
+                'zh-CN': '✗ 失配！LED 是硅半导体自发光、Plasma 是电离气体电容板、3D 是立体全息——不自发光+反光板+AC省电唯一对应 LCD！',
+                en: '✗ Mismatch! LED emits directly, Plasma uses ionized gas capacitors, 3D is stereoscopic — reflector + AC + lower power than LED = LCD!'
+              }
+            }
+          ]
+        }
+      ];
+
+      const TOTAL_STEPS = MISSIONS.reduce((acc, m) => acc + m.orders.length, 0); // 17 steps
+
+      /* =====================================================================
+       * 4. EXAM RECAP CARD CONTENT (INLINE SVGs — ZERO EXTERNAL ASSETS)
+       * ===================================================================== */
+      function getRecapHTML(missionIndex) {
+        const zh = currentLang === 'zh-CN';
+        if (missionIndex === 0) {
+          return `
+            <div class="recap-grid">
+              <div class="recap-box">
+                <h4>${zh ? '① 2024 必答题 Q1(a) 满分模板（5 marks）' : '① 2024 Exam Q1(a) Blueprint (5 marks)'}</h4>
+                <ul>
+                  <li><strong>Interactive Graphics</strong>: User has control over the picture and can actively modify/change the produced image via bidirectional input feedback (e.g., <strong>Video game, CAD, Flight simulator</strong>).</li>
+                  <li><strong>Passive / Non-Interactive Graphics</strong>: Picture is displayed on monitor, user has <strong>no control</strong> over displayed images (e.g., <strong>TV show</strong>, pre-rendered film).</li>
+                </ul>
+              </div>
+              <div class="recap-box">
+                <h4>${zh ? '② 光栅 vs 矢量 + 四大组件 + 历史' : '② Raster vs Vector + Components + History'}</h4>
+                <ul>
+                  <li><strong>Raster (Bitmap)</strong>: discrete <strong>Pixels</strong> — <code>JPEG, PNG, APNG, GIF</code>.</li>
+                  <li><strong>Vector</strong>: <strong>Mathematical formulas</strong> — <code>SVG, EPS, PDF, AI</code>.</li>
+                  <li><strong>4 Crucial Components</strong>: Input, Display, Output, Interfacing devices.</li>
+                  <li><strong>History</strong>: 1950 Bell Labs &amp; Boeing → <strong>1963 Ivan (Evan) Sutherland MIT Sketchpad</strong> → 60s–70s OSU/MIT/Utah/NYIT → 1970 Xerox PARC.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="svg-box">
+              <svg viewBox="0 0 760 175" role="img" aria-label="Interactive Graphics System Framework">
+                <defs>
+                  <marker id="arB" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#1d4ed8"/></marker>
+                  <marker id="arG" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#047857"/></marker>
+                </defs>
+                <rect x="14" y="18" width="152" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+                <text x="90" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Application Model</text>
+                <text x="90" y="63" text-anchor="middle" font-size="11.5" fill="#1d4ed8">Designer builds object</text>
+                <line x1="166" y1="48" x2="196" y2="48" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arB)"/>
+                <rect x="200" y="18" width="160" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+                <text x="280" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Application Program</text>
+                <text x="280" y="63" text-anchor="middle" font-size="11.5" fill="#1d4ed8">Programmer writes</text>
+                <line x1="360" y1="48" x2="390" y2="48" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arB)"/>
+                <rect x="394" y="18" width="158" height="60" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+                <text x="473" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Graphics System</text>
+                <text x="473" y="63" text-anchor="middle" font-size="11.5" fill="#1d4ed8">Hardware + Rendering</text>
+                <line x1="552" y1="48" x2="582" y2="48" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arB)"/>
+                <rect x="586" y="18" width="158" height="60" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+                <text x="665" y="43" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Display Screen</text>
+                <text x="665" y="63" text-anchor="middle" font-size="11.5" fill="#047857">Monitor / VDU</text>
+                <rect x="240" y="112" width="260" height="48" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+                <text x="370" y="133" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Input Devices &amp; User Control</text>
+                <text x="370" y="150" text-anchor="middle" font-size="11.5" fill="#047857">Keyboard / Mouse Feedback Loop</text>
+                <path d="M665 78 L665 136 L508 136" fill="none" stroke="#047857" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arG)"/>
+                <path d="M280 112 L280 86" fill="none" stroke="#047857" stroke-width="2.2" marker-end="url(#arG)"/>
+                <path d="M473 112 L473 86" fill="none" stroke="#047857" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arG)"/>
+              </svg>
+            </div>`;
+        }
+        if (missionIndex === 1) {
+          return `
+            <div class="recap-grid">
+              <div class="recap-box">
+                <h4>${zh ? '① 2024 Q1(b) 必背：GUI 七大核心要素 (Slide 1-53/54)' : '① 2024 Q1(b): All 7 GUI Elements (Slide 1-53/54)'}</h4>
+                <ul>
+                  <li><strong>Button</strong>: Small area clicked to perform an action.</li>
+                  <li><strong>Dialog box</strong>: Small window displaying info &amp; asking user input.</li>
+                  <li><strong>Icon</strong>: Small symbol/image representing an application/file.</li>
+                  <li><strong>Menu</strong>: List of commands offered through the menu bar.</li>
+                  <li><strong>Menu bar</strong>: Thin horizontal bar holding menu labels.</li>
+                  <li><strong>Tab</strong>: Clickable area at top of window switching page/area.</li>
+                  <li><strong>Window</strong>: Rectangular display section showing active program.</li>
+                </ul>
+              </div>
+              <div class="recap-box">
+                <h4>${zh ? '② 2024 Q1(b) 必背：Entertainment + 其余 6 大领域' : '② 2024 Q1(b): Entertainment + Other 6 Areas'}</h4>
+                <ul>
+                  <li><strong>Entertainment ★</strong>: Movies (<em>Star Trek</em>), Short films (<em>Red's Dream, Knick-knack</em>), TV serials (<em>Deep Space Nine, Stay Tuned</em> wireframe + live actors); uses <strong>Advanced modeling</strong> &amp; <strong>Surface rendering</strong>.</li>
+                  <li><strong>CAD</strong>: Wireframe, multi-window, real-time animation, lighting/surface rendering (cars, aircraft, floor plans, rugs).</li>
+                  <li><strong>Presentation</strong>: Bar, Pie, Line, 3D Surface graphs (6 report types).</li>
+                  <li><strong>Computer Art</strong> (fine/commercial, digitizer) · <strong>Education/Training</strong> (Flight/Tank simulators + pen plotter) · <strong>Image Processing</strong> (MRI/CT) · <strong>Visualization</strong> (Scientific &amp; Business).</li>
+                </ul>
+              </div>
+            </div>`;
+        }
+        if (missionIndex === 2) {
+          return `
+            <div class="recap-grid">
+              <div class="recap-box">
+                <h4>${zh ? '① 输入设备两分法（高频陷阱！）' : '① Input Devices: Manual vs Direct (Exam Trap!)'}</h4>
+                <ul>
+                  <li><strong>Manual Data Entry</strong> (user enters manually): Keyboard, Mouse, Joystick, Touch screen, <strong>Microphone ★</strong>, <strong>Light pen ★</strong>.</li>
+                  <li><strong>Direct Data Entry</strong> (direct from physical source): Scanner, Barcode reader, OCR, Sensor.</li>
+                </ul>
+              </div>
+              <div class="recap-box">
+                <h4>${zh ? '② 击打 vs 非击打打印机 + 矢量绘图仪' : '② Impact vs Non-Impact Printers + Vector Plotters'}</h4>
+                <ul>
+                  <li><strong>Impact</strong> (physical contact with ink ribbon): <strong>Daisy Wheel</strong> (90 cps), <strong>Drum</strong> (132 tracks, 150–2500 lpm), <strong>Dot Matrix</strong> (9–24 pins, prints graphs/charts).</li>
+                  <li><strong>Non-Impact</strong> (no contact, no ribbon, whole page): <strong>Inkjet/Deskjet</strong> (4 nozzles: sapphire/cyan, red, yellow, black), <strong>Laser/Page Printer</strong> (buffers whole page).</li>
+                  <li><strong>Plotters (Vector Graphics)</strong>: <strong>Flatbed</strong> (paper fixed, pen moves) vs <strong>Drum/Roller</strong> (paper rolls back &amp; forth, up to <strong>A0</strong>).</li>
+                </ul>
+              </div>
+            </div>`;
+        }
+        return `
+          <div class="svg-box">
+            <svg viewBox="0 0 800 286" role="img" aria-label="DVST Direct View Storage Tube Exam Diagram">
+              <defs>
+                <marker id="dvb" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#1d4ed8"/></marker>
+                <marker id="dvg" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#047857"/></marker>
+              </defs>
+              <path d="M24 96 L274 96 L488 26 L644 26 Q674 134 644 242 L488 242 L274 172 L222 172 L222 238 L56 238 L56 172 L24 172 Z" fill="#f8fafc" stroke="#475569" stroke-width="2.2"/>
+              <rect x="36" y="108" width="126" height="50" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+              <text x="99" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">Primary Gun</text>
+              <text x="99" y="148" text-anchor="middle" font-size="11.5" fill="#0f172a">Store picture info</text>
+              <rect x="196" y="102" width="66" height="12" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+              <rect x="196" y="154" width="66" height="12" rx="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+              <text x="229" y="88" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">Focusing &amp; Deflection</text>
+              <rect x="68" y="182" width="144" height="46" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="2"/>
+              <text x="140" y="202" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">Flood / Secondary Gun</text>
+              <text x="140" y="219" text-anchor="middle" font-size="11" fill="#0f172a">Display on screen</text>
+              <path d="M162 133 L268 133 L552 84" fill="none" stroke="#1d4ed8" stroke-width="2.6" marker-end="url(#dvb)"/>
+              <text x="372" y="96" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">High-speed writing beam</text>
+              <line x1="212" y1="198" x2="480" y2="116" stroke="#047857" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#dvg)"/>
+              <line x1="212" y1="206" x2="480" y2="164" stroke="#047857" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#dvg)"/>
+              <line x1="212" y1="214" x2="480" y2="210" stroke="#047857" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#dvg)"/>
+              <text x="355" y="206" text-anchor="middle" font-size="11.5" font-weight="700" fill="#047857">Slow-moving flood electrons</text>
+              <line x1="490" y1="36" x2="490" y2="232" stroke="#475569" stroke-width="4" stroke-dasharray="7 5"/>
+              <text x="490" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">Collector</text>
+              <rect x="556" y="36" width="16" height="196" fill="#fffbeb" stroke="#b45309" stroke-width="2"/>
+              <text x="564" y="66" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+              <text x="564" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+              <text x="564" y="132" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+              <text x="564" y="168" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+              <text x="564" y="202" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">+</text>
+              <text x="564" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">Storage Grid</text>
+              <line x1="574" y1="90" x2="630" y2="90" stroke="#047857" stroke-width="2" marker-end="url(#dvg)"/>
+              <line x1="574" y1="152" x2="630" y2="152" stroke="#047857" stroke-width="2" marker-end="url(#dvg)"/>
+              <line x1="574" y1="194" x2="630" y2="194" stroke="#047857" stroke-width="2" marker-end="url(#dvg)"/>
+              <path d="M636 28 Q664 134 636 240" fill="none" stroke="#1d4ed8" stroke-width="6"/>
+              <circle cx="648" cy="90" r="5" fill="#10b981"/><circle cx="650" cy="152" r="5" fill="#10b981"/><circle cx="648" cy="194" r="5" fill="#10b981"/>
+              <text x="724" y="122" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Phosphor-Coated</text>
+              <text x="724" y="140" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">Screen</text>
+              <text x="724" y="158" text-anchor="middle" font-size="11.5" fill="#047857">(Steady, no flicker)</text>
+              <rect x="20" y="252" width="760" height="26" rx="5" fill="#f1f5f9" stroke="#cbd5e1"/>
+              <text x="400" y="269" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">2024 Q1(c) Advantages: 1. Less Time Consuming · 2. High-Resolution · 3. Less Cost (No Refresh/Frame Buffer)</text>
+            </svg>
+          </div>
+          <div class="recap-grid">
+            <div class="recap-box">
+              <h4>${zh ? '① CRT & 彩色 CRT 要点 (Slides 1-80..86)' : '① CRT & Color CRT (Slides 1-80..86)'}</h4>
+              <ul>
+                <li><strong>CRT 4 Components</strong>: Electron gun (heater), Focusing &amp; accelerating anodes, H/V deflection plates, Phosphor-coated screen.</li>
+                <li><strong>Raster Scan</strong> (top→bottom, Refresh/Frame Buffer) vs <strong>Random/Vector Scan</strong> (stroke-writing lines, 30–60 Hz).</li>
+                <li><strong>Beam-Penetration</strong>: Red+Green layers → only <strong>4 colors</strong> (Red, Green, Orange, Yellow).</li>
+                <li><strong>Shadow-Mask</strong>: Raster CRT, <strong>R/G/B 3 dots per pixel</strong> → millions of colors.</li>
+              </ul>
+            </div>
+            <div class="recap-box">
+              <h4>${zh ? '② 平板与 3D 显示设备 (Slides 1-87..92)' : '② Flat-Panel & 3D Displays (Slides 1-87..92)'}</h4>
+              <ul>
+                <li><strong>LCD</strong>: Flat panel, solid+liquid crystals, <strong>no direct light</strong> (uses reflector), needs <strong>AC power</strong> (not DC), <strong>less power than LED</strong>.</li>
+                <li><strong>LED</strong>: <strong>Silicon semiconductor</strong>, emits light directly, sturdy &amp; works at <strong>high temperatures</strong>.</li>
+                <li><strong>Plasma</strong>: Ionized gas cells; <strong>Anode (+)</strong>, <strong>Cathode (−)</strong>, <strong>Gas Plates (capacitors)</strong>.</li>
+                <li><strong>3D Display</strong>: <strong>Stereoscope</strong> depth perception (<strong>Holographic Display, Retina Display</strong>).</li>
+              </ul>
+            </div>
+          </div>`;
+      }
+
+      /* =====================================================================
+       * 5. DETERMINISTIC GAME RULES & STATE MACHINE (window.__GA__ v1)
+       * ===================================================================== */
+      function mulberry32(a) {
+        return function () {
+          let t0 = (a += 0x6d2b79f5);
+          t0 = Math.imul(t0 ^ (t0 >>> 15), t0 | 1);
+          t0 ^= t0 + Math.imul(t0 ^ (t0 >>> 7), t0 | 61);
+          return ((t0 ^ (t0 >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      let rngState = 1;
+      function nextRand() {
+        const fn = mulberry32(rngState++);
+        return fn();
+      }
+
+      let S = null;
+      let notesModalOnly = false;
+
+      // Transient visual-only state (never leaks into deterministic S!)
+      const V = {
+        time: 0,
+        lastTs: 0,
+        loupeZoom: 4.5,
+        beamVoltage: 13.0, // 8..18 kV for Beam-Penetration Sandbox
+        crtMode: 'raster',
+        colorMode: 'penetration',
+        rgbGuns: { r: true, g: true, b: true },
+        dvstPrimaryOn: true,
+        dvstFloodOn: false,
+        dvstCharges: [
+          { x: 0.25, y: 0.3 }, { x: 0.5, y: 0.22 }, { x: 0.75, y: 0.3 },
+          { x: 0.75, y: 0.7 }, { x: 0.5, y: 0.78 }, { x: 0.25, y: 0.7 },
+          { x: 0.38, y: 0.5 }, { x: 0.62, y: 0.5 }
+        ],
+        flatHighlight: 0,
+        particles: [],
+        flashColor: null,
+        flashAlpha: 0,
+        shake: 0,
+        drag: { active: false, x: 0, y: 0, hoverAction: null },
+        bayRects: [],
+        jobRect: null,
+        loupeRect: null
+      };
+
+      function createFreshState(seed) {
+        const sVal = Number.isInteger(seed) ? seed : 1;
+        rngState = (sVal >>> 0) || 1;
+        return {
+          seed: sVal,
+          mode: 'campaign', // 'campaign' | 'sandbox'
+          sandboxLab: 'zoom', // 'zoom' | 'crt' | 'color' | 'dvst' | 'flat'
+          missionIndex: 0,
+          orderIndex: 0,
+          completedSteps: 0,
+          clearedMissions: [false, false, false, false],
+          recapOpen: false,
+          recapMission: 0,
+          score: 0,
+          integrity: 3,
+          maxIntegrity: 3,
+          shiftTicks: 18,
+          turn: 0,
+          status: 'playing', // 'playing' | 'won' | 'lost'
+          lossCause: null,
+          dvstStored: false,
+          dvstLit: false,
+          guiAssembled: false,
+          lastFeedback: { kind: 'neutral', zh: I18N['zh-CN']['fb.ready'], en: I18N.en['fb.ready'] },
+          events: []
+        };
+      }
+
+      function currentMission() {
+        return MISSIONS[S.missionIndex] || MISSIONS[0];
+      }
+
+      function currentOrder() {
+        const m = currentMission();
+        return m.orders[S.orderIndex] || m.orders[0];
+      }
+
+      function computeLegalActions() {
+        if (!S || S.status !== 'playing') return [];
+        if (S.mode === 'sandbox') {
+          return [
+            { id: 'sb-zoom', label: t('sb.mode.zoom'), type: 'sandbox-mode' },
+            { id: 'sb-crt', label: t('sb.mode.crt'), type: 'sandbox-mode' },
+            { id: 'sb-color', label: t('sb.mode.color'), type: 'sandbox-mode' },
+            { id: 'sb-dvst', label: t('sb.mode.dvst'), type: 'sandbox-mode' },
+            { id: 'sb-flat', label: t('sb.mode.flat'), type: 'sandbox-mode' },
+            { id: 'cycle-wait', label: t('act.wait'), idle: true, type: 'wait' }
+          ];
+        }
+        if (S.recapOpen) {
+          return [
+            { id: 'next-mission', label: t('act.nextMission'), type: 'advance' },
+            { id: 'cycle-wait', label: t('act.wait'), idle: true, type: 'wait' }
+          ];
+        }
+        const order = currentOrder();
+        const acts = order.actions.map((a) => ({
+          id: a.id,
+          label: t(a.labelKey),
+          sub: t(a.subKey),
+          accent: a.accent,
+          type: 'route'
+        }));
+        acts.push({ id: 'cycle-wait', label: t('act.wait'), idle: true, type: 'wait' });
+        return acts;
+      }
+
+      function computeActionTags(action) {
+        const id = typeof action === 'string' ? action : action && action.id;
+        if (!id || id === 'cycle-wait' || id === 'next-mission' || id.startsWith('sb-')) return [];
+        if (S.mode !== 'campaign' || S.recapOpen || S.status !== 'playing') return [];
+        const m = currentMission();
+        const order = currentOrder();
+        const ruleId = order.rule || m.rule;
+        return [id === order.correct ? `${ruleId}:follow` : `${ruleId}:violate`];
+      }
+
+      function spawnBurst(color, count) {
+        if (FAST_MODE) return;
+        const w = canvas.clientWidth || 800;
+        const h = canvas.clientHeight || 420;
+        const cx = V.drag.active ? V.drag.x : w * 0.56;
+        const cy = V.drag.active ? V.drag.y : h * 0.52;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+          const spd = 65 + Math.random() * 145;
+          V.particles.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.65 + Math.random() * 0.3,
+            maxLife: 0.95,
+            color,
+            r: 2.5 + Math.random() * 3.5
+          });
+        }
+      }
+
+      function applyStep(action) {
+        if (!S || S.status !== 'playing') return false;
+        const id = typeof action === 'string' ? action : action && action.id;
+        const legal = computeLegalActions();
+        const found = legal.find((a) => a.id === id);
+        if (!found) return false;
+
+        S.turn += 1;
+        S.events = [];
+
+        if (id === 'cycle-wait') {
+          S.shiftTicks = Math.max(0, S.shiftTicks - 1);
+          S.lastFeedback = { kind: 'info', zh: I18N['zh-CN']['fb.wait'], en: I18N.en['fb.wait'] };
+          S.events.push({ kind: 'wait', shiftTicks: S.shiftTicks });
+          playSfx('click');
+          if (S.shiftTicks <= 0) {
+            S.status = 'lost';
+            S.lossCause = 'shift-timeout';
+            S.recapOpen = false;
+            S.events.push({ kind: 'loss', cause: 'shift-timeout' });
+            playSfx('err');
+          }
+          renderDOM();
+          return true;
+        }
+
+        if (S.mode === 'sandbox') {
+          const lab = id.replace('sb-', '');
+          S.sandboxLab = lab;
+          S.events.push({ kind: 'sandbox-switch', lab });
+          S.lastFeedback = {
+            kind: 'neutral',
+            zh: `沙盒切换至：${I18N['zh-CN']['sb.mode.' + lab]} — 直接在画布上点击/拖动实验！`,
+            en: `Sandbox switched to: ${I18N.en['sb.mode.' + lab]} — interact directly on the canvas!`
+          };
+          playSfx('click');
+          renderDOM();
+          return true;
+        }
+
+        if (id === 'next-mission' && S.recapOpen) {
+          S.recapOpen = false;
+          if (S.missionIndex < MISSIONS.length - 1) {
+            S.missionIndex += 1;
+            S.orderIndex = 0;
+            S.shiftTicks = Math.min(24, S.shiftTicks + 6);
+            S.events.push({ kind: 'mission-start', mission: MISSIONS[S.missionIndex].id });
+            S.lastFeedback = {
+              kind: 'neutral',
+              zh: `已进入 ${I18N['zh-CN'][MISSIONS[S.missionIndex].id + '.title']}！班次周期 +6。`,
+              en: `Entered ${I18N.en[MISSIONS[S.missionIndex].id + '.title']}! +6 Shift Cycles.`
+            };
+            playSfx('beam');
+          }
+          renderDOM();
+          return true;
+        }
+
+        // Active campaign order routing
+        const m = currentMission();
+        const order = currentOrder();
+        const isCorrect = id === order.correct;
+
+        if (isCorrect) {
+          S.score += 100 + S.integrity * 20;
+          S.completedSteps += 1;
+          S.lastFeedback = { kind: 'ok', zh: order.okMsg['zh-CN'], en: order.okMsg.en };
+          S.events.push({ kind: 'route-ok', order: order.id, action: id });
+
+          if (id === 'm2-gui') S.guiAssembled = true;
+          if (id === 'm4-primary') S.dvstStored = true;
+          if (id === 'm4-flood') S.dvstLit = true;
+
+          V.flashColor = '#34d399';
+          V.flashAlpha = 0.25;
+          spawnBurst('#34d399', 22);
+          playSfx(m.id === 'm4' ? 'beam' : 'ok');
+
+          if (S.orderIndex < m.orders.length - 1) {
+            S.orderIndex += 1;
+          } else {
+            S.clearedMissions[S.missionIndex] = true;
+            if (S.missionIndex === MISSIONS.length - 1) {
+              S.status = 'won';
+              S.recapOpen = false;
+              S.events.push({ kind: 'win', score: S.score });
+              playSfx('win');
+            } else {
+              S.recapOpen = true;
+              S.recapMission = S.missionIndex;
+              S.events.push({ kind: 'mission-clear', mission: m.id });
+              playSfx('win');
+            }
+          }
+        } else {
+          S.integrity = Math.max(0, S.integrity - 1);
+          S.shiftTicks = Math.max(0, S.shiftTicks - 1);
+          S.score = Math.max(0, S.score - 25);
+          S.lastFeedback = { kind: 'err', zh: order.errMsg['zh-CN'], en: order.errMsg.en };
+          S.events.push({ kind: 'route-fault', order: order.id, action: id });
+
+          V.flashColor = '#f43f5e';
+          V.flashAlpha = 0.34;
+          V.shake = 9;
+          spawnBurst('#f43f5e', 18);
+          playSfx('err');
+
+          if (S.integrity <= 0) {
+            S.status = 'lost';
+            S.lossCause = 'hardware-fault';
+            S.recapOpen = false;
+            S.events.push({ kind: 'loss', cause: 'hardware-fault' });
+          } else if (S.shiftTicks <= 0) {
+            S.status = 'lost';
+            S.lossCause = 'shift-timeout';
+            S.recapOpen = false;
+            S.events.push({ kind: 'loss', cause: 'shift-timeout' });
+          }
+        }
+
+        renderDOM();
+        return true;
+      }
+
+      /* =====================================================================
+       * 6. EXPOSE OFFICIAL GAME-ANYTHING v1 API (window.__GA__)
+       * ===================================================================== */
+      function resetGame(seed) {
+        const chosen = Number.isInteger(seed) ? seed : (S ? S.seed : 1);
+        S = createFreshState(chosen);
+        notesModalOnly = false;
+        V.particles = [];
+        V.flashAlpha = 0;
+        V.shake = 0;
+        V.drag.active = false;
+        renderDOM();
+        drawWorld(0);
+      }
+
+      window.__GA__ = {
+        version: 1,
+        reset(seed) {
+          resetGame(Number.isInteger(seed) ? seed : 1);
+          return this.state();
+        },
+        state() {
+          return JSON.parse(JSON.stringify(S));
+        },
+        status() {
+          return S ? S.status : 'playing';
+        },
+        legalActions() {
+          return computeLegalActions().map(({ id, label, idle, type }) => ({
+            id,
+            label,
+            ...(idle ? { idle: true } : {}),
+            ...(type ? { type } : {})
+          }));
+        },
+        step(action) {
+          return applyStep(action);
+        },
+        progress() {
+          if (!S) return 0;
+          if (S.status === 'won') return 1;
+          return Math.max(0, Math.min(1, S.completedSteps / TOTAL_STEPS));
+        },
+        snapshot() {
+          return JSON.parse(JSON.stringify({ S, rngState }));
+        },
+        restore(snap) {
+          if (!snap || !snap.S) return false;
+          S = JSON.parse(JSON.stringify(snap.S));
+          rngState = Number.isInteger(snap.rngState) ? snap.rngState : 1;
+          notesModalOnly = false;
+          V.particles = [];
+          V.flashAlpha = 0;
+          V.shake = 0;
+          V.drag.active = false;
+          renderDOM();
+          drawWorld(0);
+          return true;
+        },
+        actionTags(action) {
+          return computeActionTags(action);
+        },
+        phase() {
+          if (!S) return 'm1-pipeline';
+          if (S.mode === 'sandbox') return 'sandbox';
+          return currentMission().phase;
+        }
+      };
+
+      /* =====================================================================
+       * 7. DOM RENDERING & EVENT WIRING
+       * ===================================================================== */
+      const canvas = document.getElementById('world-canvas');
+      const ctx = canvas.getContext('2d');
+      const elTitle = document.getElementById('hud-title');
+      const elLblScore = document.getElementById('lbl-score');
+      const elLblInt = document.getElementById('lbl-integrity');
+      const elLblShift = document.getElementById('lbl-shift');
+      const elValScore = document.getElementById('val-score');
+      const elValInt = document.getElementById('val-integrity');
+      const elValShift = document.getElementById('val-shift');
+      const elPillInt = document.getElementById('pill-integrity');
+      const elPillShift = document.getElementById('pill-shift');
+      const elBtnLang = document.getElementById('btn-lang');
+      const elBtnMute = document.getElementById('btn-mute');
+      const elBtnNotes = document.getElementById('btn-notes');
+      const elMissionTag = document.getElementById('order-mission-tag');
+      const elRuleTag = document.getElementById('order-rule-tag');
+      const elOrderTitle = document.getElementById('order-title');
+      const elOrderSpec = document.getElementById('order-spec');
+      const elFeedback = document.getElementById('feedback-pill');
+      const elStageHint = document.getElementById('stage-hint');
+      const elDockPrimary = document.getElementById('dock-primary');
+      const elDockIdle = document.getElementById('dock-idle');
+      const elSandboxControls = document.getElementById('sandbox-controls');
+      const elSbSliderBox = document.getElementById('sb-slider-box');
+      const elSbSliderLabel = document.getElementById('sb-slider-label');
+      const elSbSlider = document.getElementById('sb-slider');
+      const elSbToggleA = document.getElementById('sb-toggle-a');
+      const elSbToggleB = document.getElementById('sb-toggle-b');
+      const elSbActionC = document.getElementById('sb-action-c');
+      const elRecapModal = document.getElementById('recap-modal');
+      const elRecapBadge = document.getElementById('recap-badge');
+      const elRecapTitle = document.getElementById('recap-title');
+      const elRecapBody = document.getElementById('recap-body');
+      const elRecapFoot = document.getElementById('recap-foot');
+      const elBtnCloseNotes = document.getElementById('btn-close-notes');
+      const elEndOverlay = document.getElementById('end-overlay');
+      const elEndCard = document.getElementById('end-card');
+      const elEndTitle = document.getElementById('end-title');
+      const elEndBody = document.getElementById('end-body');
+      const elEndFoot = document.getElementById('end-foot');
+
+      function renderSandboxControls() {
+        const show = S.mode === 'sandbox' && S.status === 'playing';
+        elSandboxControls.classList.toggle('visible', show);
+        if (!show) return;
+        const lab = S.sandboxLab;
+        if (lab === 'zoom') {
+          elSbSliderBox.style.display = 'flex';
+          elSbSlider.min = '1'; elSbSlider.max = '10'; elSbSlider.step = '0.5'; elSbSlider.value = String(V.loupeZoom);
+          elSbSliderLabel.textContent = `Zoom ${V.loupeZoom.toFixed(1)}×`;
+          elSbToggleA.style.display = 'none';
+          elSbToggleB.style.display = 'none';
+          elSbActionC.style.display = 'none';
+        } else if (lab === 'crt') {
+          elSbSliderBox.style.display = 'none';
+          elSbToggleA.style.display = 'inline-flex';
+          elSbToggleB.style.display = 'inline-flex';
+          elSbActionC.style.display = 'none';
+          elSbToggleA.textContent = 'Raster Scan';
+          elSbToggleB.textContent = 'Random Vector';
+          elSbToggleA.classList.toggle('on', V.crtMode === 'raster');
+          elSbToggleB.classList.toggle('on', V.crtMode === 'random');
+        } else if (lab === 'color') {
+          elSbSliderBox.style.display = V.colorMode === 'penetration' ? 'flex' : 'none';
+          elSbSlider.min = '8'; elSbSlider.max = '18'; elSbSlider.step = '0.5'; elSbSlider.value = String(V.beamVoltage);
+          elSbSliderLabel.textContent = `${V.beamVoltage.toFixed(1)} kV`;
+          elSbToggleA.style.display = 'inline-flex';
+          elSbToggleB.style.display = 'inline-flex';
+          elSbActionC.style.display = V.colorMode === 'shadow' ? 'inline-flex' : 'none';
+          elSbToggleA.textContent = 'Beam-Pen (4C)';
+          elSbToggleB.textContent = 'Shadow-Mask (RGB)';
+          elSbActionC.textContent = `RGB: ${V.rgbGuns.r ? 'R' : '-'}${V.rgbGuns.g ? 'G' : '-'}${V.rgbGuns.b ? 'B' : '-'}`;
+          elSbToggleA.classList.toggle('on', V.colorMode === 'penetration');
+          elSbToggleB.classList.toggle('on', V.colorMode === 'shadow');
+        } else if (lab === 'dvst') {
+          elSbSliderBox.style.display = 'none';
+          elSbToggleA.style.display = 'inline-flex';
+          elSbToggleB.style.display = 'inline-flex';
+          elSbActionC.style.display = 'inline-flex';
+          elSbToggleA.textContent = V.dvstPrimaryOn ? 'Primary: WRITE' : 'Primary: OFF';
+          elSbToggleB.textContent = V.dvstFloodOn ? 'Flood: DISPLAY ON' : 'Flood: OFF';
+          elSbActionC.textContent = 'Collector Erase';
+          elSbToggleA.classList.toggle('on', V.dvstPrimaryOn);
+          elSbToggleB.classList.toggle('on', V.dvstFloodOn);
+        } else {
+          elSbSliderBox.style.display = 'none';
+          elSbToggleA.style.display = 'inline-flex';
+          elSbToggleB.style.display = 'none';
+          elSbActionC.style.display = 'none';
+          const names = ['LCD (AC)', 'LED (Silicon)', 'Plasma (Cap)', '3D (Stereo)'];
+          elSbToggleA.textContent = `Focus: ${names[V.flatHighlight % 4]}`;
+          elSbToggleA.classList.add('on');
+        }
+      }
+
+      function renderDOM() {
+        document.documentElement.lang = currentLang;
+        elTitle.textContent = t('title');
+        elLblScore.textContent = t('hud.score');
+        elLblInt.textContent = t('hud.integrity');
+        elLblShift.textContent = t('hud.shift');
+        elValScore.textContent = String(S.score);
+        elValInt.textContent = `${S.integrity}/${S.maxIntegrity}`;
+        elValShift.textContent = String(S.shiftTicks);
+
+        elPillInt.className = 'meter-pill ' + (S.integrity <= 1 ? 'danger' : S.integrity === 2 ? 'warn' : 'ok');
+        elPillShift.className = 'meter-pill ' + (S.shiftTicks <= 4 ? 'danger' : S.shiftTicks <= 8 ? 'warn' : '');
+
+        elBtnLang.textContent = t('hud.langBtn');
+        elBtnMute.textContent = audioEnabled ? '🔊' : '🔇';
+        elBtnMute.setAttribute('aria-pressed', audioEnabled ? 'true' : 'false');
+        elBtnMute.title = audioEnabled ? t('hud.soundOn') : t('hud.soundOff');
+        elBtnNotes.textContent = '📋 ' + t('hud.recapBtn');
+
+        // Mission tabs
+        document.querySelectorAll('#mission-tabs .tab-btn').forEach((btn) => {
+          const tab = btn.dataset.tab;
+          btn.textContent = t('tab.' + tab);
+          const isActive = (S.mode === 'sandbox' && tab === 'sandbox') ||
+            (S.mode === 'campaign' && currentMission().id === tab);
+          btn.classList.toggle('active', isActive);
+          const idx = ['m1', 'm2', 'm3', 'm4'].indexOf(tab);
+          btn.classList.toggle('cleared', idx >= 0 && S.clearedMissions[idx]);
+        });
+
+        // Order Banner
+        if (S.mode === 'sandbox') {
+          elMissionTag.textContent = 'FREE SANDBOX';
+          elRuleTag.textContent = 'K1–K5 LIVE';
+          elOrderTitle.textContent = t('sb.title');
+          elOrderSpec.textContent = t('sb.hint');
+          elStageHint.textContent = t('sb.hint');
+        } else {
+          const m = currentMission();
+          const ord = currentOrder();
+          elMissionTag.textContent = `${t(m.id + '.title')} · ${S.orderIndex + 1}/${m.orders.length}`;
+          elRuleTag.textContent = m.examTag;
+          elOrderTitle.textContent = t(ord.nameKey);
+          elOrderSpec.textContent = t(ord.specKey);
+          elStageHint.textContent = t(m.id + '.hint');
+        }
+
+        // Feedback banner
+        elFeedback.textContent = currentLang === 'zh-CN' ? S.lastFeedback.zh : S.lastFeedback.en;
+        elFeedback.className = 'feedback-pill ' + (S.lastFeedback.kind === 'ok' ? 'ok' : S.lastFeedback.kind === 'err' ? 'err' : S.lastFeedback.kind === 'info' ? 'info' : '');
+
+        renderSandboxControls();
+
+        // Action Dock
+        const legal = computeLegalActions();
+        elDockPrimary.innerHTML = '';
+        elDockIdle.innerHTML = '';
+
+        if (S.status === 'playing' && !S.recapOpen) {
+          const nonIdle = legal.filter((a) => !a.idle);
+          const idleAct = legal.find((a) => a.idle);
+          elDockPrimary.style.gridTemplateColumns = nonIdle.length === 5
+            ? (window.innerWidth <= 820 ? 'repeat(2, minmax(0, 1fr))' : 'repeat(5, minmax(0, 1fr))')
+            : '';
+
+          nonIdle.forEach((act) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `ga-btn accent-${act.accent || 'cyan'}`;
+            btn.dataset.gaAction = act.id;
+            if (S.mode === 'sandbox' && act.id === 'sb-' + S.sandboxLab) {
+              btn.style.borderColor = '#34d399';
+              btn.style.boxShadow = '0 0 12px rgba(52,211,153,0.35)';
+            }
+            const top = document.createElement('div');
+            top.className = 'btn-top';
+            top.innerHTML = `<span class="btn-dot"></span><span>${act.label}</span>`;
+            btn.appendChild(top);
+            if (act.sub) {
+              const sub = document.createElement('span');
+              sub.className = 'btn-sub';
+              sub.textContent = act.sub;
+              btn.appendChild(sub);
+            }
+            elDockPrimary.appendChild(btn);
+          });
+
+          if (idleAct) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'ga-btn idle-btn';
+            btn.dataset.gaAction = idleAct.id;
+            btn.innerHTML = `<span>⏭ ${idleAct.label}</span><span class="btn-sub">${t('wait.sub')}</span>`;
+            elDockIdle.appendChild(btn);
+          }
+        }
+
+        // Post-Level Exam Recap Modal OR Notes Reference
+        const showRecap = (S.status === 'playing' && S.recapOpen) || notesModalOnly;
+        elRecapModal.classList.toggle('open', showRecap);
+        if (showRecap) {
+          const mIdx = notesModalOnly ? (S.mode === 'campaign' ? S.missionIndex : 3) : S.recapMission;
+          elRecapBadge.textContent = t('recap.badge');
+          elRecapTitle.textContent = t(`m${mIdx + 1}.title`);
+          elRecapBody.innerHTML = getRecapHTML(mIdx);
+          elBtnCloseNotes.style.display = notesModalOnly ? 'inline-flex' : 'none';
+          elRecapFoot.innerHTML = '';
+          if (notesModalOnly) {
+            const closeBtn = document.createElement('button');
+            closeBtn.type = 'button';
+            closeBtn.className = 'ga-btn cta-btn';
+            closeBtn.textContent = currentLang === 'zh-CN' ? '返回工坊' : 'Back to Forge';
+            closeBtn.addEventListener('click', () => { notesModalOnly = false; renderDOM(); });
+            elRecapFoot.appendChild(closeBtn);
+          } else {
+            // Expose BOTH legal actions inside the visible modal footer so every legal action is clickable!
+            const waitBtn = document.createElement('button');
+            waitBtn.type = 'button';
+            waitBtn.className = 'ga-btn idle-btn';
+            waitBtn.style.width = 'auto';
+            waitBtn.dataset.gaAction = 'cycle-wait';
+            waitBtn.textContent = '⏭ ' + t('act.wait');
+            elRecapFoot.appendChild(waitBtn);
+
+            const nextBtn = document.createElement('button');
+            nextBtn.type = 'button';
+            nextBtn.className = 'ga-btn cta-btn';
+            nextBtn.dataset.gaAction = 'next-mission';
+            nextBtn.textContent = t('act.nextMission');
+            elRecapFoot.appendChild(nextBtn);
+          }
+        }
+
+        // End Screen (Won / Lost)
+        const showEnd = S.status === 'won' || S.status === 'lost';
+        elEndOverlay.classList.toggle('open', showEnd);
+        if (showEnd) {
+          elEndCard.className = 'modal-card ' + (S.status === 'won' ? 'win' : 'loss');
+          elEndTitle.textContent = S.status === 'won' ? t('end.won.title') : t('end.lost.title');
+          elEndFoot.innerHTML = '';
+          if (S.status === 'won') {
+            elEndBody.innerHTML = `
+              <p style="margin:0;font-weight:700;color:#a7f3d0;">${t('end.won.body')} (${t('hud.score')}: ${S.score})</p>
+              ${getRecapHTML(3)}
+            `;
+            const sbBtn = document.createElement('button');
+            sbBtn.type = 'button';
+            sbBtn.className = 'ga-btn';
+            sbBtn.textContent = '🔬 ' + t('act.sandbox');
+            sbBtn.addEventListener('click', () => {
+              resetGame(S.seed + 1);
+              S.mode = 'sandbox';
+              S.sandboxLab = 'dvst';
+              renderDOM();
+            });
+            elEndFoot.appendChild(sbBtn);
+
+            const againBtn = document.createElement('button');
+            againBtn.type = 'button';
+            againBtn.className = 'ga-btn cta-btn';
+            againBtn.dataset.gaUi = 'restart';
+            againBtn.textContent = '↻ ' + t('act.restart');
+            againBtn.addEventListener('click', () => {
+              playSfx('click');
+              resetGame(S.seed);
+            });
+            elEndFoot.appendChild(againBtn);
+          } else {
+            const causeText = S.lossCause === 'shift-timeout' ? t('end.lost.timeout') : t('end.lost.fault');
+            elEndBody.innerHTML = `
+              <p data-ga-cause="${S.lossCause || 'fault'}" style="margin:0;font-weight:700;color:#fecdd3;">${causeText}</p>
+              <div class="recap-box">
+                <h4>${currentLang === 'zh-CN' ? '最后一条诊断提示' : 'Last Diagnostic Clue'}</h4>
+                <p>${currentLang === 'zh-CN' ? S.lastFeedback.zh : S.lastFeedback.en}</p>
+              </div>
+            `;
+            const retryBtn = document.createElement('button');
+            retryBtn.type = 'button';
+            retryBtn.className = 'ga-btn cta-btn';
+            retryBtn.dataset.gaUi = 'retry';
+            retryBtn.textContent = '↻ ' + t('act.retry');
+            retryBtn.addEventListener('click', () => {
+              playSfx('click');
+              resetGame(S.seed);
+            });
+            elEndFoot.appendChild(retryBtn);
+          }
+        }
+      }
+
+      // Delegated clicks for [data-ga-action] across dock + recap modal
+      document.getElementById('app').addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-ga-action]');
+        if (!btn) return;
+        const id = btn.dataset.gaAction;
+        if (id) applyStep(id);
+      });
+
+      // Mission tab switching
+      document.getElementById('mission-tabs').addEventListener('click', (ev) => {
+        const tabBtn = ev.target.closest('.tab-btn');
+        if (!tabBtn) return;
+        const tab = tabBtn.dataset.tab;
+        playSfx('click');
+        notesModalOnly = false;
+        if (S.status !== 'playing') resetGame(S.seed);
+        if (tab === 'sandbox') {
+          S.mode = 'sandbox';
+          S.recapOpen = false;
+        } else {
+          const idx = ['m1', 'm2', 'm3', 'm4'].indexOf(tab);
+          if (idx >= 0) {
+            S.mode = 'campaign';
+            S.missionIndex = idx;
+            S.orderIndex = 0;
+            S.recapOpen = false;
+          }
+        }
+        renderDOM();
+      });
+
+      // Bilingual switcher (preserves 100% live state!)
+      elBtnLang.addEventListener('click', () => {
+        currentLang = currentLang === 'zh-CN' ? 'en' : 'zh-CN';
+        playSfx('click');
+        renderDOM();
+      });
+
+      // Audio mute / unlock toggle
+      elBtnMute.addEventListener('click', () => {
+        audioEnabled = !audioEnabled;
+        if (audioEnabled) {
+          ensureAudio();
+          playSfx('ok');
+        }
+        renderDOM();
+      });
+
+      // Quick Exam Notes toggle
+      elBtnNotes.addEventListener('click', () => {
+        if (S.status !== 'playing' || S.recapOpen) return;
+        notesModalOnly = !notesModalOnly;
+        playSfx('click');
+        renderDOM();
+      });
+      elBtnCloseNotes.addEventListener('click', () => {
+        notesModalOnly = false;
+        renderDOM();
+      });
+
+      // Sandbox controls
+      elSbSlider.addEventListener('input', () => {
+        const val = parseFloat(elSbSlider.value);
+        if (S.sandboxLab === 'zoom') V.loupeZoom = val;
+        else if (S.sandboxLab === 'color') V.beamVoltage = val;
+        renderSandboxControls();
+      });
+      elSbToggleA.addEventListener('click', () => {
+        playSfx('click');
+        if (S.sandboxLab === 'crt') V.crtMode = 'raster';
+        else if (S.sandboxLab === 'color') V.colorMode = 'penetration';
+        else if (S.sandboxLab === 'dvst') V.dvstPrimaryOn = !V.dvstPrimaryOn;
+        else if (S.sandboxLab === 'flat') V.flatHighlight = (V.flatHighlight + 1) % 4;
+        renderSandboxControls();
+      });
+      elSbToggleB.addEventListener('click', () => {
+        playSfx('beam');
+        if (S.sandboxLab === 'crt') V.crtMode = 'random';
+        else if (S.sandboxLab === 'color') V.colorMode = 'shadow';
+        else if (S.sandboxLab === 'dvst') V.dvstFloodOn = !V.dvstFloodOn;
+        renderSandboxControls();
+      });
+      elSbActionC.addEventListener('click', () => {
+        playSfx('click');
+        if (S.sandboxLab === 'dvst') {
+          V.dvstCharges = [];
+          V.flashColor = '#f59e0b';
+          V.flashAlpha = 0.28;
+        } else if (S.sandboxLab === 'color') {
+          const cycle = [
+            { r: true, g: true, b: true },
+            { r: true, g: false, b: false },
+            { r: false, g: true, b: false },
+            { r: false, g: false, b: true },
+            { r: true, g: true, b: false },
+            { r: false, g: true, b: true },
+            { r: true, g: false, b: true }
+          ];
+          const cur = cycle.findIndex((c) => c.r === V.rgbGuns.r && c.g === V.rgbGuns.g && c.b === V.rgbGuns.b);
+          V.rgbGuns = { ...cycle[(cur + 1) % cycle.length] };
+        }
+        renderSandboxControls();
+      });
+
+      /* =====================================================================
+       * 8. DIRECT CANVAS POINTER INTERACTION (DRAG, ZOOM, CLICK TUBES, PAINT DVST)
+       * ===================================================================== */
+      function canvasPos(ev) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+      }
+
+      function hitRect(p, r) {
+        return r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+      }
+
+      let paintingDvst = false;
+      let draggingLoupe = false;
+
+      canvas.addEventListener('pointerdown', (ev) => {
+        if (S.status !== 'playing' || S.recapOpen || notesModalOnly) return;
+        const p = canvasPos(ev);
+        canvas.setPointerCapture(ev.pointerId);
+
+        // Sandbox DVST charge painting
+        if (S.mode === 'sandbox' && S.sandboxLab === 'dvst' && V.dvstPrimaryOn) {
+          const grid = V.loupeRect;
+          if (hitRect(p, grid)) {
+            paintingDvst = true;
+            const nx = (p.x - grid.x) / grid.w;
+            const ny = (p.y - grid.y) / grid.h;
+            V.dvstCharges.push({ x: nx, y: ny });
+            if (V.dvstCharges.length > 90) V.dvstCharges.shift();
+            playSfx('click');
+            return;
+          }
+        }
+
+        // Loupe zoom drag (Mission 1 or Sandbox Zoom)
+        if (((S.mode === 'campaign' && S.missionIndex === 0) || (S.mode === 'sandbox' && S.sandboxLab === 'zoom')) && hitRect(p, V.loupeRect)) {
+          draggingLoupe = true;
+          const rel = Math.max(0, Math.min(1, (p.x - V.loupeRect.x) / V.loupeRect.w));
+          V.loupeZoom = 1 + rel * 9;
+          renderSandboxControls();
+          return;
+        }
+
+        // Direct click on any hardware bay / tube component on canvas
+        for (const b of V.bayRects) {
+          if (hitRect(p, b)) {
+            applyStep(b.actionId);
+            return;
+          }
+        }
+
+        // Start dragging the job card onto a hardware bay!
+        if (S.mode === 'campaign' && hitRect(p, V.jobRect)) {
+          V.drag.active = true;
+          V.drag.x = p.x;
+          V.drag.y = p.y;
+          V.drag.hoverAction = null;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (ev) => {
+        const p = canvasPos(ev);
+        if (paintingDvst && V.loupeRect && hitRect(p, V.loupeRect)) {
+          const nx = (p.x - V.loupeRect.x) / V.loupeRect.w;
+          const ny = (p.y - V.loupeRect.y) / V.loupeRect.h;
+          const last = V.dvstCharges[V.dvstCharges.length - 1];
+          if (!last || Math.hypot(nx - last.x, ny - last.y) > 0.045) {
+            V.dvstCharges.push({ x: nx, y: ny });
+            if (V.dvstCharges.length > 90) V.dvstCharges.shift();
+          }
+          return;
+        }
+        if (draggingLoupe && V.loupeRect) {
+          const rel = Math.max(0, Math.min(1, (p.x - V.loupeRect.x) / V.loupeRect.w));
+          V.loupeZoom = 1 + rel * 9;
+          renderSandboxControls();
+          return;
+        }
+        if (V.drag.active) {
+          V.drag.x = p.x;
+          V.drag.y = p.y;
+          const hit = V.bayRects.find((b) => hitRect(p, b));
+          V.drag.hoverAction = hit ? hit.actionId : null;
+        }
+      });
+
+      canvas.addEventListener('pointerup', (ev) => {
+        if (paintingDvst) { paintingDvst = false; return; }
+        if (draggingLoupe) { draggingLoupe = false; return; }
+        if (V.drag.active) {
+          const target = V.drag.hoverAction;
+          V.drag.active = false;
+          V.drag.hoverAction = null;
+          if (target) applyStep(target);
+        }
+      });
+
+      /* =====================================================================
+       * 9. HIGH-CRAFT 60 FPS HARDWARE LABORATORY CANVAS RENDERER
+       * ===================================================================== */
+      function roundRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.roundRect(x, y, w, h, r);
+      }
+
+      function drawGridBg(w, h, time) {
+        ctx.fillStyle = '#070c16';
+        ctx.fillRect(0, 0, w, h);
+
+        // Oscilloscope blueprint grid
+        const step = 36;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = (time * 8) % step; x < w; x += step) {
+          ctx.moveTo(x, 0); ctx.lineTo(x, h);
+        }
+        for (let y = 0; y < h; y += step) {
+          ctx.moveTo(0, y); ctx.lineTo(w, y);
+        }
+        ctx.stroke();
+
+        // Subtle animated phosphor scanline bar
+        const scanY = (time * 55) % h;
+        const grad = ctx.createLinearGradient(0, scanY - 24, 0, scanY + 24);
+        grad.addColorStop(0, 'rgba(56,189,248,0)');
+        grad.addColorStop(0.5, 'rgba(56,189,248,0.055)');
+        grad.addColorStop(1, 'rgba(56,189,248,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, scanY - 24, w, 48);
+      }
+
+      function drawZoomLoupe(x, y, w, h, zoom, time) {
+        V.loupeRect = { x, y, w, h };
+        roundRect(ctx, x, y, w, h, 12);
+        ctx.fillStyle = '#0e172a';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        const half = w / 2;
+        const pad = 12;
+        const py = y + 32;
+        const ph = h - 46;
+
+        // Left: RASTER PIXELATED CURVE
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x + 6, py, half - 10, ph);
+        ctx.clip();
+        const cell = Math.max(4, Math.round(zoom * 3.1));
+        const cols = Math.ceil((half - 10) / cell);
+        const rows = Math.ceil(ph / cell);
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const nx = c / Math.max(1, cols - 1);
+            const ny = r / Math.max(1, rows - 1);
+            const curveY = 0.5 + 0.3 * Math.sin(nx * Math.PI * 1.8 + time * 0.8);
+            const dist = Math.abs(ny - curveY);
+            if (dist < 0.14) {
+              ctx.fillStyle = dist < 0.06 ? '#f59e0b' : 'rgba(245, 158, 11, 0.45)';
+              ctx.fillRect(x + 6 + c * cell, py + r * cell, cell - 1, cell - 1);
+            } else {
+              ctx.fillStyle = 'rgba(148, 163, 184, 0.06)';
+              ctx.fillRect(x + 6 + c * cell, py + r * cell, cell - 1, cell - 1);
+            }
+          }
+        }
+        ctx.restore();
+
+        // Divider
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x + half, py);
+        ctx.lineTo(x + half, py + ph);
+        ctx.stroke();
+
+        // Right: VECTOR SMOOTH MATH FORMULA CURVE
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x + half + 4, py, half - 10, ph);
+        ctx.clip();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        const segs = 64;
+        for (let i = 0; i <= segs; i++) {
+          const nx = i / segs;
+          const px = x + half + 8 + nx * (half - 18);
+          const cy = py + ph * (0.5 + 0.3 * Math.sin(nx * Math.PI * 1.8 + time * 0.8));
+          if (i === 0) ctx.moveTo(px, cy); else ctx.lineTo(px, cy);
+        }
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        // Control points
+        for (let k = 1; k <= 3; k++) {
+          const nx = k / 4;
+          const px = x + half + 8 + nx * (half - 18);
+          const cy = py + ph * (0.5 + 0.3 * Math.sin(nx * Math.PI * 1.8 + time * 0.8));
+          ctx.fillStyle = '#34d399';
+          ctx.beginPath(); ctx.arc(px, cy, 4, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // Headers
+        ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText(`RASTER (${zoom.toFixed(1)}× JPEG/PNG)`, x + pad, y + 21);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText(`VECTOR (${zoom.toFixed(1)}× SVG/EPS)`, x + half + 10, y + 21);
+
+        // Live zoom scrubber bar at bottom
+        const barY = y + h - 8;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x + 12, barY - 3, w - 24, 5);
+        const knobX = x + 12 + ((zoom - 1) / 9) * (w - 24);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(x + 12, barY - 3, knobX - (x + 12), 5);
+        ctx.beginPath(); ctx.arc(knobX, barY, 5.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      function drawMission1(w, h, topPad, botPad, time) {
+        const usableH = h - topPad - botPad;
+        const narrow = w < 720;
+
+        if (narrow) {
+          const lh = Math.max(118, usableH * 0.42);
+          drawZoomLoupe(12, topPad, w - 24, lh, V.loupeZoom, time);
+          const by = topPad + lh + 10;
+          const bh = usableH - lh - 12;
+          const cols = 2, rows = 2;
+          const bw = (w - 32) / cols;
+          const rh = (bh - 8) / rows;
+          const bays = [
+            { actionId: 'm1-route-iv', title: 'Interactive · Vector', color: '#38bdf8', bidir: true },
+            { actionId: 'm1-route-ir', title: 'Interactive · Raster', color: '#34d399', bidir: true },
+            { actionId: 'm1-route-pr', title: 'Passive · Raster', color: '#f59e0b', bidir: false },
+            { actionId: 'm1-route-pv', title: 'Passive · Vector', color: '#a78bfa', bidir: false }
+          ];
+          bays.forEach((b, i) => {
+            const bx = 12 + (i % 2) * (bw + 8);
+            const ry = by + Math.floor(i / 2) * (rh + 8);
+            drawPipelineBay(bx, ry, bw, rh, b, time);
+          });
+          V.jobRect = null;
+        } else {
+          const leftW = Math.min(460, w * 0.44);
+          const loupeH = Math.max(150, usableH * 0.56);
+          drawZoomLoupe(18, topPad, leftW, loupeH, V.loupeZoom, time);
+
+          // Live Job Cartridge on Conveyor below Loupe
+          const jx = 18, jy = topPad + loupeH + 14, jw = leftW, jh = Math.max(76, usableH - loupeH - 18);
+          V.jobRect = { x: jx, y: jy, w: jw, h: jh };
+          roundRect(ctx, jx, jy, jw, jh, 12);
+          ctx.fillStyle = '#132036';
+          ctx.fill();
+          ctx.strokeStyle = V.drag.active ? '#34d399' : '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Conveyor animated chevrons
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
+          for (let i = 0; i < 6; i++) {
+            const cx = jx + 14 + ((i * 68 + time * 44) % (jw - 32));
+            ctx.beginPath();
+            ctx.moveTo(cx, jy + jh - 18);
+            ctx.lineTo(cx + 12, jy + jh - 12);
+            ctx.lineTo(cx, jy + jh - 6);
+            ctx.fill();
+          }
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText(currentLang === 'zh-CN' ? '📦 拖住我拖向右侧硬件流水线 →' : '📦 DRAG JOB TO RIGHT HARDWARE BAY →', jx + 14, jy + 26);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '800 14px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText(t(currentOrder().nameKey), jx + 14, jy + 48);
+
+          // Right side: 4 Interactive/Passive × Vector/Raster hardware bays
+          const rx = leftW + 36;
+          const rw = w - rx - 18;
+          const bh = (usableH - 30) / 4;
+          const bays = [
+            { actionId: 'm1-route-iv', title: t('m1.act.iv') + ' · SVG/CAD', color: '#38bdf8', bidir: true },
+            { actionId: 'm1-route-ir', title: t('m1.act.ir') + ' · JPEG/PNG', color: '#34d399', bidir: true },
+            { actionId: 'm1-route-pr', title: t('m1.act.pr') + ' · TV/Film', color: '#f59e0b', bidir: false },
+            { actionId: 'm1-route-pv', title: t('m1.act.pv') + ' · EPS/PDF', color: '#a78bfa', bidir: false }
+          ];
+          bays.forEach((b, i) => {
+            drawPipelineBay(rx, topPad + i * (bh + 10), rw, bh, b, time);
+          });
+        }
+      }
+
+      function drawPipelineBay(x, y, w, h, bay, time) {
+        V.bayRects.push({ x, y, w, h, actionId: bay.actionId });
+        const hover = V.drag.hoverAction === bay.actionId;
+        roundRect(ctx, x, y, w, h, 10);
+        ctx.fillStyle = hover ? 'rgba(56, 189, 248, 0.22)' : '#101a2e';
+        ctx.fill();
+        ctx.strokeStyle = hover ? '#ffffff' : bay.color;
+        ctx.lineWidth = hover ? 2.5 : 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = bay.color;
+        ctx.font = '800 13px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText(bay.title, x + 12, y + 22);
+
+        // Animated signal packet loop
+        const lineY = y + h - 18;
+        const x0 = x + 14, x1 = x + w - 18;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x0, lineY); ctx.lineTo(x1, lineY);
+        ctx.stroke();
+
+        const p1 = x0 + ((time * 90) % Math.max(20, x1 - x0));
+        ctx.fillStyle = bay.color;
+        ctx.beginPath(); ctx.arc(p1, lineY, 4, 0, Math.PI * 2); ctx.fill();
+
+        if (bay.bidir) {
+          // Return feedback pulse (Interactive!)
+          const p2 = x1 - ((time * 75) % Math.max(20, x1 - x0));
+          ctx.fillStyle = '#34d399';
+          ctx.beginPath(); ctx.arc(p2, lineY - 8, 3.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = '600 10.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = '#86efac';
+          ctx.fillText('⇄ User Input Loop', x + 12, lineY - 11);
+        } else {
+          ctx.font = '600 10.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillStyle = '#fca5a5';
+          ctx.fillText('→ One-Way (No Control)', x + 12, lineY - 11);
+        }
+      }
+
+      function drawMission2(w, h, topPad, botPad, time) {
+        const usableH = h - topPad - botPad;
+        const monW = Math.min(w - 28, 720);
+        const monH = Math.max(150, usableH * 0.62);
+        const mx = (w - monW) / 2;
+        const my = topPad;
+
+        // Studio Bezel
+        roundRect(ctx, mx, my, monW, monH, 14);
+        ctx.fillStyle = '#0c1424';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const ordIdx = S.orderIndex;
+        if (ordIdx === 0) {
+          // GUI 7 Elements live OS Desktop!
+          const wx = mx + 18, wy = my + 16, ww = monW - 36, wh = monH - 32;
+          roundRect(ctx, wx, wy, ww, wh, 8);
+          ctx.fillStyle = '#14223b';
+          ctx.fill();
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          // Menu bar + Tabs
+          ctx.fillStyle = '#1e3a5f';
+          ctx.fillRect(wx + 1, wy + 1, ww - 2, 24);
+          ctx.fillStyle = '#e0f2fe';
+          ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('Window · [Menu bar: File | Edit | View] · [Tab 1] [Tab 2]', wx + 10, wy + 17);
+          // Dropdown Menu
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(wx + 56, wy + 26, 98, 56);
+          ctx.strokeStyle = '#38bdf8'; ctx.strokeRect(wx + 56, wy + 26, 98, 56);
+          ctx.fillStyle = '#93c5fd';
+          ctx.fillText('Menu: Open', wx + 64, wy + 44);
+          ctx.fillText('Delete / Move', wx + 64, wy + 64);
+          // Desktop Icons
+          for (let i = 0; i < 3; i++) {
+            const ix = wx + 18, iy = wy + 34 + i * 36;
+            roundRect(ctx, ix, iy, 26, 24, 5);
+            ctx.fillStyle = ['#38bdf8', '#34d399', '#f59e0b'][i];
+            ctx.fill();
+          }
+          // Dialog Box + Button
+          const dx = wx + ww * 0.45, dy = wy + 38, dw = ww * 0.48, dh = wh - 52;
+          roundRect(ctx, dx, dy, dw, dh, 8);
+          ctx.fillStyle = '#1e293b'; ctx.fill();
+          ctx.strokeStyle = '#f59e0b'; ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText('Dialog box · User Input', dx + 10, dy + 22);
+          roundRect(ctx, dx + 12, dy + dh - 34, 88, 24, 6);
+          ctx.fillStyle = '#10b981'; ctx.fill();
+          ctx.fillStyle = '#052e16';
+          ctx.fillText('[ Button OK ]', dx + 20, dy + dh - 18);
+          // Animated mouse pointer
+          const px = wx + 32 + Math.sin(time * 2.1) * 60 + 60;
+          const py = wy + 62 + Math.cos(time * 1.7) * 24;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 12, py + 8); ctx.lineTo(px + 5, py + 15); ctx.closePath(); ctx.fill();
+        } else if (ordIdx === 1) {
+          // Entertainment CGI: Wireframe person + live stage + Star Trek starship!
+          const cx = mx + monW * 0.3, cy = my + monH * 0.54;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          const spin = Math.sin(time * 2.2) * 14;
+          // 3D Wireframe person (Stay Tuned)
+          ctx.beginPath();
+          ctx.ellipse(cx, cy - 42, 16, 18, 0, 0, Math.PI * 2);
+          ctx.moveTo(cx, cy - 24); ctx.lineTo(cx, cy + 20);
+          ctx.moveTo(cx - 24 + spin * 0.3, cy - 8); ctx.lineTo(cx + 24 - spin * 0.3, cy - 8);
+          ctx.moveTo(cx, cy + 20); ctx.lineTo(cx - 18, cy + 54);
+          ctx.moveTo(cx, cy + 20); ctx.lineTo(cx + 18, cy + 54);
+          ctx.stroke();
+          ctx.fillStyle = '#e0f2fe';
+          ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('3D Wireframe Actor (Stay Tuned)', mx + 20, my + 24);
+          // Live Compositing Starship + Surface Rendered Sphere
+          const sx = mx + monW * 0.72, sy = my + monH * 0.52;
+          const rg = ctx.createRadialGradient(sx - 16, sy - 16, 6, sx, sy, 46);
+          rg.addColorStop(0, '#fde68a');
+          rg.addColorStop(0.5, '#f43f5e');
+          rg.addColorStop(1, '#31102f');
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.arc(sx, sy, 42, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#34d399';
+          ctx.beginPath(); ctx.ellipse(sx, sy, 68, 16, Math.sin(time) * 0.25, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#fda4af';
+          ctx.fillText("Surface Rendering · Star Trek / Red's Dream", mx + monW * 0.48, my + 24);
+        } else if (ordIdx === 2) {
+          // CAD Wireframe Car + Presentation 4 Charts
+          const cx = mx + monW * 0.26, cy = my + monH * 0.56;
+          ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 70, cy + 16); ctx.lineTo(cx - 56, cy - 12); ctx.lineTo(cx - 20, cy - 30);
+          ctx.lineTo(cx + 30, cy - 30); ctx.lineTo(cx + 62, cy - 8); ctx.lineTo(cx + 76, cy + 16); ctx.closePath();
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx - 42, cy + 20, 15, 0, Math.PI * 2); ctx.arc(cx + 42, cy + 20, 15, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = '#a7f3d0'; ctx.font = '700 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('CAD Wireframe → Shaded', mx + 20, my + 24);
+          // Live Bar + Pie + Surface charts
+          const bx = mx + monW * 0.54, by = my + monH - 26;
+          [0.5, 0.85, 0.65, 0.95].forEach((val, i) => {
+            const bh = val * (monH * 0.45) * (0.85 + 0.15 * Math.sin(time * 2 + i));
+            ctx.fillStyle = ['#38bdf8', '#34d399', '#f59e0b', '#a78bfa'][i];
+            ctx.fillRect(bx + i * 24, by - bh, 16, bh);
+          });
+          // Pie chart
+          const px = mx + monW * 0.86, py = my + monH * 0.54;
+          const slices = [0.35, 0.28, 0.22, 0.15];
+          let a0 = time * 0.4;
+          slices.forEach((s, i) => {
+            ctx.fillStyle = ['#38bdf8', '#34d399', '#f59e0b', '#f43f5e'][i];
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, 32, a0, a0 + s * Math.PI * 2); ctx.closePath(); ctx.fill();
+            a0 += s * Math.PI * 2;
+          });
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText('Presentation: Bar / Pie / Line / 3D Surface', mx + monW * 0.52, my + 24);
+        } else {
+          // Medical MRI + Flight Simulator + Scientific Contour
+          const seg = monW / 3;
+          // MRI scan
+          const mx1 = mx + seg * 0.5, my1 = my + monH * 0.54;
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+          for (let r = 12; r <= 42; r += 10) {
+            ctx.beginPath(); ctx.ellipse(mx1, my1, r, r * 1.15, 0, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.fillStyle = '#bae6fd'; ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('MRI / CT Scan', mx + 18, my + 24);
+          // Flight Sim horizon
+          const mx2 = mx + seg * 1.5, my2 = my + monH * 0.54;
+          ctx.save();
+          ctx.translate(mx2, my2);
+          ctx.rotate(Math.sin(time * 1.4) * 0.22);
+          ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(48, 0); ctx.moveTo(0, -24); ctx.lineTo(0, 24); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = '#a7f3d0';
+          ctx.fillText('Flight Simulator', mx + seg + 12, my + 24);
+          // Scientific Contour Visualization
+          const mx3 = mx + seg * 2.5, my3 = my + monH * 0.54;
+          ['#f43f5e', '#f59e0b', '#34d399', '#38bdf8'].forEach((col, i) => {
+            ctx.strokeStyle = col; ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(mx3, my3, 14 + i * 11, 10 + i * 8, time * 0.4, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+          ctx.fillStyle = '#fde68a';
+          ctx.fillText('Visualization Contours', mx + seg * 2 + 6, my + 24);
+        }
+
+        // 4 Interactive Deck Bays underneath monitor
+        const by = my + monH + 12;
+        const bh = Math.max(54, usableH - monH - 14);
+        const bw = (monW - 24) / 4;
+        const order = currentOrder();
+        order.actions.forEach((a, i) => {
+          const bx = mx + i * (bw + 8);
+          V.bayRects.push({ x: bx, y: by, w: bw, h: bh, actionId: a.id });
+          roundRect(ctx, bx, by, bw, bh, 9);
+          ctx.fillStyle = '#132036';
+          ctx.fill();
+          ctx.strokeStyle = a.accent === 'rose' ? '#f43f5e' : a.accent === 'amber' ? '#f59e0b' : a.accent === 'green' ? '#34d399' : '#38bdf8';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText(t(a.labelKey), bx + 8, by + bh * 0.56);
+        });
+        V.jobRect = { x: mx, y: my, w: monW, h: monH };
+      }
+
+      function drawMission3(w, h, topPad, botPad, time) {
+        const usableH = h - topPad - botPad;
+        const order = currentOrder();
+        const cols = w < 640 ? 2 : 4;
+        const rows = w < 640 ? 2 : 1;
+        const gap = 10;
+        const bw = (w - 28 - gap * (cols - 1)) / cols;
+        const bh = (usableH - gap * (rows - 1)) / rows;
+
+        order.actions.forEach((act, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const bx = 14 + col * (bw + gap);
+          const by = topPad + row * (bh + gap);
+          V.bayRects.push({ x: bx, y: by, w: bw, h: bh, actionId: act.id });
+
+          const color = act.accent === 'amber' ? '#f59e0b' : act.accent === 'green' ? '#34d399' : act.accent === 'violet' ? '#a78bfa' : '#38bdf8';
+          roundRect(ctx, bx, by, bw, bh, 12);
+          ctx.fillStyle = '#0f1a2f';
+          ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.fillStyle = color;
+          ctx.font = '800 12.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText(t(act.labelKey), bx + 10, by + 22);
+
+          const cx = bx + bw / 2;
+          const cy = by + bh * 0.58;
+
+          if (act.id === 'm3-manual') {
+            // Animated Microphone wave + Light Pen drawing on screen
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx - 26, cy - 6, 12, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx - 26, cy + 6); ctx.lineTo(cx - 26, cy + 24); ctx.stroke();
+            const r = 16 + (time * 22) % 16;
+            ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+            ctx.beginPath(); ctx.arc(cx - 26, cy - 6, r, -0.7, 0.7); ctx.stroke();
+            // Light pen
+            ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(cx + 12, cy + 16); ctx.lineTo(cx + 38, cy - 18); ctx.stroke();
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath(); ctx.arc(cx + 12, cy + 16, 4 + Math.sin(time * 8) * 1.5, 0, Math.PI * 2); ctx.fill();
+          } else if (act.id === 'm3-direct') {
+            // Laser barcode scanner sweep
+            ctx.fillStyle = '#e2e8f0';
+            for (let k = -24; k <= 24; k += 8) {
+              ctx.fillRect(cx + k, cy - 18, k % 16 === 0 ? 4 : 2, 36);
+            }
+            const ly = cy - 18 + ((time * 45) % 36);
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(cx - 32, ly); ctx.lineTo(cx + 32, ly); ctx.stroke();
+          } else if (act.id === 'm3-impact') {
+            // Hammering Dot Matrix / Daisy pins striking ribbon onto paper!
+            const strike = Math.abs(Math.sin(time * 12)) * 12;
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(cx - 34, cy + 12, 68, 18);
+            ctx.fillStyle = '#334155'; ctx.fillRect(cx - 36, cy + 4, 72, 5); // ribbon
+            ctx.fillStyle = '#f59e0b'; ctx.fillRect(cx - 18, cy - 28 + strike, 36, 22);
+            // Pins
+            ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 2;
+            for (let p = -10; p <= 10; p += 5) {
+              ctx.beginPath(); ctx.moveTo(cx + p, cy - 6 + strike); ctx.lineTo(cx + p, cy + 3 + strike); ctx.stroke();
+            }
+            ctx.fillStyle = '#fbbf24'; ctx.font = '700 10.5px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillText('9-24 pins · Ribbon Hit!', bx + 10, by + bh - 10);
+          } else if (act.id === 'm3-nonimpact') {
+            // Floating 4-nozzle Inkjet droplets + Laser drum (ZERO contact!)
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(cx - 36, cy + 16, 72, 16);
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(cx - 30, cy - 28, 60, 16);
+            const inks = ['#06b6d4', '#ec4899', '#eab308', '#94a3b8'];
+            inks.forEach((col, k) => {
+              const nx = cx - 18 + k * 12;
+              const dy = (time * 60 + k * 9) % 24;
+              ctx.fillStyle = col;
+              ctx.beginPath(); ctx.arc(nx, cy - 10 + dy, 3, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.fillStyle = '#86efac'; ctx.font = '700 10.5px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillText('No Contact · Full Page', bx + 10, by + bh - 10);
+          } else if (act.id === 'm3-plotter') {
+            // Drum / Roller Plotter rolling giant A0 vector blueprint!
+            const roll = Math.sin(time * 2) * 8;
+            ctx.fillStyle = '#e0f2fe'; ctx.fillRect(cx - 38, cy - 14 + roll, 76, 36);
+            ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.6;
+            ctx.strokeRect(cx - 30, cy - 6 + roll, 60, 20);
+            ctx.beginPath(); ctx.moveTo(cx - 30, cy - 6 + roll); ctx.lineTo(cx + 30, cy + 14 + roll); ctx.stroke();
+            // Pen carriage sliding left-right
+            const penX = cx + Math.cos(time * 3.1) * 28;
+            ctx.fillStyle = '#a78bfa'; ctx.fillRect(penX - 5, cy - 28, 10, 18);
+            ctx.fillStyle = '#ddd6fe'; ctx.font = '700 10.5px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillText('A0 Drum · Vector Pen', bx + 10, by + bh - 10);
+          }
+        });
+        V.jobRect = null;
+      }
+
+      function drawCRTStage(x, y, w, h, mode, time) {
+        // Glass Vacuum Tube Envelope
+        const tx = x + 12, ty = y + 10, tw = w - 24, th = h - 20;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + th * 0.34);
+        ctx.lineTo(tx + tw * 0.34, ty + th * 0.34);
+        ctx.lineTo(tx + tw * 0.66, ty + 8);
+        ctx.lineTo(tx + tw * 0.88, ty + 8);
+        ctx.quadraticCurveTo(tx + tw * 0.96, ty + th * 0.5, tx + tw * 0.88, ty + th - 8);
+        ctx.lineTo(tx + tw * 0.66, ty + th - 8);
+        ctx.lineTo(tx + tw * 0.34, ty + th * 0.66);
+        ctx.lineTo(tx, ty + th * 0.66);
+        ctx.closePath();
+        ctx.fillStyle = '#0c1629';
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        // 1. Electron Gun + glowing filament
+        const gx = tx + 16, gy = ty + th * 0.4, gw = tw * 0.14, gh = th * 0.2;
+        roundRect(ctx, gx, gy, gw, gh, 6);
+        ctx.fillStyle = '#1e293b'; ctx.fill();
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = `rgba(245, 158, 11, ${0.65 + 0.35 * Math.sin(time * 9)})`;
+        ctx.beginPath(); ctx.arc(gx + gw * 0.35, gy + gh * 0.5, 6, 0, Math.PI * 2); ctx.fill();
+
+        // 2. Focusing & Accelerating Anodes
+        const ax = tx + tw * 0.2, ay = ty + th * 0.37;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(ax, ay, 10, th * 0.08);
+        ctx.fillRect(ax, ty + th * 0.55, 10, th * 0.08);
+
+        // 3. Deflection Plates
+        const dx = tx + tw * 0.28;
+        ctx.fillStyle = '#a78bfa';
+        ctx.fillRect(dx, ty + th * 0.36, tw * 0.1, 8);
+        ctx.fillRect(dx, ty + th * 0.64 - 8, tw * 0.1, 8);
+
+        // 4. Phosphor-Coated Screen
+        const sx = tx + tw * 0.88;
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(sx, ty + 10);
+        ctx.quadraticCurveTo(tx + tw * 0.95, ty + th * 0.5, sx, ty + th - 10);
+        ctx.stroke();
+
+        // Live Electron Beam Trajectory
+        const cy = ty + th * 0.5;
+        let targetY = cy;
+        if (mode === 'raster') {
+          const lineIdx = Math.floor((time * 4.5) % 8);
+          targetY = ty + 24 + (lineIdx / 7) * (th - 48);
+          // Draw phosphor scanlines
+          for (let i = 0; i < 8; i++) {
+            const ly = ty + 24 + (i / 7) * (th - 48);
+            ctx.strokeStyle = i <= lineIdx ? 'rgba(56,189,248,0.65)' : 'rgba(56,189,248,0.14)';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(sx - 12, ly); ctx.lineTo(sx + 6, ly); ctx.stroke();
+          }
+        } else {
+          // Random / Vector stroke-writing triangle / star vertices at 30-60Hz!
+          const pts = [0.22, 0.76, 0.34, 0.66];
+          const seg = Math.floor((time * 3.2) % pts.length);
+          const frac = (time * 3.2) % 1;
+          const yA = ty + th * pts[seg];
+          const yB = ty + th * pts[(seg + 1) % pts.length];
+          targetY = yA + (yB - yA) * frac;
+          ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(sx - 8, ty + th * 0.22); ctx.lineTo(sx + 4, ty + th * 0.76); ctx.stroke();
+        }
+
+        ctx.strokeStyle = mode === 'raster' ? '#38bdf8' : '#34d399';
+        ctx.lineWidth = 3;
+        ctx.shadowColor = ctx.strokeStyle;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(gx + gw, cy);
+        ctx.lineTo(dx + tw * 0.05, cy);
+        ctx.lineTo(sx + 2, targetY);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Bright Phosphor impact spot
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(sx + 2, targetY, 5.5, 0, Math.PI * 2); ctx.fill();
+
+        // Component Labels
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText('Electron Gun', gx, ty + th * 0.73);
+        ctx.fillText('Focusing & Deflection', dx - 18, ty + th * 0.31);
+        ctx.fillText(mode === 'raster' ? 'RASTER SCAN (Frame Buffer)' : 'RANDOM VECTOR (30-60 Hz)', tx + tw * 0.44, ty + 24);
+        ctx.fillText('Phosphor Screen', sx - 84, ty + th - 14);
+        ctx.restore();
+      }
+
+      function drawColorCRTStage(x, y, w, h, mode, time) {
+        const tx = x + 12, ty = y + 10, tw = w - 24, th = h - 20;
+        roundRect(ctx, tx, ty, tw, th, 14);
+        ctx.fillStyle = '#0c1629'; ctx.fill();
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.stroke();
+
+        if (mode === 'penetration') {
+          // Beam-Penetration: Single gun → Red outer + Green inner phosphor layers!
+          const v = S.mode === 'sandbox' ? V.beamVoltage : 8 + ((Math.sin(time * 1.4) + 1) / 2) * 10;
+          const depth = (v - 8) / 10; // 0..1
+          const color = depth < 0.25 ? '#f43f5e' : depth < 0.55 ? '#f97316' : depth < 0.8 ? '#eab308' : '#22c55e';
+          const colName = depth < 0.25 ? 'RED' : depth < 0.55 ? 'ORANGE' : depth < 0.8 ? 'YELLOW' : 'GREEN';
+
+          const sx = tx + tw * 0.78;
+          // Red layer & Green layer
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.7)'; ctx.fillRect(sx, ty + 22, 14, th - 44);
+          ctx.fillStyle = 'rgba(34, 197, 94, 0.75)'; ctx.fillRect(sx + 16, ty + 22, 14, th - 44);
+          // Gun
+          roundRect(ctx, tx + 22, ty + th * 0.4, 86, th * 0.2, 6);
+          ctx.fillStyle = '#1e293b'; ctx.fill(); ctx.strokeStyle = '#f59e0b'; ctx.stroke();
+          // Beam penetrating proportionally to voltage!
+          const hitX = sx + 4 + depth * 22;
+          ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.shadowColor = color; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.moveTo(tx + 108, ty + th * 0.5); ctx.lineTo(hitX, ty + th * 0.5); ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = color; ctx.beginPath(); ctx.arc(hitX, ty + th * 0.5, 9, 0, Math.PI * 2); ctx.fill();
+
+          ctx.fillStyle = '#f8fafc'; ctx.font = '800 13px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText(`Beam-Penetration (${v.toFixed(1)} kV → ${colName})`, tx + 22, ty + 26);
+          ctx.fillStyle = '#fbbf24'; ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('ONLY 4 COLORS: Red · Orange · Yellow · Green (Red+Green layers)', tx + 22, ty + th - 14);
+        } else {
+          // Shadow-Mask: 3 RGB Guns → Aperture Mask → RGB 3-Dot Triads!
+          const maskX = tx + tw * 0.64;
+          const scrX = tx + tw * 0.82;
+          const cy = ty + th * 0.5;
+          const guns = [
+            { y: cy - 36, c: '#ef4444', on: S.mode !== 'sandbox' || V.rgbGuns.r, lbl: 'R Gun' },
+            { y: cy,      c: '#22c55e', on: S.mode !== 'sandbox' || V.rgbGuns.g, lbl: 'G Gun' },
+            { y: cy + 36, c: '#3b82f6', on: S.mode !== 'sandbox' || V.rgbGuns.b, lbl: 'B Gun' }
+          ];
+          // Shadow mask holes
+          ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4;
+          ctx.setLineDash([12, 10]);
+          ctx.beginPath(); ctx.moveTo(maskX, ty + 22); ctx.lineTo(maskX, ty + th - 22); ctx.stroke();
+          ctx.setLineDash([]);
+
+          const holeY = cy + Math.sin(time * 2) * (th * 0.18);
+          guns.forEach((g, idx) => {
+            roundRect(ctx, tx + 22, g.y - 12, 66, 24, 5);
+            ctx.fillStyle = '#1e293b'; ctx.fill(); ctx.strokeStyle = g.c; ctx.stroke();
+            ctx.fillStyle = g.c; ctx.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillText(g.lbl, tx + 34, g.y + 4);
+            if (g.on) {
+              ctx.strokeStyle = g.c; ctx.lineWidth = 2.6;
+              ctx.beginPath(); ctx.moveTo(tx + 88, g.y); ctx.lineTo(maskX, holeY); ctx.lineTo(scrX, holeY + (idx - 1) * 14); ctx.stroke();
+            }
+            ctx.fillStyle = g.on ? g.c : '#334155';
+            ctx.beginPath(); ctx.arc(scrX + 8, holeY + (idx - 1) * 14, 6, 0, Math.PI * 2); ctx.fill();
+          });
+
+          // Mixed pixel preview swatch
+          const rr = (S.mode !== 'sandbox' || V.rgbGuns.r) ? 255 : 0;
+          const gg = (S.mode !== 'sandbox' || V.rgbGuns.g) ? 255 : 0;
+          const bb = (S.mode !== 'sandbox' || V.rgbGuns.b) ? 255 : 0;
+          ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+          ctx.beginPath(); ctx.arc(tx + tw - 36, cy, 18, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+
+          ctx.fillStyle = '#f8fafc'; ctx.font = '800 13px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('Shadow-Mask Color CRT · RGB 3-Dot Pixel Triads (Millions of Colors)', tx + 22, ty + 26);
+          ctx.fillStyle = '#94a3b8'; ctx.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('Shadow Mask', maskX - 36, ty + th - 12);
+          ctx.fillText('R/G/B Dots', scrX - 18, ty + th - 12);
+        }
+      }
+
+      function drawDVSTStage(x, y, w, h, stored, lit, interactiveSandbox, time) {
+        const tx = x + 10, ty = y + 8, tw = w - 20, th = h - 16;
+        // Tube Silhouette
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + th * 0.28);
+        ctx.lineTo(tx + tw * 0.34, ty + th * 0.28);
+        ctx.lineTo(tx + tw * 0.6, ty + 10);
+        ctx.lineTo(tx + tw * 0.88, ty + 10);
+        ctx.quadraticCurveTo(tx + tw * 0.96, ty + th * 0.5, tx + tw * 0.88, ty + th - 10);
+        ctx.lineTo(tx + tw * 0.6, ty + th - 10);
+        ctx.lineTo(tx + tw * 0.34, ty + th * 0.68);
+        ctx.lineTo(tx + tw * 0.28, ty + th * 0.68);
+        ctx.lineTo(tx + tw * 0.28, ty + th - 12);
+        ctx.lineTo(tx + tw * 0.05, ty + th - 12);
+        ctx.lineTo(tx + tw * 0.05, ty + th * 0.68);
+        ctx.lineTo(tx, ty + th * 0.68);
+        ctx.closePath();
+        ctx.fillStyle = '#0b1426';
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Primary Gun hotspot
+        const pg = { x: tx + 10, y: ty + th * 0.34, w: tw * 0.16, h: th * 0.24, actionId: 'm4-primary' };
+        if (!interactiveSandbox) V.bayRects.push(pg);
+        roundRect(ctx, pg.x, pg.y, pg.w, pg.h, 7);
+        ctx.fillStyle = stored ? 'rgba(56,189,248,0.28)' : '#172554';
+        ctx.fill();
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#e0f2fe'; ctx.font = '800 11.5px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText('Primary Gun', pg.x + 6, pg.y + pg.h * 0.48);
+        ctx.fillStyle = '#93c5fd'; ctx.font = '600 10px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText('Store (+)', pg.x + 6, pg.y + pg.h * 0.76);
+
+        // Focusing & Deflection
+        const dfX = tx + tw * 0.23;
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(dfX, ty + th * 0.31, tw * 0.09, 7);
+        ctx.fillRect(dfX, ty + th * 0.58, tw * 0.09, 7);
+
+        // Flood / Secondary Gun hotspot
+        const fg = { x: tx + tw * 0.07, y: ty + th * 0.71, w: tw * 0.19, h: th * 0.22, actionId: 'm4-flood' };
+        if (!interactiveSandbox) V.bayRects.push(fg);
+        roundRect(ctx, fg.x, fg.y, fg.w, fg.h, 7);
+        ctx.fillStyle = lit ? 'rgba(52,211,153,0.3)' : '#064e3b';
+        ctx.fill();
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#ecfdf5'; ctx.font = '800 11px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText('Flood Gun', fg.x + 6, fg.y + fg.h * 0.48);
+        ctx.fillStyle = '#6ee7b7'; ctx.font = '600 10px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText('Display', fg.x + 6, fg.y + fg.h * 0.76);
+
+        // Collector hotspot
+        const colX = tx + tw * 0.62;
+        if (!interactiveSandbox) V.bayRects.push({ x: colX - 12, y: ty + 18, w: 24, h: th - 36, actionId: 'm4-collector' });
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(colX, ty + 18); ctx.lineTo(colX, ty + th - 18); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#cbd5e1'; ctx.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText('Collector', colX - 24, ty + 24);
+
+        // Storage Grid
+        const sgX = tx + tw * 0.73;
+        const sgRect = { x: sgX - 6, y: ty + 20, w: tw * 0.16, h: th - 40 };
+        if (interactiveSandbox) V.loupeRect = sgRect;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+        ctx.fillRect(sgX, ty + 22, 16, th - 44);
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2;
+        ctx.strokeRect(sgX, ty + 22, 16, th - 44);
+        ctx.fillStyle = '#fde68a'; ctx.font = '700 11px ' + getComputedStyle(document.body).fontFamily;
+        ctx.fillText('Storage Grid', sgX - 24, ty + 20);
+
+        // Primary high-speed writing beam
+        if (stored || (interactiveSandbox && V.dvstPrimaryOn)) {
+          const aimY = ty + 42 + ((Math.sin(time * 2.5) + 1) / 2) * (th - 84);
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(pg.x + pg.w, pg.y + pg.h * 0.5); ctx.lineTo(dfX + 18, pg.y + pg.h * 0.5); ctx.lineTo(sgX, aimY); ctx.stroke();
+        }
+
+        // Stored (+) Charges on Storage Grid
+        const charges = interactiveSandbox
+          ? V.dvstCharges.map((c) => ({ x: sgX + 8, y: ty + 28 + c.y * (th - 56) }))
+          : (stored ? [0.22, 0.36, 0.5, 0.64, 0.78].map((f) => ({ x: sgX + 8, y: ty + th * f })) : []);
+
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '800 13px ' + getComputedStyle(document.body).fontFamily;
+        charges.forEach((c) => { ctx.fillText('+', c.x - 4, c.y + 4); });
+
+        // Flood low-speed electrons & glowing phosphor screen!
+        const scrX = tx + tw * 0.88;
+        ctx.strokeStyle = (lit && charges.length > 0) ? '#34d399' : '#334155';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(scrX, ty + 14);
+        ctx.quadraticCurveTo(tx + tw * 0.95, ty + th * 0.5, scrX, ty + th - 14);
+        ctx.stroke();
+
+        if (lit) {
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.7)';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([6, 5]);
+          [0.25, 0.42, 0.58, 0.75].forEach((f, i) => {
+            const oy = ty + th * f;
+            ctx.beginPath();
+            ctx.moveTo(fg.x + fg.w, fg.y + fg.h * 0.5);
+            ctx.lineTo(colX, oy);
+            ctx.stroke();
+            // Moving slow electron dot
+            const tDot = (time * 0.9 + i * 0.25) % 1;
+            const ex = fg.x + fg.w + (colX - (fg.x + fg.w)) * tDot;
+            const ey = fg.y + fg.h * 0.5 + (oy - (fg.y + fg.h * 0.5)) * tDot;
+            ctx.fillStyle = '#34d399';
+            ctx.beginPath(); ctx.arc(ex, ey, 3.2, 0, Math.PI * 2); ctx.fill();
+          });
+          ctx.setLineDash([]);
+
+          // Pass through (+) charges to illuminate phosphor!
+          charges.forEach((c) => {
+            ctx.strokeStyle = '#34d399'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(sgX + 16, c.y); ctx.lineTo(scrX + 4, c.y); ctx.stroke();
+            ctx.fillStyle = '#6ee7b7';
+            ctx.shadowColor = '#34d399'; ctx.shadowBlur = 12;
+            ctx.beginPath(); ctx.arc(scrX + 4, c.y, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+          });
+        }
+
+        if (interactiveSandbox) {
+          ctx.fillStyle = '#93c5fd'; ctx.font = '700 11.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText(currentLang === 'zh-CN' ? '✎ 直接在黄色 Storage Grid 上拖动画出 (+) 电荷，再开 Flood Gun 显像！' : '✎ Paint (+) charges right on the amber Storage Grid, then toggle Flood Gun!', tx + 14, ty + 20);
+        }
+      }
+
+      function drawFlatPanels(x, y, w, h, time) {
+        const cols = w < 620 ? 2 : 4;
+        const rows = w < 620 ? 2 : 1;
+        const gap = 10;
+        const pw = (w - 24 - gap * (cols - 1)) / cols;
+        const ph = (h - 16 - gap * (rows - 1)) / rows;
+        const panels = [
+          { id: 'm4-lcd', name: 'LCD', tag: 'Reflector · AC · Low Power', col: '#38bdf8' },
+          { id: 'm4-led', name: 'LED', tag: 'Silicon · Direct Light · Heat', col: '#f59e0b' },
+          { id: 'm4-plasma', name: 'Plasma', tag: 'Anode/Cathode · Cap Plates', col: '#f43f5e' },
+          { id: 'm4-d3', name: '3D Display', tag: 'Stereoscope · Holographic', col: '#a78bfa' }
+        ];
+        panels.forEach((p, i) => {
+          const px = x + 12 + (i % cols) * (pw + gap);
+          const py = y + 8 + Math.floor(i / cols) * (ph + gap);
+          if (S.mode === 'campaign') V.bayRects.push({ x: px, y: py, w: pw, h: ph, actionId: p.id });
+          const hi = S.mode === 'sandbox' && (V.flatHighlight % 4) === i;
+          roundRect(ctx, px, py, pw, ph, 12);
+          ctx.fillStyle = hi ? 'rgba(56,189,248,0.16)' : '#0f1a2f';
+          ctx.fill();
+          ctx.strokeStyle = hi ? '#ffffff' : p.col;
+          ctx.lineWidth = hi ? 2.6 : 1.7;
+          ctx.stroke();
+
+          ctx.fillStyle = p.col; ctx.font = '800 14px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText(p.name, px + 10, py + 24);
+          ctx.fillStyle = '#cbd5e1'; ctx.font = '600 10.5px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText(p.tag, px + 10, py + ph - 10);
+
+          const cx = px + pw / 2, cy = py + ph * 0.54;
+          if (i === 0) {
+            // LCD: Reflector + twisting liquid crystal rods + AC sine wave
+            ctx.fillStyle = '#64748b'; ctx.fillRect(cx - 32, cy + 16, 64, 6);
+            for (let k = -20; k <= 20; k += 10) {
+              ctx.save();
+              ctx.translate(cx + k, cy - 2);
+              ctx.rotate(Math.sin(time * 2 + k) * 0.7);
+              ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(7, 0); ctx.stroke();
+              ctx.restore();
+            }
+          } else if (i === 1) {
+            // LED silicon array emitting direct light
+            for (let r = -1; r <= 1; r++) {
+              for (let c = -1; c <= 1; c++) {
+                const glow = 0.5 + 0.5 * Math.sin(time * 4 + r + c);
+                ctx.fillStyle = `rgba(245, 158, 11, ${0.4 + 0.6 * glow})`;
+                ctx.beginPath(); ctx.arc(cx + c * 16, cy + r * 14, 5, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          } else if (i === 2) {
+            // Plasma ionized gas cell between Anode (+) and Cathode (-) capacitor plates
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(cx - 30, cy - 22, 60, 5);
+            ctx.fillStyle = '#3b82f6'; ctx.fillRect(cx - 30, cy + 18, 60, 5);
+            const r = 10 + Math.sin(time * 6) * 3;
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.55)';
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff'; ctx.font = '700 10px ' + getComputedStyle(document.body).fontFamily;
+            ctx.fillText('+', cx + 34, cy - 16); ctx.fillText('−', cx + 34, cy + 23);
+          } else {
+            // 3D Stereoscopic floating dual-depth wireframe cube
+            const off = Math.sin(time * 2) * 8;
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.8;
+            ctx.strokeRect(cx - 18 + off, cy - 18, 30, 30);
+            ctx.strokeStyle = '#f43f5e';
+            ctx.strokeRect(cx - 10 - off, cy - 10, 30, 30);
+          }
+        });
+      }
+
+      function drawWorld(dt) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w <= 0 || h <= 0) return;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        if (V.shake > 0.1) {
+          ctx.translate((Math.random() - 0.5) * V.shake, (Math.random() - 0.5) * V.shake);
+          V.shake *= 0.85;
+        } else {
+          V.shake = 0;
+        }
+
+        V.time += dt;
+        V.bayRects = [];
+        V.loupeRect = null;
+
+        drawGridBg(w, h, V.time);
+
+        const orderEl = document.getElementById('order-card');
+        const sbEl = document.getElementById('sandbox-controls');
+        const orderH = orderEl ? orderEl.getBoundingClientRect().height : 84;
+        const sbH = (sbEl && sbEl.classList.contains('visible') && w <= 820) ? sbEl.getBoundingClientRect().height + 8 : 0;
+        const topPad = Math.max(82, orderH + sbH + 18);
+        const botPad = 48;
+
+        if (S.mode === 'sandbox') {
+          if (S.sandboxLab === 'zoom') {
+            drawZoomLoupe(18, topPad, w - 36, h - topPad - botPad, V.loupeZoom, V.time);
+          } else if (S.sandboxLab === 'crt') {
+            drawCRTStage(0, topPad, w, h - topPad - botPad, V.crtMode, V.time);
+          } else if (S.sandboxLab === 'color') {
+            drawColorCRTStage(0, topPad, w, h - topPad - botPad, V.colorMode, V.time);
+          } else if (S.sandboxLab === 'dvst') {
+            drawDVSTStage(0, topPad, w, h - topPad - botPad, V.dvstCharges.length > 0, V.dvstFloodOn, true, V.time);
+          } else {
+            drawFlatPanels(0, topPad, w, h - topPad - botPad, V.time);
+          }
+        } else if (S.missionIndex === 0) {
+          drawMission1(w, h, topPad, botPad, V.time);
+        } else if (S.missionIndex === 1) {
+          drawMission2(w, h, topPad, botPad, V.time);
+        } else if (S.missionIndex === 2) {
+          drawMission3(w, h, topPad, botPad, V.time);
+        } else {
+          const kind = currentOrder().stageKind;
+          if (kind === 'crt') drawCRTStage(0, topPad, w, h - topPad - botPad, 'random', V.time);
+          else if (kind === 'color') drawColorCRTStage(0, topPad, w, h - topPad - botPad, 'shadow', V.time);
+          else if (kind === 'dvst-store') drawDVSTStage(0, topPad, w, h - topPad - botPad, S.dvstStored, false, false, V.time);
+          else if (kind === 'dvst-display') drawDVSTStage(0, topPad, w, h - topPad - botPad, true, S.dvstLit, false, V.time);
+          else drawFlatPanels(0, topPad, w, h - topPad - botPad, V.time);
+        }
+
+        // Dragging Magnetic Wire & Floating Job Card
+        if (V.drag.active && V.jobRect) {
+          const sx = V.jobRect.x + V.jobRect.w / 2;
+          const sy = V.jobRect.y + V.jobRect.h / 2;
+          ctx.strokeStyle = V.drag.hoverAction ? '#34d399' : '#38bdf8';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(V.drag.x, V.drag.y); ctx.stroke();
+          ctx.setLineDash([]);
+          roundRect(ctx, V.drag.x - 74, V.drag.y - 22, 148, 44, 10);
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.92)'; ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.font = '800 12px ' + getComputedStyle(document.body).fontFamily;
+          ctx.fillText('⚡ DROP ON BAY', V.drag.x - 50, V.drag.y + 4);
+        }
+
+        // Sparks / Particles
+        for (let i = V.particles.length - 1; i >= 0; i--) {
+          const pt = V.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) { V.particles.splice(i, 1); continue; }
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Subtle outcome flash
+        if (V.flashAlpha > 0.01 && V.flashColor) {
+          ctx.fillStyle = V.flashColor;
+          ctx.globalAlpha = V.flashAlpha;
+          ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = 1;
+          V.flashAlpha *= 0.88;
+        }
+
+        ctx.restore();
+      }
+
+      function loop(ts) {
+        if (!V.lastTs) V.lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - V.lastTs) / 1000));
+        V.lastTs = ts;
+        drawWorld(dt);
+        window.requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => {
+        renderDOM();
+        drawWorld(0);
+      });
+
+      // Boot sequence
+      const initSeed = parseInt(urlParams.get('seed') || '1', 10);
+      resetGame(Number.isFinite(initSeed) ? initSeed : 1);
+      window.requestAnimationFrame((ts) => {
+        V.lastTs = ts;
+        drawWorld(0.016);
+        window.__GA_READY__ = true;
+        window.requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>

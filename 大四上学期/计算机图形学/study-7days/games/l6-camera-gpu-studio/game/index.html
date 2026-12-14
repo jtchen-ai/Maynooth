@@ -1,0 +1,3407 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-ga-state="playing">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>虚拟摄影与 GPU/OpenGL 引擎室 · Camera, GPU & OpenGL Director</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --bg-panel: #111a2e;
+      --bg-card: #17233d;
+      --bg-card-hover: #1e2e4f;
+      --border: #283a5c;
+      --border-hi: #38bdf8;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --violet: #a78bfa;
+      --radius: 12px;
+      --font-sans: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'Courier New', monospace;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at 18% 0%, #152544 0%, #0b1120 55%, #070b14 100%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 10px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* HUD Top Bar */
+    .hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(17, 26, 46, 0.94);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .hud-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #0d1527;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .meter-pill .lbl { color: var(--muted); font-family: var(--font-sans); font-weight: 600; font-size: 11.5px; }
+    .meter-pill.score-pill .val { color: var(--amber); }
+    .meter-pill.cycles-pill .val { color: var(--emerald); }
+    .meter-pill.cycles-pill.warn { border-color: var(--rose); background: rgba(244, 63, 94, 0.14); }
+    .meter-pill.cycles-pill.warn .val { color: var(--rose); }
+    .meter-pill.prog-pill .val { color: var(--cyan); }
+
+    .hud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons (Touch-first >= 44x44px, >= 8px gap) */
+    button, .btn {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--bg-card-hover);
+      border-color: var(--cyan);
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(14, 165, 233, 0.32);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #0369a1, #0284c7);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, #059669, #10b981);
+      border-color: #34d399;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+    .btn-emerald:hover:not(:disabled) {
+      background: linear-gradient(135deg, #047857, #059669);
+    }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--amber);
+      color: #fde68a;
+    }
+
+    .btn-wait {
+      background: rgba(148, 163, 184, 0.12);
+      border-color: #475569;
+      color: #cbd5e1;
+    }
+
+    .btn-active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--cyan);
+      color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Mission Tabs */
+    .mission-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mission-tab {
+      flex: 1 1 135px;
+      padding: 8px 10px;
+      font-size: 13px;
+      background: rgba(17, 26, 46, 0.85);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .mission-tab.active {
+      background: rgba(14, 165, 233, 0.2);
+      border-color: var(--cyan);
+      color: #f8fafc;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+    }
+
+    .mission-tab.done {
+      border-color: rgba(16, 185, 129, 0.65);
+      color: #a7f3d0;
+    }
+
+    .mission-tab .check {
+      color: var(--emerald);
+      font-weight: 900;
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.42fr) minmax(320px, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    /* Stage Wrapper (data-ga-world + data-ga-art-stage) */
+    .stage-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .stage-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stage-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #bae6fd;
+    }
+
+    .stage-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .goal-box {
+      background: rgba(14, 165, 233, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-left: 4px solid var(--cyan);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e2e8f0;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #070d1a;
+      border: 1px solid #223456;
+    }
+
+    #studioCanvas {
+      display: block;
+      width: 100%;
+      height: 410px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: #0b1324;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .feedback-banner {
+      min-height: 40px;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+
+    .feedback-banner.ok {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: var(--emerald);
+      color: #a7f3d0;
+    }
+
+    .feedback-banner.err {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: var(--rose);
+      color: #fecdd3;
+    }
+
+    .feedback-banner.info {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.5);
+      color: #bae6fd;
+    }
+
+    /* Instrument Control Deck */
+    .deck-panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .control-section {
+      background: #0d1629;
+      border: 1px solid #223352;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ctrl-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    .ctrl-val {
+      font-family: var(--font-mono);
+      color: var(--cyan);
+      font-size: 12.5px;
+      background: rgba(56, 189, 248, 0.12);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn-row > button {
+      flex: 1 1 0;
+    }
+
+    .stepper-row {
+      display: grid;
+      grid-template-columns: 52px 1fr 52px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 36px;
+      accent-color: var(--cyan);
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .token-preview {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      padding: 10px;
+      border-radius: 9px;
+      background: #070d19;
+      border: 1px solid var(--cyan);
+      color: #f8fafc;
+      letter-spacing: 0.4px;
+      word-break: break-all;
+    }
+
+    .tok-p { color: #38bdf8; }
+    .tok-c { color: #fbbf24; }
+    .tok-s { color: #34d399; }
+    .tok-t { color: #c084fc; }
+
+    .deck-footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .deck-footer .btn-submit { flex: 2 1 180px; font-size: 14px; }
+    .deck-footer .btn-wait { flex: 1 1 120px; }
+
+    /* Modal Overlays (Result & Exam Recap) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 18, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+
+    .overlay.show { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 820px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #101a30;
+      border: 1px solid #38bdf8;
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-card.loss-card {
+      max-width: 480px;
+      border-color: var(--rose);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+
+    .recap-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .recap-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin: 6px 0;
+    }
+
+    .recap-table th, .recap-table td {
+      border: 1px solid var(--border);
+      padding: 7px 9px;
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.45;
+    }
+
+    .recap-table th {
+      background: #172542;
+      color: #bae6fd;
+      font-weight: 700;
+    }
+
+    .recap-table td {
+      background: #0c1426;
+      color: #e2e8f0;
+    }
+
+    .recap-svg-box {
+      background: #070d1a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      overflow-x: auto;
+    }
+
+    .code-chip {
+      font-family: var(--font-mono);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-size: 12px;
+    }
+
+    .mission-clear-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid var(--emerald);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 920px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      #studioCanvas {
+        height: 290px;
+      }
+      .brand-title { font-size: 14.5px; }
+      .mission-tab { flex: 1 1 108px; font-size: 12px; padding: 6px 8px; }
+      .app-shell { padding: 8px 8px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-bar" data-ga-hud>
+      <div class="brand-block">
+        <div class="brand-title">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <span id="uiTitle">虚拟摄影与 GPU/OpenGL 引擎室</span>
+        </div>
+        <div class="brand-sub" id="uiSubtitle">CS426 第六讲 · 相机光学 / GPU 并行 / OpenGL / Blender→Unity</div>
+      </div>
+
+      <div class="hud-metrics">
+        <div class="meter-pill score-pill" data-ga-meter="score">
+          <span class="lbl" id="lblScore">制片分</span>
+          <span class="val" id="valScore">0</span>
+        </div>
+        <div class="meter-pill cycles-pill" id="cyclesPill" data-ga-meter="cycles">
+          <span class="lbl" id="lblCycles">剩余周期</span>
+          <span class="val" id="valCycles">10</span>
+        </div>
+        <div class="meter-pill prog-pill" data-ga-meter="progress">
+          <span class="lbl" id="lblProg">进度</span>
+          <span class="val" id="valProg">0%</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button type="button" id="recapBtn" class="btn-amber">📘 <span id="lblRecapBtn">考点速览</span></button>
+        <button type="button" id="muteBtn" aria-pressed="false">🔊 <span id="lblMuteBtn">音效</span></button>
+        <button type="button" id="localeBtn" data-ga-locale-switch>🌐 <span id="lblLangBtn">EN</span></button>
+        <button type="button" id="resetBtn">↺ <span id="lblResetBtn">重置</span></button>
+      </div>
+    </header>
+
+    <!-- Mission Selector Bar -->
+    <nav class="mission-tabs" id="missionTabs" aria-label="Studio Missions">
+      <button type="button" class="mission-tab active" data-mission="1" id="tabM1">1. 光学暗房</button>
+      <button type="button" class="mission-tab" data-mission="2" id="tabM2">2. 显卡与GPU</button>
+      <button type="button" class="mission-tab" data-mission="3" id="tabM3">3. OpenGL拼装</button>
+      <button type="button" class="mission-tab" data-mission="4" id="tabM4">4. Blender→Unity</button>
+      <button type="button" class="mission-tab" data-mission="sandbox" id="tabSandbox">自由沙盒</button>
+    </nav>
+
+    <!-- Main Playable Studio Workspace -->
+    <main class="workspace">
+      <!-- Left: Live Interactive Visual World -->
+      <section class="stage-panel" data-ga-world data-ga-art-stage data-ga-world-surface>
+        <div class="stage-header">
+          <span class="stage-badge" id="stageBadge">任务 1 · 光学暗房</span>
+          <span class="stage-title" id="stageTitle">镜头 1/3：针孔 vs 薄透镜对焦</span>
+        </div>
+        <div class="goal-box" id="stageGoal" data-ga-goal></div>
+        <div class="canvas-wrap">
+          <canvas id="studioCanvas" width="760" height="410" aria-label="Interactive Optics, GPU, OpenGL and 3D Pipeline Studio Viewport"></canvas>
+        </div>
+        <div class="telemetry-strip" id="telemetryStrip"></div>
+        <div class="feedback-banner info" id="feedbackBanner" data-ga-feedback role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Right: Tactile Instrument Control Deck -->
+      <aside class="deck-panel" id="controlDeck" aria-label="Studio Instrument Controls"></aside>
+    </main>
+  </div>
+
+  <!-- Terminal Result Modal (Won / Lost) -->
+  <div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+    <div class="modal-card" id="resultCard">
+      <div class="modal-head">
+        <h2 class="modal-title" id="resultTitle"></h2>
+      </div>
+      <p id="resultBody" data-ga-cause style="margin:0;line-height:1.55;color:#cbd5e1;font-size:14px;"></p>
+      <div id="resultStats" class="telemetry-strip"></div>
+      <div class="btn-row">
+        <button type="button" class="btn-primary" id="retryModalBtn" data-ga-ui="retry">🔄 重新开始本局</button>
+        <button type="button" class="btn-amber" id="resultRecapBtn">📘 查看考点速览</button>
+        <button type="button" class="btn-emerald" id="resultSandboxBtn">🧪 进入自由沙盒</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Level Exam Recap Modal -->
+  <div class="overlay" id="recapOverlay" role="dialog" aria-modal="true" aria-labelledby="recapModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 class="modal-title" id="recapModalTitle">📘 CS426 Lecture 6 考前速查与原理卡</h2>
+        <button type="button" id="closeRecapBtn">✕</button>
+      </div>
+      <div class="recap-tabs" id="recapTabs">
+        <button type="button" data-recap="1" class="btn-active">1. 相机与光路</button>
+        <button type="button" data-recap="2">2. 显卡与GPU标准</button>
+        <button type="button" data-recap="3">3. OpenGL三库与类型</button>
+        <button type="button" data-recap="4">4. Blender vs Unity</button>
+      </div>
+      <div id="recapBody"></div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+    window.__GA_READY__ = false;
+
+    /* =========================================================================
+       1. Embedded Offline i18n Tables (100% Zero fetch(), Bilingual zh-CN / en)
+       ========================================================================= */
+    const I18N = {
+      'zh-CN': {
+        title: '虚拟摄影与 GPU/OpenGL 引擎室',
+        subtitle: 'CS426 第六讲 · 相机光学 / GPU 并行 / OpenGL / Blender→Unity',
+        hud: { score: '制片分', cycles: '剩余周期', progress: '进度', recap: '考点速览', mute: '音效', muted: '静音', lang: 'EN', reset: '重置' },
+        tabs: { m1: '1. 光学暗房', m2: '2. 显卡与GPU', m3: '3. OpenGL拼装', m4: '4. Blender→Unity', sandbox: '自由沙盒' },
+        common: {
+          waitCycle: '⏭ 等待周期 (-2)',
+          nextMission: '进入下一关 →',
+          viewRecap: '📘 查看本关考点卡',
+          close: '关闭',
+          retry: '🔄 重新开始本局',
+          playAgain: '🎬 再玩一次',
+          openSandbox: '🧪 进入自由沙盒',
+          lostTitle: '制片周期耗尽！',
+          lostCause: '工作室本轮拍摄/调度周期已归零。结合实时光学与硬件遥测重新校准后再战！',
+          wonTitle: '🎬 全 4 部门制片杀青！',
+          wonSummary: '你已亲手通关 CS426 第六讲全部核心系统：针孔/薄透镜光路与相机六大部件、独立显卡接口与 CUDA/OpenCL/OpenACC/OpenMP 并行调度、OpenGL 三库命名与数据类型，以及 Blender → Unity 跨平台发布管线！',
+          missionCleared: '本部门全部任务已达标！可查看考点卡或直奔下一部门。',
+          recapTitle: '📘 CS426 第六讲 · 考场核心原理与速查卡',
+          recapTab1: '1. 相机与光路图',
+          recapTab2: '2. 显卡与GPU标准',
+          recapTab3: '3. OpenGL三库与类型',
+          recapTab4: '4. Blender vs Unity'
+        },
+        m1: {
+          badge: '任务 1 · 光学暗房',
+          shot1Title: '镜头 1/3：针孔 vs 薄透镜对焦',
+          shot1Goal: '把早期「针孔」切换为「薄透镜」，调节像距对焦让光线精准汇聚在传感器上（对焦屏绿标重合），调宽光圈保证足够亮度后按下快门！',
+          shot2Title: '镜头 2/3：凝固高速 GT 赛车',
+          shot2Goal: '赛道远方高速赛车疾驰而过！换装「变焦镜头」拉近画面，选用高速「叶片快门」并推至 1/1000s 彻底消除运动拖影，适度开大光圈补光并精准合焦！',
+          shot3Title: '镜头 3/3：霓虹夜景浅景深人像',
+          shot3Goal: '暗光街景人像！换装轻便「定焦镜头」+ 大光圈 f/1.8 拍出霓虹虚化，开启「弹出式闪光灯 (强光)」照亮人物，配合「焦平面慢速快门 (1/30s)」收拢夜景氛围！',
+          model: '相机光学模型 (Camera Model)',
+          pinhole: '针孔 Pinhole (无透镜)',
+          thinlens: '薄透镜 Thin-Lens',
+          lensType: '镜头类别 (Lens Category)',
+          prime: '定焦 Prime (固定·轻便)',
+          zoom: '变焦 Zoom (多镜·灵活)',
+          shutterType: '机械快门 (Mechanical Shutter)',
+          leaf: '叶片式 Leaf (高速开合)',
+          focal: '焦平面 Focal-plane (慢速帘幕)',
+          aperture: '光圈环 Aperture (亮度 & 景深)',
+          focus: '对焦屏/像距 Focus (1/f=1/u+1/v)',
+          shutterSpeed: '快门速度 Shutter Duration',
+          flash: '弹出式闪光灯 Flash Button',
+          flashOff: '关闭 Off',
+          flashLow: '弱光 Low',
+          flashHigh: '强光 High',
+          vfHud: '数字取景器参数 HUD',
+          capture: '📸 按下快门拍摄',
+          dragHint: '支持直接拖拽左侧光路图中的透镜对焦面！',
+          readyMsg: '调整相机六大部件，让数字取景器所有指标变绿后按下快门！',
+          errPinhole: '当前为无透镜针孔模型：开小孔太暗、开大孔模糊！请切换为现代「薄透镜」模型快速聚光。',
+          errFocus: '对焦屏未合焦！请滑动像距 Focus 让汇聚光点精准落在后方像平面（绿框对齐）。',
+          errBright: '画面过暗！请开大光圈环（更小 f 值）或开启闪光灯以收集充足进光量。',
+          errZoom: '远景赛车太小！请换装多透镜「变焦镜头 (Zoom)」灵活改变焦距构图。',
+          errFastShutter: '赛车拖影严重！请切换高速开合的「叶片式快门 (Leaf)」并将速度推至 1/1000s 凝固瞬间。',
+          errPrime: '街拍人像需要轻便大光圈「定焦镜头 (Prime)」+ 大光圈 f/1.8 营造浅景深虚化！',
+          errFlash: '夜景人物面部偏暗！请按下弹出式闪光灯键并调至「强光 High」。',
+          errSlowShutter: '夜景背景光不足！请切换「焦平面快门 (Focal-plane)」并使用慢速快门 (1/30s) 曝光。',
+          okShot1: '咔嚓！薄透镜在短曝光内汇聚出明亮、高锐度影像！进入镜头 2：高速赛车！',
+          okShot2: '绝佳抓拍！变焦拉近 + 叶片快门 1/1000s 完美凝固赛车！进入镜头 3：夜景人像！',
+          okShot3: '导演通过！任务 1 光学暗房全套 3 张样片杀青！'
+        },
+        m2: {
+          badge: '任务 2 · 显卡装机与 GPU 调度',
+          stage1Title: '阶段 1/3：4K 双屏视频剪辑装机',
+          stage1Goal: '升级主板集成显卡 → 8GB 独立显卡达到 60fps，开启「双屏扩展桌面」，将显示器 A (HDTV 需音视频) 接 HDMI，显示器 B (2560×1600) 接 DVI 或 DP（禁止模拟 VGA）！',
+          stage2Title: '阶段 2/3：多厂商异构并行调度',
+          stage2Goal: '为 3 个并行任务分配正确计算标准：① AMD GPU+FPGA+DSP 异构集群 → OpenCL；② HPC 中心 C/Fortran 指令卸载 → OpenACC；③ 多核 CPU 共享内存循环 → OpenMP！',
+          stage3Title: '阶段 3/3：NVIDIA 旗舰深度计算核',
+          stage3Goal: '当前为纯 NVIDIA RTX 8GB 节点且需调用成熟科学计算库，请选择最先进且库生态最全的 NVIDIA CUDA 通道以冲破 16.6ms 帧预算！',
+          gpuTier: '显卡形态 (Graphics Card Type)',
+          integrated: '集成显卡 Integrated (主板内置·难升级)',
+          discrete: '独立显卡 Discrete GTX 1070 8GB (PCIe扩展)',
+          dualScreen: '多屏输出 (Multiple Screen)',
+          single: '单屏模式 Single',
+          extended: '双屏扩展 Extended Desktop',
+          portA: '显示器 A 接口 (HDTV 音+视频)',
+          portB: '显示器 B 接口 (2560×1600 PC)',
+          jobA: '任务 A：AMD GPU + FPGA + DSP 异构渲染',
+          jobB: '任务 B：HPC 中心 Fortran/C++ CPU+GPU 卸载',
+          jobC: '任务 C：多核 CPU 共享内存多线程物理',
+          jobD: '任务 D：纯 NVIDIA RTX 科学计算库核函数',
+          runRig: '⚡ 验收显卡与双屏信号',
+          runDispatch: '🚀 启动并行通道调度',
+          readyMsg: '硬件已就绪：点击端口或按钮配置独立显卡、双屏数字线缆与并行计算通道！',
+          errDiscrete: '集成显卡共享内存仅 18 FPS！高分辨率剪辑与渲染必须加装「独立显卡 (Discrete 8GB)」！',
+          errDual: '剪辑师需要双屏工作区！请开启「双屏扩展桌面 (Extended)」支持。',
+          errPortA: '显示器 A 是需要高清音视频的 HDTV！请连接数字高带宽「HDMI」（VGA 为 1987 模拟 640×480 无音频）。',
+          errPortB: '显示器 B 需要 2560×1600 高清数字信号！模拟 VGA 会严重失真，请接入「DVI」或「DP」。',
+          errCudaLock: 'NVIDIA 硬件锁定冲突！CUDA 仅支持 NVIDIA 驱动与显卡，AMD+FPGA+DSP 异构集群必须分配给「OpenCL」！',
+          errStage2: '并行通道不匹配：异构 CPU/GPU/DSP/FPGA → OpenCL；HPC 指令卸载 → OpenACC；多核 CPU 多线程 → OpenMP！',
+          errStage3: '未达到最高吞吐！在纯 NVIDIA 硬件上调用成熟 GPU 计算库应选用最先进的「CUDA」平台！',
+          okStage1: '60 FPS 信号锁定！双屏 HDMI + 数字高分显示器零雪花！进入阶段 2：并行计算调度！',
+          okStage2: '11.4ms 完成！OpenCL / OpenACC / OpenMP 三通道协同跑赢 16.6ms 帧预算！',
+          okStage3: '8.2ms 极限通关！CUDA 在 NVIDIA 平台释放峰值算力！任务 2 全部完成！'
+        },
+        m3: {
+          badge: '任务 3 · OpenGL 指令拼装台',
+          step1Title: '指令 1/4：GLUT 创建 OS 窗口尺寸',
+          step1Goal: 'OpenGL 与操作系统无关，需借助 GLUT 与系统交互！请拼装：glut + InitWindowSize + 无后缀 + GLint (32-bit)。',
+          step2Title: '指令 2/4：GLU 建立 3D 透视投影',
+          step2Goal: 'GLU 构建在 Core GL 之上提供相机与投影工具！请拼装：glu + Perspective + 无后缀 + GLdouble (64-bit)。',
+          step3Title: '指令 3/4：Core GL 设定信标 RGB 颜色',
+          step3Goal: 'Core GL 以小写 gl 开头 + 大驼峰功能名 + 参数个数与类型！请拼装：gl + Color + 3f + GLfloat (32-bit)。',
+          step4Title: '指令 4/4：Core GL 矢量数组绘制 3D 顶点',
+          step4Goal: '绘制 3D 浮点顶点数组需要 3fv 矢量后缀与 32 位 GLfloat！请拼装：gl + Vertex + 3fv + GLfloat（若选 GLbyte 8位将触发坐标溢出花屏！）。',
+          prefix: '1. 库前缀 (Library Prefix)',
+          cmd: '2. 功能名 (CamelCase Purpose)',
+          suffix: '3. 参数后缀 (Count + Type + v)',
+          dtype: '4. 数据类型 (OpenGL Data Type)',
+          fireGl: '▶ 执行 OpenGL 指令',
+          ubuntuTip: 'Ubuntu 安装包：sudo apt-get install freeglut3-dev',
+          readyMsg: '按命名规则 [小写库前缀]+[大驼峰功能]+[参数后缀] 拼装并点亮 3D 信标！',
+          errOverflow: '💥 GLbyte 8-bit (-128..127) 数值溢出！3D 信标顶点已发生折叠花屏，请改用 32-bit GLfloat！',
+          errWrongGl: '指令签名与当前步骤不符！请核对库分工（gl 图元 / glu 视角投影 / glut 系统窗口）及参数位宽。',
+          okStep1: 'OS 窗口已由 GLUT 建立 (glutInitWindowSize, GLint 32-bit)！下一步：GLU 透视投影！',
+          okStep2: '3D 透视视锥已激活 (gluPerspective, GLdouble 64-bit)！下一步：设定材质颜色！',
+          okStep3: 'RGB 浮点着色通道点亮 (glColor3f, GLfloat 32-bit)！最后一步：送入 3D 矢量顶点！',
+          okStep4: '✨ 3D 工作室信标完美渲染 (glVertex3fv, GLfloat 32-bit)！任务 3 全部通关！'
+        },
+        m4: {
+          badge: '任务 4 · Blender → Unity 制片管线',
+          stage1Title: '阶段 1/4：Blender 发行通道与 OpenGL 环境',
+          stage1Goal: 'Blender（1994 开源，C/C++/Python）提供两大下载包：为保障制片稳定请选择「Stable Release」，并开启跨平台统一「OpenGL GUI + Python 脚本」！',
+          stage2Title: '阶段 2/4：Blender 3D 角色四步精雕',
+          stage2Goal: '按真实 3D 制片顺序依次完成：1. Modeling 建模 → 2. Texturing 贴图 → 3. Rigging 骨骼绑定 → 4. Animation 关键帧动画，观察角色实时成形！',
+          stage3Title: '阶段 3/4：Unity 导入与运行时调试',
+          stage3Goal: 'Unity（2005）提供 Personal / Plus / Pro 三档：独立团队请选用完全免费的「Unity Personal」，并用「运行时调试器」实时消除 2 个报错！',
+          stage4Title: '阶段 4/4：跨平台无失真发布',
+          stage4Goal: '启用 Unity「全设备无失真自适应图形 (Adaptable Graphics)」，同时勾选 PC / Android / iOS 三大热门目标平台一键发布！',
+          pkgLabel: 'Blender 下载包 (Download Package)',
+          stable: 'Stable Release (稳定正式版)',
+          regular: 'Regular Build (每日尝鲜版)',
+          envBtn: '启用 Linux/macOS/Windows 统一 OpenGL GUI + Python',
+          envOn: '✓ 已启用跨平台 OpenGL GUI + Python',
+          commitStage1: '⚡ 确认 Blender 环境并建工程',
+          stepModel: '1. Modeling 建模',
+          stepTex: '2. Texturing 贴图',
+          stepRig: '3. Rigging 骨骼绑定',
+          stepAnim: '4. Animation 动画',
+          unityEd: 'Unity 授权版本 (Edition)',
+          edPersonal: 'Personal (完全免费)',
+          edPlus: 'Plus (付费)',
+          edPro: 'Pro (付费)',
+          bug1: '🐛 运行时修复：NullRef CameraRig',
+          bug2: '🐛 运行时修复：Shader Aspect 失真',
+          bugFixed: '✓ 已于运行时修复',
+          commitStage3: '⚡ 验证 Unity 调试并进入打包',
+          adaptBtn: '启用全设备自适应图形 (无失真)',
+          adaptOn: '✓ 已开启全设备无失真图形与音效',
+          shipBtn: '🚀 发布 PC + Android + iOS 跨平台版本',
+          readyMsg: '从 Blender 默认立方体起步，亲手把它打造成三端发布的可动 3D 角色！',
+          errRegular: 'Regular Build 含未稳定特性导致烘焙崩溃！生产管线请选择「Stable Release」！',
+          errEnv: '请开启跨平台统一「OpenGL GUI + Python 脚本」保证 Linux/macOS/Windows 一致体验！',
+          errOrder: '请按制片顺序执行：Modeling → Texturing → Rigging → Animation！',
+          errPaidEd: '超出独立工作室预算！课件明确指出个人/小型开发选用完全免费的「Unity Personal」即可充分胜任！',
+          errBugs: '仍有未解决的控制台报错！请利用 Unity 强大的运行时调试 (Runtime Debugging) 清除全部 2 个 Bug！',
+          errShip: '请同时勾选 PC / Android / iOS 三端目标并开启「自适应图形 (Adaptable Graphics)」消除屏幕拉伸！',
+          okStage1: 'Blender 开源工程就绪 (C/C++/Python · 轻量内存 · 统一 OpenGL GUI)！开始 4 步雕刻！',
+          okStage2: '角色活起来了！Modeling→Texturing→Rigging→Animation 导出至 Unity！',
+          okStage3: 'Unity Personal 零报错通过运行时调试！最后一步：三端同步发布！',
+          okStage4: '🎉 三端同步上线零失真！全 4 关 CS426 第六讲制片杀青！'
+        },
+        sandbox: {
+          badge: '自由沙盒 · 实时光学 & OpenGL 解码器',
+          titleOptics: '自由光学暗房：针孔 vs 薄透镜 & 相机六大部件实验室',
+          titleOpengl: '自由 OpenGL 解码器 & 3D 图元画板',
+          goalOptics: '自由拖动任何光学与快门参数，观察真实薄透镜公式 1/f = 1/u + 1/v、进光量 EV 与运动模糊实时变化！',
+          goalOpengl: '自由拼装 OpenGL 函数解析位宽与库归属，切换点/线/多边形图元并拖拽 3D 视口旋转观察！',
+          tabOptics: '🔭 光学暗房沙盒',
+          tabOpengl: '🧊 OpenGL 解码与3D画板',
+          primMode: 'Core GL 几何图元 (Primitives)',
+          addVtx: '➕ 添加随机 3D 顶点',
+          clearVtx: '🗑 重置默认模型'
+        }
+      },
+      'en': {
+        title: 'Camera, GPU & OpenGL Director',
+        subtitle: 'CS426 Lecture 6 · Camera Optics / GPU Computing / OpenGL / Blender→Unity',
+        hud: { score: 'Score', cycles: 'Cycles', progress: 'Progress', recap: 'Exam Recap', mute: 'SFX On', muted: 'Muted', lang: '中文', reset: 'Reset' },
+        tabs: { m1: '1. Optics Lab', m2: '2. GPU Rig', m3: '3. OpenGL Bench', m4: '4. Blender→Unity', sandbox: 'Sandbox' },
+        common: {
+          waitCycle: '⏭ Wait Cycle (-2)',
+          nextMission: 'Next Mission →',
+          viewRecap: '📘 Open Exam Recap',
+          close: 'Close',
+          retry: '🔄 Retry Run',
+          playAgain: '🎬 Play Again',
+          openSandbox: '🧪 Open Free Sandbox',
+          lostTitle: 'Studio Budget Exhausted!',
+          lostCause: 'Your studio cycles hit zero. Use the live optical and hardware telemetry to calibrate and retry.',
+          wonTitle: '🎬 All 4 Studio Departments Wrapped!',
+          wonSummary: 'You mastered every CS426 Lecture 6 system: Pinhole vs Thin-Lens optics & 6 camera components, Discrete GPU ports & CUDA/OpenCL/OpenACC/OpenMP, OpenGL GL/GLU/GLUT naming & data types, and the Blender → Unity pipeline!',
+          missionCleared: 'Department wrapped! Inspect the Exam Recap card or advance to the next mission.',
+          recapTitle: '📘 CS426 Lecture 6 · Exam Recap & Diagrams',
+          recapTab1: '1. Camera & Ray Diagram',
+          recapTab2: '2. GPU & Standards',
+          recapTab3: '3. OpenGL & Data Types',
+          recapTab4: '4. Blender vs Unity'
+        },
+        m1: {
+          badge: 'Mission 1 · Optical Darkroom',
+          shot1Title: 'Shot 1/3: Pinhole vs Thin-Lens Focus',
+          shot1Goal: 'Switch from early Pinhole to modern Thin-Lens, dial Focus so rays converge cleanly onto the image plane (Focusing Screen green lock), open Aperture for bright high contrast, and fire the shutter!',
+          shot2Title: 'Shot 2/3: Freeze the GT Racer',
+          shot2Goal: 'Fast racer speeding down the track! Mount a flexible Zoom lens, switch to rapid Leaf-type shutter at 1/1000s to freeze motion blur, widen Aperture for exposure, align focus, and shoot!',
+          shot3Title: 'Shot 3/3: Neon Night Bokeh Portrait',
+          shot3Goal: 'Low-light street portrait! Equip a lightweight Prime lens + wide f/1.8 Aperture for bokeh, pop open the Flash (High intensity), and use Focal-plane slow shutter (1/30s) for night ambience!',
+          model: 'Camera Optical Model',
+          pinhole: 'Pinhole (No Lens)',
+          thinlens: 'Thin-Lens',
+          lensType: 'Lens Category',
+          prime: 'Prime (Fixed · Light)',
+          zoom: 'Zoom (Multi-Lens · Flex)',
+          shutterType: 'Mechanical Shutter',
+          leaf: 'Leaf-Type (Rapid Blades)',
+          focal: 'Focal-Plane (Slow Curtains)',
+          aperture: 'Aperture Ring (Light & DoF)',
+          focus: 'Focusing Screen / Image Dist',
+          shutterSpeed: 'Shutter Speed Duration',
+          flash: 'Pop-Up Flash Button',
+          flashOff: 'Off',
+          flashLow: 'Low',
+          flashHigh: 'High',
+          vfHud: 'Digital Viewfinder HUD',
+          capture: '📸 Fire Shutter',
+          dragHint: 'Tip: Drag the lens/focus plane directly on the optical bench canvas!',
+          readyMsg: 'Dial all 6 camera components until the digital viewfinder indicators turn green, then fire!',
+          errPinhole: 'Pinhole has no lens: tiny holes are too dim and wide holes blur! Switch to modern Thin-Lens.',
+          errFocus: 'Focusing screen out of alignment! Slide Focus until rays converge sharply on the back image plane.',
+          errBright: 'Exposure too dark! Widen the Aperture ring (lower f-stop) or pop open the Flash.',
+          errZoom: 'Distant racer is too small! Mount a multi-element Zoom lens for flexible focal length.',
+          errFastShutter: 'Heavy motion blur! Switch to rapid Leaf-type shutter blades and push speed to 1/1000s.',
+          errPrime: 'Street portrait requires a lightweight Prime lens with wide f/1.8 aperture for shallow bokeh!',
+          errFlash: 'Subject face is underexposed in the dark! Trigger Pop-Up Flash at High intensity.',
+          errSlowShutter: 'Night skyline too dim! Select Focal-plane shutter at slow 1/30s exposure.',
+          okShot1: 'Click! Thin-lens gathered bright, sharp high-contrast detail! Moving to Shot 2: GT Racer!',
+          okShot2: 'Tack-sharp freeze! Zoom + Leaf shutter 1/1000s nailed the racer! Moving to Shot 3: Night Portrait!',
+          okShot3: 'Director approved! Mission 1 Optical Darkroom wrapped all 3 shots!'
+        },
+        m2: {
+          badge: 'Mission 2 · GPU Hardware & Parallel Dispatcher',
+          stage1Title: 'Stage 1/3: 4K Dual-Screen Editing Rig',
+          stage1Goal: 'Upgrade Integrated to Discrete 8GB GPU for 60 FPS, enable Dual-Screen Extended desktop, wire HDMI to Monitor A (HDTV Audio+Video), and DVI or DP to Monitor B (2560x1600; avoid analog VGA)!',
+          stage2Title: 'Stage 2/3: Heterogeneous Lane Dispatch',
+          stage2Goal: 'Assign 3 parallel jobs: (1) AMD GPU+FPGA+DSP cluster → OpenCL; (2) HPC C/Fortran CPU+GPU offload → OpenACC; (3) Multi-core CPU shared-memory threads → OpenMP!',
+          stage3Title: 'Stage 3/3: NVIDIA Flagship Deep-Learning Kernel',
+          stage3Goal: 'Pure NVIDIA RTX 8GB rig running rich GPU libraries: route to the most advanced NVIDIA CUDA lane to beat the 16.6ms frame budget!',
+          gpuTier: 'Graphics Card Type',
+          integrated: 'Integrated (On-Motherboard · Hard Upgrade)',
+          discrete: 'Discrete GTX 1070 8GB (PCIe Slot · 60 FPS)',
+          dualScreen: 'Multiple Screen Support',
+          single: 'Single Monitor',
+          extended: 'Dual-Screen Extended',
+          portA: 'Monitor A Cable (HDTV Audio+Video)',
+          portB: 'Monitor B Cable (2560x1600 PC)',
+          jobA: 'Job A: AMD GPU + FPGA + DSP Heterogeneous Cluster',
+          jobB: 'Job B: HPC Center Fortran/C++ CPU+GPU Offload',
+          jobC: 'Job C: Multi-Core Shared-Memory CPU Threads',
+          jobD: 'Job D: Pure NVIDIA RTX Math-Library Kernel',
+          runRig: '⚡ Test Rig & Display Signals',
+          runDispatch: '🚀 Execute Parallel Dispatch',
+          readyMsg: 'Workstation bay open: upgrade to discrete VRAM, wire digital display cables, and dispatch parallel lanes!',
+          errDiscrete: 'Integrated graphics stuck at 18 FPS! High-res video editing needs a Discrete 8GB GPU!',
+          errDual: 'Editor needs dual screens! Switch Multi-Screen Support to Dual-Screen Extended.',
+          errPortA: 'Monitor A is an HDTV requiring HD Audio + Video! Wire digital HDMI (VGA is 1987 analog 640x480).',
+          errPortB: 'Monitor B demands 2560x1600 digital clarity! Analog VGA drops signal — wire DVI or DP.',
+          errCudaLock: 'NVIDIA Vendor Lock-In! CUDA depends on NVIDIA hardware/drivers — route AMD+FPGA+DSP to OpenCL!',
+          errStage2: 'Lane mismatch: Heterogeneous CPU/GPU/DSP/FPGA → OpenCL; HPC directives → OpenACC; Multi-core CPU → OpenMP!',
+          errStage3: 'Sub-optimal throughput! On pure NVIDIA hardware with rich libraries, choose NVIDIA CUDA!',
+          okStage1: '60 FPS locked! Dual digital displays crisp with zero analog static! Advancing to Stage 2!',
+          okStage2: '11.4ms finish! OpenCL + OpenACC + OpenMP beat the 16.6ms frame budget!',
+          okStage3: '8.2ms peak run! CUDA unleashed full NVIDIA throughput! Mission 2 wrapped!'
+        },
+        m3: {
+          badge: 'Mission 3 · OpenGL Command Assembler',
+          step1Title: 'Call 1/4: GLUT OS Window Size',
+          step1Goal: 'OpenGL is OS-independent and uses GLUT to interact with the OS! Assemble: glut + InitWindowSize + None + GLint (32-bit).',
+          step2Title: 'Call 2/4: GLU 3D Perspective Camera',
+          step2Goal: 'GLU builds atop Core GL for camera view & projection utilities! Assemble: glu + Perspective + None + GLdouble (64-bit).',
+          step3Title: 'Call 3/4: Core GL RGB Float Color',
+          step3Goal: 'Core GL uses lowercase gl + CamelCase purpose + count/type! Assemble: gl + Color + 3f + GLfloat (32-bit).',
+          step4Title: 'Call 4/4: Core GL 3D Vector Vertices',
+          step4Goal: 'Draw the 3D beacon vertex array with 3fv vector suffix and 32-bit GLfloat! Assemble: gl + Vertex + 3fv + GLfloat (GLbyte 8-bit causes overflow glitches!).',
+          prefix: '1. Library Prefix',
+          cmd: '2. Purpose (CamelCase)',
+          suffix: '3. Param Suffix (Count/Type/v)',
+          dtype: '4. OpenGL Data Type (Bits)',
+          fireGl: '▶ Execute GL Command',
+          ubuntuTip: 'Ubuntu package: sudo apt-get install freeglut3-dev',
+          readyMsg: 'Snap [prefix]+[Purpose]+[suffix] + [DataType] tokens to draw the live 3D studio beacon!',
+          errOverflow: '💥 GLbyte 8-bit (-128..127) overflow! Beacon vertices folded into glitches — switch to 32-bit GLfloat!',
+          errWrongGl: 'Signature mismatch! Check library role (gl primitives / glu projection / glut OS window) and bit width.',
+          okStep1: 'OS window created via GLUT (glutInitWindowSize, GLint 32-bit)! Next: GLU Perspective!',
+          okStep2: '3D perspective frustum active (gluPerspective, GLdouble 64-bit)! Next: Material color!',
+          okStep3: 'RGB float shader color active (glColor3f, GLfloat 32-bit)! Final call: 3D vertex array!',
+          okStep4: '✨ 3D Studio Beacon rendered cleanly (glVertex3fv, GLfloat 32-bit)! Mission 3 wrapped!'
+        },
+        m4: {
+          badge: 'Mission 4 · Blender → Unity Pipeline',
+          stage1Title: 'Stage 1/4: Blender Package & OpenGL GUI',
+          stage1Goal: 'Blender (1994, free open-source, C/C++/Python) ships 2 builds: pick production-safe Stable Release and enable uniform cross-OS OpenGL GUI + Python scripting!',
+          stage2Title: 'Stage 2/4: Blender 4-Step Asset Craft',
+          stage2Goal: 'Execute in real 3D workflow order: 1. Modeling → 2. Texturing → 3. Rigging → 4. Animation, and watch the 3D mascot come alive!',
+          stage3Title: 'Stage 3/4: Unity Import & Runtime Debug',
+          stage3Goal: 'Unity (2005) offers Personal / Plus / Pro: pick completely free Unity Personal for our indie studio, and squash both console bugs with Runtime Debugging!',
+          stage4Title: 'Stage 4/4: Cross-Platform Adaptive Ship',
+          stage4Goal: 'Enable distortion-free Adaptable Graphics and target PC + Android + iOS simultaneously to ship!',
+          pkgLabel: 'Blender Download Package',
+          stable: 'Stable Release (More Stable)',
+          regular: 'Regular Build (Newest Features)',
+          envBtn: 'Enable Linux/macOS/Windows OpenGL GUI + Python',
+          envOn: '✓ Cross-OS OpenGL GUI + Python Active',
+          commitStage1: '⚡ Initialize Blender Studio Project',
+          stepModel: '1. Modeling',
+          stepTex: '2. Texturing',
+          stepRig: '3. Rigging',
+          stepAnim: '4. Animation',
+          unityEd: 'Unity License Edition',
+          edPersonal: 'Personal (Free)',
+          edPlus: 'Plus (Paid)',
+          edPro: 'Pro (Paid)',
+          bug1: '🐛 Runtime Debug: Fix NullRef CameraRig',
+          bug2: '🐛 Runtime Debug: Fix Shader Aspect Stretch',
+          bugFixed: '✓ Fixed at Runtime',
+          commitStage3: '⚡ Verify Unity Debug & Enter Build',
+          adaptBtn: 'Enable Adaptable Graphics (Zero Distortion)',
+          adaptOn: '✓ Adaptable Graphics & Audio Enabled',
+          shipBtn: '🚀 Ship to PC + Android + iOS',
+          readyMsg: 'Transform the Blender default cube into a rigged, debugged, cross-platform 3D Unity release!',
+          errRegular: 'Regular Build nightly feature caused an export crash! Pick Stable Release for production!',
+          errEnv: 'Enable the uniform cross-platform OpenGL GUI + Python scripting first!',
+          errOrder: 'Follow true 3D pipeline order: Modeling → Texturing → Rigging → Animation!',
+          errPaidEd: 'Over indie budget! Lecture 6 notes Unity Personal is completely free and sufficient for personal/indie work!',
+          errBugs: 'Console still has active errors! Use Unity Runtime Debugging to squash both bugs first!',
+          errShip: 'Select all 3 popular targets (PC + Android + iOS) AND enable Adaptable Graphics for distortion-free screens!',
+          okStage1: 'Blender project initialized (1994, C/C++/Python, light specs, uniform OpenGL GUI)! Craft the mascot!',
+          okStage2: 'Mascot alive! Modeling → Texturing → Rigging → Animation exported to Unity!',
+          okStage3: 'Unity Personal passed Runtime Debugging with 0 errors! Final stage: Multi-platform ship!',
+          okStage4: '🎉 Shipped cleanly to PC, Android & iOS! All 4 CS426 Lecture 6 missions complete!'
+        },
+        sandbox: {
+          badge: 'Free Sandbox · Live Optics & OpenGL Lab',
+          titleOptics: 'Optical Darkroom Sandbox: Pinhole vs Thin-Lens & 6 Components',
+          titleOpengl: 'OpenGL Function Decoder & 3D Primitive Painter',
+          goalOptics: 'Experiment freely with Pinhole/Thin-Lens, focal length, aperture, shutter, and flash — watch 1/f = 1/u + 1/v and exposure respond live!',
+          goalOpengl: 'Snap any OpenGL prefix/command/suffix/datatype to inspect its bit-width, switch primitives (Points/Lines/Polygons), and drag the 3D viewport!',
+          tabOptics: '🔭 Optical Ray Bench',
+          tabOpengl: '🧊 OpenGL Decoder & 3D Painter',
+          primMode: 'Core GL Geometric Primitives',
+          addVtx: '➕ Add 3D Vertex',
+          clearVtx: '🗑 Reset Beacon'
+        }
+      }
+    };
+
+    /* =========================================================================
+       2. Synthesized WebAudio Engine (Zero external assets, safe headless)
+       ========================================================================= */
+    let audioCtx = null;
+    let isMuted = false;
+
+    function getAudioCtx() {
+      if (isMuted) return null;
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playSfx(kind) {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const gain = ctx.createGain();
+        gain.connect(ctx.destination);
+
+        if (kind === 'dial' || kind === 'cable') {
+          const osc = ctx.createOscillator();
+          osc.type = kind === 'cable' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(kind === 'cable' ? 520 : 660, now);
+          osc.frequency.exponentialRampToValueAtTime(kind === 'cable' ? 880 : 420, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } else if (kind === 'shutter') {
+          const bufSize = Math.floor(ctx.sampleRate * 0.09);
+          const buf = ctx.createBuffer(1, bufSize, ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < bufSize; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufSize * 0.25));
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.value = 1800;
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          src.connect(filter);
+          filter.connect(gain);
+          src.start(now);
+        } else if (kind === 'ok' || kind === 'win') {
+          const notes = kind === 'win' ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99];
+          notes.forEach(function (freq, idx) {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.07);
+            g.gain.setValueAtTime(0.09, now + idx * 0.07);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.22);
+            o.connect(g);
+            g.connect(ctx.destination);
+            o.start(now + idx * 0.07);
+            o.stop(now + idx * 0.07 + 0.24);
+          });
+        } else if (kind === 'err' || kind === 'loss') {
+          const o = ctx.createOscillator();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(kind === 'loss' ? 240 : 190, now);
+          o.frequency.exponentialRampToValueAtTime(kind === 'loss' ? 95 : 130, now + (kind === 'loss' ? 0.35 : 0.16));
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + (kind === 'loss' ? 0.36 : 0.17));
+          o.connect(gain);
+          o.start(now);
+          o.stop(now + (kind === 'loss' ? 0.38 : 0.18));
+        }
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       3. Deterministic Seeded RNG & Full Observable Game State
+       ========================================================================= */
+    const APERTURE_STOPS = [1.8, 2.8, 4.0, 5.6, 8.0, 11.0, 16.0];
+    const SHUTTER_SPEEDS = [
+      { id: '1/30s', val: 1 / 30, label: '1/30s' },
+      { id: '1/125s', val: 1 / 125, label: '1/125s' },
+      { id: '1/500s', val: 1 / 500, label: '1/500s' },
+      { id: '1/1000s', val: 1 / 1000, label: '1/1000s' }
+    ];
+    const PORTS = ['VGA', 'DVI', 'HDMI', 'DP'];
+    const GPU_STANDARDS = ['CUDA', 'OpenCL', 'OpenACC', 'OpenMP'];
+    const GL_PREFIXES = ['gl', 'glu', 'glut'];
+    const GL_CMDS = ['InitWindowSize', 'Perspective', 'Color', 'Vertex'];
+    const GL_SUFFIXES = ['none', '2i', '3f', '3fv'];
+    const GL_DTYPES = [
+      { id: 'GLbyte', bits: 8, kind: 'Signed Int', range: '-128 .. 127' },
+      { id: 'GLubyte', bits: 8, kind: 'Unsigned Int', range: '0 .. 255' },
+      { id: 'GLshort', bits: 16, kind: 'Signed Int', range: '-32768 .. 32767' },
+      { id: 'GLint', bits: 32, kind: 'Signed Int', range: '-2^31 .. 2^31-1' },
+      { id: 'GLfloat', bits: 32, kind: 'Float', range: 'IEEE 754 32-bit' },
+      { id: 'GLdouble', bits: 64, kind: 'Double Float', range: 'IEEE 754 64-bit' },
+      { id: 'GLboolean', bits: 8, kind: 'Unsigned Char', range: '0=false, non-0=true' }
+    ];
+
+    const M3_TARGETS = [
+      { prefix: 'glut', cmd: 'InitWindowSize', suffix: 'none', dtype: 'GLint' },
+      { prefix: 'glu', cmd: 'Perspective', suffix: 'none', dtype: 'GLdouble' },
+      { prefix: 'gl', cmd: 'Color', suffix: '3f', dtype: 'GLfloat' },
+      { prefix: 'gl', cmd: 'Vertex', suffix: '3fv', dtype: 'GLfloat' }
+    ];
+
+    function nextSeeded(s) {
+      const x = (Math.imul(s | 0, 1664525) + 1013904223) >>> 0;
+      return x || 1;
+    }
+
+    function createInitialState(seed) {
+      const cleanSeed = (Number.isFinite(Number(seed)) && Number(seed) > 0) ? (Number(seed) >>> 0) : 42;
+      return {
+        seed: cleanSeed,
+        rng: cleanSeed,
+        mission: 1, // 1 | 2 | 3 | 4 | 'sandbox'
+        status: 'playing', // 'playing' | 'won' | 'lost'
+        score: 0,
+        budget: 10,
+        maxBudget: 10,
+        steps: 0,
+        completedMissions: [],
+        lastEvent: 'init',
+        feedback: { tone: 'info', key: 'm1.readyMsg' },
+        camera: {
+          shot: 1, // 1..3
+          shotsCleared: 0,
+          model: 'pinhole', // 'pinhole' | 'thinlens'
+          lensType: 'prime', // 'prime' | 'zoom'
+          shutterType: 'focal', // 'leaf' | 'focal'
+          apertureIdx: 5, // f/11.0 (starts narrow/dim so player widens it)
+          focusDist: 38, // ideal depends on shot: shot1=68, shot2=76, shot3=56
+          shutterIdx: 0, // 0='1/30s' .. 3='1/1000s'
+          flash: 'off', // 'off' | 'low' | 'high'
+          vfHud: true
+        },
+        gpu: {
+          stage: 1, // 1..3
+          stagesCleared: 0,
+          tier: 'integrated', // 'integrated' | 'discrete'
+          dualScreen: false,
+          portA: 'VGA',
+          portB: 'VGA',
+          laneA: 'CUDA',   // AMD+FPGA+DSP -> needs OpenCL
+          laneB: 'OpenMP', // HPC Fortran/C++ -> needs OpenACC
+          laneC: 'OpenCL', // Multi-core CPU -> needs OpenMP
+          laneD: 'OpenCL'  // Pure NVIDIA RTX -> needs CUDA
+        },
+        opengl: {
+          step: 1, // 1..4
+          stepsCleared: 0,
+          prefix: 'gl',
+          cmd: 'InitWindowSize',
+          suffix: 'none',
+          dtype: 'GLbyte',
+          windowBuilt: false,
+          perspectiveBuilt: false,
+          colorBuilt: false,
+          vertexBuilt: false,
+          overflowGlitch: false
+        },
+        pipeline: {
+          stage: 1, // 1..4
+          stagesCleared: 0,
+          blenderPkg: 'regular', // 'stable' | 'regular'
+          blenderOpenGL: false,
+          modeled: false,
+          textured: false,
+          rigged: false,
+          animated: false,
+          unityEdition: 'pro', // 'personal' | 'plus' | 'pro'
+          bug1Fixed: false,
+          bug2Fixed: false,
+          adaptableGraphics: false,
+          targetPC: true,
+          targetAndroid: false,
+          targetIOS: false
+        },
+        sandbox: {
+          tab: 'optics', // 'optics' | 'opengl'
+          objDist: 160,  // 90..230
+          focalLen: 50,  // 24..85
+          primitive: 'GL_TRIANGLES', // 'GL_POINTS' | 'GL_LINES' | 'GL_TRIANGLES'
+          extraVerts: []
+        }
+      };
+    }
+
+    let state = createInitialState(getUrlSeed());
+    let locale = getUrlLocale();
+    let activeRecapTab = 1;
+
+    // Purely visual animation state (NEVER stored in state() so determinism is 100% clean)
+    let animTime = 0;
+    let shutterAnim = 0;
+    let flashAnim = 0;
+    let glYaw = 0.55;
+    let glPitch = 0.28;
+    let dragMode = null;
+    let lastDragX = 0;
+    let lastDragY = 0;
+
+    function getUrlSeed() {
+      try {
+        const p = new URLSearchParams(window.location.search).get('seed');
+        return p ? (parseInt(p, 10) || 42) : 42;
+      } catch (e) { return 42; }
+    }
+
+    function getUrlLocale() {
+      try {
+        const p = new URLSearchParams(window.location.search).get('lang');
+        if (p === 'en' || p === 'zh-CN') return p;
+      } catch (e) {}
+      return 'zh-CN';
+    }
+
+    function t(path) {
+      const parts = path.split('.');
+      let cur = I18N[locale] || I18N['zh-CN'];
+      for (let i = 0; i < parts.length; i++) {
+        if (cur && Object.prototype.hasOwnProperty.call(cur, parts[i])) cur = cur[parts[i]];
+        else return path;
+      }
+      return cur;
+    }
+
+    /* =========================================================================
+       4. Optical & Hardware Physics Computation Helpers
+       ========================================================================= */
+    function getCameraMetrics(cam, isSandbox) {
+      const fStop = APERTURE_STOPS[cam.apertureIdx];
+      const shutter = SHUTTER_SPEEDS[cam.shutterIdx];
+      const shot = isSandbox ? 2 : cam.shot;
+      // Target ideal image plane focus distance (from 1/f = 1/u + 1/v)
+      const u = isSandbox ? state.sandbox.objDist : (shot === 1 ? 150 : (shot === 2 ? 210 : 120));
+      const f = isSandbox ? state.sandbox.focalLen : (cam.lensType === 'zoom' ? 60 : 42);
+      const idealV = Math.round(Math.max(20, Math.min(95, (u * f) / Math.max(15, u - f))));
+      const focusErr = Math.abs(cam.focusDist - idealV);
+
+      let blurPx = 0;
+      let brightness = 0;
+      if (cam.model === 'pinhole') {
+        // Wider pinhole (lower fStop index) -> brighter BUT blurry! Narrow pinhole -> sharp BUT very dim!
+        const holeNorm = (6 - cam.apertureIdx) / 6; // 0 (tiny f/16) .. 1 (wide f/1.8)
+        blurPx = holeNorm * 14;
+        brightness = 0.20 + holeNorm * 0.42;
+      } else {
+        // Thin-Lens focuses rays onto idealV: CoC proportional to aperture diameter * |v - idealV|
+        const apFactor = 1.8 / fStop;
+        blurPx = focusErr * (0.28 + apFactor * 0.48);
+        const lightArea = (16 / fStop) * (16 / fStop); // 1..79
+        const expFactor = Math.log2(lightArea + 1) / 6.3; // 0.15..1.0
+        const shutterLight = (shutter.val / (1 / 125));
+        const flashBoost = cam.flash === 'high' ? 0.55 : (cam.flash === 'low' ? 0.25 : 0);
+        const ambient = shot === 3 ? 0.30 : (shot === 2 ? 1.15 : 0.92);
+        brightness = Math.min(1.35, ambient * expFactor * Math.pow(shutterLight, 0.22) + flashBoost);
+      }
+
+      const motionBlur = (shot === 2)
+        ? Math.max(0, (1 / (shutter.val * 1000)) * (cam.shutterType === 'leaf' ? 0.85 : 1.75) - 0.85)
+        : 0;
+      const dofBokeh = (cam.model === 'thinlens') ? Math.max(1, (11 / fStop) * 2.2) : 0.5;
+      const inFocus = (cam.model === 'thinlens' && focusErr <= 6);
+
+      return { u, f, idealV, focusErr, fStop, shutter, blurPx, brightness, motionBlur, dofBokeh, inFocus };
+    }
+
+    function getGpuMetrics(g) {
+      const fps = g.tier === 'discrete' ? 60 : 18;
+      const vramGb = g.tier === 'discrete' ? 8 : 0.5;
+      const okA = g.portA === 'HDMI';
+      const okB = g.portB === 'DVI' || g.portB === 'DP';
+      const laneAOk = g.laneA === 'OpenCL';
+      const laneBOk = g.laneB === 'OpenACC';
+      const laneCOk = g.laneC === 'OpenMP';
+      const laneDOk = g.laneD === 'CUDA';
+      let ms = 24.5;
+      if (g.stage === 2) {
+        ms = 11.4 + (laneAOk ? 0 : 7.5) + (laneBOk ? 0 : 5.2) + (laneCOk ? 0 : 4.8);
+      } else if (g.stage === 3) {
+        ms = laneDOk ? 8.2 : 19.6;
+      }
+      return { fps, vramGb, okA, okB, laneAOk, laneBOk, laneCOk, laneDOk, frameMs: Number(ms.toFixed(1)) };
+    }
+
+    function formatGlSignature(gl) {
+      const suf = gl.suffix === 'none' ? '' : gl.suffix;
+      return gl.prefix + gl.cmd + suf + '(' + gl.dtype + ')';
+    }
+
+    /* =========================================================================
+       5. Deterministic Legal Actions, Knowledge Tags, & Step Reducer
+       ========================================================================= */
+    function getLegalActions() {
+      if (state.status !== 'playing') return [];
+      const acts = [];
+      const add = function (id, type, extra) {
+        acts.push(Object.assign({ id: id, type: type || id }, extra || {}));
+      };
+
+      if (state.mission === 1) {
+        const c = state.camera;
+        add('cam-toggle-model', 'cam-model');
+        add('cam-toggle-lens', 'cam-lens');
+        add('cam-toggle-shutter-type', 'cam-shutter-type');
+        if (c.apertureIdx > 0) add('cam-ap-wider', 'cam-aperture');
+        if (c.apertureIdx < APERTURE_STOPS.length - 1) add('cam-ap-narrower', 'cam-aperture');
+        if (c.focusDist > 20) add('cam-focus-minus', 'cam-focus');
+        if (c.focusDist < 95) add('cam-focus-plus', 'cam-focus');
+        if (c.shutterIdx > 0) add('cam-shutter-slower', 'cam-shutter');
+        if (c.shutterIdx < SHUTTER_SPEEDS.length - 1) add('cam-shutter-faster', 'cam-shutter');
+        add('cam-cycle-flash', 'cam-flash');
+        add('cam-capture', 'cam-capture');
+      } else if (state.mission === 2) {
+        const g = state.gpu;
+        if (g.stage === 1) {
+          add('gpu-toggle-tier', 'gpu-tier');
+          add('gpu-toggle-dual', 'gpu-dual');
+          add('gpu-cycle-port-a', 'gpu-port');
+          add('gpu-cycle-port-b', 'gpu-port');
+          add('gpu-test-rig', 'gpu-submit');
+        } else if (g.stage === 2) {
+          add('gpu-cycle-lane-a', 'gpu-lane');
+          add('gpu-cycle-lane-b', 'gpu-lane');
+          add('gpu-cycle-lane-c', 'gpu-lane');
+          add('gpu-dispatch', 'gpu-submit');
+        } else {
+          add('gpu-cycle-lane-d', 'gpu-lane');
+          add('gpu-dispatch', 'gpu-submit');
+        }
+      } else if (state.mission === 3) {
+        add('gl-cycle-prefix', 'gl-prefix');
+        add('gl-cycle-cmd', 'gl-cmd');
+        add('gl-cycle-suffix', 'gl-suffix');
+        add('gl-cycle-dtype', 'gl-dtype');
+        add('gl-execute', 'gl-submit');
+      } else if (state.mission === 4) {
+        const p = state.pipeline;
+        if (p.stage === 1) {
+          add('pipe-toggle-pkg', 'pipe-pkg');
+          add('pipe-toggle-glgui', 'pipe-env');
+          add('pipe-commit-1', 'pipe-submit');
+        } else if (p.stage === 2) {
+          if (!p.modeled) add('pipe-do-model', 'pipe-craft');
+          if (!p.textured) add('pipe-do-tex', 'pipe-craft');
+          if (!p.rigged) add('pipe-do-rig', 'pipe-craft');
+          if (!p.animated) add('pipe-do-anim', 'pipe-craft');
+        } else if (p.stage === 3) {
+          add('pipe-cycle-edition', 'pipe-edition');
+          if (!p.bug1Fixed) add('pipe-fix-bug1', 'pipe-debug');
+          if (!p.bug2Fixed) add('pipe-fix-bug2', 'pipe-debug');
+          add('pipe-commit-3', 'pipe-submit');
+        } else {
+          add('pipe-toggle-adapt', 'pipe-adapt');
+          add('pipe-toggle-pc', 'pipe-target');
+          add('pipe-toggle-android', 'pipe-target');
+          add('pipe-toggle-ios', 'pipe-target');
+          add('pipe-ship', 'pipe-submit');
+        }
+      } else if (state.mission === 'sandbox') {
+        add('sb-toggle-tab', 'sb-tab');
+        if (state.sandbox.tab === 'optics') {
+          add('cam-toggle-model', 'cam-model');
+          if (state.camera.apertureIdx > 0) add('cam-ap-wider', 'cam-aperture');
+          if (state.camera.apertureIdx < APERTURE_STOPS.length - 1) add('cam-ap-narrower', 'cam-aperture');
+          if (state.camera.focusDist > 20) add('cam-focus-minus', 'cam-focus');
+          if (state.camera.focusDist < 95) add('cam-focus-plus', 'cam-focus');
+          add('cam-cycle-flash', 'cam-flash');
+        } else {
+          add('gl-cycle-prefix', 'gl-prefix');
+          add('gl-cycle-cmd', 'gl-cmd');
+          add('gl-cycle-suffix', 'gl-suffix');
+          add('gl-cycle-dtype', 'gl-dtype');
+          add('sb-cycle-prim', 'sb-prim');
+          add('sb-add-vert', 'sb-vert');
+          add('sb-clear-vert', 'sb-vert');
+        }
+      }
+
+      // Exactly ONE idle action in every playing state (Game-Anything v1 contract)
+      add('wait-cycle', 'wait', { idle: true });
+      return acts;
+    }
+
+    function getActionTags(actionOrId) {
+      const id = typeof actionOrId === 'string' ? actionOrId : (actionOrId && actionOrId.id);
+      if (!id) return [];
+      if (id === 'cam-toggle-model') return [state.camera.model === 'pinhole' ? 'K1:follow' : 'K1:violate'];
+      if (id === 'cam-capture') {
+        if (state.camera.shot === 1) return [state.camera.model === 'thinlens' ? 'K1:follow' : 'K1:violate'];
+        return ['K2:follow'];
+      }
+      if (id === 'gpu-toggle-tier') return [state.gpu.tier === 'integrated' ? 'K3:follow' : 'K3:violate'];
+      if (id === 'gpu-test-rig') return [(state.gpu.portA === 'HDMI' && (state.gpu.portB === 'DVI' || state.gpu.portB === 'DP')) ? 'K4:follow' : 'K4:violate'];
+      if (id === 'gpu-dispatch') {
+        const g = state.gpu;
+        const ok = g.stage === 2 ? (g.laneA === 'OpenCL' && g.laneB === 'OpenACC' && g.laneC === 'OpenMP') : (g.laneD === 'CUDA');
+        return [ok ? 'K5:follow' : 'K5:violate'];
+      }
+      if (id === 'gl-execute') {
+        const tgt = M3_TARGETS[state.opengl.step - 1];
+        if (!tgt) return [];
+        const tags = [];
+        tags.push(state.opengl.prefix === tgt.prefix ? 'K6:follow' : 'K6:violate');
+        tags.push((state.opengl.suffix === tgt.suffix && state.opengl.dtype === tgt.dtype) ? 'K7:follow' : 'K7:violate');
+        return tags;
+      }
+      if (id === 'pipe-commit-1' || id === 'pipe-commit-3' || id === 'pipe-ship') return ['K8:follow'];
+      return [];
+    }
+
+    function spendCycle(cost) {
+      state.budget = Math.max(0, state.budget - cost);
+      if (state.budget <= 0 && state.mission !== 'sandbox') {
+        state.status = 'lost';
+        state.lastEvent = 'lost-budget';
+        playSfx('loss');
+      }
+    }
+
+    function markMissionDone(num) {
+      if (!state.completedMissions.includes(num)) {
+        state.completedMissions.push(num);
+        state.completedMissions.sort();
+      }
+      state.budget = state.maxBudget;
+      if (state.completedMissions.length >= 4) {
+        state.status = 'won';
+        state.lastEvent = 'campaign-won';
+        playSfx('win');
+      } else {
+        playSfx('ok');
+      }
+    }
+
+    function applyStep(actionOrId) {
+      if (state.status !== 'playing') return false;
+      const id = typeof actionOrId === 'string' ? actionOrId : (actionOrId && actionOrId.id);
+      const legal = getLegalActions();
+      if (!legal.some(function (a) { return a.id === id; })) return false;
+
+      state.steps += 1;
+      state.lastEvent = id;
+
+      if (id === 'wait-cycle') {
+        playSfx('dial');
+        if (state.mission === 'sandbox') {
+          state.budget = state.budget > 2 ? state.budget - 2 : state.maxBudget;
+        } else {
+          spendCycle(2);
+        }
+        renderAll();
+        return true;
+      }
+
+      /* --- Camera Optics Actions (Mission 1 + Sandbox) --- */
+      if (id === 'cam-toggle-model') {
+        state.camera.model = state.camera.model === 'pinhole' ? 'thinlens' : 'pinhole';
+        state.feedback = { tone: 'info', key: 'm1.readyMsg' };
+        playSfx('dial');
+      } else if (id === 'cam-toggle-lens') {
+        state.camera.lensType = state.camera.lensType === 'prime' ? 'zoom' : 'prime';
+        playSfx('dial');
+      } else if (id === 'cam-toggle-shutter-type') {
+        state.camera.shutterType = state.camera.shutterType === 'leaf' ? 'focal' : 'leaf';
+        playSfx('dial');
+      } else if (id === 'cam-ap-wider') {
+        state.camera.apertureIdx = Math.max(0, state.camera.apertureIdx - 1);
+        playSfx('dial');
+      } else if (id === 'cam-ap-narrower') {
+        state.camera.apertureIdx = Math.min(APERTURE_STOPS.length - 1, state.camera.apertureIdx + 1);
+        playSfx('dial');
+      } else if (id === 'cam-focus-minus') {
+        state.camera.focusDist = Math.max(20, state.camera.focusDist - 6);
+        playSfx('dial');
+      } else if (id === 'cam-focus-plus') {
+        state.camera.focusDist = Math.min(95, state.camera.focusDist + 6);
+        playSfx('dial');
+      } else if (id === 'cam-shutter-slower') {
+        state.camera.shutterIdx = Math.max(0, state.camera.shutterIdx - 1);
+        playSfx('dial');
+      } else if (id === 'cam-shutter-faster') {
+        state.camera.shutterIdx = Math.min(SHUTTER_SPEEDS.length - 1, state.camera.shutterIdx + 1);
+        playSfx('dial');
+      } else if (id === 'cam-cycle-flash') {
+        const order = ['off', 'low', 'high'];
+        state.camera.flash = order[(order.indexOf(state.camera.flash) + 1) % order.length];
+        playSfx('dial');
+      } else if (id === 'cam-capture') {
+        shutterAnim = 1.0;
+        if (state.camera.flash !== 'off') flashAnim = 1.0;
+        playSfx('shutter');
+        const m = getCameraMetrics(state.camera, false);
+        const c = state.camera;
+        let errKey = null;
+        if (c.model !== 'thinlens') errKey = 'm1.errPinhole';
+        else if (!m.inFocus) errKey = 'm1.errFocus';
+        else if (c.shot === 1) {
+          if (m.brightness < 0.58) errKey = 'm1.errBright';
+        } else if (c.shot === 2) {
+          if (c.lensType !== 'zoom') errKey = 'm1.errZoom';
+          else if (c.shutterType !== 'leaf' || c.shutterIdx < 3) errKey = 'm1.errFastShutter';
+          else if (m.brightness < 0.45) errKey = 'm1.errBright';
+        } else if (c.shot === 3) {
+          if (c.lensType !== 'prime' || c.apertureIdx > 1) errKey = 'm1.errPrime';
+          else if (c.flash !== 'high') errKey = 'm1.errFlash';
+          else if (c.shutterType !== 'focal' || c.shutterIdx > 0) errKey = 'm1.errSlowShutter';
+        }
+
+        if (errKey) {
+          state.feedback = { tone: 'err', key: errKey };
+          spendCycle(1);
+        } else {
+          state.score += 120;
+          c.shotsCleared = Math.max(c.shotsCleared, c.shot);
+          if (c.shot === 1) {
+            state.feedback = { tone: 'ok', key: 'm1.okShot1' };
+            c.shot = 2;
+            c.focusDist = 44;
+            c.apertureIdx = 4;
+            c.shutterIdx = 0;
+            c.shutterType = 'focal';
+            c.lensType = 'prime';
+            playSfx('ok');
+          } else if (c.shot === 2) {
+            state.feedback = { tone: 'ok', key: 'm1.okShot2' };
+            c.shot = 3;
+            c.focusDist = 35;
+            c.apertureIdx = 4;
+            c.shutterIdx = 3;
+            c.shutterType = 'leaf';
+            c.lensType = 'zoom';
+            c.flash = 'off';
+            playSfx('ok');
+          } else {
+            state.feedback = { tone: 'ok', key: 'm1.okShot3' };
+            markMissionDone(1);
+          }
+        }
+      }
+
+      /* --- GPU Hardware & Parallel Dispatcher Actions (Mission 2) --- */
+      else if (id === 'gpu-toggle-tier') {
+        state.gpu.tier = state.gpu.tier === 'integrated' ? 'discrete' : 'integrated';
+        playSfx('cable');
+      } else if (id === 'gpu-toggle-dual') {
+        state.gpu.dualScreen = !state.gpu.dualScreen;
+        playSfx('cable');
+      } else if (id === 'gpu-cycle-port-a') {
+        state.gpu.portA = PORTS[(PORTS.indexOf(state.gpu.portA) + 1) % PORTS.length];
+        playSfx('cable');
+      } else if (id === 'gpu-cycle-port-b') {
+        state.gpu.portB = PORTS[(PORTS.indexOf(state.gpu.portB) + 1) % PORTS.length];
+        playSfx('cable');
+      } else if (id === 'gpu-test-rig') {
+        const g = state.gpu;
+        let errKey = null;
+        if (g.tier !== 'discrete') errKey = 'm2.errDiscrete';
+        else if (!g.dualScreen) errKey = 'm2.errDual';
+        else if (g.portA !== 'HDMI') errKey = 'm2.errPortA';
+        else if (g.portB !== 'DVI' && g.portB !== 'DP') errKey = 'm2.errPortB';
+
+        if (errKey) {
+          state.feedback = { tone: 'err', key: errKey };
+          playSfx('err');
+          spendCycle(1);
+        } else {
+          state.score += 130;
+          g.stagesCleared = Math.max(g.stagesCleared, 1);
+          g.stage = 2;
+          state.feedback = { tone: 'ok', key: 'm2.okStage1' };
+          playSfx('ok');
+        }
+      } else if (id === 'gpu-cycle-lane-a') {
+        state.gpu.laneA = GPU_STANDARDS[(GPU_STANDARDS.indexOf(state.gpu.laneA) + 1) % GPU_STANDARDS.length];
+        playSfx('dial');
+      } else if (id === 'gpu-cycle-lane-b') {
+        state.gpu.laneB = GPU_STANDARDS[(GPU_STANDARDS.indexOf(state.gpu.laneB) + 1) % GPU_STANDARDS.length];
+        playSfx('dial');
+      } else if (id === 'gpu-cycle-lane-c') {
+        state.gpu.laneC = GPU_STANDARDS[(GPU_STANDARDS.indexOf(state.gpu.laneC) + 1) % GPU_STANDARDS.length];
+        playSfx('dial');
+      } else if (id === 'gpu-cycle-lane-d') {
+        state.gpu.laneD = GPU_STANDARDS[(GPU_STANDARDS.indexOf(state.gpu.laneD) + 1) % GPU_STANDARDS.length];
+        playSfx('dial');
+      } else if (id === 'gpu-dispatch') {
+        const g = state.gpu;
+        if (g.stage === 2) {
+          if (g.laneA === 'CUDA') {
+            state.feedback = { tone: 'err', key: 'm2.errCudaLock' };
+            playSfx('err');
+            spendCycle(1);
+          } else if (g.laneA !== 'OpenCL' || g.laneB !== 'OpenACC' || g.laneC !== 'OpenMP') {
+            state.feedback = { tone: 'err', key: 'm2.errStage2' };
+            playSfx('err');
+            spendCycle(1);
+          } else {
+            state.score += 140;
+            g.stagesCleared = Math.max(g.stagesCleared, 2);
+            g.stage = 3;
+            state.feedback = { tone: 'ok', key: 'm2.okStage2' };
+            playSfx('ok');
+          }
+        } else {
+          if (g.laneD !== 'CUDA') {
+            state.feedback = { tone: 'err', key: 'm2.errStage3' };
+            playSfx('err');
+            spendCycle(1);
+          } else {
+            state.score += 140;
+            g.stagesCleared = 3;
+            state.feedback = { tone: 'ok', key: 'm2.okStage3' };
+            markMissionDone(2);
+          }
+        }
+      }
+
+      /* --- OpenGL Command Assembler Actions (Mission 3 + Sandbox) --- */
+      else if (id === 'gl-cycle-prefix') {
+        state.opengl.prefix = GL_PREFIXES[(GL_PREFIXES.indexOf(state.opengl.prefix) + 1) % GL_PREFIXES.length];
+        state.opengl.overflowGlitch = false;
+        playSfx('dial');
+      } else if (id === 'gl-cycle-cmd') {
+        state.opengl.cmd = GL_CMDS[(GL_CMDS.indexOf(state.opengl.cmd) + 1) % GL_CMDS.length];
+        state.opengl.overflowGlitch = false;
+        playSfx('dial');
+      } else if (id === 'gl-cycle-suffix') {
+        state.opengl.suffix = GL_SUFFIXES[(GL_SUFFIXES.indexOf(state.opengl.suffix) + 1) % GL_SUFFIXES.length];
+        state.opengl.overflowGlitch = false;
+        playSfx('dial');
+      } else if (id === 'gl-cycle-dtype') {
+        const curIdx = GL_DTYPES.findIndex(function (d) { return d.id === state.opengl.dtype; });
+        state.opengl.dtype = GL_DTYPES[(curIdx + 1) % GL_DTYPES.length].id;
+        state.opengl.overflowGlitch = false;
+        playSfx('dial');
+      } else if (id === 'gl-execute') {
+        const gl = state.opengl;
+        const tgt = M3_TARGETS[gl.step - 1];
+        const exact = gl.prefix === tgt.prefix && gl.cmd === tgt.cmd && gl.suffix === tgt.suffix && gl.dtype === tgt.dtype;
+        if (!exact) {
+          if (gl.step === 4 && (gl.dtype === 'GLbyte' || gl.dtype === 'GLubyte')) {
+            gl.overflowGlitch = true;
+            state.feedback = { tone: 'err', key: 'm3.errOverflow' };
+          } else {
+            state.feedback = { tone: 'err', key: 'm3.errWrongGl' };
+          }
+          playSfx('err');
+          spendCycle(1);
+        } else {
+          gl.overflowGlitch = false;
+          state.score += 110;
+          gl.stepsCleared = Math.max(gl.stepsCleared, gl.step);
+          if (gl.step === 1) {
+            gl.windowBuilt = true;
+            gl.step = 2;
+            gl.prefix = 'gl'; gl.cmd = 'Perspective'; gl.suffix = 'none'; gl.dtype = 'GLfloat';
+            state.feedback = { tone: 'ok', key: 'm3.okStep1' };
+            playSfx('ok');
+          } else if (gl.step === 2) {
+            gl.perspectiveBuilt = true;
+            gl.step = 3;
+            gl.prefix = 'glu'; gl.cmd = 'Color'; gl.suffix = '2i'; gl.dtype = 'GLint';
+            state.feedback = { tone: 'ok', key: 'm3.okStep2' };
+            playSfx('ok');
+          } else if (gl.step === 3) {
+            gl.colorBuilt = true;
+            gl.step = 4;
+            gl.prefix = 'gl'; gl.cmd = 'Vertex'; gl.suffix = '3fv'; gl.dtype = 'GLbyte';
+            state.feedback = { tone: 'ok', key: 'm3.okStep3' };
+            playSfx('ok');
+          } else {
+            gl.vertexBuilt = true;
+            state.feedback = { tone: 'ok', key: 'm3.okStep4' };
+            markMissionDone(3);
+          }
+        }
+      }
+
+      /* --- Blender -> Unity Production Pipeline (Mission 4) --- */
+      else if (id === 'pipe-toggle-pkg') {
+        state.pipeline.blenderPkg = state.pipeline.blenderPkg === 'stable' ? 'regular' : 'stable';
+        playSfx('dial');
+      } else if (id === 'pipe-toggle-glgui') {
+        state.pipeline.blenderOpenGL = !state.pipeline.blenderOpenGL;
+        playSfx('dial');
+      } else if (id === 'pipe-commit-1') {
+        if (state.pipeline.blenderPkg !== 'stable') {
+          state.feedback = { tone: 'err', key: 'm4.errRegular' };
+          playSfx('err');
+          spendCycle(1);
+        } else if (!state.pipeline.blenderOpenGL) {
+          state.feedback = { tone: 'err', key: 'm4.errEnv' };
+          playSfx('err');
+          spendCycle(1);
+        } else {
+          state.score += 110;
+          state.pipeline.stagesCleared = Math.max(state.pipeline.stagesCleared, 1);
+          state.pipeline.stage = 2;
+          state.feedback = { tone: 'ok', key: 'm4.okStage1' };
+          playSfx('ok');
+        }
+      } else if (id === 'pipe-do-model') {
+        state.pipeline.modeled = true;
+        state.score += 35;
+        playSfx('ok');
+      } else if (id === 'pipe-do-tex') {
+        if (!state.pipeline.modeled) {
+          state.feedback = { tone: 'err', key: 'm4.errOrder' };
+          playSfx('err');
+          spendCycle(1);
+        } else {
+          state.pipeline.textured = true;
+          state.score += 35;
+          playSfx('ok');
+        }
+      } else if (id === 'pipe-do-rig') {
+        if (!state.pipeline.textured) {
+          state.feedback = { tone: 'err', key: 'm4.errOrder' };
+          playSfx('err');
+          spendCycle(1);
+        } else {
+          state.pipeline.rigged = true;
+          state.score += 35;
+          playSfx('ok');
+        }
+      } else if (id === 'pipe-do-anim') {
+        if (!state.pipeline.rigged) {
+          state.feedback = { tone: 'err', key: 'm4.errOrder' };
+          playSfx('err');
+          spendCycle(1);
+        } else {
+          state.pipeline.animated = true;
+          state.score += 65;
+          state.pipeline.stagesCleared = Math.max(state.pipeline.stagesCleared, 2);
+          state.pipeline.stage = 3;
+          state.feedback = { tone: 'ok', key: 'm4.okStage2' };
+          playSfx('ok');
+        }
+      } else if (id === 'pipe-cycle-edition') {
+        const eds = ['personal', 'plus', 'pro'];
+        state.pipeline.unityEdition = eds[(eds.indexOf(state.pipeline.unityEdition) + 1) % eds.length];
+        playSfx('dial');
+      } else if (id === 'pipe-fix-bug1') {
+        state.pipeline.bug1Fixed = true;
+        state.score += 40;
+        playSfx('ok');
+      } else if (id === 'pipe-fix-bug2') {
+        state.pipeline.bug2Fixed = true;
+        state.score += 40;
+        playSfx('ok');
+      } else if (id === 'pipe-commit-3') {
+        if (state.pipeline.unityEdition !== 'personal') {
+          state.feedback = { tone: 'err', key: 'm4.errPaidEd' };
+          playSfx('err');
+          spendCycle(1);
+        } else if (!state.pipeline.bug1Fixed || !state.pipeline.bug2Fixed) {
+          state.feedback = { tone: 'err', key: 'm4.errBugs' };
+          playSfx('err');
+          spendCycle(1);
+        } else {
+          state.score += 90;
+          state.pipeline.stagesCleared = Math.max(state.pipeline.stagesCleared, 3);
+          state.pipeline.stage = 4;
+          state.feedback = { tone: 'ok', key: 'm4.okStage3' };
+          playSfx('ok');
+        }
+      } else if (id === 'pipe-toggle-adapt') {
+        state.pipeline.adaptableGraphics = !state.pipeline.adaptableGraphics;
+        playSfx('dial');
+      } else if (id === 'pipe-toggle-pc') {
+        state.pipeline.targetPC = !state.pipeline.targetPC;
+        playSfx('dial');
+      } else if (id === 'pipe-toggle-android') {
+        state.pipeline.targetAndroid = !state.pipeline.targetAndroid;
+        playSfx('dial');
+      } else if (id === 'pipe-toggle-ios') {
+        state.pipeline.targetIOS = !state.pipeline.targetIOS;
+        playSfx('dial');
+      } else if (id === 'pipe-ship') {
+        const p = state.pipeline;
+        if (!p.adaptableGraphics || !p.targetPC || !p.targetAndroid || !p.targetIOS) {
+          state.feedback = { tone: 'err', key: 'm4.errShip' };
+          playSfx('err');
+          spendCycle(1);
+        } else {
+          state.score += 180;
+          p.stagesCleared = 4;
+          state.feedback = { tone: 'ok', key: 'm4.okStage4' };
+          markMissionDone(4);
+        }
+      }
+
+      /* --- Free Sandbox Actions --- */
+      else if (id === 'sb-toggle-tab') {
+        state.sandbox.tab = state.sandbox.tab === 'optics' ? 'opengl' : 'optics';
+        playSfx('dial');
+      } else if (id === 'sb-cycle-prim') {
+        const prims = ['GL_POINTS', 'GL_LINES', 'GL_TRIANGLES'];
+        state.sandbox.primitive = prims[(prims.indexOf(state.sandbox.primitive) + 1) % prims.length];
+        playSfx('dial');
+      } else if (id === 'sb-add-vert') {
+        state.rng = nextSeeded(state.rng);
+        const rx = ((state.rng % 200) - 100) / 100;
+        state.rng = nextSeeded(state.rng);
+        const ry = ((state.rng % 200) - 100) / 100;
+        state.rng = nextSeeded(state.rng);
+        const rz = ((state.rng % 200) - 100) / 100;
+        if (state.sandbox.extraVerts.length < 18) {
+          state.sandbox.extraVerts.push([Number(rx.toFixed(2)), Number(ry.toFixed(2)), Number(rz.toFixed(2))]);
+        }
+        playSfx('ok');
+      } else if (id === 'sb-clear-vert') {
+        state.sandbox.extraVerts = [];
+        playSfx('dial');
+      }
+
+      renderAll();
+      return true;
+    }
+
+    function computeProgress() {
+      const m1 = state.camera.shotsCleared / 3;
+      const m2 = state.gpu.stagesCleared / 3;
+      const m3 = state.opengl.stepsCleared / 4;
+      const m4 = state.pipeline.stagesCleared / 4;
+      return Number(((m1 + m2 + m3 + m4) / 4).toFixed(3));
+    }
+
+    function switchMission(target) {
+      if (state.status !== 'playing' && target === 'sandbox') {
+        state.status = 'playing';
+        state.budget = state.maxBudget;
+      }
+      state.mission = target === 'sandbox' ? 'sandbox' : Number(target);
+      if (state.mission === 1) state.feedback = { tone: 'info', key: 'm1.readyMsg' };
+      else if (state.mission === 2) state.feedback = { tone: 'info', key: 'm2.readyMsg' };
+      else if (state.mission === 3) state.feedback = { tone: 'info', key: 'm3.readyMsg' };
+      else if (state.mission === 4) state.feedback = { tone: 'info', key: 'm4.readyMsg' };
+      else state.feedback = { tone: 'info', key: state.sandbox.tab === 'optics' ? 'sandbox.goalOptics' : 'sandbox.goalOpengl' };
+      playSfx('dial');
+      renderAll();
+    }
+
+    /* =========================================================================
+       6. DOM Rendering (HUD, Tabs, Instrument Deck, Result & Exam Recap Modals)
+       ========================================================================= */
+    const canvas = document.getElementById('studioCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function renderAll() {
+      document.documentElement.lang = locale;
+      document.documentElement.dataset.gaState = state.status === 'playing' ? 'playing' : 'ended';
+
+      // HUD labels & values
+      document.getElementById('uiTitle').textContent = t('title');
+      document.getElementById('uiSubtitle').textContent = t('subtitle');
+      document.getElementById('lblScore').textContent = t('hud.score');
+      document.getElementById('lblCycles').textContent = t('hud.cycles');
+      document.getElementById('lblProg').textContent = t('hud.progress');
+      document.getElementById('lblRecapBtn').textContent = t('hud.recap');
+      document.getElementById('lblMuteBtn').textContent = isMuted ? t('hud.muted') : t('hud.mute');
+      document.getElementById('muteBtn').firstChild.textContent = isMuted ? '🔇 ' : '🔊 ';
+      document.getElementById('lblLangBtn').textContent = t('hud.lang');
+      document.getElementById('lblResetBtn').textContent = t('hud.reset');
+
+      document.getElementById('valScore').textContent = String(state.score);
+      document.getElementById('valCycles').textContent = String(state.budget) + '/' + String(state.maxBudget);
+      document.getElementById('valProg').textContent = Math.round(computeProgress() * 100) + '%';
+      document.getElementById('cyclesPill').classList.toggle('warn', state.budget <= 4);
+
+      // Mission Tabs
+      const tabDefs = [
+        { id: 'tabM1', key: 'tabs.m1', m: 1 },
+        { id: 'tabM2', key: 'tabs.m2', m: 2 },
+        { id: 'tabM3', key: 'tabs.m3', m: 3 },
+        { id: 'tabM4', key: 'tabs.m4', m: 4 },
+        { id: 'tabSandbox', key: 'tabs.sandbox', m: 'sandbox' }
+      ];
+      tabDefs.forEach(function (td) {
+        const el = document.getElementById(td.id);
+        const done = typeof td.m === 'number' && state.completedMissions.includes(td.m);
+        el.className = 'mission-tab' + (state.mission === td.m ? ' active' : '') + (done ? ' done' : '');
+        el.innerHTML = (done ? '<span class="check">✓</span> ' : '') + t(td.key);
+      });
+
+      // Stage Header + Goal
+      const badgeEl = document.getElementById('stageBadge');
+      const titleEl = document.getElementById('stageTitle');
+      const goalEl = document.getElementById('stageGoal');
+
+      if (state.mission === 1) {
+        badgeEl.textContent = t('m1.badge');
+        titleEl.textContent = t('m1.shot' + state.camera.shot + 'Title');
+        goalEl.textContent = t('m1.shot' + state.camera.shot + 'Goal');
+      } else if (state.mission === 2) {
+        badgeEl.textContent = t('m2.badge');
+        titleEl.textContent = t('m2.stage' + state.gpu.stage + 'Title');
+        goalEl.textContent = t('m2.stage' + state.gpu.stage + 'Goal');
+      } else if (state.mission === 3) {
+        badgeEl.textContent = t('m3.badge');
+        titleEl.textContent = t('m3.step' + state.opengl.step + 'Title');
+        goalEl.textContent = t('m3.step' + state.opengl.step + 'Goal');
+      } else if (state.mission === 4) {
+        badgeEl.textContent = t('m4.badge');
+        titleEl.textContent = t('m4.stage' + state.pipeline.stage + 'Title');
+        goalEl.textContent = t('m4.stage' + state.pipeline.stage + 'Goal');
+      } else {
+        badgeEl.textContent = t('sandbox.badge');
+        titleEl.textContent = state.sandbox.tab === 'optics' ? t('sandbox.titleOptics') : t('sandbox.titleOpengl');
+        goalEl.textContent = state.sandbox.tab === 'optics' ? t('sandbox.goalOptics') : t('sandbox.goalOpengl');
+      }
+
+      // Feedback banner
+      const fbEl = document.getElementById('feedbackBanner');
+      fbEl.className = 'feedback-banner ' + (state.feedback.tone || 'info');
+      fbEl.textContent = t(state.feedback.key);
+
+      // Telemetry strip + Control Deck
+      renderTelemetry();
+      renderDeck();
+      renderResultOverlay();
+      drawCanvas();
+    }
+
+    function renderTelemetry() {
+      const el = document.getElementById('telemetryStrip');
+      if (state.mission === 1 || (state.mission === 'sandbox' && state.sandbox.tab === 'optics')) {
+        const m = getCameraMetrics(state.camera, state.mission === 'sandbox');
+        el.innerHTML =
+          '<span>1/f = 1/u + 1/v → u=' + m.u + ' f=' + m.f + ' v*=' + m.idealV + '</span>' +
+          '<span>f/' + m.fStop.toFixed(1) + ' · ' + m.shutter.label + '</span>' +
+          '<span>' + (m.inFocus ? '🟢 FOCUS LOCK' : '🟡 Δv=' + m.focusErr) + ' · EV ' + Math.round(m.brightness * 100) + '%</span>';
+      } else if (state.mission === 2) {
+        const gm = getGpuMetrics(state.gpu);
+        el.innerHTML =
+          '<span>GPU: ' + (state.gpu.tier === 'discrete' ? 'GTX 1070 8GB' : 'Integrated 0.5GB') + ' (' + gm.fps + ' FPS)</span>' +
+          '<span>A:' + state.gpu.portA + ' · B:' + state.gpu.portB + '</span>' +
+          '<span>Budget: ' + gm.frameMs + 'ms / 16.6ms</span>';
+      } else if (state.mission === 3 || (state.mission === 'sandbox' && state.sandbox.tab === 'opengl')) {
+        const dt = GL_DTYPES.find(function (d) { return d.id === state.opengl.dtype; }) || GL_DTYPES[0];
+        el.innerHTML =
+          '<span>API: ' + formatGlSignature(state.opengl) + '</span>' +
+          '<span>' + dt.id + ' = ' + dt.bits + '-bit (' + dt.range + ')</span>';
+      } else {
+        const p = state.pipeline;
+        const doneCount = (p.modeled ? 1 : 0) + (p.textured ? 1 : 0) + (p.rigged ? 1 : 0) + (p.animated ? 1 : 0);
+        el.innerHTML =
+          '<span>Blender 1994 (C/C++/Py · ' + p.blenderPkg + ')</span>' +
+          '<span>Asset: ' + doneCount + '/4</span>' +
+          '<span>Unity 2005 (' + p.unityEdition + ' · Bugs: ' + ((p.bug1Fixed ? 0 : 1) + (p.bug2Fixed ? 0 : 1)) + ')</span>';
+      }
+    }
+
+    function renderDeck() {
+      const deck = document.getElementById('controlDeck');
+      let html = '';
+
+      // Mission clear banner if current mission already completed
+      if (typeof state.mission === 'number' && state.completedMissions.includes(state.mission) && state.status === 'playing') {
+        const nextM = state.mission < 4 ? state.mission + 1 : 'sandbox';
+        html += '<div class="mission-clear-strip">' +
+          '<span style="font-size:13px;font-weight:700;color:#a7f3d0;">✓ ' + t('common.missionCleared') + '</span>' +
+          '<div class="btn-row" style="flex:0 0 auto;">' +
+            '<button type="button" class="btn-amber" id="deckRecapBtn">' + t('common.viewRecap') + '</button>' +
+            '<button type="button" class="btn-emerald" id="deckNextBtn" data-next="' + nextM + '">' + t('common.nextMission') + '</button>' +
+          '</div>' +
+        '</div>';
+      }
+
+      if (state.mission === 1) {
+        const c = state.camera;
+        const m = getCameraMetrics(c, false);
+        html +=
+          '<div class="control-section">' +
+            '<div class="ctrl-label-row"><span>' + t('m1.model') + '</span><span class="ctrl-val">' + (c.model === 'pinhole' ? t('m1.pinhole') : t('m1.thinlens')) + '</span></div>' +
+            '<div class="btn-row"><button type="button" class="' + (c.model === 'thinlens' ? 'btn-active' : '') + '" data-ga-action="cam-toggle-model">' +
+              (c.model === 'pinhole' ? '🔄 → ' + t('m1.thinlens') : '🔄 → ' + t('m1.pinhole')) + '</button></div>' +
+            '<div class="btn-row">' +
+              '<button type="button" class="' + (c.lensType === 'zoom' ? 'btn-active' : '') + '" data-ga-action="cam-toggle-lens">' +
+                (c.lensType === 'prime' ? '📷 ' + t('m1.prime') : '🔭 ' + t('m1.zoom')) + '</button>' +
+              '<button type="button" class="' + (c.shutterType === 'leaf' ? 'btn-active' : '') + '" data-ga-action="cam-toggle-shutter-type">' +
+                (c.shutterType === 'leaf' ? '⚡ ' + t('m1.leaf') : '🎞 ' + t('m1.focal')) + '</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="control-section">' +
+            '<div class="ctrl-label-row"><span>' + t('m1.focus') + '</span><span class="ctrl-val">v=' + c.focusDist + ' (★' + m.idealV + ')</span></div>' +
+            '<div class="stepper-row">' +
+              '<button type="button" ' + (c.focusDist > 20 ? 'data-ga-action="cam-focus-minus"' : 'disabled') + '>−</button>' +
+              '<input type="range" id="focusRange" min="20" max="95" value="' + c.focusDist + '" aria-label="Focus distance">' +
+              '<button type="button" ' + (c.focusDist < 95 ? 'data-ga-action="cam-focus-plus"' : 'disabled') + '>+</button>' +
+            '</div>' +
+            '<div class="ctrl-label-row"><span>' + t('m1.aperture') + '</span><span class="ctrl-val">f/' + m.fStop.toFixed(1) + '</span></div>' +
+            '<div class="stepper-row">' +
+              '<button type="button" ' + (c.apertureIdx > 0 ? 'data-ga-action="cam-ap-wider"' : 'disabled') + '>宽+</button>' +
+              '<input type="range" id="apRange" min="0" max="6" value="' + (6 - c.apertureIdx) + '" aria-label="Aperture width">' +
+              '<button type="button" ' + (c.apertureIdx < 6 ? 'data-ga-action="cam-ap-narrower"' : 'disabled') + '>窄−</button>' +
+            '</div>' +
+            '<div class="ctrl-label-row"><span>' + t('m1.shutterSpeed') + '</span><span class="ctrl-val">' + m.shutter.label + '</span></div>' +
+            '<div class="stepper-row">' +
+              '<button type="button" ' + (c.shutterIdx > 0 ? 'data-ga-action="cam-shutter-slower"' : 'disabled') + '>慢−</button>' +
+              '<input type="range" id="shutRange" min="0" max="3" value="' + c.shutterIdx + '" aria-label="Shutter speed">' +
+              '<button type="button" ' + (c.shutterIdx < 3 ? 'data-ga-action="cam-shutter-faster"' : 'disabled') + '>快+</button>' +
+            '</div>' +
+            '<div class="ctrl-label-row"><span>' + t('m1.flash') + '</span><span class="ctrl-val">' + t('m1.flash' + c.flash.charAt(0).toUpperCase() + c.flash.slice(1)) + '</span></div>' +
+            '<div class="btn-row"><button type="button" class="' + (c.flash === 'high' ? 'btn-amber' : '') + '" data-ga-action="cam-cycle-flash">⚡ ' + t('m1.flash') + ': ' + t('m1.flash' + c.flash.charAt(0).toUpperCase() + c.flash.slice(1)) + '</button></div>' +
+          '</div>' +
+          '<div class="deck-footer">' +
+            '<button type="button" class="btn-primary btn-submit" data-ga-action="cam-capture">' + t('m1.capture') + '</button>' +
+            '<button type="button" class="btn-wait" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button>' +
+          '</div>';
+      } else if (state.mission === 2) {
+        const g = state.gpu;
+        if (g.stage === 1) {
+          html +=
+            '<div class="control-section">' +
+              '<div class="ctrl-label-row"><span>' + t('m2.gpuTier') + '</span><span class="ctrl-val">' + (g.tier === 'discrete' ? '8GB VRAM · 60 FPS' : 'Shared · 18 FPS') + '</span></div>' +
+              '<button type="button" class="' + (g.tier === 'discrete' ? 'btn-active' : '') + '" data-ga-action="gpu-toggle-tier">' +
+                (g.tier === 'integrated' ? '⬆ ' + t('m2.discrete') : '⬇ ' + t('m2.integrated')) + '</button>' +
+              '<div class="ctrl-label-row"><span>' + t('m2.dualScreen') + '</span><span class="ctrl-val">' + (g.dualScreen ? t('m2.extended') : t('m2.single')) + '</span></div>' +
+              '<button type="button" class="' + (g.dualScreen ? 'btn-active' : '') + '" data-ga-action="gpu-toggle-dual">🖥 ' + (g.dualScreen ? t('m2.extended') : t('m2.single')) + '</button>' +
+            '</div>' +
+            '<div class="control-section">' +
+              '<div class="ctrl-label-row"><span>' + t('m2.portA') + '</span><span class="ctrl-val">' + g.portA + '</span></div>' +
+              '<button type="button" class="' + (g.portA === 'HDMI' ? 'btn-active' : '') + '" data-ga-action="gpu-cycle-port-a">🔌 ' + t('m2.portA') + ': ' + g.portA + ' (切换)</button>' +
+              '<div class="ctrl-label-row"><span>' + t('m2.portB') + '</span><span class="ctrl-val">' + g.portB + '</span></div>' +
+              '<button type="button" class="' + (g.portB === 'DVI' || g.portB === 'DP' ? 'btn-active' : '') + '" data-ga-action="gpu-cycle-port-b">🔌 ' + t('m2.portB') + ': ' + g.portB + ' (切换)</button>' +
+            '</div>' +
+            '<div class="deck-footer">' +
+              '<button type="button" class="btn-primary btn-submit" data-ga-action="gpu-test-rig">' + t('m2.runRig') + '</button>' +
+              '<button type="button" class="btn-wait" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button>' +
+            '</div>';
+        } else if (g.stage === 2) {
+          html +=
+            '<div class="control-section">' +
+              '<div class="ctrl-label-row"><span>' + t('m2.jobA') + '</span><span class="ctrl-val">' + g.laneA + '</span></div>' +
+              '<button type="button" class="' + (g.laneA === 'OpenCL' ? 'btn-active' : '') + '" data-ga-action="gpu-cycle-lane-a">🔀 Lane A → ' + g.laneA + '</button>' +
+              '<div class="ctrl-label-row"><span>' + t('m2.jobB') + '</span><span class="ctrl-val">' + g.laneB + '</span></div>' +
+              '<button type="button" class="' + (g.laneB === 'OpenACC' ? 'btn-active' : '') + '" data-ga-action="gpu-cycle-lane-b">🔀 Lane B → ' + g.laneB + '</button>' +
+              '<div class="ctrl-label-row"><span>' + t('m2.jobC') + '</span><span class="ctrl-val">' + g.laneC + '</span></div>' +
+              '<button type="button" class="' + (g.laneC === 'OpenMP' ? 'btn-active' : '') + '" data-ga-action="gpu-cycle-lane-c">🔀 Lane C → ' + g.laneC + '</button>' +
+            '</div>' +
+            '<div class="deck-footer">' +
+              '<button type="button" class="btn-primary btn-submit" data-ga-action="gpu-dispatch">' + t('m2.runDispatch') + '</button>' +
+              '<button type="button" class="btn-wait" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button>' +
+            '</div>';
+        } else {
+          html +=
+            '<div class="control-section">' +
+              '<div class="ctrl-label-row"><span>' + t('m2.jobD') + '</span><span class="ctrl-val">' + g.laneD + '</span></div>' +
+              '<button type="button" class="' + (g.laneD === 'CUDA' ? 'btn-active' : '') + '" data-ga-action="gpu-cycle-lane-d">⚡ NVIDIA Node → ' + g.laneD + '</button>' +
+            '</div>' +
+            '<div class="deck-footer">' +
+              '<button type="button" class="btn-primary btn-submit" data-ga-action="gpu-dispatch">' + t('m2.runDispatch') + '</button>' +
+              '<button type="button" class="btn-wait" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button>' +
+            '</div>';
+        }
+      } else if (state.mission === 3) {
+        const gl = state.opengl;
+        const dt = GL_DTYPES.find(function (d) { return d.id === gl.dtype; }) || GL_DTYPES[0];
+        html +=
+          '<div class="token-preview">' +
+            '<span class="tok-p">' + gl.prefix + '</span>' +
+            '<span class="tok-c">' + gl.cmd + '</span>' +
+            '<span class="tok-s">' + (gl.suffix === 'none' ? '' : gl.suffix) + '</span>' +
+            '(<span class="tok-t">' + gl.dtype + '</span>)' +
+          '</div>' +
+          '<div class="control-section">' +
+            '<div class="ctrl-label-row"><span>' + t('m3.prefix') + '</span><span class="ctrl-val">' + gl.prefix + '</span></div>' +
+            '<button type="button" data-ga-action="gl-cycle-prefix">📦 Prefix: ' + gl.prefix + ' (gl / glu / glut)</button>' +
+            '<div class="ctrl-label-row"><span>' + t('m3.cmd') + '</span><span class="ctrl-val">' + gl.cmd + '</span></div>' +
+            '<button type="button" data-ga-action="gl-cycle-cmd">⚙ Purpose: ' + gl.cmd + '</button>' +
+            '<div class="ctrl-label-row"><span>' + t('m3.suffix') + '</span><span class="ctrl-val">' + gl.suffix + '</span></div>' +
+            '<button type="button" data-ga-action="gl-cycle-suffix">🔢 Suffix: ' + gl.suffix + ' (none / 2i / 3f / 3fv)</button>' +
+            '<div class="ctrl-label-row"><span>' + t('m3.dtype') + '</span><span class="ctrl-val">' + dt.id + ' · ' + dt.bits + '-bit</span></div>' +
+            '<button type="button" data-ga-action="gl-cycle-dtype">🧮 Type: ' + dt.id + ' (' + dt.bits + '-bit ' + dt.kind + ')</button>' +
+            '<div style="font-size:11.5px;color:#94a3b8;font-family:var(--font-mono);">' + t('m3.ubuntuTip') + '</div>' +
+          '</div>' +
+          '<div class="deck-footer">' +
+            '<button type="button" class="btn-primary btn-submit" data-ga-action="gl-execute">' + t('m3.fireGl') + '</button>' +
+            '<button type="button" class="btn-wait" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button>' +
+          '</div>';
+      } else if (state.mission === 4) {
+        const p = state.pipeline;
+        if (p.stage === 1) {
+          html +=
+            '<div class="control-section">' +
+              '<div class="ctrl-label-row"><span>' + t('m4.pkgLabel') + '</span><span class="ctrl-val">' + p.blenderPkg + '</span></div>' +
+              '<button type="button" class="' + (p.blenderPkg === 'stable' ? 'btn-active' : '') + '" data-ga-action="pipe-toggle-pkg">📦 ' + (p.blenderPkg === 'stable' ? t('m4.stable') : t('m4.regular')) + '</button>' +
+              '<button type="button" class="' + (p.blenderOpenGL ? 'btn-active' : '') + '" data-ga-action="pipe-toggle-glgui">' + (p.blenderOpenGL ? t('m4.envOn') : t('m4.envBtn')) + '</button>' +
+            '</div>' +
+            '<div class="deck-footer">' +
+              '<button type="button" class="btn-primary btn-submit" data-ga-action="pipe-commit-1">' + t('m4.commitStage1') + '</button>' +
+              '<button type="button" class="btn-wait" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button>' +
+            '</div>';
+        } else if (p.stage === 2) {
+          html +=
+            '<div class="control-section">' +
+              '<button type="button" class="' + (p.modeled ? 'btn-active' : '') + '" ' + (p.modeled ? 'disabled' : 'data-ga-action="pipe-do-model"') + '>' + (p.modeled ? '✓ ' : '🧊 ') + t('m4.stepModel') + '</button>' +
+              '<button type="button" class="' + (p.textured ? 'btn-active' : '') + '" ' + (p.textured ? 'disabled' : 'data-ga-action="pipe-do-tex"') + '>' + (p.textured ? '✓ ' : '🎨 ') + t('m4.stepTex') + '</button>' +
+              '<button type="button" class="' + (p.rigged ? 'btn-active' : '') + '" ' + (p.rigged ? 'disabled' : 'data-ga-action="pipe-do-rig"') + '>' + (p.rigged ? '✓ ' : '🦴 ') + t('m4.stepRig') + '</button>' +
+              '<button type="button" class="' + (p.animated ? 'btn-active' : '') + '" ' + (p.animated ? 'disabled' : 'data-ga-action="pipe-do-anim"') + '>' + (p.animated ? '✓ ' : '🎬 ') + t('m4.stepAnim') + '</button>' +
+            '</div>' +
+            '<div class="deck-footer">' +
+              '<button type="button" class="btn-wait" style="flex:1;" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button>' +
+            '</div>';
+        } else if (p.stage === 3) {
+          const edLabel = p.unityEdition === 'personal' ? t('m4.edPersonal') : (p.unityEdition === 'plus' ? t('m4.edPlus') : t('m4.edPro'));
+          html +=
+            '<div class="control-section">' +
+              '<div class="ctrl-label-row"><span>' + t('m4.unityEd') + '</span><span class="ctrl-val">' + edLabel + '</span></div>' +
+              '<button type="button" class="' + (p.unityEdition === 'personal' ? 'btn-active' : '') + '" data-ga-action="pipe-cycle-edition">🏷 Unity: ' + edLabel + '</button>' +
+              '<button type="button" class="' + (p.bug1Fixed ? 'btn-active' : '') + '" ' + (p.bug1Fixed ? 'disabled' : 'data-ga-action="pipe-fix-bug1"') + '>' + (p.bug1Fixed ? t('m4.bugFixed') + ' (CameraRig)' : t('m4.bug1')) + '</button>' +
+              '<button type="button" class="' + (p.bug2Fixed ? 'btn-active' : '') + '" ' + (p.bug2Fixed ? 'disabled' : 'data-ga-action="pipe-fix-bug2"') + '>' + (p.bug2Fixed ? t('m4.bugFixed') + ' (Shader)' : t('m4.bug2')) + '</button>' +
+            '</div>' +
+            '<div class="deck-footer">' +
+              '<button type="button" class="btn-primary btn-submit" data-ga-action="pipe-commit-3">' + t('m4.commitStage3') + '</button>' +
+              '<button type="button" class="btn-wait" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button>' +
+            '</div>';
+        } else {
+          html +=
+            '<div class="control-section">' +
+              '<button type="button" class="' + (p.adaptableGraphics ? 'btn-active' : '') + '" data-ga-action="pipe-toggle-adapt">' + (p.adaptableGraphics ? t('m4.adaptOn') : t('m4.adaptBtn')) + '</button>' +
+              '<div class="btn-row">' +
+                '<button type="button" class="' + (p.targetPC ? 'btn-active' : '') + '" data-ga-action="pipe-toggle-pc">' + (p.targetPC ? '✓ ' : '') + 'PC</button>' +
+                '<button type="button" class="' + (p.targetAndroid ? 'btn-active' : '') + '" data-ga-action="pipe-toggle-android">' + (p.targetAndroid ? '✓ ' : '') + 'Android</button>' +
+                '<button type="button" class="' + (p.targetIOS ? 'btn-active' : '') + '" data-ga-action="pipe-toggle-ios">' + (p.targetIOS ? '✓ ' : '') + 'iOS</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="deck-footer">' +
+              '<button type="button" class="btn-emerald btn-submit" data-ga-action="pipe-ship">' + t('m4.shipBtn') + '</button>' +
+              '<button type="button" class="btn-wait" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button>' +
+            '</div>';
+        }
+      } else {
+        // Free Sandbox Deck
+        const isOpt = state.sandbox.tab === 'optics';
+        html +=
+          '<div class="control-section">' +
+            '<button type="button" class="btn-amber" data-ga-action="sb-toggle-tab">' + (isOpt ? '⇄ ' + t('sandbox.tabOpengl') : '⇄ ' + t('sandbox.tabOptics')) + '</button>' +
+          '</div>';
+        if (isOpt) {
+          const c = state.camera;
+          const m = getCameraMetrics(c, true);
+          html +=
+            '<div class="control-section">' +
+              '<button type="button" class="' + (c.model === 'thinlens' ? 'btn-active' : '') + '" data-ga-action="cam-toggle-model">' + (c.model === 'pinhole' ? t('m1.pinhole') : t('m1.thinlens')) + '</button>' +
+              '<div class="ctrl-label-row"><span>' + t('m1.focus') + '</span><span class="ctrl-val">v=' + c.focusDist + ' (★' + m.idealV + ')</span></div>' +
+              '<div class="stepper-row">' +
+                '<button type="button" ' + (c.focusDist > 20 ? 'data-ga-action="cam-focus-minus"' : 'disabled') + '>−</button>' +
+                '<input type="range" id="focusRange" min="20" max="95" value="' + c.focusDist + '">' +
+                '<button type="button" ' + (c.focusDist < 95 ? 'data-ga-action="cam-focus-plus"' : 'disabled') + '>+</button>' +
+              '</div>' +
+              '<div class="ctrl-label-row"><span>Object u (' + state.sandbox.objDist + ') / Focal f (' + state.sandbox.focalLen + ')</span></div>' +
+              '<input type="range" id="sbObjRange" min="95" max="225" value="' + state.sandbox.objDist + '" aria-label="Object distance u">' +
+              '<input type="range" id="sbFocRange" min="25" max="75" value="' + state.sandbox.focalLen + '" aria-label="Focal length f">' +
+              '<div class="ctrl-label-row"><span>' + t('m1.aperture') + '</span><span class="ctrl-val">f/' + m.fStop.toFixed(1) + '</span></div>' +
+              '<div class="btn-row">' +
+                '<button type="button" ' + (c.apertureIdx > 0 ? 'data-ga-action="cam-ap-wider"' : 'disabled') + '>Aperture +</button>' +
+                '<button type="button" ' + (c.apertureIdx < 6 ? 'data-ga-action="cam-ap-narrower"' : 'disabled') + '>Aperture −</button>' +
+                '<button type="button" data-ga-action="cam-cycle-flash">⚡ ' + c.flash + '</button>' +
+              '</div>' +
+            '</div>';
+        } else {
+          const gl = state.opengl;
+          const dt = GL_DTYPES.find(function (d) { return d.id === gl.dtype; }) || GL_DTYPES[0];
+          html +=
+            '<div class="token-preview">' +
+              '<span class="tok-p">' + gl.prefix + '</span><span class="tok-c">' + gl.cmd + '</span><span class="tok-s">' + (gl.suffix === 'none' ? '' : gl.suffix) + '</span>(<span class="tok-t">' + gl.dtype + '</span>)' +
+            '</div>' +
+            '<div class="control-section">' +
+              '<div class="btn-row">' +
+                '<button type="button" data-ga-action="gl-cycle-prefix">Prefix: ' + gl.prefix + '</button>' +
+                '<button type="button" data-ga-action="gl-cycle-cmd">Cmd: ' + gl.cmd + '</button>' +
+              '</div>' +
+              '<div class="btn-row">' +
+                '<button type="button" data-ga-action="gl-cycle-suffix">Suffix: ' + gl.suffix + '</button>' +
+                '<button type="button" data-ga-action="gl-cycle-dtype">' + dt.id + ' (' + dt.bits + 'b)</button>' +
+              '</div>' +
+              '<button type="button" class="btn-active" data-ga-action="sb-cycle-prim">' + t('sandbox.primMode') + ': ' + state.sandbox.primitive + '</button>' +
+              '<div class="btn-row">' +
+                '<button type="button" class="btn-emerald" data-ga-action="sb-add-vert">' + t('sandbox.addVtx') + '</button>' +
+                '<button type="button" data-ga-action="sb-clear-vert">' + t('sandbox.clearVtx') + '</button>' +
+              '</div>' +
+            '</div>';
+        }
+        html += '<div class="deck-footer"><button type="button" class="btn-wait" style="flex:1;" data-ga-action="wait-cycle">' + t('common.waitCycle') + '</button></div>';
+      }
+
+      deck.innerHTML = html;
+
+      // Bind live sliders directly to deterministic state updates
+      const focusRange = document.getElementById('focusRange');
+      if (focusRange) {
+        focusRange.addEventListener('input', function (e) {
+          state.camera.focusDist = Number(e.target.value);
+          state.steps += 1;
+          renderTelemetry();
+          drawCanvas();
+        });
+      }
+      const apRange = document.getElementById('apRange');
+      if (apRange) {
+        apRange.addEventListener('input', function (e) {
+          state.camera.apertureIdx = 6 - Number(e.target.value);
+          state.steps += 1;
+          renderTelemetry();
+          drawCanvas();
+        });
+      }
+      const shutRange = document.getElementById('shutRange');
+      if (shutRange) {
+        shutRange.addEventListener('input', function (e) {
+          state.camera.shutterIdx = Number(e.target.value);
+          state.steps += 1;
+          renderTelemetry();
+          drawCanvas();
+        });
+      }
+      const sbObjRange = document.getElementById('sbObjRange');
+      if (sbObjRange) {
+        sbObjRange.addEventListener('input', function (e) {
+          state.sandbox.objDist = Number(e.target.value);
+          renderTelemetry();
+          drawCanvas();
+        });
+      }
+      const sbFocRange = document.getElementById('sbFocRange');
+      if (sbFocRange) {
+        sbFocRange.addEventListener('input', function (e) {
+          state.sandbox.focalLen = Number(e.target.value);
+          renderTelemetry();
+          drawCanvas();
+        });
+      }
+      const deckRecapBtn = document.getElementById('deckRecapBtn');
+      if (deckRecapBtn) {
+        deckRecapBtn.addEventListener('click', function () {
+          openRecapModal(typeof state.mission === 'number' ? state.mission : 1);
+        });
+      }
+      const deckNextBtn = document.getElementById('deckNextBtn');
+      if (deckNextBtn) {
+        deckNextBtn.addEventListener('click', function () {
+          switchMission(deckNextBtn.dataset.next);
+        });
+      }
+    }
+
+    function renderResultOverlay() {
+      const ov = document.getElementById('resultOverlay');
+      const card = document.getElementById('resultCard');
+      if (state.status === 'playing') {
+        ov.classList.remove('show');
+        return;
+      }
+      ov.classList.add('show');
+      const won = state.status === 'won';
+      card.className = 'modal-card' + (won ? '' : ' loss-card');
+      document.getElementById('resultTitle').textContent = won ? t('common.wonTitle') : t('common.lostTitle');
+      document.getElementById('resultBody').textContent = won ? t('common.wonSummary') : t('common.lostCause');
+      document.getElementById('resultStats').innerHTML =
+        '<span>' + t('hud.score') + ': ' + state.score + '</span>' +
+        '<span>' + t('hud.progress') + ': ' + Math.round(computeProgress() * 100) + '%</span>' +
+        '<span>Steps: ' + state.steps + '</span>';
+      document.getElementById('retryModalBtn').textContent = won ? t('common.playAgain') : t('common.retry');
+      document.getElementById('resultRecapBtn').textContent = t('common.viewRecap');
+      document.getElementById('resultSandboxBtn').textContent = t('common.openSandbox');
+    }
+
+    /* =========================================================================
+       7. Post-Level Exam Recap Modal (SVG Ray Diagram + All Lecture 6 Tables)
+       ========================================================================= */
+    function openRecapModal(tabNum) {
+      activeRecapTab = tabNum || activeRecapTab || 1;
+      document.getElementById('recapOverlay').classList.add('show');
+      renderRecapContent();
+    }
+
+    function renderRecapContent() {
+      document.getElementById('recapModalTitle').textContent = t('common.recapTitle');
+      const tabBtns = document.querySelectorAll('#recapTabs button');
+      tabBtns.forEach(function (b) {
+        const n = Number(b.dataset.recap);
+        b.textContent = t('common.recapTab' + n);
+        b.className = n === activeRecapTab ? 'btn-active' : '';
+      });
+      const body = document.getElementById('recapBody');
+      const zh = locale === 'zh-CN';
+
+      if (activeRecapTab === 1) {
+        body.innerHTML =
+          '<div class="recap-svg-box">' +
+            '<svg viewBox="0 0 740 200" style="width:100%;height:auto;display:block;" role="img" aria-label="Pinhole vs Thin-Lens Ray Diagram">' +
+              '<rect x="4" y="4" width="356" height="192" rx="10" fill="#0d172b" stroke="#283a5c"/>' +
+              '<text x="182" y="24" fill="#38bdf8" font-size="13" font-weight="bold" text-anchor="middle">' + (zh ? '针孔相机 Pinhole (无透镜 · +y向上 · +z朝外)' : 'Pinhole Camera (No Lens · +y Up · +z Out)') + '</text>' +
+              '<line x1="175" y1="42" x2="175" y2="96" stroke="#94a3b8" stroke-width="5"/>' +
+              '<line x1="175" y1="112" x2="175" y2="176" stroke="#94a3b8" stroke-width="5"/>' +
+              '<line x1="56" y1="48" x2="56" y2="170" stroke="#10b981" stroke-width="3"/>' +
+              '<line x1="175" y1="104" x2="325" y2="104" stroke="#475569" stroke-dasharray="4 3"/>' +
+              '<text x="315" y="96" fill="#94a3b8" font-size="11">+z</text>' +
+              '<text x="183" y="54" fill="#94a3b8" font-size="11">+y</text>' +
+              '<line x1="295" y1="62" x2="295" y2="148" stroke="#f59e0b" stroke-width="4"/>' +
+              '<line x1="295" y1="62" x2="56" y2="146" stroke="#fbbf24" stroke-width="1.6"/>' +
+              '<line x1="295" y1="148" x2="56" y2="62" stroke="#38bdf8" stroke-width="1.6"/>' +
+              '<text x="56" y="186" fill="#10b981" font-size="10.5" text-anchor="middle">' + (zh ? '像平面 (倒立像)' : 'Image Plane (Inverted)') + '</text>' +
+              '<text x="175" y="188" fill="#cbd5e1" font-size="10.5" text-anchor="middle">Pinhole</text>' +
+              '<rect x="380" y="4" width="356" height="192" rx="10" fill="#0d172b" stroke="#283a5c"/>' +
+              '<text x="558" y="24" fill="#34d399" font-size="13" font-weight="bold" text-anchor="middle">' + (zh ? '薄透镜 Thin-Lens (1/f = 1/u + 1/v)' : 'Thin-Lens Model (1/f = 1/u + 1/v)') + '</text>' +
+              '<ellipse cx="555" cy="106" rx="10" ry="52" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2.5"/>' +
+              '<line x1="436" y1="48" x2="436" y2="170" stroke="#10b981" stroke-width="3"/>' +
+              '<line x1="680" y1="64" x2="680" y2="148" stroke="#f59e0b" stroke-width="4"/>' +
+              '<polyline points="680,64 555,64 436,144" fill="none" stroke="#fbbf24" stroke-width="1.6"/>' +
+              '<polyline points="680,64 555,106 436,144" fill="none" stroke="#fbbf24" stroke-width="1.6"/>' +
+              '<polyline points="680,64 555,146 436,144" fill="none" stroke="#38bdf8" stroke-width="1.6"/>' +
+              '<circle cx="436" cy="144" r="4" fill="#34d399"/>' +
+              '<text x="558" y="186" fill="#34d399" font-size="10.5" text-anchor="middle">' + (zh ? '短曝光汇聚大量光线 → 明亮高对比度细节' : 'Gathers light quickly → bright high-contrast detail') + '</text>' +
+            '</svg>' +
+          '</div>' +
+          '<table class="recap-table"><thead><tr><th>' + (zh ? '相机六大部件' : '6 Camera Components') + '</th><th>' + (zh ? '必考要点（Lecture 6 pp.8-18）' : 'Exam Key Facts (Lecture 6 pp.8-18)') + '</th></tr></thead><tbody>' +
+            '<tr><td><strong>1. Aperture (光圈)</strong></td><td>' + (zh ? '镜头通光孔径，由重叠叶片构成的光圈环 (Aperture ring) 调节进光量与景深。' : 'Lens opening adjusted by overlapping plates (aperture ring) to alter light striking sensor & DoF.') + '</td></tr>' +
+            '<tr><td><strong>2. Shutter (快门)</strong></td><td>' + (zh ? '控制感光表面曝光持续时间。两类：<b>Leaf-type 叶片式</b>（传感器前重叠金属片，开合迅速）vs <b>Focal-plane 焦平面</b>（双/单帘幕缝隙曝光，课件指速度较慢）。' : 'Determines exposure duration. Two mechanical types: <b>Leaf-type</b> (overlapping blades in front of sensor, opens/closes rapidly) vs <b>Focal-plane</b> (1-2 curtains with gap, slower speeds).') + '</td></tr>' +
+            '<tr><td><strong>3. Flash Button (闪光灯键)</strong></td><td>' + (zh ? '弹出式闪光灯强制开启键，部分机型长按可调节闪光强度 (Intensity)。' : 'Forces built-in pop-up flash open before trigger; hold on some cameras to adjust flash intensity.') + '</td></tr>' +
+            '<tr><td><strong>4. Focusing Screen (对焦屏)</strong></td><td>' + (zh ? '接收反光镜投影图像的玻璃表面，清晰观察被摄体并辅助实现高锐度、高对比度对焦。' : 'Glass surface receiving mirror-projected image to give a clear view for sharpness & high-contrast focus.') + '</td></tr>' +
+            '<tr><td><strong>5. Lens (镜头)</strong></td><td>' + (zh ? '<b>Prime 定焦</b>：焦距固定、灵活性低但轻便易携；<b>Zoom 变焦</b>：多片透镜灵活变焦，但更大更重。' : '<b>Prime</b>: fixed focal length, less flexible, lightweight for travel; <b>Zoom</b>: series of lenses for flexible focal lengths, bigger & heavier.') + '</td></tr>' +
+            '<tr><td><strong>6. Viewfinder (取景器)</strong></td><td>' + (zh ? '相机背面矩形取景窗；全数字取景器可在拍摄前实时显示快门速度、光圈等参数。' : 'Rectangular frame at back of camera; digital viewfinders display shutter speed & aperture before shooting.') + '</td></tr>' +
+          '</tbody></table>';
+      } else if (activeRecapTab === 2) {
+        body.innerHTML =
+          '<table class="recap-table"><thead><tr><th>' + (zh ? '硬件 / 显示接口' : 'Hardware / Display Port') + '</th><th>' + (zh ? '核心特征与分辨率（Lecture 6 pp.19-32）' : 'Key Specs (Lecture 6 pp.19-32)') + '</th></tr></thead><tbody>' +
+            '<tr><td><strong>Integrated vs Discrete</strong></td><td>' + (zh ? '集成显卡内置主板（笔记本常见，升级困难）；独立显卡插主板扩展槽，自带独立显存 VRAM（如 GTX 1050 4GB / GTX 1070 8GB），支持多屏（双独立或拼合扩展桌面），大幅缩短游戏/视频剪辑渲染时间。' : 'Integrated is built into motherboard (laptops, hard to upgrade); Discrete plugs into expansion slot with own VRAM (e.g. GTX 1050 4GB, GTX 1070 8GB), dual-monitor support, essential for gaming & video editing.') + '</td></tr>' +
+            '<tr><td><strong>VGA</strong></td><td>' + (zh ? 'IBM 1987 推出，<b>模拟信号 (Analog)</b>，640×480 彩色标准，画质与分辨率较低。' : 'IBM 1987, <b>Analog signal</b>, 640×480 color display, lower quality & resolution.') + '</td></tr>' +
+            '<tr><td><strong>HDMI</strong></td><td>' + (zh ? '<b>数字信号</b>，高带宽同步传输高清 <b>音频 + 视频</b>（HDTV、投影仪、DVD）。' : '<b>Digital</b> High-Definition Multimedia Interface, high-bandwidth <b>HD Audio + Video</b> (HDTV, projector, DVD).') + '</td></tr>' +
+            '<tr><td><strong>DVI / DisplayPort</strong></td><td>' + (zh ? 'DVI 面向 PC 传输数字视频最高 <b>2560×1600</b>（部分 TV 也传音频）；DisplayPort 为现代高带宽数字显示接口。' : 'DVI transmits digital PC video up to <b>2560×1600</b> (some TVs carry audio); DisplayPort is modern high-bandwidth digital workstation link.') + '</td></tr>' +
+          '</tbody></table>' +
+          '<table class="recap-table"><thead><tr><th>' + (zh ? 'GPU 并行计算标准' : 'GPU Standard') + '</th><th>' + (zh ? '目标硬件' : 'Hardware') + '</th><th>' + (zh ? '语言与优缺点（Lecture 6 pp.33-38）' : 'Languages & Trade-offs (pp.33-38)') + '</th></tr></thead><tbody>' +
+            '<tr><td><strong>NVIDIA CUDA</strong></td><td>' + (zh ? '仅限 NVIDIA GPU' : 'NVIDIA GPUs only') + '</td><td>' + (zh ? 'C/C++/Fortran/Python/Matlab/Julia；最先进、库最全；<b>缺点：强依赖 NVIDIA 驱动并锁定 NVIDIA 硬件</b>。' : 'C/C++/Fortran/Python/Matlab/Julia; most advanced with huge libraries; <b>Con: locked to NVIDIA drivers & hardware</b>.') + '</td></tr>' +
+            '<tr><td><strong>OpenCL</strong></td><td>CPU / GPU / DSP / FPGA</td><td>' + (zh ? '跨厂商异构计算框架，与 CUDA 相似但使用更复杂，在 HPC 中不如 CUDA 常见。' : 'Cross-vendor heterogeneous framework; similar to CUDA, slightly more complex, less common in HPC than CUDA.') + '</td></tr>' +
+            '<tr><td><strong>OpenACC</strong></td><td>' + (zh ? '异构 CPU/GPU (HPC)' : 'Heterogeneous CPU/GPU') + '</td><td>' + (zh ? '由 <b>CAPS、NVIDIA、PGI</b> 制定，支持 C/C++/Fortran，指令简化并行，广泛用于 HPC 中心。' : 'By <b>CAPS, NVIDIA, PGI</b>; C/C++/Fortran directives simplifying CPU/GPU offload in HPC centers.') + '</td></tr>' +
+            '<tr><td><strong>OpenMP</strong></td><td>' + (zh ? '多核共享内存 CPU' : 'Multi-threaded CPU') + '</td><td>' + (zh ? '最初用于 CPU 多线程应用，C/C++/Fortran 简洁编译器指令并行化代码段。' : 'Originally for multi-threaded CPU apps; simple compiler directives in C, C++, Fortran.') + '</td></tr>' +
+          '</tbody></table>';
+      } else if (activeRecapTab === 3) {
+        body.innerHTML =
+          '<div class="token-preview" style="margin-bottom:8px;">' +
+            '<span class="tok-p">gl</span><span class="tok-c">Vertex</span><span class="tok-s">3fv</span> &nbsp;=&nbsp; ' +
+            '<span class="tok-p">[小写库前缀 gl/glu/glut]</span> + <span class="tok-c">[大驼峰功能名]</span> + <span class="tok-s">[参数个数+类型+矢量v]</span>' +
+          '</div>' +
+          '<table class="recap-table"><thead><tr><th>' + (zh ? 'OpenGL 三大库' : '3 OpenGL Libraries') + '</th><th>' + (zh ? '前缀与典型函数' : 'Prefix & Examples') + '</th><th>' + (zh ? '职责（Lecture 6 pp.40-46）' : 'Role (Lecture 6 pp.40-46)') + '</th></tr></thead><tbody>' +
+            '<tr><td><strong>A. Core OpenGL (GL)</strong></td><td><span class="code-chip">gl</span> glColor, glVertex, glTranslate, glRotate</td><td>' + (zh ? '数百条底层绘图命令，用点/线/多边形等几何图元建模与变换。' : 'Hundreds of core commands modeling objects via geometric primitives (point, line, polygon).') + '</td></tr>' +
+            '<tr><td><strong>B. Utility Library (GLU)</strong></td><td><span class="code-chip">glu</span> gluLookAt, gluPerspective</td><td>' + (zh ? '建于 Core GL 之上，设置相机视角、透视投影与二次曲面建模。' : 'Built atop Core GL for camera view, projection, and quadric surfaces.') + '</td></tr>' +
+            '<tr><td><strong>C. Utilities Toolkit (GLUT)</strong></td><td><span class="code-chip">glut</span> glutCreateWindow, glutInitWindowSize, glutMouseFunc</td><td>' + (zh ? 'OpenGL 与操作系统无关，需 GLUT 与 OS 交互（窗口/鼠标键盘）并提供球体等模型。Ubuntu 安装：<span class="code-chip">sudo apt-get install freeglut3-dev</span>' : 'OpenGL is OS-independent; GLUT handles OS windows/input & models like sphere. Ubuntu: <span class="code-chip">sudo apt-get install freeglut3-dev</span>') + '</td></tr>' +
+          '</tbody></table>' +
+          '<table class="recap-table"><thead><tr><th>' + (zh ? 'OpenGL 数据类型类别' : 'OpenGL Data Type Group') + '</th><th>' + (zh ? '类型与位宽（Lecture 6 p.47）' : 'Types & Bit Widths (Slide 1-47)') + '</th></tr></thead><tbody>' +
+            '<tr><td><strong>Signed Integers</strong></td><td><span class="code-chip">GLbyte</span> (8-bit), <span class="code-chip">GLshort</span> (16-bit), <span class="code-chip">GLint</span> (32-bit)</td></tr>' +
+            '<tr><td><strong>Unsigned Integers</strong></td><td><span class="code-chip">GLubyte</span> (8-bit), <span class="code-chip">GLushort</span> (16-bit), <span class="code-chip">GLuint</span> (32-bit)</td></tr>' +
+            '<tr><td><strong>Floating-Point</strong></td><td><span class="code-chip">GLfloat</span> (32-bit), <span class="code-chip">GLdouble</span> (64-bit)</td></tr>' +
+            '<tr><td><strong>Boolean</strong></td><td><span class="code-chip">GLboolean</span> (unsigned char: 0 = false, non-0 = true)</td></tr>' +
+          '</tbody></table>';
+      } else {
+        body.innerHTML =
+          '<table class="recap-table"><thead><tr><th>' + (zh ? '对比维度' : 'Dimension') + '</th><th>Blender (pp.48-52)</th><th>Unity (pp.53-56)</th></tr></thead><tbody>' +
+            '<tr><td><strong>' + (zh ? '发布者与年份' : 'Creator & Year') + '</strong></td><td>Blender Foundation · <strong>1994</strong></td><td>Unity Technologies · <strong>2005</strong></td></tr>' +
+            '<tr><td><strong>' + (zh ? '定位与授权' : 'Role & License') + '</strong></td><td>' + (zh ? '免费开源 3D 建模与动画软件；使用 <b>C, C++, Python</b> 编写。' : 'Free & open-source 3D creation/animation software; written in <b>C, C++, Python</b>.') + '</td><td>' + (zh ? '跨平台 <b>2D & 3D</b> 游戏与交互引擎；<b>Personal 免费</b>，Plus/Pro 付费。' : 'Cross-platform <b>2D & 3D</b> game/interactive engine; <b>Personal free</b>, Plus & Pro paid.') + '</td></tr>' +
+            '<tr><td><strong>' + (zh ? '平台与界面' : 'Platforms & GUI') + '</strong></td><td>' + (zh ? 'Linux / macOS / Windows 跨平台；内存磁盘占用小；统一 <b>OpenGL GUI</b> + Python 扩展。' : 'Cross-platform Linux / macOS / Windows; modest memory/drive specs; uniform <b>OpenGL GUI</b> + Python.') + '</td><td>' + (zh ? '最热门目标平台：<b>Android, PC, iOS</b>；安装简洁直观。' : 'Most popular targets: <b>Android, PC, iOS</b>; simple straightforward install.') + '</td></tr>' +
+            '<tr><td><strong>' + (zh ? '核心功能 / 效率优势' : 'Core Tools / Efficiency') + '</strong></td><td>' + (zh ? 'Modeling、Rendering、Animation、Rigging、Video Editing、VFX、Compositing、Texturing、Simulation；双通道：<b>Stable Release</b> (稳) vs <b>Regular Build</b> (新)。' : 'Modeling, Rendering, Animation, Rigging, Video Editing, VFX, Compositing, Texturing, Simulation; <b>Stable Release</b> vs <b>Regular Build</b>.') + '</td><td>' + (zh ? '两大提效利器：① <b>Runtime Debugging</b>（极易运行时调试）；② <b>Adaptable Graphics & Audio</b>（高画质跨任意屏幕无失真自适应）。' : '2 efficiency boosters: (1) <b>Runtime Debugging</b>; (2) High-quality <b>Adaptable Graphics & Audio</b> on every screen without distortion.') + '</td></tr>' +
+          '</tbody></table>';
+      }
+    }
+
+    /* =========================================================================
+       8. High-DPI Live Interactive Canvas Renderer (Always Animated!)
+       ========================================================================= */
+    function resizeCanvasIfNeeded() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return { w: 760, h: 410 };
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const tw = Math.round(rect.width * dpr);
+      const th = Math.round(rect.height * dpr);
+      if (canvas.width !== tw || canvas.height !== th) {
+        canvas.width = tw;
+        canvas.height = th;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height };
+    }
+
+    function drawCanvas() {
+      const sz = resizeCanvasIfNeeded();
+      const W = sz.w, H = sz.h;
+      ctx.clearRect(0, 0, W, H);
+
+      // Subtle blueprint grid background
+      ctx.fillStyle = '#070d1a';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 28) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (let gy = 0; gy < H; gy += 28) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+
+      if (state.mission === 1 || (state.mission === 'sandbox' && state.sandbox.tab === 'optics')) {
+        drawOpticsScene(W, H, state.mission === 'sandbox');
+      } else if (state.mission === 2) {
+        drawGpuScene(W, H);
+      } else if (state.mission === 3 || (state.mission === 'sandbox' && state.sandbox.tab === 'opengl')) {
+        drawOpenGLScene(W, H, state.mission === 'sandbox');
+      } else {
+        drawPipelineScene(W, H);
+      }
+    }
+
+    function drawOpticsScene(W, H, isSandbox) {
+      const c = state.camera;
+      const m = getCameraMetrics(c, isSandbox);
+      const splitX = W * 0.54;
+
+      // Left Panel: Optical Bench (Side View)
+      ctx.fillStyle = 'rgba(13, 22, 41, 0.85)';
+      ctx.fillRect(8, 8, splitX - 14, H - 16);
+      ctx.strokeStyle = '#25395e';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(8, 8, splitX - 14, H - 16);
+
+      const benchL = 22, benchR = splitX - 18;
+      const midY = H * 0.53;
+      const lensX = benchL + (benchR - benchL) * 0.44;
+      const sensorX = lensX - (c.focusDist / 100) * (lensX - benchL - 14);
+      const idealSensorX = lensX - (m.idealV / 100) * (lensX - benchL - 14);
+      const objX = benchR - 24;
+
+      // Optical axis + coordinate markers (+y up, +z out into scene)
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.beginPath(); ctx.moveTo(benchL + 4, midY); ctx.lineTo(benchR - 4, midY); ctx.stroke();
+      ctx.restore();
+
+      // Axis labels (responsive for narrow mobile canvas)
+      const compact = W < 460;
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = compact ? 'bold 10.5px sans-serif' : 'bold 11.5px sans-serif';
+      ctx.fillText(locale === 'zh-CN' ? (compact ? '光学工作台 (可拖)' : '光学工作台 (可拖拽对焦面)') : (compact ? 'Optics Bench (Drag)' : 'Optical Bench (Drag Focus)'), 14, 24);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 10.5px monospace';
+      ctx.fillText('+y ↑', lensX + 5, compact ? 42 : 34);
+      ctx.fillText(compact ? '+z →' : '+z → (scene)', compact ? (benchR - 38) : (benchR - 86), midY - 8);
+
+      // Camera housing box
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
+      ctx.fillRect(sensorX - 6, midY - 68, lensX - sensorX + 6, 136);
+      ctx.strokeStyle = '#475569';
+      ctx.strokeRect(sensorX - 6, midY - 68, lensX - sensorX + 6, 136);
+
+      // Ideal focal plane guide (subtle dashed emerald)
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+      ctx.beginPath(); ctx.moveTo(idealSensorX, midY - 64); ctx.lineTo(idealSensorX, midY + 64); ctx.stroke();
+      ctx.restore();
+
+      // Actual Sensor / Image Plane (draggable handle)
+      ctx.strokeStyle = m.inFocus ? '#10b981' : '#f59e0b';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(sensorX, midY - 58); ctx.lineTo(sensorX, midY + 58); ctx.stroke();
+      ctx.fillStyle = m.inFocus ? '#10b981' : '#f59e0b';
+      ctx.fillRect(sensorX - 7, midY + 60, 14, 10);
+
+      // Aperture opening height
+      const openHalf = 6 + ((6 - c.apertureIdx) / 6) * 42;
+      // Aperture blades (overlapping plates)
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(lensX - 4, midY - 68, 8, Math.max(4, 68 - openHalf));
+      ctx.fillRect(lensX - 4, midY + openHalf, 8, Math.max(4, 68 - openHalf));
+
+      if (c.model === 'thinlens') {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(lensX, midY, c.lensType === 'zoom' ? 12 : 8, 52, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        if (c.lensType === 'zoom') {
+          ctx.beginPath();
+          ctx.ellipse(lensX + 12, midY, 5, 44, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // Subject beacon arrow on right (+z)
+      const objTopY = midY - 46 + Math.sin(animTime * 2.2) * 3;
+      const objBotY = midY + 46;
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(objX, objBotY); ctx.lineTo(objX, objTopY); ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.moveTo(objX, objTopY - 8); ctx.lineTo(objX - 7, objTopY + 5); ctx.lineTo(objX + 7, objTopY + 5); ctx.closePath(); ctx.fill();
+
+      // Animated Light Rays from Subject Top -> Lens/Pinhole -> Sensor
+      const rayOffsets = [-openHalf * 0.85, -openHalf * 0.4, 0, openHalf * 0.4, openHalf * 0.85];
+      const imgTopY = midY + 42 * (m.idealV / Math.max(45, m.u)) * 1.45;
+      rayOffsets.forEach(function (dy, idx) {
+        const hitY = midY + dy;
+        let endY;
+        if (c.model === 'pinhole') {
+          const slope = (hitY - objTopY) / (lensX - objX);
+          endY = hitY + slope * (sensorX - lensX);
+        } else {
+          // Converges at idealSensorX, then continues to sensorX
+          const slopeAfter = (imgTopY - hitY) / (idealSensorX - lensX);
+          endY = hitY + slopeAfter * (sensorX - lensX);
+        }
+        ctx.strokeStyle = idx === 2 ? 'rgba(251, 191, 36, 0.9)' : 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = idx === 2 ? 2 : 1.3;
+        ctx.beginPath();
+        ctx.moveTo(objX, objTopY);
+        ctx.lineTo(lensX, hitY);
+        ctx.lineTo(sensorX, Math.max(midY - 62, Math.min(midY + 62, endY)));
+        ctx.stroke();
+
+        // Moving photon pulse along ray (ensures visible motion at rest!)
+        const p = (animTime * 0.65 + idx * 0.19) % 1;
+        let px, py;
+        if (p < 0.5) {
+          const k = p * 2;
+          px = objX + (lensX - objX) * k;
+          py = objTopY + (hitY - objTopY) * k;
+        } else {
+          const k = (p - 0.5) * 2;
+          px = lensX + (sensorX - lensX) * k;
+          py = hitY + (Math.max(midY - 62, Math.min(midY + 62, endY)) - hitY) * k;
+        }
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.arc(px, py, 2.7, 0, Math.PI * 2); ctx.fill();
+      });
+
+      // Right Panel: Live Digital Viewfinder & Focusing Screen
+      const vfX = splitX + 4, vfY = 8, vfW = W - splitX - 12, vfH = H - 16;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(vfX, vfY, vfW, vfH); ctx.clip();
+
+      const shot = isSandbox ? 2 : c.shot;
+      // Scene sky/background scaled by exposure brightness
+      const br = Math.max(0.08, Math.min(1.25, m.brightness));
+      if (shot === 3) {
+        ctx.fillStyle = 'rgb(' + Math.round(12 * br) + ',' + Math.round(18 * br) + ',' + Math.round(44 * br) + ')';
+      } else {
+        ctx.fillStyle = 'rgb(' + Math.round(24 * br) + ',' + Math.round(52 * br) + ',' + Math.round(88 * br) + ')';
+      }
+      ctx.fillRect(vfX, vfY, vfW, vfH);
+
+      // Apply simulated optical defocus blur (multi-offset ghosting works reliably across all browsers)
+      const blur = Math.min(14, m.blurPx);
+      const passes = blur > 1.2 ? [[-blur * 0.5, 0], [blur * 0.5, 0], [0, -blur * 0.45], [0, blur * 0.45], [0, 0]] : [[0, 0]];
+      const alphaEach = blur > 1.2 ? 0.3 : 1;
+
+      const vCx = vfX + vfW * 0.5;
+      const vCy = vfY + vfH * 0.54;
+      const zoomScale = c.lensType === 'zoom' ? 1.55 : 0.85;
+
+      // Shot 3 Bokeh City Lights
+      if (shot === 3) {
+        const orbs = [[-0.36, -0.25, '#f43f5e'], [0.34, -0.28, '#38bdf8'], [-0.25, 0.14, '#f59e0b'], [0.3, 0.16, '#a78bfa'], [0.05, -0.34, '#10b981']];
+        orbs.forEach(function (o, i) {
+          const r = (6 + m.dofBokeh * 2.2) + Math.sin(animTime * 2 + i) * 1.6;
+          ctx.fillStyle = o[2];
+          ctx.globalAlpha = Math.min(0.65, 0.22 + br * 0.35);
+          ctx.beginPath();
+          ctx.arc(vCx + o[0] * vfW, vCy + o[1] * vfH, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+      }
+
+      passes.forEach(function (off) {
+        ctx.save();
+        ctx.globalAlpha = alphaEach;
+        ctx.translate(vCx + off[0], vCy + off[1]);
+
+        if (shot === 1) {
+          // Studio Prism & Lantern
+          ctx.scale(zoomScale, zoomScale);
+          ctx.fillStyle = 'rgba(245, 158, 11,' + Math.min(1, br) + ')';
+          ctx.beginPath(); ctx.moveTo(0, -48); ctx.lineTo(42, 34); ctx.lineTo(-42, 34); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(56, 189, 248,' + Math.min(1, br) + ')';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(254, 240, 138,' + Math.min(1, br) + ')';
+          ctx.beginPath(); ctx.arc(0, 6, 13 + Math.sin(animTime * 3) * 2, 0, Math.PI * 2); ctx.fill();
+        } else if (shot === 2) {
+          // Racing Track + High-Speed GT Racer with live motion blur!
+          ctx.fillStyle = 'rgba(30, 41, 59,' + Math.min(1, br + 0.15) + ')';
+          ctx.fillRect(-vfW, 18, vfW * 2, 70);
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)';
+          ctx.setLineDash([14, 14]);
+          ctx.lineDashOffset = -animTime * 110;
+          ctx.beginPath(); ctx.moveTo(-vfW, 46); ctx.lineTo(vfW, 46); ctx.stroke();
+          ctx.setLineDash([]);
+
+          const carX = ((animTime * 95) % (vfW + 140)) - (vfW * 0.5 + 70);
+          const ghosts = Math.min(6, Math.round(m.motionBlur * 2.5));
+          for (let g = ghosts; g >= 0; g--) {
+            ctx.save();
+            ctx.translate(carX - g * 9, 14);
+            ctx.scale(zoomScale * 0.85, zoomScale * 0.85);
+            ctx.globalAlpha = g === 0 ? alphaEach : alphaEach * (0.28 / (g + 0.5));
+            ctx.fillStyle = 'rgba(244, 63, 94,' + Math.min(1, br) + ')';
+            ctx.beginPath();
+            ctx.moveTo(-36, 12); ctx.lineTo(-28, -4); ctx.lineTo(-6, -14); ctx.lineTo(18, -14); ctx.lineTo(38, 2); ctx.lineTo(38, 12); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(-4, -10, 18, 9);
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(-20, 14, 8, 0, Math.PI * 2); ctx.arc(20, 14, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        } else {
+          // Night Portrait Subject (lit by pop-up flash)
+          const subBr = Math.min(1.2, br + (c.flash === 'high' ? 0.5 : (c.flash === 'low' ? 0.2 : 0)));
+          ctx.fillStyle = 'rgba(56, 189, 248,' + Math.min(1, subBr * 0.85) + ')';
+          ctx.beginPath(); ctx.arc(0, 62, 42, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = 'rgba(253, 224, 171,' + Math.min(1, subBr) + ')';
+          ctx.beginPath(); ctx.arc(0, -8, 24, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(-8, -10, 3, 0, Math.PI * 2); ctx.arc(8, -10, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Split-Prism Focusing Screen Reticle
+      const splitShift = Math.min(16, m.focusErr * 0.55);
+      ctx.strokeStyle = m.inFocus ? '#10b981' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(vCx, vCy, 28, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(vCx - 16 - splitShift, vCy - 3); ctx.lineTo(vCx + 16 - splitShift, vCy - 3); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(vCx - 16 + splitShift, vCy + 3); ctx.lineTo(vCx + 16 + splitShift, vCy + 3); ctx.stroke();
+
+      // Digital Viewfinder HUD Overlay (Slide 1-18)
+      ctx.fillStyle = 'rgba(7, 13, 26, 0.8)';
+      ctx.fillRect(vfX, vfY, vfW, 24);
+      ctx.fillRect(vfX, vfY + vfH - 26, vfW, 26);
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = compact ? 'bold 9.5px monospace' : 'bold 11px monospace';
+      ctx.fillText(compact ? ('VF · ' + c.model.toUpperCase()) : ('VIEWFINDER · ' + c.model.toUpperCase() + ' · ' + c.lensType.toUpperCase()), vfX + 6, vfY + 16);
+      ctx.fillStyle = m.inFocus ? '#34d399' : '#fbbf24';
+      const hudBottom = compact
+        ? ('f/' + m.fStop.toFixed(1) + ' ' + m.shutter.label + ' ' + (m.inFocus ? '[OK]' : '[AF]'))
+        : ('f/' + m.fStop.toFixed(1) + '  ' + m.shutter.label + '  ⚡' + c.flash.toUpperCase() + '  ' + (m.inFocus ? '[AF LOCK]' : '[FOCUS]'));
+      ctx.fillText(hudBottom, vfX + 6, vfY + vfH - 9);
+
+      // Shutter Animation (Leaf blades vs Focal-plane curtains)
+      if (shutterAnim > 0.02) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        if (c.shutterType === 'leaf') {
+          const rad = (1 - shutterAnim) * Math.max(vfW, vfH);
+          ctx.beginPath();
+          ctx.rect(vfX, vfY, vfW, vfH);
+          ctx.arc(vCx, vCy, Math.max(2, rad * 0.5), 0, Math.PI * 2, true);
+          ctx.fill();
+        } else {
+          const slit = vfH * (1 - shutterAnim * 0.85);
+          ctx.fillRect(vfX, vfY, vfW, (vfH - slit) * 0.5);
+          ctx.fillRect(vfX, vfY + vfH - (vfH - slit) * 0.5, vfW, (vfH - slit) * 0.5);
+        }
+      }
+      if (flashAnim > 0.02) {
+        ctx.fillStyle = 'rgba(255, 255, 255,' + (flashAnim * 0.75) + ')';
+        ctx.fillRect(vfX, vfY, vfW, vfH);
+      }
+
+      ctx.restore();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(vfX, vfY, vfW, vfH);
+    }
+
+    function drawGpuScene(W, H) {
+      const g = state.gpu;
+      const gm = getGpuMetrics(g);
+
+      if (g.stage === 1) {
+        // Left: Motherboard + Integrated vs Discrete GPU Card
+        const pcbX = 16, pcbY = 20, pcbW = W * 0.44, pcbH = H - 40;
+        ctx.fillStyle = '#0d1a2e';
+        ctx.fillRect(pcbX, pcbY, pcbW, pcbH);
+        ctx.strokeStyle = '#284068';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pcbX, pcbY, pcbW, pcbH);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('MOTHERBOARD PCB', pcbX + 12, pcbY + 22);
+
+        // Integrated GPU Die
+        ctx.fillStyle = g.tier === 'integrated' ? 'rgba(245,158,11,0.22)' : 'rgba(51,65,85,0.4)';
+        ctx.strokeStyle = g.tier === 'integrated' ? '#f59e0b' : '#475569';
+        ctx.fillRect(pcbX + 18, pcbY + 42, pcbW - 36, 56);
+        ctx.strokeRect(pcbX + 18, pcbY + 42, pcbW - 36, 56);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText('Integrated iGPU (Shared RAM · 18 FPS)', pcbX + 28, pcbY + 74);
+
+        // PCIe Expansion Slot + Discrete GTX 1070 8GB Card
+        const cardY = pcbY + 118, cardH = pcbH - 138;
+        ctx.fillStyle = g.tier === 'discrete' ? 'rgba(16,185,129,0.16)' : 'rgba(15,23,42,0.5)';
+        ctx.strokeStyle = g.tier === 'discrete' ? '#10b981' : '#334155';
+        ctx.lineWidth = 2;
+        ctx.fillRect(pcbX + 16, cardY, pcbW - 32, cardH);
+        ctx.strokeRect(pcbX + 16, cardY, pcbW - 32, cardH);
+
+        ctx.fillStyle = g.tier === 'discrete' ? '#34d399' : '#64748b';
+        ctx.fillText(g.tier === 'discrete' ? 'DISCRETE GTX 1070 8GB VRAM (60 FPS)' : '[Empty PCIe Expansion Slot]', pcbX + 26, cardY + 24);
+
+        if (g.tier === 'discrete') {
+          // Two spinning GPU cooling fans!
+          [0.32, 0.72].forEach(function (fx) {
+            const cx = pcbX + 16 + (pcbW - 32) * fx;
+            const cy = cardY + cardH * 0.6;
+            const r = Math.min(34, cardH * 0.28);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+            for (let b = 0; b < 5; b++) {
+              const ang = animTime * 7 + (b * Math.PI * 2) / 5;
+              ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(ang) * (r - 4), cy + Math.sin(ang) * (r - 4)); ctx.stroke();
+            }
+          });
+        }
+
+        // Right: Dual Monitors A & B + Animated Cables
+        const monX = W * 0.62, monW = W - monX - 18, monH = (H - 56) / 2;
+        const mons = [
+          { y: 20, label: 'Monitor A: HDTV (Audio + Video)', port: g.portA, ok: gm.okA, active: true },
+          { y: 36 + monH, label: 'Monitor B: 2560x1600 Studio PC', port: g.portB, ok: gm.okB && g.dualScreen, active: g.dualScreen }
+        ];
+
+        mons.forEach(function (mn, idx) {
+          // Animated cable curve from GPU to Monitor
+          const sx = pcbX + pcbW, sy = pcbY + (idx === 0 ? pcbH * 0.36 : pcbH * 0.72);
+          const ex = monX, ey = mn.y + monH * 0.5;
+          ctx.strokeStyle = mn.port === 'VGA' ? '#f43f5e' : (mn.ok ? '#10b981' : '#f59e0b');
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.bezierCurveTo(sx + 48, sy, ex - 48, ey, ex, ey);
+          ctx.stroke();
+
+          // Signal packet pulse moving along cable
+          const p = (animTime * 0.8 + idx * 0.5) % 1;
+          const px = sx + (ex - sx) * p;
+          const py = sy + (ey - sy) * p;
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI * 2); ctx.fill();
+
+          // Port badge
+          ctx.fillStyle = '#0b1120';
+          ctx.fillRect((sx + ex) * 0.5 - 24, (sy + ey) * 0.5 - 11, 48, 20);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 1;
+          ctx.strokeRect((sx + ex) * 0.5 - 24, (sy + ey) * 0.5 - 11, 48, 20);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 11px monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(mn.port, (sx + ex) * 0.5, (sy + ey) * 0.5 + 3);
+          ctx.textAlign = 'left';
+
+          // Monitor Bezel
+          ctx.fillStyle = mn.active ? '#0f1c35' : '#090e1a';
+          ctx.fillRect(monX, mn.y, monW, monH);
+          ctx.strokeStyle = mn.ok ? '#10b981' : '#f43f5e';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(monX, mn.y, monW, monH);
+
+          ctx.fillStyle = '#bae6fd';
+          ctx.font = 'bold 11.5px sans-serif';
+          ctx.fillText(mn.label, monX + 10, mn.y + 20);
+
+          if (!mn.active) {
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('NO DUAL-SCREEN SIGNAL', monX + 10, mn.y + monH * 0.58);
+          } else if (mn.port === 'VGA') {
+            // Analog noise scanlines!
+            for (let s = 0; s < 12; s++) {
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+              const ny = mn.y + 28 + ((s * 13 + Math.floor(animTime * 40)) % (monH - 36));
+              ctx.fillRect(monX + 8, ny, monW - 16, 4);
+            }
+            ctx.fillStyle = '#fda4af';
+            ctx.fillText('ANALOG VGA 640x480 DROPOUT!', monX + 10, mn.y + monH * 0.62);
+          } else if (mn.ok) {
+            // Crisp live bars / timeline
+            for (let b = 0; b < 9; b++) {
+              const bh = 16 + Math.abs(Math.sin(animTime * 4 + b * 0.7)) * (monH * 0.36);
+              ctx.fillStyle = idx === 0 ? '#38bdf8' : '#10b981';
+              ctx.fillRect(monX + 14 + b * ((monW - 28) / 9), mn.y + monH - 14 - bh, 12, bh);
+            }
+            ctx.fillStyle = '#34d399';
+            ctx.fillText(idx === 0 ? 'HD VIDEO + AUDIO OK' : '2560x1600 DIGITAL OK', monX + 10, mn.y + 40);
+          } else {
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText('MISMATCH: HDTV NEEDS HDMI AUDIO+VIDEO', monX + 10, mn.y + monH * 0.6);
+          }
+        });
+      } else {
+        // Stages 2 & 3: Parallel GPU Compute Lanes Racing to 16.6ms Budget
+        const jobs = g.stage === 2
+          ? [
+              { title: 'Job A: AMD GPU + FPGA + DSP', lane: g.laneA, ok: gm.laneAOk, lockErr: g.laneA === 'CUDA' },
+              { title: 'Job B: HPC Fortran/C++ Offload', lane: g.laneB, ok: gm.laneBOk, lockErr: false },
+              { title: 'Job C: Multi-Core CPU Threads', lane: g.laneC, ok: gm.laneCOk, lockErr: false }
+            ]
+          : [
+              { title: 'Job D: Pure NVIDIA RTX Deep-Learning Libraries', lane: g.laneD, ok: gm.laneDOk, lockErr: false }
+            ];
+
+        const laneColors = { CUDA: '#10b981', OpenCL: '#38bdf8', OpenACC: '#f59e0b', OpenMP: '#a78bfa' };
+        const finishX = W - 76;
+
+        // 16.6ms Frame Budget Line
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(finishX, 24); ctx.lineTo(finishX, H - 20); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = '#34d399';
+        ctx.font = 'bold 11px monospace';
+        ctx.fillText('16.6ms', finishX - 20, 18);
+
+        const rowH = Math.min(96, (H - 56) / jobs.length - 12);
+        jobs.forEach(function (jb, idx) {
+          const y = 34 + idx * (rowH + 14);
+          const col = laneColors[jb.lane] || '#38bdf8';
+          ctx.fillStyle = '#0e192f';
+          ctx.fillRect(16, y, W - 32, rowH);
+          ctx.strokeStyle = jb.lockErr ? '#f43f5e' : col;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(16, y, W - 32, rowH);
+
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 13px sans-serif';
+          ctx.fillText(jb.title, 28, y + 24);
+          ctx.fillStyle = col;
+          ctx.font = 'bold 13px monospace';
+          ctx.fillText('LANE: ' + jb.lane, 28, y + 46);
+
+          // Animated parallel thread warps!
+          const trackX = 160, trackW = finishX - trackX - 10;
+          const speed = jb.lockErr ? 0.12 : (jb.ok ? 0.95 : 0.35);
+          for (let w = 0; w < 6; w++) {
+            const prog = jb.lockErr ? 0.25 + Math.sin(animTime * 12 + w) * 0.03 : ((animTime * speed + w * 0.16) % 1);
+            ctx.fillStyle = jb.lockErr ? '#f43f5e' : col;
+            ctx.fillRect(trackX + prog * trackW, y + rowH - 28 + (w % 2) * 10, 22, 6);
+          }
+
+          if (jb.lockErr) {
+            ctx.fillStyle = '#fda4af';
+            ctx.font = 'bold 11.5px monospace';
+            ctx.fillText('⛔ NVIDIA DRIVER LOCK-IN!', trackX + 10, y + 46);
+          }
+        });
+      }
+    }
+
+    function project3D(pt, W, H, usePersp, yaw, pitch) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = pt[0] * cy - pt[2] * sy;
+      const z1 = pt[0] * sy + pt[2] * cy;
+      const y2 = pt[1] * cp - z1 * sp;
+      const z2 = pt[1] * sp + z1 * cp;
+      const scale = usePersp ? (270 / (4.1 - z2)) : 66;
+      return [W * 0.5 + x1 * scale, H * 0.52 - y2 * scale, z2];
+    }
+
+    function drawOpenGLScene(W, H, isSandbox) {
+      const gl = state.opengl;
+      const yaw = glYaw + animTime * 0.65;
+      const pitch = glPitch;
+      const hasWindow = isSandbox || gl.windowBuilt;
+      const hasPersp = isSandbox || gl.perspectiveBuilt;
+      const hasColor = isSandbox || gl.colorBuilt;
+      const hasVert = isSandbox || gl.vertexBuilt;
+
+      // OS Window Chrome (GLUT)
+      if (hasWindow) {
+        ctx.fillStyle = '#142038';
+        ctx.fillRect(14, 14, W - 28, 28);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(14, 14, W - 28, H - 28);
+        ['#f43f5e', '#f59e0b', '#10b981'].forEach(function (c, i) {
+          ctx.fillStyle = c;
+          ctx.beginPath(); ctx.arc(30 + i * 16, 28, 5, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#bae6fd';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('GLUT OS Window · OpenGL 3D Viewport (Drag to Orbit)', 84, 32);
+      } else {
+        ctx.fillStyle = '#64748b';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('[Awaiting GLUT OS Window Initialization...]', 24, 34);
+      }
+
+      // 3D Reference Floor Grid
+      ctx.strokeStyle = hasPersp ? 'rgba(56, 189, 248, 0.22)' : 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let i = -2; i <= 2; i++) {
+        const a = project3D([i * 0.8, -1.1, -1.6], W, H, hasPersp, yaw, pitch);
+        const b = project3D([i * 0.8, -1.1, 1.6], W, H, hasPersp, yaw, pitch);
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        const c = project3D([-1.6, -1.1, i * 0.8], W, H, hasPersp, yaw, pitch);
+        const d = project3D([1.6, -1.1, i * 0.8], W, H, hasPersp, yaw, pitch);
+        ctx.beginPath(); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.stroke();
+      }
+
+      // 3D Octahedron Beacon Vertices
+      let verts = [
+        [0, 1.25, 0], [1.0, 0, 0], [0, 0, 1.0],
+        [-1.0, 0, 0], [0, 0, -1.0], [0, -1.05, 0]
+      ];
+      if (isSandbox && state.sandbox.extraVerts.length) {
+        verts = verts.concat(state.sandbox.extraVerts);
+      }
+      if (gl.overflowGlitch) {
+        // Visually demonstrate 8-bit GLbyte (-128..127) integer wraparound glitch!
+        verts = verts.map(function (v, idx) {
+          return [
+            ((v[0] * 180 + Math.sin(animTime * 15 + idx) * 60) % 1.6) - 0.8,
+            ((v[1] * 210 + Math.cos(animTime * 13 + idx) * 60) % 1.5) - 0.7,
+            v[2]
+          ];
+        });
+      }
+
+      const proj = verts.map(function (v) { return project3D(v, W, H, hasPersp, yaw, pitch); });
+      const faces = [
+        [0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1],
+        [5, 2, 1], [5, 3, 2], [5, 4, 3], [5, 1, 4]
+      ];
+
+      const prim = isSandbox ? state.sandbox.primitive : (hasVert ? 'GL_TRIANGLES' : 'GL_LINES');
+      const mainColor = gl.overflowGlitch ? '#f43f5e' : (hasColor ? '#38bdf8' : '#64748b');
+
+      if (prim === 'GL_TRIANGLES' && (hasVert || isSandbox)) {
+        faces.forEach(function (f, fi) {
+          const p0 = proj[f[0]], p1 = proj[f[1]], p2 = proj[f[2]];
+          ctx.beginPath();
+          ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]);
+          ctx.closePath();
+          ctx.fillStyle = gl.overflowGlitch
+            ? 'rgba(244, 63, 94, 0.32)'
+            : (hasColor ? (fi % 2 === 0 ? 'rgba(56, 189, 248, 0.34)' : 'rgba(245, 158, 11, 0.28)') : 'rgba(148, 163, 184, 0.16)');
+          ctx.fill();
+          ctx.strokeStyle = mainColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+      }
+
+      if (prim === 'GL_LINES' || !hasVert) {
+        ctx.strokeStyle = mainColor;
+        ctx.lineWidth = 1.8;
+        faces.forEach(function (f) {
+          ctx.beginPath();
+          ctx.moveTo(proj[f[0]][0], proj[f[0]][1]);
+          ctx.lineTo(proj[f[1]][0], proj[f[1]][1]);
+          ctx.lineTo(proj[f[2]][0], proj[f[2]][1]);
+          ctx.stroke();
+        });
+      }
+
+      // Always draw glowing GL_POINTS vertices
+      proj.forEach(function (p, i) {
+        ctx.fillStyle = i >= 6 ? '#34d399' : (gl.overflowGlitch ? '#fda4af' : '#fbbf24');
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], prim === 'GL_POINTS' ? 5.5 : 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Bottom live OpenGL syntax ribbon
+      ctx.fillStyle = 'rgba(7, 13, 26, 0.88)';
+      ctx.fillRect(22, H - 48, W - 44, 28);
+      ctx.strokeStyle = gl.overflowGlitch ? '#f43f5e' : '#283a5c';
+      ctx.strokeRect(22, H - 48, W - 44, 28);
+      ctx.fillStyle = gl.overflowGlitch ? '#fda4af' : '#e2e8f0';
+      ctx.font = 'bold 13px monospace';
+      ctx.fillText('> ' + formatGlSignature(gl) + '   [' + prim + ']', 32, H - 30);
+    }
+
+    function drawRobotMascot(cx, cy, scale, p, tNow, aspectStretch) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale * (aspectStretch || 1), scale);
+
+      const wave = p.animated ? Math.sin(tNow * 5) * 0.55 : 0;
+      const bob = p.animated ? Math.sin(tNow * 4) * 5 : 0;
+      ctx.translate(0, bob);
+
+      if (!p.modeled) {
+        // Classic Blender Default Cube (wireframe)
+        const s = 34;
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.fillRect(-s, -s, s * 2, s * 2);
+        ctx.strokeRect(-s, -s, s * 2, s * 2);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Default Cube', 0, 4);
+        ctx.restore();
+        return;
+      }
+
+      const bodyFill = p.textured ? '#0ea5e9' : '#475569';
+      const headFill = p.textured ? '#1e293b' : '#64748b';
+      const visorFill = p.textured ? '#fbbf24' : '#94a3b8';
+
+      // Legs
+      const legSwing = p.animated ? Math.sin(tNow * 5) * 8 : 0;
+      ctx.fillStyle = headFill;
+      ctx.fillRect(-18, 28, 12, 28 + legSwing * 0.4);
+      ctx.fillRect(6, 28, 12, 28 - legSwing * 0.4);
+
+      // Torso
+      ctx.fillStyle = bodyFill;
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-26, -18, 52, 48);
+      ctx.strokeRect(-26, -18, 52, 48);
+
+      // Left & Right Arms
+      ctx.save();
+      ctx.translate(-28, -10);
+      ctx.rotate(0.25 - wave);
+      ctx.fillStyle = headFill;
+      ctx.fillRect(-12, 0, 12, 34);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(28, -10);
+      ctx.rotate(-0.25 - wave * 1.4);
+      ctx.fillStyle = headFill;
+      ctx.fillRect(0, 0, 12, 34);
+      ctx.restore();
+
+      // Head + Visor + Antenna
+      ctx.fillStyle = headFill;
+      ctx.fillRect(-22, -56, 44, 34);
+      ctx.strokeRect(-22, -56, 44, 34);
+      ctx.fillStyle = visorFill;
+      ctx.fillRect(-15, -46, 30, 12);
+      ctx.beginPath(); ctx.moveTo(0, -56); ctx.lineTo(0, -70); ctx.stroke();
+      ctx.fillStyle = '#10b981';
+      ctx.beginPath(); ctx.arc(0, -73, 5, 0, Math.PI * 2); ctx.fill();
+
+      // Rigging Skeleton Overlay
+      if (p.rigged) {
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -40); ctx.lineTo(0, 26);
+        ctx.moveTo(-26, -8); ctx.lineTo(26, -8);
+        ctx.moveTo(0, 26); ctx.lineTo(-12, 52);
+        ctx.moveTo(0, 26); ctx.lineTo(12, 52);
+        ctx.stroke();
+        [[0, -40], [0, -8], [0, 26], [-26, -8], [26, -8]].forEach(function (j) {
+          ctx.fillStyle = '#a7f3d0';
+          ctx.beginPath(); ctx.arc(j[0], j[1], 4, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function drawPipelineScene(W, H) {
+      const p = state.pipeline;
+      if (p.stage <= 2) {
+        // Blender Cross-Platform OpenGL GUI Viewport
+        ctx.fillStyle = '#131d33';
+        ctx.fillRect(14, 14, W - 28, H - 28);
+        ctx.strokeStyle = p.blenderOpenGL ? '#38bdf8' : '#475569';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(14, 14, W - 28, H - 28);
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.font = 'bold 13px monospace';
+        ctx.fillText('BLENDER (1994 · Open-Source · C/C++/Python · ' + p.blenderPkg.toUpperCase() + ')', 26, 36);
+        ctx.fillStyle = p.blenderOpenGL ? '#34d399' : '#94a3b8';
+        ctx.font = 'bold 11.5px monospace';
+        ctx.fillText('OS: Linux / macOS / Windows  |  Uniform OpenGL GUI: ' + (p.blenderOpenGL ? 'ACTIVE' : 'OFF'), 26, 56);
+
+        drawRobotMascot(W * 0.5, H * 0.57, 1.35, p, animTime, 1);
+
+        // 4 Pipeline pills along bottom
+        const pills = [
+          { lbl: '1.Modeling', on: p.modeled },
+          { lbl: '2.Texturing', on: p.textured },
+          { lbl: '3.Rigging', on: p.rigged },
+          { lbl: '4.Animation', on: p.animated }
+        ];
+        const pw = (W - 76) / 4;
+        pills.forEach(function (pl, i) {
+          const px = 26 + i * (pw + 8);
+          ctx.fillStyle = pl.on ? 'rgba(16,185,129,0.22)' : 'rgba(30,41,59,0.7)';
+          ctx.strokeStyle = pl.on ? '#10b981' : '#334155';
+          ctx.fillRect(px, H - 52, pw, 26);
+          ctx.strokeRect(px, H - 52, pw, 26);
+          ctx.fillStyle = pl.on ? '#a7f3d0' : '#94a3b8';
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(pl.lbl, px + pw * 0.5, H - 35);
+        });
+        ctx.textAlign = 'left';
+      } else if (p.stage === 3) {
+        // Unity Editor + Live Runtime Debugger Console
+        ctx.fillStyle = '#0e1729';
+        ctx.fillRect(14, 14, W - 28, H - 28);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeRect(14, 14, W - 28, H - 28);
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 13px monospace';
+        ctx.fillText('UNITY ENGINE (2005 · Edition: ' + p.unityEdition.toUpperCase() + ')', 26, 36);
+
+        const jitterX = p.bug1Fixed ? 0 : Math.sin(animTime * 28) * 9;
+        const stretch = p.bug2Fixed ? 1 : 1.55;
+        drawRobotMascot(W * 0.34 + jitterX, H * 0.54, 1.25, p, animTime, stretch);
+
+        // Runtime Console Box on right
+        const cx = W * 0.56, cw = W - cx - 26;
+        ctx.fillStyle = '#070c16';
+        ctx.fillRect(cx, 54, cw, H - 84);
+        ctx.strokeStyle = '#334155';
+        ctx.strokeRect(cx, 54, cw, H - 84);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 12px monospace';
+        ctx.fillText('RUNTIME DEBUGGER CONSOLE', cx + 10, 76);
+
+        ctx.fillStyle = p.bug1Fixed ? '#34d399' : '#f43f5e';
+        ctx.fillText(p.bug1Fixed ? '[OK] CameraRig Bound' : '[ERR] NullRef: CameraRig', cx + 10, 112);
+        ctx.fillStyle = p.bug2Fixed ? '#34d399' : '#f43f5e';
+        ctx.fillText(p.bug2Fixed ? '[OK] Aspect Ratio Crisp' : '[ERR] Shader Aspect Stretch', cx + 10, 146);
+      } else {
+        // Stage 4: Cross-Platform 3-Device Showcase (PC + Android + iOS)
+        const devs = [
+          { name: 'PC (Desktop)', on: p.targetPC, x: 18, w: W * 0.42, h: H - 72 },
+          { name: 'Android', on: p.targetAndroid, x: W * 0.46, w: W * 0.24, h: H - 72 },
+          { name: 'iOS', on: p.targetIOS, x: W * 0.72, w: W * 0.24, h: H - 72 }
+        ];
+        devs.forEach(function (dv) {
+          ctx.fillStyle = dv.on ? '#101d36' : '#090f1d';
+          ctx.fillRect(dv.x, 42, dv.w, dv.h);
+          ctx.strokeStyle = dv.on ? (p.adaptableGraphics ? '#10b981' : '#f59e0b') : '#334155';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(dv.x, 42, dv.w, dv.h);
+          ctx.fillStyle = dv.on ? '#e0f2fe' : '#64748b';
+          ctx.font = 'bold 12px monospace';
+          ctx.fillText(dv.name, dv.x + 10, 62);
+          if (dv.on) {
+            const stretch = p.adaptableGraphics ? 1.0 : (dv.w < 190 ? 0.62 : 1.38);
+            drawRobotMascot(dv.x + dv.w * 0.5, 42 + dv.h * 0.56, Math.min(1.05, dv.w / 170), p, animTime, stretch);
+          }
+        });
+        ctx.fillStyle = p.adaptableGraphics ? '#34d399' : '#fbbf24';
+        ctx.font = 'bold 12.5px monospace';
+        ctx.fillText(p.adaptableGraphics ? '✓ ADAPTABLE GRAPHICS: ZERO DISTORTION ACROSS ALL SCREENS' : '⚠ DISTORTION WARNING: ENABLE ADAPTABLE GRAPHICS', 18, 28);
+      }
+    }
+
+    function animationLoop(ts) {
+      animTime = ts * 0.001;
+      if (shutterAnim > 0) shutterAnim = Math.max(0, shutterAnim - 0.06);
+      if (flashAnim > 0) flashAnim = Math.max(0, flashAnim - 0.07);
+      drawCanvas();
+      window.requestAnimationFrame(animationLoop);
+    }
+
+    /* =========================================================================
+       9. Pointer/Touch Direct Canvas Interaction (touch-action: none)
+       ========================================================================= */
+    canvas.addEventListener('pointerdown', function (e) {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      lastDragX = x;
+      lastDragY = y;
+      if (state.mission === 1 || (state.mission === 'sandbox' && state.sandbox.tab === 'optics')) {
+        if (x < rect.width * 0.54) {
+          dragMode = 'optics';
+          canvas.setPointerCapture(e.pointerId);
+        }
+      } else if (state.mission === 3 || (state.mission === 'sandbox' && state.sandbox.tab === 'opengl')) {
+        dragMode = 'orbit';
+        canvas.setPointerCapture(e.pointerId);
+      } else if (state.mission === 2 && state.gpu.stage === 1) {
+        if (x > rect.width * 0.45) {
+          applyStep(y < rect.height * 0.5 ? 'gpu-cycle-port-a' : 'gpu-cycle-port-b');
+        }
+      }
+    });
+
+    canvas.addEventListener('pointermove', function (e) {
+      if (!dragMode) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const dx = x - lastDragX;
+      const dy = y - lastDragY;
+      lastDragX = x;
+      lastDragY = y;
+      if (dragMode === 'optics') {
+        const nextFocus = Math.round(Math.max(20, Math.min(95, state.camera.focusDist - dx * 0.45)));
+        if (nextFocus !== state.camera.focusDist) {
+          state.camera.focusDist = nextFocus;
+          state.steps += 1;
+          const slider = document.getElementById('focusRange');
+          if (slider) slider.value = nextFocus;
+          renderTelemetry();
+        }
+      } else if (dragMode === 'orbit') {
+        glYaw += dx * 0.012;
+        glPitch = Math.max(-1.1, Math.min(1.1, glPitch + dy * 0.012));
+      }
+    });
+
+    canvas.addEventListener('pointerup', function () { dragMode = null; });
+    canvas.addEventListener('pointercancel', function () { dragMode = null; });
+
+    /* =========================================================================
+       10. Event Delegation for All Controls & Modals
+       ========================================================================= */
+    document.getElementById('controlDeck').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-ga-action]');
+      if (!btn || btn.disabled) return;
+      applyStep(btn.getAttribute('data-ga-action'));
+    });
+
+    document.getElementById('missionTabs').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-mission]');
+      if (!btn) return;
+      switchMission(btn.getAttribute('data-mission'));
+    });
+
+    document.getElementById('localeBtn').addEventListener('click', function () {
+      locale = locale === 'zh-CN' ? 'en' : 'zh-CN';
+      playSfx('dial');
+      renderAll();
+      if (document.getElementById('recapOverlay').classList.contains('show')) {
+        renderRecapContent();
+      }
+    });
+
+    document.getElementById('muteBtn').addEventListener('click', function () {
+      isMuted = !isMuted;
+      document.getElementById('muteBtn').setAttribute('aria-pressed', String(isMuted));
+      renderAll();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', function () {
+      window.__GA__.reset(state.seed);
+      playSfx('dial');
+    });
+
+    document.getElementById('retryModalBtn').addEventListener('click', function () {
+      window.__GA__.reset(state.seed);
+      playSfx('dial');
+    });
+
+    document.getElementById('recapBtn').addEventListener('click', function () {
+      openRecapModal(typeof state.mission === 'number' ? state.mission : 1);
+    });
+
+    document.getElementById('resultRecapBtn').addEventListener('click', function () {
+      openRecapModal(typeof state.mission === 'number' ? state.mission : 1);
+    });
+
+    document.getElementById('resultSandboxBtn').addEventListener('click', function () {
+      document.getElementById('resultOverlay').classList.remove('show');
+      switchMission('sandbox');
+    });
+
+    document.getElementById('closeRecapBtn').addEventListener('click', function () {
+      document.getElementById('recapOverlay').classList.remove('show');
+    });
+
+    document.getElementById('recapTabs').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-recap]');
+      if (!btn) return;
+      activeRecapTab = Number(btn.dataset.recap);
+      renderRecapContent();
+    });
+
+    /* =========================================================================
+       11. Game-Anything v1 Contract (window.__GA__ + window.__GA_READY__)
+       ========================================================================= */
+    function cloneJson(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    window.__GA__ = {
+      version: 1,
+      reset: function (seed) {
+        state = createInitialState(seed !== undefined ? seed : state.seed);
+        renderAll();
+        return cloneJson(state);
+      },
+      state: function () {
+        return cloneJson(state);
+      },
+      status: function () {
+        return state.status;
+      },
+      legalActions: function () {
+        return getLegalActions();
+      },
+      step: function (action) {
+        return applyStep(action);
+      },
+      progress: function () {
+        return computeProgress();
+      },
+      snapshot: function () {
+        return cloneJson({ state: state, locale: locale });
+      },
+      restore: function (snap) {
+        if (!snap || !snap.state) return false;
+        state = cloneJson(snap.state);
+        if (snap.locale === 'zh-CN' || snap.locale === 'en') locale = snap.locale;
+        renderAll();
+        return true;
+      },
+      actionTags: function (action) {
+        return getActionTags(action);
+      },
+      phase: function () {
+        if (state.mission === 1) return 'm1-optics';
+        if (state.mission === 2) return 'm2-gpu';
+        if (state.mission === 3) return 'm3-opengl';
+        if (state.mission === 4) return 'm4-pipeline';
+        return 'sandbox';
+      }
+    };
+
+    // Initial Synchronous Paint & Readiness Publication
+    renderAll();
+    window.requestAnimationFrame(animationLoop);
+    window.__GA_READY__ = true;
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "mode": "opt-in",
+  "loudness": false,
+  "mute": "#btn-mute",
+  "scenes": [
+    {
+      "seed": 1,
+      "steps": [
+        {
+          "event": "start",
+          "selector": "[data-ga-action='m1-route-iv']",
+          "impact": "[data-ga-feedback]"
+        },
+        {
+          "event": "enable",
+          "selector": "#btn-mute",
+          "impact": "#btn-mute",
+          "role": "ui",
+          "cue": "audio-unlock"
+        },
+        {
+          "event": "success",
+          "selector": "[data-ga-action='m1-route-ir']",
+          "impact": "[data-ga-feedback]",
+          "role": "feedback",
+          "cue": "route-ok"
+        },
+        {
+          "event": "costly",
+          "selector": "[data-ga-action='m1-route-iv']",
+          "impact": "[data-ga-feedback]",
+          "role": "feedback",
+          "cue": "route-fault"
+        },
+        {
+          "selector": "[data-ga-action='m1-route-iv']"
+        },
+        {
+          "event": "loss",
+          "selector": "[data-ga-action='m1-route-iv']",
+          "impact": "#end-overlay",
+          "role": "ending",
+          "cue": "shift-loss"
+        },
+        {
+          "event": "retry",
+          "selector": "[data-ga-ui='retry']",
+          "impact": "[data-ga-hud]",
+          "role": "ui",
+          "cue": "shift-reset"
+        }
+      ]
+    },
+    {
+      "seed": 2,
+      "steps": [
+        {
+          "event": "start",
+          "selector": "[data-ga-action='m1-route-iv']",
+          "impact": "[data-ga-feedback]"
+        },
+        {
+          "event": "enable",
+          "selector": "#btn-mute",
+          "impact": "#btn-mute",
+          "role": "ui",
+          "cue": "audio-unlock"
+        },
+        {
+          "selector": "[data-ga-action='m1-route-ir']"
+        },
+        {
+          "selector": "[data-ga-action='m1-route-pr']"
+        },
+        {
+          "selector": "[data-ga-action='m1-route-pv']"
+        },
+        {
+          "selector": "[data-ga-action='next-mission']"
+        },
+        {
+          "selector": "[data-ga-action='m2-gui']"
+        },
+        {
+          "selector": "[data-ga-action='m2-ent']"
+        },
+        {
+          "selector": "[data-ga-action='m2-cad']"
+        },
+        {
+          "selector": "[data-ga-action='m2-vis']"
+        },
+        {
+          "selector": "[data-ga-action='next-mission']"
+        },
+        {
+          "selector": "[data-ga-action='m3-manual']"
+        },
+        {
+          "selector": "[data-ga-action='m3-impact']"
+        },
+        {
+          "selector": "[data-ga-action='m3-nonimpact']"
+        },
+        {
+          "selector": "[data-ga-action='m3-plotter']"
+        },
+        {
+          "selector": "[data-ga-action='next-mission']"
+        },
+        {
+          "selector": "[data-ga-action='m4-random']"
+        },
+        {
+          "selector": "[data-ga-action='m4-shadow']"
+        },
+        {
+          "selector": "[data-ga-action='m4-primary']"
+        },
+        {
+          "selector": "[data-ga-action='m4-flood']"
+        },
+        {
+          "event": "win",
+          "selector": "[data-ga-action='m4-lcd']",
+          "impact": "#end-overlay",
+          "role": "ending",
+          "cue": "forge-victory"
+        },
+        {
+          "event": "retry",
+          "selector": "[data-ga-ui='restart']",
+          "impact": "[data-ga-hud]",
+          "role": "ui",
+          "cue": "shift-reset"
+        }
+      ]
+    }
+  ]
+}

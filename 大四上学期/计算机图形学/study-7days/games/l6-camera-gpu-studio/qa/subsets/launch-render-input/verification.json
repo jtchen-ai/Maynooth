@@ -1,0 +1,886 @@
+{
+  "version": 1,
+  "game": "l6-camera-gpu-studio",
+  "gameVersion": "1.0.0",
+  "at": "2026-12-14T08:56:25.513Z",
+  "scope": "subset",
+  "status": "PASS",
+  "suites": {
+    "launch": {
+      "status": "PASS",
+      "summary": "loads, API complete, no errors",
+      "details": {
+        "url": "http://127.0.0.1:63046/game/index.html?seed=1",
+        "errors": [],
+        "api": {
+          "missing": [],
+          "json": true,
+          "status": "playing",
+          "n": 11,
+          "idle": 1,
+          "noId": 0
+        }
+      }
+    },
+    "render": {
+      "status": "PASS",
+      "summary": "drawn and alive on supported platforms",
+      "details": {
+        "platform": "desktop",
+        "width": 1280,
+        "height": 800,
+        "start": {
+          "variance": 646.7862813615002,
+          "colors": 118,
+          "hash": "6cb2bae2"
+        },
+        "later": {
+          "variance": 645.6188816625454,
+          "colors": 114,
+          "hash": "565dd5ef"
+        },
+        "profiles": {
+          "desktop": {
+            "status": "PASS",
+            "summary": "drawn (118 colours) and alive",
+            "details": {
+              "platform": "desktop",
+              "width": 1280,
+              "height": 800,
+              "start": {
+                "variance": 646.7862813615002,
+                "colors": 118,
+                "hash": "6cb2bae2"
+              },
+              "later": {
+                "variance": 645.6188816625454,
+                "colors": 114,
+                "hash": "565dd5ef"
+              }
+            }
+          },
+          "phone": {
+            "status": "PASS",
+            "summary": "drawn (318 colours) and alive",
+            "details": {
+              "platform": "phone",
+              "width": 390,
+              "height": 844,
+              "start": {
+                "variance": 1156.671623156231,
+                "colors": 318,
+                "hash": "8bf6212a"
+              },
+              "later": {
+                "variance": 1159.2276534519885,
+                "colors": 317,
+                "hash": "797aaff2"
+              }
+            }
+          }
+        }
+      }
+    },
+    "input": {
+      "status": "PASS",
+      "summary": "live touch changed state on phone",
+      "details": {
+        "desktop": {
+          "status": "PASS",
+          "summary": "pointer on \"cam-toggle-model\", state changed; all 11 actions clickable",
+          "details": {
+            "ids": [
+              "cam-toggle-model",
+              "cam-toggle-lens",
+              "cam-toggle-shutter-type",
+              "cam-ap-wider",
+              "cam-ap-narrower",
+              "cam-focus-minus",
+              "cam-focus-plus",
+              "cam-shutter-faster",
+              "cam-cycle-flash",
+              "cam-capture",
+              "wait-cycle"
+            ],
+            "missing": [],
+            "target": "cam-toggle-model",
+            "cold": {
+              "profile": "desktop",
+              "viewport": {
+                "width": 1280,
+                "height": 800
+              },
+              "method": "pointer",
+              "seed": 1,
+              "url": "http://127.0.0.1:63046/game/index.html?seed=1&lang=zh-CN",
+              "primary": false,
+              "locale": "zh-CN",
+              "opening": {
+                "state": {
+                  "seed": 1,
+                  "rng": 1,
+                  "mission": 1,
+                  "status": "playing",
+                  "score": 0,
+                  "budget": 10,
+                  "maxBudget": 10,
+                  "steps": 0,
+                  "completedMissions": [],
+                  "lastEvent": "init",
+                  "feedback": {
+                    "tone": "info",
+                    "key": "m1.readyMsg"
+                  },
+                  "camera": {
+                    "shot": 1,
+                    "shotsCleared": 0,
+                    "model": "pinhole",
+                    "lensType": "prime",
+                    "shutterType": "focal",
+                    "apertureIdx": 5,
+                    "focusDist": 38,
+                    "shutterIdx": 0,
+                    "flash": "off",
+                    "vfHud": true
+                  },
+                  "gpu": {
+                    "stage": 1,
+                    "stagesCleared": 0,
+                    "tier": "integrated",
+                    "dualScreen": false,
+                    "portA": "VGA",
+                    "portB": "VGA",
+                    "laneA": "CUDA",
+                    "laneB": "OpenMP",
+                    "laneC": "OpenCL",
+                    "laneD": "OpenCL"
+                  },
+                  "opengl": {
+                    "step": 1,
+                    "stepsCleared": 0,
+                    "prefix": "gl",
+                    "cmd": "InitWindowSize",
+                    "suffix": "none",
+                    "dtype": "GLbyte",
+                    "windowBuilt": false,
+                    "perspectiveBuilt": false,
+                    "colorBuilt": false,
+                    "vertexBuilt": false,
+                    "overflowGlitch": false
+                  },
+                  "pipeline": {
+                    "stage": 1,
+                    "stagesCleared": 0,
+                    "blenderPkg": "regular",
+                    "blenderOpenGL": false,
+                    "modeled": false,
+                    "textured": false,
+                    "rigged": false,
+                    "animated": false,
+                    "unityEdition": "pro",
+                    "bug1Fixed": false,
+                    "bug2Fixed": false,
+                    "adaptableGraphics": false,
+                    "targetPC": true,
+                    "targetAndroid": false,
+                    "targetIOS": false
+                  },
+                  "sandbox": {
+                    "tab": "optics",
+                    "objDist": 160,
+                    "focalLen": 50,
+                    "primitive": "GL_TRIANGLES",
+                    "extraVerts": []
+                  }
+                },
+                "status": "playing",
+                "flow": "playing",
+                "feedback": [
+                  "把早期「针孔」切换为「薄透镜」，调节像距对焦让光线精准汇聚在传感器上（对焦屏绿标重合），调宽光圈保证足够亮度后按下快门！",
+                  "调整相机六大部件，让数字取景器所有指标变绿后按下快门！"
+                ]
+              },
+              "frames": {
+                "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l6-camera-gpu-studio\\qa\\subsets\\launch-render-input\\shots\\input-desktop-opening.png",
+                "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l6-camera-gpu-studio\\qa\\subsets\\launch-render-input\\shots\\input-desktop-first-move.png"
+              },
+              "mode": "direct",
+              "move": {
+                "action": "cam-toggle-model",
+                "before": {
+                  "state": {
+                    "seed": 1,
+                    "rng": 1,
+                    "mission": 1,
+                    "status": "playing",
+                    "score": 0,
+                    "budget": 10,
+                    "maxBudget": 10,
+                    "steps": 0,
+                    "completedMissions": [],
+                    "lastEvent": "init",
+                    "feedback": {
+                      "tone": "info",
+                      "key": "m1.readyMsg"
+                    },
+                    "camera": {
+                      "shot": 1,
+                      "shotsCleared": 0,
+                      "model": "pinhole",
+                      "lensType": "prime",
+                      "shutterType": "focal",
+                      "apertureIdx": 5,
+                      "focusDist": 38,
+                      "shutterIdx": 0,
+                      "flash": "off",
+                      "vfHud": true
+                    },
+                    "gpu": {
+                      "stage": 1,
+                      "stagesCleared": 0,
+                      "tier": "integrated",
+                      "dualScreen": false,
+                      "portA": "VGA",
+                      "portB": "VGA",
+                      "laneA": "CUDA",
+                      "laneB": "OpenMP",
+                      "laneC": "OpenCL",
+                      "laneD": "OpenCL"
+                    },
+                    "opengl": {
+                      "step": 1,
+                      "stepsCleared": 0,
+                      "prefix": "gl",
+                      "cmd": "InitWindowSize",
+                      "suffix": "none",
+                      "dtype": "GLbyte",
+                      "windowBuilt": false,
+                      "perspectiveBuilt": false,
+                      "colorBuilt": false,
+                      "vertexBuilt": false,
+                      "overflowGlitch": false
+                    },
+                    "pipeline": {
+                      "stage": 1,
+                      "stagesCleared": 0,
+                      "blenderPkg": "regular",
+                      "blenderOpenGL": false,
+                      "modeled": false,
+                      "textured": false,
+                      "rigged": false,
+                      "animated": false,
+                      "unityEdition": "pro",
+                      "bug1Fixed": false,
+                      "bug2Fixed": false,
+                      "adaptableGraphics": false,
+                      "targetPC": true,
+                      "targetAndroid": false,
+                      "targetIOS": false
+                    },
+                    "sandbox": {
+                      "tab": "optics",
+                      "objDist": 160,
+                      "focalLen": 50,
+                      "primitive": "GL_TRIANGLES",
+                      "extraVerts": []
+                    }
+                  },
+                  "status": "playing",
+                  "flow": "playing",
+                  "feedback": [
+                    "把早期「针孔」切换为「薄透镜」，调节像距对焦让光线精准汇聚在传感器上（对焦屏绿标重合），调宽光圈保证足够亮度后按下快门！",
+                    "调整相机六大部件，让数字取景器所有指标变绿后按下快门！"
+                  ]
+                },
+                "after": {
+                  "state": {
+                    "seed": 1,
+                    "rng": 1,
+                    "mission": 1,
+                    "status": "playing",
+                    "score": 0,
+                    "budget": 10,
+                    "maxBudget": 10,
+                    "steps": 1,
+                    "completedMissions": [],
+                    "lastEvent": "cam-toggle-model",
+                    "feedback": {
+                      "tone": "info",
+                      "key": "m1.readyMsg"
+                    },
+                    "camera": {
+                      "shot": 1,
+                      "shotsCleared": 0,
+                      "model": "thinlens",
+                      "lensType": "prime",
+                      "shutterType": "focal",
+                      "apertureIdx": 5,
+                      "focusDist": 38,
+                      "shutterIdx": 0,
+                      "flash": "off",
+                      "vfHud": true
+                    },
+                    "gpu": {
+                      "stage": 1,
+                      "stagesCleared": 0,
+                      "tier": "integrated",
+                      "dualScreen": false,
+                      "portA": "VGA",
+                      "portB": "VGA",
+                      "laneA": "CUDA",
+                      "laneB": "OpenMP",
+                      "laneC": "OpenCL",
+                      "laneD": "OpenCL"
+                    },
+                    "opengl": {
+                      "step": 1,
+                      "stepsCleared": 0,
+                      "prefix": "gl",
+                      "cmd": "InitWindowSize",
+                      "suffix": "none",
+                      "dtype": "GLbyte",
+                      "windowBuilt": false,
+                      "perspectiveBuilt": false,
+                      "colorBuilt": false,
+                      "vertexBuilt": false,
+                      "overflowGlitch": false
+                    },
+                    "pipeline": {
+                      "stage": 1,
+                      "stagesCleared": 0,
+                      "blenderPkg": "regular",
+                      "blenderOpenGL": false,
+                      "modeled": false,
+                      "textured": false,
+                      "rigged": false,
+                      "animated": false,
+                      "unityEdition": "pro",
+                      "bug1Fixed": false,
+                      "bug2Fixed": false,
+                      "adaptableGraphics": false,
+                      "targetPC": true,
+                      "targetAndroid": false,
+                      "targetIOS": false
+                    },
+                    "sandbox": {
+                      "tab": "optics",
+                      "objDist": 160,
+                      "focalLen": 50,
+                      "primitive": "GL_TRIANGLES",
+                      "extraVerts": []
+                    }
+                  },
+                  "status": "playing",
+                  "flow": "playing",
+                  "feedback": [
+                    "把早期「针孔」切换为「薄透镜」，调节像距对焦让光线精准汇聚在传感器上（对焦屏绿标重合），调宽光圈保证足够亮度后按下快门！",
+                    "调整相机六大部件，让数字取景器所有指标变绿后按下快门！"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "profiles": {
+          "phone": {
+            "status": "PASS",
+            "summary": "touch on \"cam-toggle-model\", state changed; all 11 actions clickable",
+            "details": {
+              "ids": [
+                "cam-toggle-model",
+                "cam-toggle-lens",
+                "cam-toggle-shutter-type",
+                "cam-ap-wider",
+                "cam-ap-narrower",
+                "cam-focus-minus",
+                "cam-focus-plus",
+                "cam-shutter-faster",
+                "cam-cycle-flash",
+                "cam-capture",
+                "wait-cycle"
+              ],
+              "missing": [],
+              "target": "cam-toggle-model",
+              "cold": {
+                "profile": "phone",
+                "viewport": {
+                  "width": 390,
+                  "height": 844,
+                  "dpr": 3
+                },
+                "method": "touch",
+                "seed": 1,
+                "url": "http://127.0.0.1:63046/game/index.html?seed=1&lang=zh-CN",
+                "primary": true,
+                "locale": "zh-CN",
+                "opening": {
+                  "state": {
+                    "seed": 1,
+                    "rng": 1,
+                    "mission": 1,
+                    "status": "playing",
+                    "score": 0,
+                    "budget": 10,
+                    "maxBudget": 10,
+                    "steps": 0,
+                    "completedMissions": [],
+                    "lastEvent": "init",
+                    "feedback": {
+                      "tone": "info",
+                      "key": "m1.readyMsg"
+                    },
+                    "camera": {
+                      "shot": 1,
+                      "shotsCleared": 0,
+                      "model": "pinhole",
+                      "lensType": "prime",
+                      "shutterType": "focal",
+                      "apertureIdx": 5,
+                      "focusDist": 38,
+                      "shutterIdx": 0,
+                      "flash": "off",
+                      "vfHud": true
+                    },
+                    "gpu": {
+                      "stage": 1,
+                      "stagesCleared": 0,
+                      "tier": "integrated",
+                      "dualScreen": false,
+                      "portA": "VGA",
+                      "portB": "VGA",
+                      "laneA": "CUDA",
+                      "laneB": "OpenMP",
+                      "laneC": "OpenCL",
+                      "laneD": "OpenCL"
+                    },
+                    "opengl": {
+                      "step": 1,
+                      "stepsCleared": 0,
+                      "prefix": "gl",
+                      "cmd": "InitWindowSize",
+                      "suffix": "none",
+                      "dtype": "GLbyte",
+                      "windowBuilt": false,
+                      "perspectiveBuilt": false,
+                      "colorBuilt": false,
+                      "vertexBuilt": false,
+                      "overflowGlitch": false
+                    },
+                    "pipeline": {
+                      "stage": 1,
+                      "stagesCleared": 0,
+                      "blenderPkg": "regular",
+                      "blenderOpenGL": false,
+                      "modeled": false,
+                      "textured": false,
+                      "rigged": false,
+                      "animated": false,
+                      "unityEdition": "pro",
+                      "bug1Fixed": false,
+                      "bug2Fixed": false,
+                      "adaptableGraphics": false,
+                      "targetPC": true,
+                      "targetAndroid": false,
+                      "targetIOS": false
+                    },
+                    "sandbox": {
+                      "tab": "optics",
+                      "objDist": 160,
+                      "focalLen": 50,
+                      "primitive": "GL_TRIANGLES",
+                      "extraVerts": []
+                    }
+                  },
+                  "status": "playing",
+                  "flow": "playing",
+                  "feedback": [
+                    "把早期「针孔」切换为「薄透镜」，调节像距对焦让光线精准汇聚在传感器上（对焦屏绿标重合），调宽光圈保证足够亮度后按下快门！",
+                    "调整相机六大部件，让数字取景器所有指标变绿后按下快门！"
+                  ]
+                },
+                "frames": {
+                  "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l6-camera-gpu-studio\\qa\\subsets\\launch-render-input\\shots\\input-phone-opening.png",
+                  "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l6-camera-gpu-studio\\qa\\subsets\\launch-render-input\\shots\\input-phone-first-move.png",
+                  "result": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l6-camera-gpu-studio\\qa\\subsets\\launch-render-input\\shots\\input-phone-result.png",
+                  "retry": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l6-camera-gpu-studio\\qa\\subsets\\launch-render-input\\shots\\input-phone-retry.png"
+                },
+                "mode": "direct",
+                "move": {
+                  "action": "cam-toggle-model",
+                  "before": {
+                    "state": {
+                      "seed": 1,
+                      "rng": 1,
+                      "mission": 1,
+                      "status": "playing",
+                      "score": 0,
+                      "budget": 10,
+                      "maxBudget": 10,
+                      "steps": 0,
+                      "completedMissions": [],
+                      "lastEvent": "init",
+                      "feedback": {
+                        "tone": "info",
+                        "key": "m1.readyMsg"
+                      },
+                      "camera": {
+                        "shot": 1,
+                        "shotsCleared": 0,
+                        "model": "pinhole",
+                        "lensType": "prime",
+                        "shutterType": "focal",
+                        "apertureIdx": 5,
+                        "focusDist": 38,
+                        "shutterIdx": 0,
+                        "flash": "off",
+                        "vfHud": true
+                      },
+                      "gpu": {
+                        "stage": 1,
+                        "stagesCleared": 0,
+                        "tier": "integrated",
+                        "dualScreen": false,
+                        "portA": "VGA",
+                        "portB": "VGA",
+                        "laneA": "CUDA",
+                        "laneB": "OpenMP",
+                        "laneC": "OpenCL",
+                        "laneD": "OpenCL"
+                      },
+                      "opengl": {
+                        "step": 1,
+                        "stepsCleared": 0,
+                        "prefix": "gl",
+                        "cmd": "InitWindowSize",
+                        "suffix": "none",
+                        "dtype": "GLbyte",
+                        "windowBuilt": false,
+                        "perspectiveBuilt": false,
+                        "colorBuilt": false,
+                        "vertexBuilt": false,
+                        "overflowGlitch": false
+                      },
+                      "pipeline": {
+                        "stage": 1,
+                        "stagesCleared": 0,
+                        "blenderPkg": "regular",
+                        "blenderOpenGL": false,
+                        "modeled": false,
+                        "textured": false,
+                        "rigged": false,
+                        "animated": false,
+                        "unityEdition": "pro",
+                        "bug1Fixed": false,
+                        "bug2Fixed": false,
+                        "adaptableGraphics": false,
+                        "targetPC": true,
+                        "targetAndroid": false,
+                        "targetIOS": false
+                      },
+                      "sandbox": {
+                        "tab": "optics",
+                        "objDist": 160,
+                        "focalLen": 50,
+                        "primitive": "GL_TRIANGLES",
+                        "extraVerts": []
+                      }
+                    },
+                    "status": "playing",
+                    "flow": "playing",
+                    "feedback": [
+                      "把早期「针孔」切换为「薄透镜」，调节像距对焦让光线精准汇聚在传感器上（对焦屏绿标重合），调宽光圈保证足够亮度后按下快门！",
+                      "调整相机六大部件，让数字取景器所有指标变绿后按下快门！"
+                    ]
+                  },
+                  "after": {
+                    "state": {
+                      "seed": 1,
+                      "rng": 1,
+                      "mission": 1,
+                      "status": "playing",
+                      "score": 0,
+                      "budget": 10,
+                      "maxBudget": 10,
+                      "steps": 1,
+                      "completedMissions": [],
+                      "lastEvent": "cam-toggle-model",
+                      "feedback": {
+                        "tone": "info",
+                        "key": "m1.readyMsg"
+                      },
+                      "camera": {
+                        "shot": 1,
+                        "shotsCleared": 0,
+                        "model": "thinlens",
+                        "lensType": "prime",
+                        "shutterType": "focal",
+                        "apertureIdx": 5,
+                        "focusDist": 38,
+                        "shutterIdx": 0,
+                        "flash": "off",
+                        "vfHud": true
+                      },
+                      "gpu": {
+                        "stage": 1,
+                        "stagesCleared": 0,
+                        "tier": "integrated",
+                        "dualScreen": false,
+                        "portA": "VGA",
+                        "portB": "VGA",
+                        "laneA": "CUDA",
+                        "laneB": "OpenMP",
+                        "laneC": "OpenCL",
+                        "laneD": "OpenCL"
+                      },
+                      "opengl": {
+                        "step": 1,
+                        "stepsCleared": 0,
+                        "prefix": "gl",
+                        "cmd": "InitWindowSize",
+                        "suffix": "none",
+                        "dtype": "GLbyte",
+                        "windowBuilt": false,
+                        "perspectiveBuilt": false,
+                        "colorBuilt": false,
+                        "vertexBuilt": false,
+                        "overflowGlitch": false
+                      },
+                      "pipeline": {
+                        "stage": 1,
+                        "stagesCleared": 0,
+                        "blenderPkg": "regular",
+                        "blenderOpenGL": false,
+                        "modeled": false,
+                        "textured": false,
+                        "rigged": false,
+                        "animated": false,
+                        "unityEdition": "pro",
+                        "bug1Fixed": false,
+                        "bug2Fixed": false,
+                        "adaptableGraphics": false,
+                        "targetPC": true,
+                        "targetAndroid": false,
+                        "targetIOS": false
+                      },
+                      "sandbox": {
+                        "tab": "optics",
+                        "objDist": 160,
+                        "focalLen": 50,
+                        "primitive": "GL_TRIANGLES",
+                        "extraVerts": []
+                      }
+                    },
+                    "status": "playing",
+                    "flow": "playing",
+                    "feedback": [
+                      "把早期「针孔」切换为「薄透镜」，调节像距对焦让光线精准汇聚在传感器上（对焦屏绿标重合），调宽光圈保证足够亮度后按下快门！",
+                      "调整相机六大部件，让数字取景器所有指标变绿后按下快门！"
+                    ]
+                  }
+                },
+                "result": {
+                  "method": "touch",
+                  "actions": [
+                    "wait-cycle",
+                    "wait-cycle",
+                    "wait-cycle",
+                    "wait-cycle",
+                    "wait-cycle"
+                  ],
+                  "expected": "lost",
+                  "beforeRetry": {
+                    "state": {
+                      "seed": 1,
+                      "rng": 1,
+                      "mission": 1,
+                      "status": "lost",
+                      "score": 0,
+                      "budget": 0,
+                      "maxBudget": 10,
+                      "steps": 6,
+                      "completedMissions": [],
+                      "lastEvent": "lost-budget",
+                      "feedback": {
+                        "tone": "info",
+                        "key": "m1.readyMsg"
+                      },
+                      "camera": {
+                        "shot": 1,
+                        "shotsCleared": 0,
+                        "model": "thinlens",
+                        "lensType": "prime",
+                        "shutterType": "focal",
+                        "apertureIdx": 5,
+                        "focusDist": 38,
+                        "shutterIdx": 0,
+                        "flash": "off",
+                        "vfHud": true
+                      },
+                      "gpu": {
+                        "stage": 1,
+                        "stagesCleared": 0,
+                        "tier": "integrated",
+                        "dualScreen": false,
+                        "portA": "VGA",
+                        "portB": "VGA",
+                        "laneA": "CUDA",
+                        "laneB": "OpenMP",
+                        "laneC": "OpenCL",
+                        "laneD": "OpenCL"
+                      },
+                      "opengl": {
+                        "step": 1,
+                        "stepsCleared": 0,
+                        "prefix": "gl",
+                        "cmd": "InitWindowSize",
+                        "suffix": "none",
+                        "dtype": "GLbyte",
+                        "windowBuilt": false,
+                        "perspectiveBuilt": false,
+                        "colorBuilt": false,
+                        "vertexBuilt": false,
+                        "overflowGlitch": false
+                      },
+                      "pipeline": {
+                        "stage": 1,
+                        "stagesCleared": 0,
+                        "blenderPkg": "regular",
+                        "blenderOpenGL": false,
+                        "modeled": false,
+                        "textured": false,
+                        "rigged": false,
+                        "animated": false,
+                        "unityEdition": "pro",
+                        "bug1Fixed": false,
+                        "bug2Fixed": false,
+                        "adaptableGraphics": false,
+                        "targetPC": true,
+                        "targetAndroid": false,
+                        "targetIOS": false
+                      },
+                      "sandbox": {
+                        "tab": "optics",
+                        "objDist": 160,
+                        "focalLen": 50,
+                        "primitive": "GL_TRIANGLES",
+                        "extraVerts": []
+                      }
+                    },
+                    "status": "lost",
+                    "flow": "ended",
+                    "feedback": [
+                      "把早期「针孔」切换为「薄透镜」，调节像距对焦让光线精准汇聚在传感器上（对焦屏绿标重合），调宽光圈保证足够亮度后按下快门！",
+                      "调整相机六大部件，让数字取景器所有指标变绿后按下快门！",
+                      "工作室本轮拍摄/调度周期已归零。结合实时光学与硬件遥测重新校准后再战！"
+                    ]
+                  },
+                  "control": "retry",
+                  "afterRetry": {
+                    "state": {
+                      "seed": 1,
+                      "rng": 1,
+                      "mission": 1,
+                      "status": "playing",
+                      "score": 0,
+                      "budget": 10,
+                      "maxBudget": 10,
+                      "steps": 0,
+                      "completedMissions": [],
+                      "lastEvent": "init",
+                      "feedback": {
+                        "tone": "info",
+                        "key": "m1.readyMsg"
+                      },
+                      "camera": {
+                        "shot": 1,
+                        "shotsCleared": 0,
+                        "model": "pinhole",
+                        "lensType": "prime",
+                        "shutterType": "focal",
+                        "apertureIdx": 5,
+                        "focusDist": 38,
+                        "shutterIdx": 0,
+                        "flash": "off",
+                        "vfHud": true
+                      },
+                      "gpu": {
+                        "stage": 1,
+                        "stagesCleared": 0,
+                        "tier": "integrated",
+                        "dualScreen": false,
+                        "portA": "VGA",
+                        "portB": "VGA",
+                        "laneA": "CUDA",
+                        "laneB": "OpenMP",
+                        "laneC": "OpenCL",
+                        "laneD": "OpenCL"
+                      },
+                      "opengl": {
+                        "step": 1,
+                        "stepsCleared": 0,
+                        "prefix": "gl",
+                        "cmd": "InitWindowSize",
+                        "suffix": "none",
+                        "dtype": "GLbyte",
+                        "windowBuilt": false,
+                        "perspectiveBuilt": false,
+                        "colorBuilt": false,
+                        "vertexBuilt": false,
+                        "overflowGlitch": false
+                      },
+                      "pipeline": {
+                        "stage": 1,
+                        "stagesCleared": 0,
+                        "blenderPkg": "regular",
+                        "blenderOpenGL": false,
+                        "modeled": false,
+                        "textured": false,
+                        "rigged": false,
+                        "animated": false,
+                        "unityEdition": "pro",
+                        "bug1Fixed": false,
+                        "bug2Fixed": false,
+                        "adaptableGraphics": false,
+                        "targetPC": true,
+                        "targetAndroid": false,
+                        "targetIOS": false
+                      },
+                      "sandbox": {
+                        "tab": "optics",
+                        "objDist": 160,
+                        "focalLen": 50,
+                        "primitive": "GL_TRIANGLES",
+                        "extraVerts": []
+                      }
+                    },
+                    "status": "playing",
+                    "flow": "playing",
+                    "feedback": [
+                      "把早期「针孔」切换为「薄透镜」，调节像距对焦让光线精准汇聚在传感器上（对焦屏绿标重合），调宽光圈保证足够亮度后按下快门！",
+                      "调整相机六大部件，让数字取景器所有指标变绿后按下快门！"
+                    ]
+                  }
+                }
+              }
+            },
+            "viewport": {
+              "width": 390,
+              "height": 844,
+              "dpr": 3
+            }
+          }
+        }
+      }
+    }
+  },
+  "profile": "default",
+  "buildDigest": "sha256:6efd124fd5a0ea320198e953943ed287b8837981db3bec1d9f10efdee6565205",
+  "runtimeDigest": "93fc5b5b7b7f5c3afd7e34c3cf99fcc7dcbc2d482777862375dd85f3dc3ad476",
+  "evidenceSet": {
+    "id": "browser",
+    "version": 3,
+    "buildDigest": "sha256:6efd124fd5a0ea320198e953943ed287b8837981db3bec1d9f10efdee6565205"
+  },
+  "reportFile": "qa/subsets/launch-render-input/verification.json",
+  "savedFullReport": null
+}

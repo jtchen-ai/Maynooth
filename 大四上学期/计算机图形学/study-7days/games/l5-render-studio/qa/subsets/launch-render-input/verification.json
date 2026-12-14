@@ -1,0 +1,814 @@
+{
+  "version": 1,
+  "game": "l5-render-studio",
+  "gameVersion": "1.0.0",
+  "at": "2026-12-14T09:03:44.933Z",
+  "scope": "subset",
+  "status": "PASS",
+  "suites": {
+    "launch": {
+      "status": "PASS",
+      "summary": "loads, API complete, no errors",
+      "details": {
+        "url": "http://127.0.0.1:12350/game/index.html?seed=1",
+        "errors": [],
+        "api": {
+          "missing": [],
+          "json": true,
+          "status": "playing",
+          "n": 8,
+          "idle": 1,
+          "noId": 0
+        }
+      }
+    },
+    "render": {
+      "status": "PASS",
+      "summary": "drawn and alive on supported platforms",
+      "details": {
+        "platform": "desktop",
+        "width": 1280,
+        "height": 800,
+        "start": {
+          "variance": 2208.1334218855336,
+          "colors": 135,
+          "hash": "230e8b9d"
+        },
+        "later": {
+          "variance": 2204.5450840784297,
+          "colors": 136,
+          "hash": "339deed3"
+        },
+        "profiles": {
+          "desktop": {
+            "status": "PASS",
+            "summary": "drawn (135 colours) and alive",
+            "details": {
+              "platform": "desktop",
+              "width": 1280,
+              "height": 800,
+              "start": {
+                "variance": 2208.1334218855336,
+                "colors": 135,
+                "hash": "230e8b9d"
+              },
+              "later": {
+                "variance": 2204.5450840784297,
+                "colors": 136,
+                "hash": "339deed3"
+              }
+            }
+          },
+          "phone": {
+            "status": "PASS",
+            "summary": "drawn (346 colours) and alive",
+            "details": {
+              "platform": "phone",
+              "width": 390,
+              "height": 844,
+              "start": {
+                "variance": 1857.402631631816,
+                "colors": 346,
+                "hash": "d1d8df3b"
+              },
+              "later": {
+                "variance": 1849.2065829582893,
+                "colors": 354,
+                "hash": "b5bbeb0b"
+              }
+            }
+          }
+        }
+      }
+    },
+    "input": {
+      "status": "PASS",
+      "summary": "live touch changed state on phone",
+      "details": {
+        "desktop": {
+          "status": "PASS",
+          "summary": "pointer on \"m1-mode-zbuf\", state changed; all 8 actions clickable",
+          "details": {
+            "ids": [
+              "m1-mode-zbuf",
+              "m1-mode-painter",
+              "m1-mode-scanline",
+              "m1-mode-hidden",
+              "m1-flush-s1",
+              "m1-flush-s2",
+              "m1-flush-s3",
+              "studio-tick"
+            ],
+            "missing": [],
+            "target": "m1-mode-zbuf",
+            "cold": {
+              "profile": "desktop",
+              "viewport": {
+                "width": 1280,
+                "height": 800
+              },
+              "method": "pointer",
+              "seed": 1,
+              "url": "http://127.0.0.1:12350/game/index.html?seed=1&lang=zh-CN",
+              "primary": false,
+              "locale": "zh-CN",
+              "opening": {
+                "state": {
+                  "seed": 1,
+                  "status": "playing",
+                  "mission": "m1",
+                  "renderMode": "realtime",
+                  "score": 0,
+                  "deadline": 10,
+                  "maxDeadline": 10,
+                  "frameTick": 0,
+                  "completed": {
+                    "m1": false,
+                    "m2": false,
+                    "m3": false,
+                    "m4": false,
+                    "m5": false
+                  },
+                  "m1": {
+                    "mode": "painter",
+                    "flushed": [
+                      "S1",
+                      "S2"
+                    ],
+                    "zOffset": {
+                      "S1": 0,
+                      "S2": 0,
+                      "S3": 0
+                    },
+                    "inspectCell": {
+                      "x": 2,
+                      "y": 1
+                    },
+                    "scanY": 0.35
+                  },
+                  "m2": {
+                    "mirrorDeg": 4,
+                    "glassOn": false,
+                    "blockerY": 110,
+                    "tracedCount": 0
+                  },
+                  "m3": {
+                    "uvPins": [
+                      {
+                        "u": 0.24,
+                        "v": 0.22
+                      },
+                      {
+                        "u": 0.78,
+                        "v": 0.18
+                      },
+                      {
+                        "u": 0.84,
+                        "v": 0.72
+                      },
+                      {
+                        "u": 0.22,
+                        "v": 0.82
+                      }
+                    ],
+                    "bumpOn": false,
+                    "motionBlur": 0.1,
+                    "morphT": 0,
+                    "morphPlayed": false,
+                    "animFunc": "morph",
+                    "panDir": 1,
+                    "zoomLevel": 1,
+                    "fractalIter": 3
+                  },
+                  "m4": {
+                    "lightType": "point",
+                    "lightDeg": -51,
+                    "viewDeg": -10,
+                    "ka": 0.22,
+                    "kd": 0.72,
+                    "n": 6,
+                    "viewTested": false,
+                    "lastLightDegForTest": -51
+                  },
+                  "m5": {
+                    "shadeMode": "gouraud",
+                    "lightX": -0.45,
+                    "lightY": -0.35,
+                    "n": 20,
+                    "aimedCenter": false,
+                    "witnessedDrop": false
+                  },
+                  "sandbox": {
+                    "viewLayer": "lit",
+                    "shadeMode": "phong",
+                    "lightType": "point",
+                    "lightDeg": -32,
+                    "viewDeg": 30,
+                    "texOn": true,
+                    "bumpOn": true,
+                    "blurOn": false,
+                    "n": 24
+                  }
+                },
+                "status": "playing",
+                "flow": null,
+                "feedback": [
+                  "切到 Z-Buffer 双数组模式，依次写入乱序的 S1/S2/S3（z 越小越近），消灭画家算法循环遮挡穿模！"
+                ]
+              },
+              "frames": {
+                "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l5-render-studio\\qa\\subsets\\launch-render-input\\shots\\input-desktop-opening.png",
+                "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l5-render-studio\\qa\\subsets\\launch-render-input\\shots\\input-desktop-first-move.png"
+              },
+              "mode": "direct",
+              "move": {
+                "action": "m1-mode-zbuf",
+                "before": {
+                  "state": {
+                    "seed": 1,
+                    "status": "playing",
+                    "mission": "m1",
+                    "renderMode": "realtime",
+                    "score": 0,
+                    "deadline": 10,
+                    "maxDeadline": 10,
+                    "frameTick": 0,
+                    "completed": {
+                      "m1": false,
+                      "m2": false,
+                      "m3": false,
+                      "m4": false,
+                      "m5": false
+                    },
+                    "m1": {
+                      "mode": "painter",
+                      "flushed": [
+                        "S1",
+                        "S2"
+                      ],
+                      "zOffset": {
+                        "S1": 0,
+                        "S2": 0,
+                        "S3": 0
+                      },
+                      "inspectCell": {
+                        "x": 2,
+                        "y": 1
+                      },
+                      "scanY": 0.35
+                    },
+                    "m2": {
+                      "mirrorDeg": 4,
+                      "glassOn": false,
+                      "blockerY": 110,
+                      "tracedCount": 0
+                    },
+                    "m3": {
+                      "uvPins": [
+                        {
+                          "u": 0.24,
+                          "v": 0.22
+                        },
+                        {
+                          "u": 0.78,
+                          "v": 0.18
+                        },
+                        {
+                          "u": 0.84,
+                          "v": 0.72
+                        },
+                        {
+                          "u": 0.22,
+                          "v": 0.82
+                        }
+                      ],
+                      "bumpOn": false,
+                      "motionBlur": 0.1,
+                      "morphT": 0,
+                      "morphPlayed": false,
+                      "animFunc": "morph",
+                      "panDir": 1,
+                      "zoomLevel": 1,
+                      "fractalIter": 3
+                    },
+                    "m4": {
+                      "lightType": "point",
+                      "lightDeg": -51,
+                      "viewDeg": -10,
+                      "ka": 0.22,
+                      "kd": 0.72,
+                      "n": 6,
+                      "viewTested": false,
+                      "lastLightDegForTest": -51
+                    },
+                    "m5": {
+                      "shadeMode": "gouraud",
+                      "lightX": -0.45,
+                      "lightY": -0.35,
+                      "n": 20,
+                      "aimedCenter": false,
+                      "witnessedDrop": false
+                    },
+                    "sandbox": {
+                      "viewLayer": "lit",
+                      "shadeMode": "phong",
+                      "lightType": "point",
+                      "lightDeg": -32,
+                      "viewDeg": 30,
+                      "texOn": true,
+                      "bumpOn": true,
+                      "blurOn": false,
+                      "n": 24
+                    }
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "切到 Z-Buffer 双数组模式，依次写入乱序的 S1/S2/S3（z 越小越近），消灭画家算法循环遮挡穿模！"
+                  ]
+                },
+                "after": {
+                  "state": {
+                    "seed": 1,
+                    "status": "playing",
+                    "mission": "m1",
+                    "renderMode": "realtime",
+                    "score": 10,
+                    "deadline": 10,
+                    "maxDeadline": 10,
+                    "frameTick": 1,
+                    "completed": {
+                      "m1": false,
+                      "m2": false,
+                      "m3": false,
+                      "m4": false,
+                      "m5": false
+                    },
+                    "m1": {
+                      "mode": "zbuffer",
+                      "flushed": [
+                        "S1",
+                        "S2"
+                      ],
+                      "zOffset": {
+                        "S1": 0,
+                        "S2": 0,
+                        "S3": 0
+                      },
+                      "inspectCell": {
+                        "x": 2,
+                        "y": 1
+                      },
+                      "scanY": 0.35
+                    },
+                    "m2": {
+                      "mirrorDeg": 4,
+                      "glassOn": false,
+                      "blockerY": 110,
+                      "tracedCount": 0
+                    },
+                    "m3": {
+                      "uvPins": [
+                        {
+                          "u": 0.24,
+                          "v": 0.22
+                        },
+                        {
+                          "u": 0.78,
+                          "v": 0.18
+                        },
+                        {
+                          "u": 0.84,
+                          "v": 0.72
+                        },
+                        {
+                          "u": 0.22,
+                          "v": 0.82
+                        }
+                      ],
+                      "bumpOn": false,
+                      "motionBlur": 0.1,
+                      "morphT": 0,
+                      "morphPlayed": false,
+                      "animFunc": "morph",
+                      "panDir": 1,
+                      "zoomLevel": 1,
+                      "fractalIter": 3
+                    },
+                    "m4": {
+                      "lightType": "point",
+                      "lightDeg": -51,
+                      "viewDeg": -10,
+                      "ka": 0.22,
+                      "kd": 0.72,
+                      "n": 6,
+                      "viewTested": false,
+                      "lastLightDegForTest": -51
+                    },
+                    "m5": {
+                      "shadeMode": "gouraud",
+                      "lightX": -0.45,
+                      "lightY": -0.35,
+                      "n": 20,
+                      "aimedCenter": false,
+                      "witnessedDrop": false
+                    },
+                    "sandbox": {
+                      "viewLayer": "lit",
+                      "shadeMode": "phong",
+                      "lightType": "point",
+                      "lightDeg": -32,
+                      "viewDeg": 30,
+                      "texOn": true,
+                      "bumpOn": true,
+                      "blurOn": false,
+                      "n": 24
+                    }
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "Z-Buffer 双数组深度测试已开启！",
+                    "切到 Z-Buffer 双数组模式，依次写入乱序的 S1/S2/S3（z 越小越近），消灭画家算法循环遮挡穿模！"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "profiles": {
+          "phone": {
+            "status": "PASS",
+            "summary": "touch on \"m1-mode-zbuf\", state changed; all 8 actions clickable",
+            "details": {
+              "ids": [
+                "m1-mode-zbuf",
+                "m1-mode-painter",
+                "m1-mode-scanline",
+                "m1-mode-hidden",
+                "m1-flush-s1",
+                "m1-flush-s2",
+                "m1-flush-s3",
+                "studio-tick"
+              ],
+              "missing": [],
+              "target": "m1-mode-zbuf",
+              "cold": {
+                "profile": "phone",
+                "viewport": {
+                  "width": 390,
+                  "height": 844,
+                  "dpr": 2
+                },
+                "method": "touch",
+                "seed": 1,
+                "url": "http://127.0.0.1:12350/game/index.html?seed=1&lang=zh-CN",
+                "primary": true,
+                "locale": "zh-CN",
+                "opening": {
+                  "state": {
+                    "seed": 1,
+                    "status": "playing",
+                    "mission": "m1",
+                    "renderMode": "realtime",
+                    "score": 0,
+                    "deadline": 10,
+                    "maxDeadline": 10,
+                    "frameTick": 0,
+                    "completed": {
+                      "m1": false,
+                      "m2": false,
+                      "m3": false,
+                      "m4": false,
+                      "m5": false
+                    },
+                    "m1": {
+                      "mode": "painter",
+                      "flushed": [
+                        "S1",
+                        "S2"
+                      ],
+                      "zOffset": {
+                        "S1": 0,
+                        "S2": 0,
+                        "S3": 0
+                      },
+                      "inspectCell": {
+                        "x": 2,
+                        "y": 1
+                      },
+                      "scanY": 0.35
+                    },
+                    "m2": {
+                      "mirrorDeg": 4,
+                      "glassOn": false,
+                      "blockerY": 110,
+                      "tracedCount": 0
+                    },
+                    "m3": {
+                      "uvPins": [
+                        {
+                          "u": 0.24,
+                          "v": 0.22
+                        },
+                        {
+                          "u": 0.78,
+                          "v": 0.18
+                        },
+                        {
+                          "u": 0.84,
+                          "v": 0.72
+                        },
+                        {
+                          "u": 0.22,
+                          "v": 0.82
+                        }
+                      ],
+                      "bumpOn": false,
+                      "motionBlur": 0.1,
+                      "morphT": 0,
+                      "morphPlayed": false,
+                      "animFunc": "morph",
+                      "panDir": 1,
+                      "zoomLevel": 1,
+                      "fractalIter": 3
+                    },
+                    "m4": {
+                      "lightType": "point",
+                      "lightDeg": -51,
+                      "viewDeg": -10,
+                      "ka": 0.22,
+                      "kd": 0.72,
+                      "n": 6,
+                      "viewTested": false,
+                      "lastLightDegForTest": -51
+                    },
+                    "m5": {
+                      "shadeMode": "gouraud",
+                      "lightX": -0.45,
+                      "lightY": -0.35,
+                      "n": 20,
+                      "aimedCenter": false,
+                      "witnessedDrop": false
+                    },
+                    "sandbox": {
+                      "viewLayer": "lit",
+                      "shadeMode": "phong",
+                      "lightType": "point",
+                      "lightDeg": -32,
+                      "viewDeg": 30,
+                      "texOn": true,
+                      "bumpOn": true,
+                      "blurOn": false,
+                      "n": 24
+                    }
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "切到 Z-Buffer 双数组模式，依次写入乱序的 S1/S2/S3（z 越小越近），消灭画家算法循环遮挡穿模！"
+                  ]
+                },
+                "frames": {
+                  "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l5-render-studio\\qa\\subsets\\launch-render-input\\shots\\input-phone-opening.png",
+                  "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l5-render-studio\\qa\\subsets\\launch-render-input\\shots\\input-phone-first-move.png"
+                },
+                "mode": "direct",
+                "move": {
+                  "action": "m1-mode-zbuf",
+                  "before": {
+                    "state": {
+                      "seed": 1,
+                      "status": "playing",
+                      "mission": "m1",
+                      "renderMode": "realtime",
+                      "score": 0,
+                      "deadline": 10,
+                      "maxDeadline": 10,
+                      "frameTick": 0,
+                      "completed": {
+                        "m1": false,
+                        "m2": false,
+                        "m3": false,
+                        "m4": false,
+                        "m5": false
+                      },
+                      "m1": {
+                        "mode": "painter",
+                        "flushed": [
+                          "S1",
+                          "S2"
+                        ],
+                        "zOffset": {
+                          "S1": 0,
+                          "S2": 0,
+                          "S3": 0
+                        },
+                        "inspectCell": {
+                          "x": 2,
+                          "y": 1
+                        },
+                        "scanY": 0.35
+                      },
+                      "m2": {
+                        "mirrorDeg": 4,
+                        "glassOn": false,
+                        "blockerY": 110,
+                        "tracedCount": 0
+                      },
+                      "m3": {
+                        "uvPins": [
+                          {
+                            "u": 0.24,
+                            "v": 0.22
+                          },
+                          {
+                            "u": 0.78,
+                            "v": 0.18
+                          },
+                          {
+                            "u": 0.84,
+                            "v": 0.72
+                          },
+                          {
+                            "u": 0.22,
+                            "v": 0.82
+                          }
+                        ],
+                        "bumpOn": false,
+                        "motionBlur": 0.1,
+                        "morphT": 0,
+                        "morphPlayed": false,
+                        "animFunc": "morph",
+                        "panDir": 1,
+                        "zoomLevel": 1,
+                        "fractalIter": 3
+                      },
+                      "m4": {
+                        "lightType": "point",
+                        "lightDeg": -51,
+                        "viewDeg": -10,
+                        "ka": 0.22,
+                        "kd": 0.72,
+                        "n": 6,
+                        "viewTested": false,
+                        "lastLightDegForTest": -51
+                      },
+                      "m5": {
+                        "shadeMode": "gouraud",
+                        "lightX": -0.45,
+                        "lightY": -0.35,
+                        "n": 20,
+                        "aimedCenter": false,
+                        "witnessedDrop": false
+                      },
+                      "sandbox": {
+                        "viewLayer": "lit",
+                        "shadeMode": "phong",
+                        "lightType": "point",
+                        "lightDeg": -32,
+                        "viewDeg": 30,
+                        "texOn": true,
+                        "bumpOn": true,
+                        "blurOn": false,
+                        "n": 24
+                      }
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "切到 Z-Buffer 双数组模式，依次写入乱序的 S1/S2/S3（z 越小越近），消灭画家算法循环遮挡穿模！"
+                    ]
+                  },
+                  "after": {
+                    "state": {
+                      "seed": 1,
+                      "status": "playing",
+                      "mission": "m1",
+                      "renderMode": "realtime",
+                      "score": 10,
+                      "deadline": 10,
+                      "maxDeadline": 10,
+                      "frameTick": 1,
+                      "completed": {
+                        "m1": false,
+                        "m2": false,
+                        "m3": false,
+                        "m4": false,
+                        "m5": false
+                      },
+                      "m1": {
+                        "mode": "zbuffer",
+                        "flushed": [
+                          "S1",
+                          "S2"
+                        ],
+                        "zOffset": {
+                          "S1": 0,
+                          "S2": 0,
+                          "S3": 0
+                        },
+                        "inspectCell": {
+                          "x": 2,
+                          "y": 1
+                        },
+                        "scanY": 0.35
+                      },
+                      "m2": {
+                        "mirrorDeg": 4,
+                        "glassOn": false,
+                        "blockerY": 110,
+                        "tracedCount": 0
+                      },
+                      "m3": {
+                        "uvPins": [
+                          {
+                            "u": 0.24,
+                            "v": 0.22
+                          },
+                          {
+                            "u": 0.78,
+                            "v": 0.18
+                          },
+                          {
+                            "u": 0.84,
+                            "v": 0.72
+                          },
+                          {
+                            "u": 0.22,
+                            "v": 0.82
+                          }
+                        ],
+                        "bumpOn": false,
+                        "motionBlur": 0.1,
+                        "morphT": 0,
+                        "morphPlayed": false,
+                        "animFunc": "morph",
+                        "panDir": 1,
+                        "zoomLevel": 1,
+                        "fractalIter": 3
+                      },
+                      "m4": {
+                        "lightType": "point",
+                        "lightDeg": -51,
+                        "viewDeg": -10,
+                        "ka": 0.22,
+                        "kd": 0.72,
+                        "n": 6,
+                        "viewTested": false,
+                        "lastLightDegForTest": -51
+                      },
+                      "m5": {
+                        "shadeMode": "gouraud",
+                        "lightX": -0.45,
+                        "lightY": -0.35,
+                        "n": 20,
+                        "aimedCenter": false,
+                        "witnessedDrop": false
+                      },
+                      "sandbox": {
+                        "viewLayer": "lit",
+                        "shadeMode": "phong",
+                        "lightType": "point",
+                        "lightDeg": -32,
+                        "viewDeg": 30,
+                        "texOn": true,
+                        "bumpOn": true,
+                        "blurOn": false,
+                        "n": 24
+                      }
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "Z-Buffer 双数组深度测试已开启！",
+                      "切到 Z-Buffer 双数组模式，依次写入乱序的 S1/S2/S3（z 越小越近），消灭画家算法循环遮挡穿模！"
+                    ]
+                  }
+                },
+                "result": {
+                  "unverified": "no retry control observed in the planned ending"
+                }
+              }
+            },
+            "viewport": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2
+            }
+          }
+        }
+      }
+    }
+  },
+  "profile": "default",
+  "buildDigest": "sha256:a01f5da180aac0bf2966be486b889382f2a5ca5f23c34bfc4f0fabc48f069668",
+  "runtimeDigest": "5fcdf941efdb72846858c0496936d3b6607c0f95d59f5710c1ea99d29d4f4e3b",
+  "evidenceSet": {
+    "id": "browser",
+    "version": 3,
+    "buildDigest": "sha256:a01f5da180aac0bf2966be486b889382f2a5ca5f23c34bfc4f0fabc48f069668"
+  },
+  "reportFile": "qa/subsets/launch-render-input/verification.json",
+  "savedFullReport": null
+}

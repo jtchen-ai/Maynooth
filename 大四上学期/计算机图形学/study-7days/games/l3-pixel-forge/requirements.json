@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "CS426 Lecture 3 Output Primitives Line Drawing and Region Fill Game",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Players construct open Polylines (N vertices, N-1 edges) and closed convex/concave Polygons (N vertices, N edges) directly on a Cartesian pixel grid with live closure and concavity feedback.",
+      "source": "user",
+      "quote": "Output Primitives",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "Players operate Seed Fill (4-connected vs 8-connected Flood Fill and Boundary Fill) and Scan-Line Fill on live chambers, directly observing diagonal corner leaks, multi-color boundary breaches, and concave scan-line intersection pair sorting.",
+      "source": "user",
+      "quote": "Region Fill",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Players operate the DDA plotter across all three slope cases (m < 1, m > 1, m = 1), including Lecture 3 (1,7)->(11,17), tracking floating-point accumulation and rounding cost.",
+      "source": "user",
+      "quote": "Line Drawing",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "Players forge the exact 2024 Exam Q3(c) Bresenham line (9,18)->(14,22) step-by-step using pure integer decision parameter p_k (3, 1, -1, 7, 5, 3) and complete Mid-Point Line Drawing (6,10)->(13,17) and a non-trivial oscillating line using d_i and Delta_d = 2(Delta_y - Delta_x).",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "m1-plot-next"
+        ],
+        "expect": "s.m1.vertices.length >= 1 && st === 'playing'"
+      }
+    },
+    {
+      "id": "R5",
+      "text": "Game renders cleanly and responds to both mouse and touch input on desktop (1280x800) and mobile (390x844) with bilingual zh-CN/en switching preserving state, synthesized WebAudio feedback with mute toggle, Free Sandbox mode, and a Post-Level Exam Recap Card.",
+      "source": "user",
+      "quote": "CS426 Lecture 3 Output Primitives Line Drawing and Region Fill Game",
+      "check": {
+        "kind": "visual"
+      }
+    }
+  ]
+}

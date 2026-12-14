@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "CS426 2024 Past Exam Five Boss Rush Interactive Graphics Game",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Deliver all five 2024 CS426FZ exam questions (Q1-Q5, 20 marks each) as playable interactive Canvas boss fights without multiple-choice quizzes.",
+      "source": "user",
+      "quote": "CS426 2024 Past Exam Five Boss Rush Interactive Graphics Game",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "Boss 1 (Q1 Mandatory) lets players route Interactive vs Passive streams, assemble Entertainment & GUI blocks, energize the DVST tube in sequence (Primary Gun -> Storage Grid -> Flood Gun -> Collector), and forge 2D (x,y) vs 3D (x,y,z) representations.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "route-interactive",
+          "route-passive",
+          "route-interactive"
+        ],
+        "expect": "s.bosses[0].subPhase >= 1 && s.bosses[0].marks >= 5"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Boss 2 (Q2) implements exact 2D translation docking, exact 3D xy-plane reflection of P(4,5,2), Q(7,5,3), R(6,7,4) to P'(4,5,-2), Q'(7,5,-3), R'(6,7,-4), and exact 3D scaling (3,4,4) of P(1,4,4), Q(4,4,6), R(4,1,2), T(1,1,1) to P'(3,16,16), Q'(12,16,24), R'(12,4,8), T'(3,4,4).",
+      "source": "domain",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "Boss 3 (Q3) runs live Seed Fill vs Scan-Line Fill, 3-case DDA slope stepping, and the exact Q3(c) Bresenham integer algorithm from (9,18) to (14,22) stepping p0=3 -> (10,19), p1=1 -> (11,20), p2=-1 -> (12,20), p3=7 -> (13,21), p4=5 -> (14,22).",
+      "source": "domain",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R5",
+      "text": "Boss 4 (Q4a, Q4b, Q4d) provides live All-or-None String vs All-or-None Character text clipping, 4-inequality point clipping radar, and Diffuse (Lambertian) vs Specular (Phong) optical reflection puzzles.",
+      "source": "domain",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R6",
+      "text": "Boss 5 (Q5) executes Point/Parallel/Distributed+Ambient light placement, Eye->Pixel->Shadow->Reflected ray tracing, two-array Z-buffer depth comparison (z < zBuf), and (u,v) texture mapping onto a 3D boss shield.",
+      "source": "domain",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R7",
+      "text": "Compute official Maynooth CS426FZ exam score (Q1 Mandatory + Best 2 of Q2-Q5 = /60) alongside All-5 S-Rank Mastery (/100), allow free boss selection, and provide a post-boss Model Answer & Diagram Recap drawer.",
+      "source": "domain",
+      "check": {
+        "kind": "visual"
+      }
+    },
+    {
+      "id": "R8",
+      "text": "Ship 100% self-contained single-file offline game/index.html with zero external CDN or fetch calls, full window.__GA__ v1 contract, bilingual zh-CN/en live switching preserving state, WebAudio synth SFX with mute toggle, and responsive desktop (1280x800) + mobile touch (390x844) layout with >=44px controls.",
+      "source": "harness",
+      "check": {
+        "kind": "visual"
+      }
+    }
+  ]
+}

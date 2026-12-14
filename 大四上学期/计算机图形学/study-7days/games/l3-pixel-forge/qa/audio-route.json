@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "mode": "opt-in",
+  "loudness": false,
+  "mute": "[data-ga-audio-toggle]",
+  "notes": "Procedural WebAudio synth SFX (spark weld, flood ripple, scan-line sweep, integer anvil clink, error buzz, victory chord). Starts muted-safe until first user gesture; toggleable anytime via [data-ga-audio-toggle] for deliberate silence.",
+  "scenes": [
+    {
+      "seed": 1,
+      "steps": [
+        {
+          "event": "start",
+          "selector": "[data-ga-action=\"m1-plot-next\"]",
+          "impact": "[data-ga-feedback]"
+        },
+        {
+          "event": "enable",
+          "selector": "[data-ga-audio-toggle]",
+          "impact": "[data-ga-audio-toggle]"
+        },
+        {
+          "event": "costly",
+          "selector": "[data-ga-action=\"wait\"]",
+          "impact": "[data-ga-meter=\"shiftClock\"]"
+        },
+        {
+          "event": "loss",
+          "selector": "[data-ga-action=\"wait\"]",
+          "impact": "[data-ga-cause]"
+        },
+        {
+          "event": "retry",
+          "selector": "[data-ga-ui=\"restart\"]",
+          "impact": "[data-ga-hud]"
+        }
+      ]
+    }
+  ]
+}

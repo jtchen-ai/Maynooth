@@ -1,0 +1,1077 @@
+{
+  "version": 1,
+  "game": "l7-exam-boss",
+  "gameVersion": "1.0.0",
+  "at": "2026-12-14T08:57:04.661Z",
+  "scope": "subset",
+  "status": "PASS",
+  "suites": {
+    "launch": {
+      "status": "PASS",
+      "summary": "loads, API complete, no errors",
+      "details": {
+        "url": "http://127.0.0.1:13321/game/index.html?seed=1",
+        "errors": [],
+        "api": {
+          "missing": [],
+          "json": true,
+          "status": "playing",
+          "n": 3,
+          "idle": 1,
+          "noId": 0
+        }
+      }
+    },
+    "render": {
+      "status": "PASS",
+      "summary": "drawn and alive on supported platforms",
+      "details": {
+        "platform": "desktop",
+        "width": 1280,
+        "height": 800,
+        "start": {
+          "variance": 432.7412015515022,
+          "colors": 109,
+          "hash": "24f0c6b4"
+        },
+        "later": {
+          "variance": 425.6917165051565,
+          "colors": 110,
+          "hash": "36e38e3e"
+        },
+        "profiles": {
+          "desktop": {
+            "status": "PASS",
+            "summary": "drawn (109 colours) and alive",
+            "details": {
+              "platform": "desktop",
+              "width": 1280,
+              "height": 800,
+              "start": {
+                "variance": 432.7412015515022,
+                "colors": 109,
+                "hash": "24f0c6b4"
+              },
+              "later": {
+                "variance": 425.6917165051565,
+                "colors": 110,
+                "hash": "36e38e3e"
+              }
+            }
+          },
+          "phone": {
+            "status": "PASS",
+            "summary": "drawn (337 colours) and alive",
+            "details": {
+              "platform": "phone",
+              "width": 390,
+              "height": 844,
+              "start": {
+                "variance": 1089.4286796488727,
+                "colors": 337,
+                "hash": "556310a5"
+              },
+              "later": {
+                "variance": 1082.0871667610384,
+                "colors": 338,
+                "hash": "d2b928e3"
+              }
+            }
+          }
+        }
+      }
+    },
+    "input": {
+      "status": "PASS",
+      "summary": "live touch changed state on phone",
+      "details": {
+        "desktop": {
+          "status": "PASS",
+          "summary": "pointer on \"route-interactive\", state changed; all 3 actions clickable",
+          "details": {
+            "ids": [
+              "route-interactive",
+              "route-passive",
+              "pulse-scan"
+            ],
+            "missing": [],
+            "target": "route-interactive",
+            "cold": {
+              "profile": "desktop",
+              "viewport": {
+                "width": 1280,
+                "height": 800
+              },
+              "method": "pointer",
+              "seed": 1,
+              "url": "http://127.0.0.1:13321/game/index.html?seed=1&lang=zh-CN",
+              "primary": false,
+              "locale": "zh-CN",
+              "opening": {
+                "state": {
+                  "seed": 1,
+                  "activeBoss": 0,
+                  "focusHp": 5,
+                  "maxFocusHp": 5,
+                  "scanTicks": 0,
+                  "steps": 0,
+                  "lastFeedback": {
+                    "kind": "info",
+                    "zh": "直接点击画布目标或下方战术键操作图形引擎！",
+                    "en": "Tap canvas targets or tactical buttons below to engage!"
+                  },
+                  "bosses": [
+                    {
+                      "id": 0,
+                      "code": "Q1",
+                      "maxMarks": 20,
+                      "marks": 0,
+                      "subPhase": 0,
+                      "totalPhases": 4,
+                      "cleared": false
+                    },
+                    {
+                      "id": 1,
+                      "code": "Q2",
+                      "maxMarks": 20,
+                      "marks": 0,
+                      "subPhase": 0,
+                      "totalPhases": 3,
+                      "cleared": false
+                    },
+                    {
+                      "id": 2,
+                      "code": "Q3",
+                      "maxMarks": 20,
+                      "marks": 0,
+                      "subPhase": 0,
+                      "totalPhases": 3,
+                      "cleared": false
+                    },
+                    {
+                      "id": 3,
+                      "code": "Q4",
+                      "maxMarks": 20,
+                      "marks": 0,
+                      "subPhase": 0,
+                      "totalPhases": 3,
+                      "cleared": false
+                    },
+                    {
+                      "id": 4,
+                      "code": "Q5",
+                      "maxMarks": 20,
+                      "marks": 0,
+                      "subPhase": 0,
+                      "totalPhases": 4,
+                      "cleared": false
+                    }
+                  ],
+                  "q1aIdx": 0,
+                  "q1bIdx": 0,
+                  "q1cStage": 0,
+                  "q1dStage": 0,
+                  "q2aTx": 1,
+                  "q2aTy": 1,
+                  "q2bSign": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "q2cScale": [
+                    1,
+                    1,
+                    1
+                  ],
+                  "q3aSeedDone": false,
+                  "q3aScanDone": false,
+                  "q3aLeaked": false,
+                  "q3bIdx": 0,
+                  "q3cStep": 0,
+                  "q3cPlotted": [
+                    [
+                      9,
+                      18
+                    ]
+                  ],
+                  "q4aMode": "string",
+                  "q4aStringOk": false,
+                  "q4aCharOk": false,
+                  "q4bIdx": 0,
+                  "q4dRound": 0,
+                  "q4dSurface": "diffuse",
+                  "q4dAngle": 20,
+                  "q4dFired": false,
+                  "q5aIdx": 0,
+                  "q5aLights": [],
+                  "q5bStage": 0,
+                  "q5cStage": 0,
+                  "q5dStage": 0,
+                  "events": [],
+                  "exam60": 0,
+                  "all100": 0,
+                  "phase": "q1a"
+                },
+                "status": "playing",
+                "flow": null,
+                "feedback": [
+                  "直接点击画布目标或下方战术键操作图形引擎！\nQ1A"
+                ]
+              },
+              "frames": {
+                "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l7-exam-boss\\qa\\subsets\\launch-render-input\\shots\\input-desktop-opening.png",
+                "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l7-exam-boss\\qa\\subsets\\launch-render-input\\shots\\input-desktop-first-move.png"
+              },
+              "mode": "direct",
+              "move": {
+                "action": "route-interactive",
+                "before": {
+                  "state": {
+                    "seed": 1,
+                    "activeBoss": 0,
+                    "focusHp": 5,
+                    "maxFocusHp": 5,
+                    "scanTicks": 0,
+                    "steps": 0,
+                    "lastFeedback": {
+                      "kind": "info",
+                      "zh": "直接点击画布目标或下方战术键操作图形引擎！",
+                      "en": "Tap canvas targets or tactical buttons below to engage!"
+                    },
+                    "bosses": [
+                      {
+                        "id": 0,
+                        "code": "Q1",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 4,
+                        "cleared": false
+                      },
+                      {
+                        "id": 1,
+                        "code": "Q2",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 3,
+                        "cleared": false
+                      },
+                      {
+                        "id": 2,
+                        "code": "Q3",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 3,
+                        "cleared": false
+                      },
+                      {
+                        "id": 3,
+                        "code": "Q4",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 3,
+                        "cleared": false
+                      },
+                      {
+                        "id": 4,
+                        "code": "Q5",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 4,
+                        "cleared": false
+                      }
+                    ],
+                    "q1aIdx": 0,
+                    "q1bIdx": 0,
+                    "q1cStage": 0,
+                    "q1dStage": 0,
+                    "q2aTx": 1,
+                    "q2aTy": 1,
+                    "q2bSign": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "q2cScale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "q3aSeedDone": false,
+                    "q3aScanDone": false,
+                    "q3aLeaked": false,
+                    "q3bIdx": 0,
+                    "q3cStep": 0,
+                    "q3cPlotted": [
+                      [
+                        9,
+                        18
+                      ]
+                    ],
+                    "q4aMode": "string",
+                    "q4aStringOk": false,
+                    "q4aCharOk": false,
+                    "q4bIdx": 0,
+                    "q4dRound": 0,
+                    "q4dSurface": "diffuse",
+                    "q4dAngle": 20,
+                    "q4dFired": false,
+                    "q5aIdx": 0,
+                    "q5aLights": [],
+                    "q5bStage": 0,
+                    "q5cStage": 0,
+                    "q5dStage": 0,
+                    "events": [],
+                    "exam60": 0,
+                    "all100": 0,
+                    "phase": "q1a"
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "直接点击画布目标或下方战术键操作图形引擎！\nQ1A"
+                  ]
+                },
+                "after": {
+                  "state": {
+                    "seed": 1,
+                    "activeBoss": 0,
+                    "focusHp": 5,
+                    "maxFocusHp": 5,
+                    "scanTicks": 0,
+                    "steps": 1,
+                    "lastFeedback": {
+                      "kind": "ok",
+                      "zh": "分流精准！进度 1/3",
+                      "en": "Routed cleanly! 1/3"
+                    },
+                    "bosses": [
+                      {
+                        "id": 0,
+                        "code": "Q1",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 4,
+                        "cleared": false
+                      },
+                      {
+                        "id": 1,
+                        "code": "Q2",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 3,
+                        "cleared": false
+                      },
+                      {
+                        "id": 2,
+                        "code": "Q3",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 3,
+                        "cleared": false
+                      },
+                      {
+                        "id": 3,
+                        "code": "Q4",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 3,
+                        "cleared": false
+                      },
+                      {
+                        "id": 4,
+                        "code": "Q5",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 4,
+                        "cleared": false
+                      }
+                    ],
+                    "q1aIdx": 1,
+                    "q1bIdx": 0,
+                    "q1cStage": 0,
+                    "q1dStage": 0,
+                    "q2aTx": 1,
+                    "q2aTy": 1,
+                    "q2bSign": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "q2cScale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "q3aSeedDone": false,
+                    "q3aScanDone": false,
+                    "q3aLeaked": false,
+                    "q3bIdx": 0,
+                    "q3cStep": 0,
+                    "q3cPlotted": [
+                      [
+                        9,
+                        18
+                      ]
+                    ],
+                    "q4aMode": "string",
+                    "q4aStringOk": false,
+                    "q4aCharOk": false,
+                    "q4bIdx": 0,
+                    "q4dRound": 0,
+                    "q4dSurface": "diffuse",
+                    "q4dAngle": 20,
+                    "q4dFired": false,
+                    "q5aIdx": 0,
+                    "q5aLights": [],
+                    "q5bStage": 0,
+                    "q5cStage": 0,
+                    "q5dStage": 0,
+                    "events": [],
+                    "exam60": 0,
+                    "all100": 0,
+                    "phase": "q1a"
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "分流精准！进度 1/3\nQ1A"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "profiles": {
+          "phone": {
+            "status": "PASS",
+            "summary": "touch on \"route-interactive\", state changed; all 3 actions clickable",
+            "details": {
+              "ids": [
+                "route-interactive",
+                "route-passive",
+                "pulse-scan"
+              ],
+              "missing": [],
+              "target": "route-interactive",
+              "cold": {
+                "profile": "phone",
+                "viewport": {
+                  "width": 390,
+                  "height": 844,
+                  "dpr": 2
+                },
+                "method": "touch",
+                "seed": 1,
+                "url": "http://127.0.0.1:13321/game/index.html?seed=1&lang=zh-CN",
+                "primary": true,
+                "locale": "zh-CN",
+                "opening": {
+                  "state": {
+                    "seed": 1,
+                    "activeBoss": 0,
+                    "focusHp": 5,
+                    "maxFocusHp": 5,
+                    "scanTicks": 0,
+                    "steps": 0,
+                    "lastFeedback": {
+                      "kind": "info",
+                      "zh": "直接点击画布目标或下方战术键操作图形引擎！",
+                      "en": "Tap canvas targets or tactical buttons below to engage!"
+                    },
+                    "bosses": [
+                      {
+                        "id": 0,
+                        "code": "Q1",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 4,
+                        "cleared": false
+                      },
+                      {
+                        "id": 1,
+                        "code": "Q2",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 3,
+                        "cleared": false
+                      },
+                      {
+                        "id": 2,
+                        "code": "Q3",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 3,
+                        "cleared": false
+                      },
+                      {
+                        "id": 3,
+                        "code": "Q4",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 3,
+                        "cleared": false
+                      },
+                      {
+                        "id": 4,
+                        "code": "Q5",
+                        "maxMarks": 20,
+                        "marks": 0,
+                        "subPhase": 0,
+                        "totalPhases": 4,
+                        "cleared": false
+                      }
+                    ],
+                    "q1aIdx": 0,
+                    "q1bIdx": 0,
+                    "q1cStage": 0,
+                    "q1dStage": 0,
+                    "q2aTx": 1,
+                    "q2aTy": 1,
+                    "q2bSign": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "q2cScale": [
+                      1,
+                      1,
+                      1
+                    ],
+                    "q3aSeedDone": false,
+                    "q3aScanDone": false,
+                    "q3aLeaked": false,
+                    "q3bIdx": 0,
+                    "q3cStep": 0,
+                    "q3cPlotted": [
+                      [
+                        9,
+                        18
+                      ]
+                    ],
+                    "q4aMode": "string",
+                    "q4aStringOk": false,
+                    "q4aCharOk": false,
+                    "q4bIdx": 0,
+                    "q4dRound": 0,
+                    "q4dSurface": "diffuse",
+                    "q4dAngle": 20,
+                    "q4dFired": false,
+                    "q5aIdx": 0,
+                    "q5aLights": [],
+                    "q5bStage": 0,
+                    "q5cStage": 0,
+                    "q5dStage": 0,
+                    "events": [],
+                    "exam60": 0,
+                    "all100": 0,
+                    "phase": "q1a"
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "直接点击画布目标或下方战术键操作图形引擎！\nQ1A"
+                  ]
+                },
+                "frames": {
+                  "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l7-exam-boss\\qa\\subsets\\launch-render-input\\shots\\input-phone-opening.png",
+                  "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l7-exam-boss\\qa\\subsets\\launch-render-input\\shots\\input-phone-first-move.png",
+                  "result": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l7-exam-boss\\qa\\subsets\\launch-render-input\\shots\\input-phone-result.png",
+                  "retry": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l7-exam-boss\\qa\\subsets\\launch-render-input\\shots\\input-phone-retry.png"
+                },
+                "mode": "direct",
+                "move": {
+                  "action": "route-interactive",
+                  "before": {
+                    "state": {
+                      "seed": 1,
+                      "activeBoss": 0,
+                      "focusHp": 5,
+                      "maxFocusHp": 5,
+                      "scanTicks": 0,
+                      "steps": 0,
+                      "lastFeedback": {
+                        "kind": "info",
+                        "zh": "直接点击画布目标或下方战术键操作图形引擎！",
+                        "en": "Tap canvas targets or tactical buttons below to engage!"
+                      },
+                      "bosses": [
+                        {
+                          "id": 0,
+                          "code": "Q1",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 4,
+                          "cleared": false
+                        },
+                        {
+                          "id": 1,
+                          "code": "Q2",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 2,
+                          "code": "Q3",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 3,
+                          "code": "Q4",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 4,
+                          "code": "Q5",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 4,
+                          "cleared": false
+                        }
+                      ],
+                      "q1aIdx": 0,
+                      "q1bIdx": 0,
+                      "q1cStage": 0,
+                      "q1dStage": 0,
+                      "q2aTx": 1,
+                      "q2aTy": 1,
+                      "q2bSign": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "q2cScale": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "q3aSeedDone": false,
+                      "q3aScanDone": false,
+                      "q3aLeaked": false,
+                      "q3bIdx": 0,
+                      "q3cStep": 0,
+                      "q3cPlotted": [
+                        [
+                          9,
+                          18
+                        ]
+                      ],
+                      "q4aMode": "string",
+                      "q4aStringOk": false,
+                      "q4aCharOk": false,
+                      "q4bIdx": 0,
+                      "q4dRound": 0,
+                      "q4dSurface": "diffuse",
+                      "q4dAngle": 20,
+                      "q4dFired": false,
+                      "q5aIdx": 0,
+                      "q5aLights": [],
+                      "q5bStage": 0,
+                      "q5cStage": 0,
+                      "q5dStage": 0,
+                      "events": [],
+                      "exam60": 0,
+                      "all100": 0,
+                      "phase": "q1a"
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "直接点击画布目标或下方战术键操作图形引擎！\nQ1A"
+                    ]
+                  },
+                  "after": {
+                    "state": {
+                      "seed": 1,
+                      "activeBoss": 0,
+                      "focusHp": 5,
+                      "maxFocusHp": 5,
+                      "scanTicks": 0,
+                      "steps": 1,
+                      "lastFeedback": {
+                        "kind": "ok",
+                        "zh": "分流精准！进度 1/3",
+                        "en": "Routed cleanly! 1/3"
+                      },
+                      "bosses": [
+                        {
+                          "id": 0,
+                          "code": "Q1",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 4,
+                          "cleared": false
+                        },
+                        {
+                          "id": 1,
+                          "code": "Q2",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 2,
+                          "code": "Q3",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 3,
+                          "code": "Q4",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 4,
+                          "code": "Q5",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 4,
+                          "cleared": false
+                        }
+                      ],
+                      "q1aIdx": 1,
+                      "q1bIdx": 0,
+                      "q1cStage": 0,
+                      "q1dStage": 0,
+                      "q2aTx": 1,
+                      "q2aTy": 1,
+                      "q2bSign": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "q2cScale": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "q3aSeedDone": false,
+                      "q3aScanDone": false,
+                      "q3aLeaked": false,
+                      "q3bIdx": 0,
+                      "q3cStep": 0,
+                      "q3cPlotted": [
+                        [
+                          9,
+                          18
+                        ]
+                      ],
+                      "q4aMode": "string",
+                      "q4aStringOk": false,
+                      "q4aCharOk": false,
+                      "q4bIdx": 0,
+                      "q4dRound": 0,
+                      "q4dSurface": "diffuse",
+                      "q4dAngle": 20,
+                      "q4dFired": false,
+                      "q5aIdx": 0,
+                      "q5aLights": [],
+                      "q5bStage": 0,
+                      "q5cStage": 0,
+                      "q5dStage": 0,
+                      "events": [],
+                      "exam60": 0,
+                      "all100": 0,
+                      "phase": "q1a"
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "分流精准！进度 1/3\nQ1A"
+                    ]
+                  }
+                },
+                "result": {
+                  "method": "touch",
+                  "actions": [
+                    "route-interactive",
+                    "route-interactive",
+                    "route-interactive",
+                    "route-interactive",
+                    "route-interactive"
+                  ],
+                  "expected": "lost",
+                  "beforeRetry": {
+                    "state": {
+                      "seed": 1,
+                      "activeBoss": 0,
+                      "focusHp": 0,
+                      "maxFocusHp": 5,
+                      "scanTicks": 0,
+                      "steps": 6,
+                      "lastFeedback": {
+                        "kind": "err",
+                        "zh": "护盾过载！点击右上角重置 ↺ 满血再战。",
+                        "en": "Shield Overheated! Press Reset ↺ to re-enter at full integrity."
+                      },
+                      "bosses": [
+                        {
+                          "id": 0,
+                          "code": "Q1",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 4,
+                          "cleared": false
+                        },
+                        {
+                          "id": 1,
+                          "code": "Q2",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 2,
+                          "code": "Q3",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 3,
+                          "code": "Q4",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 4,
+                          "code": "Q5",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 4,
+                          "cleared": false
+                        }
+                      ],
+                      "q1aIdx": 1,
+                      "q1bIdx": 0,
+                      "q1cStage": 0,
+                      "q1dStage": 0,
+                      "q2aTx": 1,
+                      "q2aTy": 1,
+                      "q2bSign": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "q2cScale": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "q3aSeedDone": false,
+                      "q3aScanDone": false,
+                      "q3aLeaked": false,
+                      "q3bIdx": 0,
+                      "q3cStep": 0,
+                      "q3cPlotted": [
+                        [
+                          9,
+                          18
+                        ]
+                      ],
+                      "q4aMode": "string",
+                      "q4aStringOk": false,
+                      "q4aCharOk": false,
+                      "q4bIdx": 0,
+                      "q4dRound": 0,
+                      "q4dSurface": "diffuse",
+                      "q4dAngle": 20,
+                      "q4dFired": false,
+                      "q5aIdx": 0,
+                      "q5aLights": [],
+                      "q5bStage": 0,
+                      "q5cStage": 0,
+                      "q5dStage": 0,
+                      "events": [],
+                      "exam60": 0,
+                      "all100": 0,
+                      "phase": "q1a"
+                    },
+                    "status": "lost",
+                    "flow": null,
+                    "feedback": [
+                      "护盾过载！点击右上角重置 ↺ 满血再战。\nQ1A"
+                    ]
+                  },
+                  "control": "retry",
+                  "afterRetry": {
+                    "state": {
+                      "seed": 1,
+                      "activeBoss": 0,
+                      "focusHp": 5,
+                      "maxFocusHp": 5,
+                      "scanTicks": 0,
+                      "steps": 0,
+                      "lastFeedback": {
+                        "kind": "info",
+                        "zh": "直接点击画布目标或下方战术键操作图形引擎！",
+                        "en": "Tap canvas targets or tactical buttons below to engage!"
+                      },
+                      "bosses": [
+                        {
+                          "id": 0,
+                          "code": "Q1",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 4,
+                          "cleared": false
+                        },
+                        {
+                          "id": 1,
+                          "code": "Q2",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 2,
+                          "code": "Q3",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 3,
+                          "code": "Q4",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 3,
+                          "cleared": false
+                        },
+                        {
+                          "id": 4,
+                          "code": "Q5",
+                          "maxMarks": 20,
+                          "marks": 0,
+                          "subPhase": 0,
+                          "totalPhases": 4,
+                          "cleared": false
+                        }
+                      ],
+                      "q1aIdx": 0,
+                      "q1bIdx": 0,
+                      "q1cStage": 0,
+                      "q1dStage": 0,
+                      "q2aTx": 1,
+                      "q2aTy": 1,
+                      "q2bSign": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "q2cScale": [
+                        1,
+                        1,
+                        1
+                      ],
+                      "q3aSeedDone": false,
+                      "q3aScanDone": false,
+                      "q3aLeaked": false,
+                      "q3bIdx": 0,
+                      "q3cStep": 0,
+                      "q3cPlotted": [
+                        [
+                          9,
+                          18
+                        ]
+                      ],
+                      "q4aMode": "string",
+                      "q4aStringOk": false,
+                      "q4aCharOk": false,
+                      "q4bIdx": 0,
+                      "q4dRound": 0,
+                      "q4dSurface": "diffuse",
+                      "q4dAngle": 20,
+                      "q4dFired": false,
+                      "q5aIdx": 0,
+                      "q5aLights": [],
+                      "q5bStage": 0,
+                      "q5cStage": 0,
+                      "q5dStage": 0,
+                      "events": [],
+                      "exam60": 0,
+                      "all100": 0,
+                      "phase": "q1a"
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "直接点击画布目标或下方战术键操作图形引擎！\nQ1A"
+                    ]
+                  }
+                }
+              }
+            },
+            "viewport": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2
+            }
+          }
+        }
+      }
+    }
+  },
+  "profile": "default",
+  "buildDigest": "sha256:45918d3022ff0a0f4c75cf72ad6c9aeaafe45920aad6d229934086ced34d98a3",
+  "runtimeDigest": "3fe5d899c69e51d547534377715b651c4aa08752d4c0410362b30c8f5401ee6d",
+  "evidenceSet": {
+    "id": "browser",
+    "version": 3,
+    "buildDigest": "sha256:45918d3022ff0a0f4c75cf72ad6c9aeaafe45920aad6d229934086ced34d98a3"
+  },
+  "reportFile": "qa/subsets/launch-render-input/verification.json",
+  "savedFullReport": null
+}

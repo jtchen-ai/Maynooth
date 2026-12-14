@@ -1,0 +1,3014 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>CS426 期末真题五关 Boss 攻防战 · CS426 Final Exam Boss Rush</title>
+<style>
+  :root {
+    --bg: #080d1a;
+    --bg-panel: #101930;
+    --bg-elev: #172342;
+    --border: rgba(56, 189, 248, 0.28);
+    --border-bright: rgba(52, 245, 164, 0.65);
+    --text: #eaf2ff;
+    --muted: #93a7c7;
+    --green: #34f5a4;
+    --cyan: #38bdf8;
+    --gold: #fbbf24;
+    --rose: #fb7185;
+    --violet: #a78bfa;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 100dvh;
+    overflow: hidden;
+    background: radial-gradient(circle at 20% 10%, #142246 0%, #080d1a 72%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    user-select: none;
+  }
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100dvh;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  /* TOP HUD */
+  .hud-top {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: rgba(16, 25, 48, 0.92);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 8px;
+    flex-shrink: 0;
+  }
+  .hud-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: linear-gradient(90deg, var(--green), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .metrics-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  .metric-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(8, 13, 26, 0.85);
+    border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .metric-pill.exam60 { border-color: rgba(251, 191, 36, 0.65); color: var(--gold); }
+  .metric-pill.all100 { border-color: rgba(52, 245, 164, 0.55); color: var(--green); }
+  .metric-pill.hp-pill { border-color: rgba(251, 113, 133, 0.55); color: var(--rose); }
+  .util-btns {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .util-btn {
+    min-height: 36px;
+    min-width: 44px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .util-btn:hover { border-color: var(--cyan); background: #1e2f56; }
+  .util-btn:active { transform: scale(0.96); }
+  .util-btn.highlight {
+    border-color: var(--gold);
+    background: rgba(251, 191, 36, 0.18);
+    color: var(--gold);
+    box-shadow: 0 0 10px rgba(251, 191, 36, 0.28);
+  }
+  /* BOSS SELECTOR STRIP */
+  .boss-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .boss-tab {
+    min-height: 44px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(147, 167, 199, 0.25);
+    background: rgba(8, 13, 26, 0.72);
+    color: var(--muted);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    transition: all 0.15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .boss-tab .bt-top {
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text);
+  }
+  .boss-tab .bt-sub {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .boss-tab.active {
+    border-color: var(--cyan);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.24), rgba(16, 25, 48, 0.95));
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.32);
+  }
+  .boss-tab.cleared {
+    border-color: rgba(52, 245, 164, 0.65);
+    background: linear-gradient(180deg, rgba(52, 245, 164, 0.16), rgba(16, 25, 48, 0.95));
+  }
+  .boss-tab.cleared .bt-sub { color: var(--green); }
+  .boss-tab .bt-bar {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    background: var(--green);
+    transition: width 0.25s ease;
+  }
+  /* MAIN STAGE */
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 240px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: #070b16;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .boss-meter-overlay {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    right: 8px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .boss-name-badge {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: rgba(8, 13, 26, 0.82);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--cyan);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 55%;
+  }
+  .boss-hp-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(8, 13, 26, 0.82);
+    border: 1px solid rgba(251, 113, 133, 0.45);
+    border-radius: 6px;
+    padding: 3px 8px;
+    min-width: 132px;
+  }
+  .boss-hp-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .boss-hp-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, var(--rose), var(--gold));
+    transition: width 0.25s ease;
+  }
+  .boss-hp-txt {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--rose);
+    font-variant-numeric: tabular-nums;
+  }
+  #arena-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .feedback-toast {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 8px;
+    z-index: 5;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(8, 13, 26, 0.88);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .feedback-toast.ok { border-color: var(--green); color: var(--green); }
+  .feedback-toast.err { border-color: var(--rose); color: var(--rose); }
+  .feedback-toast.info { border-color: var(--cyan); color: var(--text); }
+  /* BOTTOM TACTICAL DOCK */
+  .dock {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: rgba(16, 25, 48, 0.95);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 7px 8px;
+  }
+  .mission-line {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--gold);
+    line-height: 1.3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .action-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .act-btn {
+    flex: 1 1 130px;
+    min-height: 46px;
+    min-width: 46px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    background: linear-gradient(180deg, #1b2b52, #121d38);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .act-btn:hover {
+    border-color: var(--green);
+    box-shadow: 0 0 12px rgba(52, 245, 164, 0.25);
+  }
+  .act-btn:active { transform: scale(0.96); }
+  .act-btn.primary {
+    border-color: var(--green);
+    background: linear-gradient(180deg, rgba(52, 245, 164, 0.25), rgba(16, 48, 42, 0.92));
+    color: #d8ffef;
+  }
+  .act-btn.warn {
+    border-color: rgba(251, 191, 36, 0.65);
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.2), rgba(45, 33, 14, 0.9));
+    color: #fef3c7;
+  }
+  .act-btn.idle-btn {
+    flex: 0 0 auto;
+    min-width: 88px;
+    border-color: rgba(167, 139, 250, 0.5);
+    background: rgba(30, 24, 58, 0.85);
+    color: var(--violet);
+    font-size: 12px;
+  }
+  .act-btn.danger {
+    border-color: rgba(251, 113, 133, 0.6);
+    background: linear-gradient(180deg, rgba(251, 113, 133, 0.18), rgba(48, 16, 28, 0.9));
+    color: #ffe4e6;
+  }
+  /* MODAL OVERLAY FOR EXAM MODEL ANSWER & DIAGRAMS */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(4, 8, 18, 0.86);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 920px;
+    max-height: 90dvh;
+    background: #0d162c;
+    border: 1.5px solid var(--cyan);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: #132040;
+    gap: 8px;
+  }
+  .modal-head h2 {
+    margin: 0;
+    font-size: 15px;
+    color: var(--gold);
+  }
+  .recap-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    background: #0f1a34;
+    overflow-x: auto;
+  }
+  .recap-tab {
+    min-height: 36px;
+    padding: 4px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #172342;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .recap-tab.active {
+    border-color: var(--green);
+    color: var(--green);
+    background: rgba(52, 245, 164, 0.14);
+  }
+  .modal-body {
+    padding: 14px;
+    overflow-y: auto;
+    font-size: 13px;
+    line-height: 1.55;
+    color: #dbeafe;
+  }
+  .recap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 12px;
+  }
+  .recap-box {
+    background: rgba(8, 13, 26, 0.8);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  .recap-box h3 {
+    margin: 0 0 6px 0;
+    font-size: 13.5px;
+    color: var(--cyan);
+  }
+  .recap-box p, .recap-box li { margin: 4px 0; font-size: 12.5px; }
+  .recap-box ul { padding-left: 18px; margin: 4px 0; }
+  .mono-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    margin-top: 6px;
+  }
+  .mono-table th, .mono-table td {
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 3px 5px;
+    text-align: center;
+  }
+  .mono-table th { background: rgba(56, 189, 248, 0.14); color: var(--gold); }
+  .svg-diagram {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin-top: 6px;
+    border-radius: 8px;
+    background: #070d1b;
+    border: 1px solid rgba(56, 189, 248, 0.2);
+  }
+  /* RESPONSIVE PHONE (390x844) */
+  @media (max-width: 680px) {
+    .app-shell { padding: 4px 5px; gap: 4px; }
+    .hud-top { padding: 5px 6px; gap: 4px; }
+    .brand-title { display: none; }
+    .metric-pill { padding: 2px 6px; font-size: 11px; }
+    .util-btn { min-height: 36px; min-width: 40px; padding: 0 7px; font-size: 11px; }
+    .boss-strip { gap: 4px; }
+    .boss-tab { min-height: 40px; padding: 2px 3px; }
+    .boss-tab .bt-top { font-size: 11px; }
+    .boss-tab .bt-sub { font-size: 9.5px; }
+    .dock { padding: 6px; gap: 5px; }
+    .mission-line { font-size: 11.5px; }
+    .action-grid { gap: 8px; }
+    .act-btn { flex: 1 1 calc(50% - 8px); min-height: 44px; font-size: 12px; padding: 4px 6px; }
+    .act-btn.idle-btn { flex: 0 1 auto; min-width: 78px; }
+    .feedback-toast { font-size: 11px; padding: 4px 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="hud-top" data-ga-hud>
+    <div class="hud-row">
+      <div class="brand-group">
+        <span class="brand-title" id="ui-title">CS426 期末真题五关 Boss 攻防战</span>
+        <div class="metrics-strip">
+          <span class="metric-pill exam60" data-ga-meter id="score-exam60">Q1+2: 0/60</span>
+          <span class="metric-pill all100" data-ga-meter id="score-all5">All-5: 0/100</span>
+          <span class="metric-pill hp-pill" data-ga-meter id="focus-hp">♥ 5/5</span>
+        </div>
+      </div>
+      <div class="util-btns">
+        <button type="button" class="util-btn" id="btn-recap" aria-label="Exam Model Answers">📖 <span id="lbl-recap">真题图解</span></button>
+        <button type="button" class="util-btn" id="btn-mute" aria-label="Toggle Sound">🔇</button>
+        <button type="button" class="util-btn" id="btn-lang" data-ga-locale-switch aria-label="Switch Language">EN</button>
+        <button type="button" class="util-btn" id="btn-reset" data-ga-ui="reset" aria-label="Reset Run">↺</button>
+      </div>
+    </div>
+    <nav class="boss-strip" id="boss-strip" aria-label="Boss Selector"></nav>
+  </header>
+
+  <main class="stage-wrap" data-ga-world data-ga-art-stage data-ga-world-surface>
+    <div class="boss-meter-overlay">
+      <div class="boss-name-badge" id="boss-badge">Q1★ 硬件与基础守卫</div>
+      <div class="boss-hp-wrap" data-ga-meter>
+        <div class="boss-hp-track"><div class="boss-hp-fill" id="boss-hp-fill"></div></div>
+        <span class="boss-hp-txt" id="boss-hp-txt">20/20</span>
+      </div>
+    </div>
+    <canvas id="arena-canvas"></canvas>
+    <div class="feedback-toast info" id="feedback-toast" role="status" aria-live="polite">
+      <span id="feedback-text">准备就绪 · 点击画布目标或下方战术键开火！</span>
+      <span id="phase-tag" style="opacity:0.8;white-space:nowrap;">Q1(a)</span>
+    </div>
+  </main>
+
+  <section class="dock" data-ga-hud aria-label="Tactical Controls">
+    <div class="mission-line">
+      <span id="mission-prompt">Q1(a) 信号分流：把实时操控数据包送入【交互式回路】，单向广播送入【被动输出】</span>
+    </div>
+    <div class="action-grid" id="action-dock"></div>
+  </section>
+</div>
+
+<!-- 2024 EXAM MODEL ANSWER & MUST-DRAW DIAGRAM MODAL -->
+<div class="modal-backdrop" id="recap-modal" role="dialog" aria-modal="true" aria-labelledby="recap-title">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="recap-title">2024 CS426FZ 期末真题满分答案与必画图速查卷</h2>
+      <button type="button" class="util-btn" id="btn-recap-close">✕ <span id="lbl-recap-close">返回战场</span></button>
+    </div>
+    <div class="recap-tabs" id="recap-tabs"></div>
+    <div class="modal-body" id="recap-body"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  window.__GA_READY__ = false;
+
+  /* ==================== EMBEDDED BILINGUAL I18N (ZERO FETCH) ==================== */
+  const I18N = {
+    'zh-CN': {
+      title: 'CS426 期末真题五关 Boss 攻防战',
+      exam60: 'Q1+最佳2',
+      all100: '全5关',
+      recapBtn: '真题图解',
+      recapTitle: '2024 CS426FZ 期末真题满分答案与必画图速查卷',
+      recapClose: '返回战场',
+      langBtn: 'EN',
+      cleared: '已破关',
+      winBanner: 'S-RANK 五关全破！2024 真题 100/100 满贯通关！',
+      passBanner: '已达成考场满分线（Q1 + 最佳2题 = 60/60）！可继续击败剩余 Boss 拿 100 分满贯。',
+      loseBanner: '护盾过载！点击右上角重置 ↺ 满血再战。',
+      readyHint: '直接点击/拖拽画布中的目标，或点击下方战术键操作图形引擎！',
+      bosses: [
+        { code: 'Q1★', name: 'Q1 硬件与基础守卫', short: '硬件守卫' },
+        { code: 'Q2', name: 'Q2 空间矩阵大领主', short: '矩阵领主' },
+        { code: 'Q3', name: 'Q3 像素光栅战神', short: '光栅战神' },
+        { code: 'Q4', name: 'Q4 裁剪与光反射双子星', short: '裁光双子' },
+        { code: 'Q5', name: 'Q5 渲染四天王', short: '渲染天王' }
+      ],
+      phases: {
+        q1a: 'Q1(a) 信号分流：把实时操控数据包送入【交互回路】，单向广播送入【被动输出】',
+        q1b: 'Q1(b) 管线装配：区分【娱乐影视 VFX】与【GUI 图形界面】核心模块',
+        q1c: 'Q1(c) 点亮 DVST 真空管：按物理顺序点击/激发 1.主枪 → 2.存储栅网 → 3.泛光枪 → 4.收集极',
+        q1d: 'Q1(d) 维度锻造：先锁定 2D (x,y) 蓝图，再拉伸 Z 轴深度并激活 3D 透视着色',
+        q2a: 'Q2(a) 2D 平移对接：拖拽三角或调 (Tx, Ty) 使青色三角对齐金色目标 (Tx=+4, Ty=+3)',
+        q2b: 'Q2(b) 3D xy平面反射：翻转 4×4 对角符号使 z→−z，让 P,Q,R 落入 P\'(4,5,-2) 等镜像垫',
+        q2c: 'Q2(c) 3D 缩放矩阵：拨动 Sx=3, Sy=4, Sz=4 将 P,Q,R,T 放大至 P\'(3,16,16) 等目标信标',
+        q3a: 'Q3(a) 区域填充双舱：左侧内部触发【种子填充】，右侧发射水平【扫描线填充】',
+        q3b: 'Q3(b) DDA 斜率步进：根据激光斜率 m = Δy/Δx 匹配正确 DDA 步进分支',
+        q3c: 'Q3(c) Bresenham 真题 (9,18)→(14,22)：看整数 pk 符号选 E (pk<0) 或 NE (pk≥0)',
+        q4a: 'Q4(a) 文本裁剪台：依次验证【全串丢弃】与【逐字判定】对越界串 "GRAPHICS" 的裁决',
+        q4b: 'Q4(b) 点裁剪雷达：用 4 条边界不等式 (20≤p≤80 且 20≤q≤70) 判定每个目标留存或剔除',
+        q4d: 'Q4(d) 光学反射台：先用粗糙【漫反射】击中偏角传感器，再用光滑【镜面反射 θi=θr】瞄准靶心',
+        q5a: 'Q5(a) 光源布阵：为洞穴火炬、峡谷烈日、棚顶柔光部署对应光源 (点/平行/面+环境)',
+        q5b: 'Q5(b) 光线追踪：按顺序发射 1.主光线(眼→像素) → 2.阴影光线(→光源) → 3.反射/折射光线',
+        q5c: 'Q5(c) Z-Buffer 深度测试：清空 z=1.0 → 绘巨龙(0.85) → 堡垒覆写(0.30) → 剔除远山(0.95)',
+        q5d: 'Q5(d) UV 纹理护盾：1.钉牢 (u,v) 四角 → 2.校准 UV 映射 → 3.烘焙纹理与凹凸贴图',
+        boss_done: '本关 Boss 已击破！可点右上角【真题图解】看满分公式与必画图，或挑战下一关。'
+      },
+      actions: {
+        'route-interactive': '⚡ 交互回路 (Interactive)',
+        'route-passive': '📺 被动输出 (Passive)',
+        'bay-vfx': '🎬 娱乐影视 VFX',
+        'bay-gui': '🪟 GUI 界面舱',
+        'dvst-primary': '1. 主电子枪 (Primary)',
+        'dvst-grid': '2. 存储栅网 (Grid)',
+        'dvst-flood': '3. 泛光副枪 (Flood)',
+        'dvst-collector': '4. 收集极 (Collector)',
+        'lock-2d-xy': '📐 锁定 2D (x,y)',
+        'extrude-3d-z': '🧊 拉伸 Z 轴深度',
+        'enable-3d-depth': '✨ 开启 3D 着色',
+        'tx-inc': 'Tx +1',
+        'tx-dec': 'Tx -1',
+        'ty-inc': 'Ty +1',
+        'ty-dec': 'Ty -1',
+        'commit-q2a': '🚀 发射 2D 平移',
+        'flip-mx': '翻转 X 符号',
+        'flip-my': '翻转 Y 符号',
+        'flip-mz': '翻转 Z 符号',
+        'commit-q2b': '🪞 执行 xy 镜像',
+        'sx-step': 'Sx 拨盘 (+1)',
+        'sy-step': 'Sy 拨盘 (+1)',
+        'sz-step': 'Sz 拨盘 (+1)',
+        'commit-q2c': '📐 执行 3D 缩放',
+        'deploy-seed-fill': '🌱 内部种子填充',
+        'seed-outside-miss': '⚠️ 外部误投种子',
+        'deploy-scanline-fill': '▤ 水平扫描线填充',
+        'dda-case-lt1': 'm < 1: (x+1, y+m)',
+        'dda-case-gt1': 'm > 1: (x+1/m, y+1)',
+        'dda-case-eq1': 'm = 1: (x+1, y+1)',
+        'bres-east': '➡ 东 E (x+1, y) [pk<0]',
+        'bres-ne': '↗ 东北 NE (x+1, y+1) [pk≥0]',
+        'clip-mode-string': '全串模式 (String)',
+        'clip-mode-char': '逐字模式 (Char)',
+        'verify-q4a': '✅ 验证当前裁剪结果',
+        'pt-accept': '🟢 保留显示 (全满足)',
+        'pt-reject': '🔴 裁剪剔除 (越界)',
+        'surf-diffuse': '🧱 粗糙漫反射板',
+        'surf-specular': '🪞 光滑镜面板',
+        'angle-left': '⟲ 入射角 -10°',
+        'angle-right': '⟳ 入射角 +10°',
+        'fire-optics-beam': '🔦 发射光束',
+        'place-point-light': '💡 点光源 (Point)',
+        'place-parallel-light': '☀️ 平行光 (Parallel)',
+        'place-distributed-light': '🏮 面光+环境光',
+        'trace-primary': '1. 主光线 (Eye→Pixel)',
+        'trace-shadow': '2. 阴影光线 (→Light)',
+        'trace-reflect': '3. 反射/折射光线',
+        'zbuf-init': '1. 清空 zBuf=1.0',
+        'zbuf-draw-dragon': '2. 写入巨龙 z=0.85',
+        'zbuf-draw-fortress': '3. 堡垒覆写 z=0.30',
+        'zbuf-test-mountain': '4. 剔除远山 z=0.95',
+        'uv-pin': '1. 锚定 (u,v) 四角',
+        'uv-align': '2. 校准 UV 拉伸',
+        'uv-bake': '3. 烘焙纹理+凹凸',
+        'next-boss': '⚔️ 挑战下一位 Boss →',
+        'pulse-scan': '📡 脉冲扫描'
+      }
+    },
+    'en': {
+      title: 'CS426 Final Exam Boss Rush',
+      exam60: 'Q1+Best2',
+      all100: 'All-5',
+      recapBtn: 'Exam Key',
+      recapTitle: '2024 CS426FZ Official Model Answers & Must-Draw Diagrams',
+      recapClose: 'Back to Arena',
+      langBtn: '中文',
+      cleared: 'Cleared',
+      winBanner: 'S-RANK ALL 5 BOSSES CLEARED! 100/100 2024 EXAM MASTERY!',
+      passBanner: 'Official Exam Score Maxed (Q1 + Best 2 = 60/60)! Defeat remaining bosses for 100/100.',
+      loseBanner: 'Shield Overheated! Press Reset ↺ to re-enter at full integrity.',
+      readyHint: 'Click/drag targets right on the canvas or use the tactical buttons below!',
+      bosses: [
+        { code: 'Q1★', name: 'Q1 Hardware Guardian', short: 'Hardware' },
+        { code: 'Q2', name: 'Q2 Matrix Overlord', short: 'Matrices' },
+        { code: 'Q3', name: 'Q3 Raster Warlord', short: 'Raster' },
+        { code: 'Q4', name: 'Q4 Clip & Optics Twins', short: 'Clip/Optic' },
+        { code: 'Q5', name: 'Q5 Rendering Four-Kings', short: 'Rendering' }
+      ],
+      phases: {
+        q1a: 'Q1(a) Signal Router: send user-controlled streams to Interactive Loop, one-way feeds to Passive Output.',
+        q1b: 'Q1(b) Pipeline Builder: sort Entertainment VFX and GUI Interface blocks into matching bays.',
+        q1c: 'Q1(c) Energize DVST Tube in exact order: 1.Primary Gun → 2.Storage Grid → 3.Flood Gun → 4.Collector.',
+        q1d: 'Q1(d) Dimension Forge: lock 2D (x,y) plane, extrude Z depth axis, then enable 3D depth shading.',
+        q2a: 'Q2(a) 2D Translation Dock: drag shape or adjust (Tx, Ty) to match gold target (Tx=+4, Ty=+3).',
+        q2b: 'Q2(b) 3D xy-Plane Reflection: flip 4×4 diagonal so z→−z, mirroring P,Q,R onto P\'(4,5,-2) pads.',
+        q2c: 'Q2(c) 3D Scaling Matrix: dial Sx=3, Sy=4, Sz=4 so P,Q,R,T expand onto P\'(3,16,16) beacons.',
+        q3a: 'Q3(a) Fill Chamber: plant interior Seed Fill on left polygon and sweep Scan-Line Fill on right.',
+        q3b: 'Q3(b) DDA Slope Stepper: match the active laser slope m = Δy/Δx to its exact DDA case.',
+        q3c: 'Q3(c) Bresenham Exam (9,18)→(14,22): check integer pk sign and step East (pk<0) or NE (pk≥0).',
+        q4a: 'Q4(a) Text Clipping Board: verify All-or-None String vs All-or-None Character survival on "GRAPHICS".',
+        q4b: 'Q4(b) Point Clipping Radar: check all 4 inequalities (20≤p≤80 & 20≤q≤70) to accept or clip pings.',
+        q4d: 'Q4(d) Optics Bench: hit off-axis sensor with Diffuse (rough), then hit mirror sensor (θi=θr) with Specular.',
+        q5a: 'Q5(a) Light Rig: place Point, Parallel, and Distributed+Ambient light sources into matching cave zones.',
+        q5b: 'Q5(b) Ray Tracer: fire 1.Primary Ray (Eye→Pixel) → 2.Shadow Ray (→Light) → 3.Reflected/Refracted Ray.',
+        q5c: 'Q5(c) Z-Buffer Arbiter: init z=1.0 → Dragon (0.85) → Fortress overwrites (0.30) → reject Mtn (0.95).',
+        q5d: 'Q5(d) UV Texture Shield: 1.Pin (u,v) corners → 2.Align UV warp → 3.Bake texture + bump shading.',
+        boss_done: 'Boss Defeated! Open Exam Key for model answers & diagrams, or advance to the next Boss.'
+      },
+      actions: {
+        'route-interactive': '⚡ Interactive Loop',
+        'route-passive': '📺 Passive Output',
+        'bay-vfx': '🎬 Entertainment VFX',
+        'bay-gui': '🪟 GUI Workstation',
+        'dvst-primary': '1. Primary Gun',
+        'dvst-grid': '2. Storage Grid',
+        'dvst-flood': '3. Flood Gun',
+        'dvst-collector': '4. Collector',
+        'lock-2d-xy': '📐 Lock 2D (x,y)',
+        'extrude-3d-z': '🧊 Extrude Z Depth',
+        'enable-3d-depth': '✨ 3D Depth Shading',
+        'tx-inc': 'Tx +1',
+        'tx-dec': 'Tx -1',
+        'ty-inc': 'Ty +1',
+        'ty-dec': 'Ty -1',
+        'commit-q2a': '🚀 Fire 2D Shift',
+        'flip-mx': 'Flip X Sign',
+        'flip-my': 'Flip Y Sign',
+        'flip-mz': 'Flip Z Sign',
+        'commit-q2b': '🪞 Apply xy Mirror',
+        'sx-step': 'Dial Sx (+1)',
+        'sy-step': 'Dial Sy (+1)',
+        'sz-step': 'Dial Sz (+1)',
+        'commit-q2c': '📐 Apply 3D Scale',
+        'deploy-seed-fill': '🌱 Interior Seed Fill',
+        'seed-outside-miss': '⚠️ Outside Seed (Leak)',
+        'deploy-scanline-fill': '▤ Scan-Line Fill',
+        'dda-case-lt1': 'm < 1: (x+1, y+m)',
+        'dda-case-gt1': 'm > 1: (x+1/m, y+1)',
+        'dda-case-eq1': 'm = 1: (x+1, y+1)',
+        'bres-east': '➡ East (x+1,y) [pk<0]',
+        'bres-ne': '↗ NE (x+1,y+1) [pk≥0]',
+        'clip-mode-string': 'All-or-None String',
+        'clip-mode-char': 'All-or-None Char',
+        'verify-q4a': '✅ Verify Clip Output',
+        'pt-accept': '🟢 Display (Inside)',
+        'pt-reject': '🔴 Clip (Outside)',
+        'surf-diffuse': '🧱 Matte Diffuse',
+        'surf-specular': '🪞 Glossy Specular',
+        'angle-left': '⟲ Angle -10°',
+        'angle-right': '⟳ Angle +10°',
+        'fire-optics-beam': '🔦 Fire Beam',
+        'place-point-light': '💡 Point Light',
+        'place-parallel-light': '☀️ Parallel Sun',
+        'place-distributed-light': '🏮 Distributed+Ambient',
+        'trace-primary': '1. Primary Ray',
+        'trace-shadow': '2. Shadow Ray',
+        'trace-reflect': '3. Reflected Ray',
+        'zbuf-init': '1. Init zBuf=1.0',
+        'zbuf-draw-dragon': '2. Dragon z=0.85',
+        'zbuf-draw-fortress': '3. Fortress z=0.30',
+        'zbuf-test-mountain': '4. Reject Mtn z=0.95',
+        'uv-pin': '1. Pin (u,v) Corners',
+        'uv-align': '2. Align UV Warp',
+        'uv-bake': '3. Bake Texture+Bump',
+        'next-boss': '⚔️ Next Boss →',
+        'pulse-scan': '📡 Scan Pulse'
+      }
+    }
+  };
+
+  /* ==================== EXACT DOMAIN DATA (2024 CS426FZ EXAM) ==================== */
+  const Q1A_PACKETS = [
+    { id: 'game', labelZh: '🎮 实时电子游戏 (用户操控画面)', labelEn: '🎮 Video Game (Live User Control)', kind: 'interactive' },
+    { id: 'tv', labelZh: '📺 电视直播节目 (无用户干预)', labelEn: '📺 TV Show Broadcast (No Control)', kind: 'passive' },
+    { id: 'cad', labelZh: '🖱️ CAD 交互式线框设计', labelEn: '🖱️ Interactive CAD Wireframe Edit', kind: 'interactive' }
+  ];
+  const Q1B_BLOCKS = [
+    { id: 'gui1', labelZh: '🪟 Window / Icon / Menu 窗口图标菜单', labelEn: '🪟 Window / Icon / Menu Controls', bay: 'gui' },
+    { id: 'vfx1', labelZh: '🎬 电影/短片/TV 特效合成实景演员', labelEn: '🎬 Movies / TV Serial CGI + Live Actors', bay: 'vfx' },
+    { id: 'gui2', labelZh: '🔘 Button / Dialog / Tab 交互按钮标签', labelEn: '🔘 Button / Dialog / Tab Elements', bay: 'gui' }
+  ];
+  const Q2A_SRC = [[2, 2], [5, 2], [3, 5]];
+  const Q2A_TARGET_T = [4, 3];
+  const Q2B_SRC = [
+    { id: 'P', x: 4, y: 5, z: 2 },
+    { id: 'Q', x: 7, y: 5, z: 3 },
+    { id: 'R', x: 6, y: 7, z: 4 }
+  ];
+  const Q2C_SRC = [
+    { id: 'P', x: 1, y: 4, z: 4 },
+    { id: 'Q', x: 4, y: 4, z: 6 },
+    { id: 'R', x: 4, y: 1, z: 2 },
+    { id: 'T', x: 1, y: 1, z: 1 }
+  ];
+  const Q2C_TARGET_S = [3, 4, 4];
+  const Q3B_BEAMS = [
+    { p1: [1, 2], p2: [6, 4], dx: 5, dy: 2, m: 0.4, expect: 'lt1', descZh: '缓坡 (1,2)→(6,4), Δx=5, Δy=2, m=0.4', descEn: 'Shallow (1,2)→(6,4), Δx=5, Δy=2, m=0.4' },
+    { p1: [2, 1], p2: [4, 6], dx: 2, dy: 5, m: 2.5, expect: 'gt1', descZh: '陡坡 (2,1)→(4,6), Δx=2, Δy=5, m=2.5', descEn: 'Steep (2,1)→(4,6), Δx=2, Δy=5, m=2.5' },
+    { p1: [1, 1], p2: [6, 6], dx: 5, dy: 5, m: 1.0, expect: 'eq1', descZh: '45°对角 (1,1)→(6,6), Δx=5, Δy=5, m=1.0', descEn: 'Diagonal (1,1)→(6,6), Δx=5, Δy=5, m=1.0' }
+  ];
+  // Exact 2024 Exam Q3(c) & Lecture 3 P45-48: (9,18) -> (14,22)
+  // dx=5, dy=4, 2dy=8, 2dy-2dx=-2, p0=3
+  const Q3C_STEPS = [
+    { k: 0, pk: 3,  expect: 'ne',   nextX: 10, nextY: 19, pNext: 1  },
+    { k: 1, pk: 1,  expect: 'ne',   nextX: 11, nextY: 20, pNext: -1 },
+    { k: 2, pk: -1, expect: 'east', nextX: 12, nextY: 20, pNext: 7  },
+    { k: 3, pk: 7,  expect: 'ne',   nextX: 13, nextY: 21, pNext: 5  },
+    { k: 4, pk: 5,  expect: 'ne',   nextX: 14, nextY: 22, pNext: 3  }
+  ];
+  const Q4B_POINTS = [
+    { id: 'A', x: 50, y: 45, inside: true },
+    { id: 'B', x: 88, y: 45, inside: false },
+    { id: 'C', x: 40, y: 12, inside: false },
+    { id: 'D', x: 20, y: 70, inside: true }
+  ];
+  const Q5A_ZONES = [
+    { id: 'torch', expect: 'point', zh: '火炬石台 (需四周辐射衰减光)', en: 'Torch Pedestal (local radial falloff)' },
+    { id: 'canyon', expect: 'parallel', zh: '峡谷天窗 (需无限远平行日光)', en: 'Canyon Sky (distant parallel sun rays)' },
+    { id: 'ceiling', expect: 'distributed', zh: '棚顶灯带+全局底光 (有限面积+环境光)', en: 'Studio Tube + Base Fill (finite area + ambient)' }
+  ];
+
+  /* ==================== WEBAUDIO SYNTH (OPT-IN / ZERO ASSETS) ==================== */
+  let audioCtx = null;
+  let audioMuted = true; // opt-in by default; user or mute button enables immediately
+  function ensureAudio() {
+    if (audioMuted) return null;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (_) {}
+    return audioCtx;
+  }
+  function playTone(freq, dur = 0.11, type = 'triangle', gainPeak = 0.11, freqEnd = null) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, now + dur);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(gainPeak, now + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
+    } catch (_) {}
+  }
+  function sfxHit() { playTone(440, 0.12, 'triangle', 0.12, 680); }
+  function sfxPhaseClear() {
+    playTone(523.25, 0.12, 'triangle', 0.12);
+    setTimeout(() => playTone(659.25, 0.14, 'triangle', 0.12), 85);
+    setTimeout(() => playTone(783.99, 0.22, 'sine', 0.13), 170);
+  }
+  function sfxBossClear() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) =>
+      setTimeout(() => playTone(f, 0.2, 'triangle', 0.13), i * 80)
+    );
+  }
+  function sfxMiss() { playTone(190, 0.16, 'sawtooth', 0.09, 115); }
+  function sfxTick() { playTone(320, 0.055, 'sine', 0.07, 420); }
+
+  /* ==================== DETERMINISTIC GAME STATE ENGINE ==================== */
+  const urlParams = new URLSearchParams(window.location.search);
+  let currentLang = (urlParams.get('lang') === 'en') ? 'en' : 'zh-CN';
+  const fastMode = urlParams.get('fast') === '1';
+
+  function makeFreshState(seed = 1) {
+    const s = Number.isFinite(Number(seed)) ? Math.floor(Number(seed)) : 1;
+    return {
+      seed: s,
+      activeBoss: 0,
+      focusHp: 5,
+      maxFocusHp: 5,
+      scanTicks: 0,
+      steps: 0,
+      lastFeedback: { kind: 'info', zh: '直接点击画布目标或下方战术键操作图形引擎！', en: 'Tap canvas targets or tactical buttons below to engage!' },
+      bosses: [
+        { id: 0, code: 'Q1', maxMarks: 20, marks: 0, subPhase: 0, totalPhases: 4, cleared: false },
+        { id: 1, code: 'Q2', maxMarks: 20, marks: 0, subPhase: 0, totalPhases: 3, cleared: false },
+        { id: 2, code: 'Q3', maxMarks: 20, marks: 0, subPhase: 0, totalPhases: 3, cleared: false },
+        { id: 3, code: 'Q4', maxMarks: 20, marks: 0, subPhase: 0, totalPhases: 3, cleared: false },
+        { id: 4, code: 'Q5', maxMarks: 20, marks: 0, subPhase: 0, totalPhases: 4, cleared: false }
+      ],
+      // Sub-phase internal state (all plain JSON)
+      q1aIdx: 0,
+      q1bIdx: 0,
+      q1cStage: 0,       // 0..4 (Primary -> Grid -> Flood -> Collector)
+      q1dStage: 0,       // 0: flat -> 1: 2D locked -> 2: Z extruded -> 3: 3D shaded
+      q2aTx: 1,
+      q2aTy: 1,
+      q2bSign: [1, 1, 1],
+      q2cScale: [1, 1, 1],
+      q3aSeedDone: false,
+      q3aScanDone: false,
+      q3aLeaked: false,
+      q3bIdx: 0,
+      q3cStep: 0,
+      q3cPlotted: [[9, 18]],
+      q4aMode: 'string', // 'string' | 'char'
+      q4aStringOk: false,
+      q4aCharOk: false,
+      q4bIdx: 0,
+      q4dRound: 0,       // 0: diffuse off-axis, 1: specular mirror 40 deg
+      q4dSurface: 'diffuse',
+      q4dAngle: 20,      // incident angle deg (10..60); target specular is 40
+      q4dFired: false,
+      q5aIdx: 0,
+      q5aLights: [],
+      q5bStage: 0,       // 0..3: primary -> shadow -> reflect
+      q5cStage: 0,       // 0..4: init -> dragon -> fortress -> mountain
+      q5dStage: 0,       // 0..3: pin -> align -> bake
+      events: []
+    };
+  }
+
+  let S = makeFreshState(urlParams.get('seed') || 1);
+
+  // Visual-only animation state (NEVER included in state() so determinism is 100% pure!)
+  const V = {
+    t: 0,
+    shake: 0,
+    flashColor: null,
+    flashAlpha: 0,
+    scanWave: 0,
+    particles: Array.from({ length: 34 }, (_, i) => ({
+      x: (i * 73) % 100 / 100,
+      y: (i * 41) % 100 / 100,
+      r: 1.2 + (i % 3) * 0.9,
+      vx: ((i % 5) - 2) * 0.008,
+      vy: -0.012 - (i % 4) * 0.005
+    })),
+    hotspots: [],
+    dragMode: null,
+    dragStart: null
+  };
+
+  function computeScores(st = S) {
+    const q1 = st.bosses[0].marks;
+    const others = [st.bosses[1].marks, st.bosses[2].marks, st.bosses[3].marks, st.bosses[4].marks].sort((a, b) => b - a);
+    const exam60 = q1 + others[0] + others[1];
+    const all100 = st.bosses.reduce((acc, b) => acc + b.marks, 0);
+    return { exam60, all100 };
+  }
+
+  function getPhaseId(st = S) {
+    const b = st.bosses[st.activeBoss];
+    if (b.cleared) return 'boss_done';
+    const map = [
+      ['q1a', 'q1b', 'q1c', 'q1d'],
+      ['q2a', 'q2b', 'q2c'],
+      ['q3a', 'q3b', 'q3c'],
+      ['q4a', 'q4b', 'q4d'],
+      ['q5a', 'q5b', 'q5c', 'q5d']
+    ];
+    return map[st.activeBoss][b.subPhase] || 'boss_done';
+  }
+
+  function getStatus(st = S) {
+    if (st.focusHp <= 0) return 'lost';
+    if (st.bosses.every((b) => b.cleared)) return 'won';
+    return 'playing';
+  }
+
+  function getProgress(st = S) {
+    const done = st.bosses.reduce((acc, b) => acc + (b.cleared ? b.totalPhases : b.subPhase), 0);
+    const total = st.bosses.reduce((acc, b) => acc + b.totalPhases, 0); // 17 sub-phases
+    return Number((done / total).toFixed(4));
+  }
+
+  function actLabel(id) {
+    return (I18N[currentLang].actions && I18N[currentLang].actions[id]) || id;
+  }
+
+  function getLegalActions(st = S) {
+    if (getStatus(st) !== 'playing') return [];
+    const ph = getPhaseId(st);
+    const acts = [];
+    const add = (id, type, style = '') => acts.push({ id, label: actLabel(id), type: type || id, style });
+
+    if (ph === 'q1a') {
+      add('route-interactive', 'route', 'primary');
+      add('route-passive', 'route', 'warn');
+    } else if (ph === 'q1b') {
+      add('bay-vfx', 'bay', 'warn');
+      add('bay-gui', 'bay', 'primary');
+    } else if (ph === 'q1c') {
+      add('dvst-primary', 'dvst', st.q1cStage === 0 ? 'primary' : '');
+      add('dvst-grid', 'dvst', st.q1cStage === 1 ? 'primary' : '');
+      add('dvst-flood', 'dvst', st.q1cStage === 2 ? 'primary' : '');
+      add('dvst-collector', 'dvst', st.q1cStage === 3 ? 'primary' : '');
+    } else if (ph === 'q1d') {
+      add('lock-2d-xy', 'dim', st.q1dStage === 0 ? 'primary' : '');
+      add('extrude-3d-z', 'dim', st.q1dStage === 1 ? 'primary' : '');
+      add('enable-3d-depth', 'dim', st.q1dStage === 2 ? 'primary' : '');
+    } else if (ph === 'q2a') {
+      add('tx-dec', 'shift-x');
+      add('tx-inc', 'shift-x');
+      add('ty-dec', 'shift-y');
+      add('ty-inc', 'shift-y');
+      add('commit-q2a', 'commit', 'primary');
+    } else if (ph === 'q2b') {
+      add('flip-mx', 'reflect');
+      add('flip-my', 'reflect');
+      add('flip-mz', 'reflect', 'warn');
+      add('commit-q2b', 'commit', 'primary');
+    } else if (ph === 'q2c') {
+      add('sx-step', 'scale');
+      add('sy-step', 'scale');
+      add('sz-step', 'scale');
+      add('commit-q2c', 'commit', 'primary');
+    } else if (ph === 'q3a') {
+      if (!st.q3aSeedDone) {
+        add('deploy-seed-fill', 'fill', 'primary');
+        add('seed-outside-miss', 'fill', 'danger');
+      }
+      if (!st.q3aScanDone) {
+        add('deploy-scanline-fill', 'fill', 'warn');
+      }
+    } else if (ph === 'q3b') {
+      add('dda-case-lt1', 'dda');
+      add('dda-case-gt1', 'dda');
+      add('dda-case-eq1', 'dda');
+    } else if (ph === 'q3c') {
+      add('bres-east', 'bres', 'warn');
+      add('bres-ne', 'bres', 'primary');
+    } else if (ph === 'q4a') {
+      add('clip-mode-string', 'clipmode', st.q4aMode === 'string' ? 'warn' : '');
+      add('clip-mode-char', 'clipmode', st.q4aMode === 'char' ? 'warn' : '');
+      add('verify-q4a', 'commit', 'primary');
+    } else if (ph === 'q4b') {
+      add('pt-accept', 'ptclip', 'primary');
+      add('pt-reject', 'ptclip', 'danger');
+    } else if (ph === 'q4d') {
+      add('surf-diffuse', 'surface', st.q4dSurface === 'diffuse' ? 'warn' : '');
+      add('surf-specular', 'surface', st.q4dSurface === 'specular' ? 'warn' : '');
+      if (st.q4dRound === 1) {
+        add('angle-left', 'angle');
+        add('angle-right', 'angle');
+      }
+      add('fire-optics-beam', 'commit', 'primary');
+    } else if (ph === 'q5a') {
+      add('place-point-light', 'light');
+      add('place-parallel-light', 'light');
+      add('place-distributed-light', 'light');
+    } else if (ph === 'q5b') {
+      add('trace-primary', 'ray', st.q5bStage === 0 ? 'primary' : '');
+      add('trace-shadow', 'ray', st.q5bStage === 1 ? 'primary' : '');
+      add('trace-reflect', 'ray', st.q5bStage === 2 ? 'primary' : '');
+    } else if (ph === 'q5c') {
+      add('zbuf-init', 'zbuf', st.q5cStage === 0 ? 'primary' : '');
+      add('zbuf-draw-dragon', 'zbuf', st.q5cStage === 1 ? 'primary' : '');
+      add('zbuf-draw-fortress', 'zbuf', st.q5cStage === 2 ? 'primary' : '');
+      add('zbuf-test-mountain', 'zbuf', st.q5cStage === 3 ? 'primary' : '');
+    } else if (ph === 'q5d') {
+      add('uv-pin', 'uv', st.q5dStage === 0 ? 'primary' : '');
+      add('uv-align', 'uv', st.q5dStage === 1 ? 'primary' : '');
+      add('uv-bake', 'uv', st.q5dStage === 2 ? 'primary' : '');
+    } else if (ph === 'boss_done') {
+      add('next-boss', 'nav', 'primary');
+    }
+
+    // Exactly ONE idle action in every playing state (with visible clickable DOM control)
+    acts.push({ id: 'pulse-scan', label: actLabel('pulse-scan'), idle: true, type: 'scan', style: 'idle-btn' });
+    return acts;
+  }
+
+  function getActionTags(action) {
+    const id = typeof action === 'string' ? action : action?.id;
+    const ph = getPhaseId(S);
+    if (!id || id === 'pulse-scan' || id === 'next-boss') return [];
+    if (ph === 'q1a') {
+      const pkt = Q1A_PACKETS[S.q1aIdx];
+      if (!pkt) return [];
+      const ok = (id === 'route-interactive' && pkt.kind === 'interactive') || (id === 'route-passive' && pkt.kind === 'passive');
+      return [ok ? 'K1:follow' : 'K1:violate'];
+    }
+    if (ph === 'q1b') {
+      const blk = Q1B_BLOCKS[S.q1bIdx];
+      if (!blk) return [];
+      const ok = (id === 'bay-vfx' && blk.bay === 'vfx') || (id === 'bay-gui' && blk.bay === 'gui');
+      return [ok ? 'K2:follow' : 'K2:violate'];
+    }
+    if (ph === 'q1c') {
+      const order = ['dvst-primary', 'dvst-grid', 'dvst-flood', 'dvst-collector'];
+      return [id === order[S.q1cStage] ? 'K3:follow' : 'K3:violate'];
+    }
+    if (ph === 'q1d') {
+      const order = ['lock-2d-xy', 'extrude-3d-z', 'enable-3d-depth'];
+      return [id === order[S.q1dStage] ? 'K4:follow' : 'K4:violate'];
+    }
+    if (ph === 'q2a' && id === 'commit-q2a') {
+      return [(S.q2aTx === Q2A_TARGET_T[0] && S.q2aTy === Q2A_TARGET_T[1]) ? 'K5:follow' : 'K5:violate'];
+    }
+    if (ph === 'q2b' && id === 'commit-q2b') {
+      return [(S.q2bSign[0] === 1 && S.q2bSign[1] === 1 && S.q2bSign[2] === -1) ? 'K6:follow' : 'K6:violate'];
+    }
+    if (ph === 'q2c' && id === 'commit-q2c') {
+      return [(S.q2cScale[0] === 3 && S.q2cScale[1] === 4 && S.q2cScale[2] === 4) ? 'K7:follow' : 'K7:violate'];
+    }
+    if (ph === 'q3a') {
+      if (id === 'seed-outside-miss') return ['K8:violate'];
+      return ['K8:follow'];
+    }
+    if (ph === 'q3b') {
+      const b = Q3B_BEAMS[S.q3bIdx];
+      if (!b) return [];
+      const map = { 'dda-case-lt1': 'lt1', 'dda-case-gt1': 'gt1', 'dda-case-eq1': 'eq1' };
+      return [map[id] === b.expect ? 'K9:follow' : 'K9:violate'];
+    }
+    if (ph === 'q3c') {
+      const cur = Q3C_STEPS[S.q3cStep];
+      if (!cur) return [];
+      const ok = (id === 'bres-east' && cur.expect === 'east') || (id === 'bres-ne' && cur.expect === 'ne');
+      return [ok ? 'K10:follow' : 'K10:violate'];
+    }
+    if (ph === 'q4a' && id === 'verify-q4a') {
+      const needed = (S.q4aMode === 'string' && !S.q4aStringOk) || (S.q4aMode === 'char' && !S.q4aCharOk);
+      return [needed ? 'K11:follow' : 'K11:violate'];
+    }
+    if (ph === 'q4b') {
+      const pt = Q4B_POINTS[S.q4bIdx];
+      if (!pt) return [];
+      const ok = (id === 'pt-accept' && pt.inside) || (id === 'pt-reject' && !pt.inside);
+      return [ok ? 'K12:follow' : 'K12:violate'];
+    }
+    if (ph === 'q4d' && id === 'fire-optics-beam') {
+      const ok = S.q4dRound === 0 ? (S.q4dSurface === 'diffuse') : (S.q4dSurface === 'specular' && S.q4dAngle === 40);
+      return [ok ? 'K13:follow' : 'K13:violate'];
+    }
+    if (ph === 'q5a') {
+      const z = Q5A_ZONES[S.q5aIdx];
+      if (!z) return [];
+      const map = { 'place-point-light': 'point', 'place-parallel-light': 'parallel', 'place-distributed-light': 'distributed' };
+      return [map[id] === z.expect ? 'K14:follow' : 'K14:violate'];
+    }
+    if (ph === 'q5b') {
+      const order = ['trace-primary', 'trace-shadow', 'trace-reflect'];
+      return [id === order[S.q5bStage] ? 'K14:follow' : 'K14:violate'];
+    }
+    if (ph === 'q5c') {
+      const order = ['zbuf-init', 'zbuf-draw-dragon', 'zbuf-draw-fortress', 'zbuf-test-mountain'];
+      return [id === order[S.q5cStage] ? 'K15:follow' : 'K15:violate'];
+    }
+    if (ph === 'q5d') {
+      const order = ['uv-pin', 'uv-align', 'uv-bake'];
+      return [id === order[S.q5dStage] ? 'K15:follow' : 'K15:violate'];
+    }
+    return [];
+  }
+
+  function setFeedback(kind, zh, en) {
+    S.lastFeedback = { kind, zh, en };
+    if (kind === 'ok') {
+      V.flashColor = '#34f5a4';
+      V.flashAlpha = 0.25;
+      V.shake = 5;
+    } else if (kind === 'err') {
+      V.flashColor = '#fb7185';
+      V.flashAlpha = 0.3;
+      V.shake = 9;
+    }
+  }
+
+  function awardPhase(bossIdx, marksToAdd, zhMsg, enMsg) {
+    const b = S.bosses[bossIdx];
+    b.marks = Math.min(b.maxMarks, b.marks + marksToAdd);
+    b.subPhase += 1;
+    if (b.subPhase >= b.totalPhases) {
+      b.cleared = true;
+      b.marks = b.maxMarks;
+      S.events.push(`boss-${bossIdx + 1}-cleared`);
+      sfxBossClear();
+      const sc = computeScores(S);
+      if (S.bosses.every((x) => x.cleared)) {
+        setFeedback('ok', I18N['zh-CN'].winBanner, I18N['en'].winBanner);
+      } else if (sc.exam60 === 60) {
+        setFeedback('ok', `${zhMsg} · ${I18N['zh-CN'].passBanner}`, `${enMsg} · ${I18N['en'].passBanner}`);
+      } else {
+        setFeedback('ok', `${zhMsg}（Boss ${bossIdx + 1} 满分 20/20 破关！可点右上角【真题图解】复盘）`, `${enMsg} (Boss ${bossIdx + 1} Cleared 20/20! Check Exam Key or advance)`);
+      }
+      const btnRecap = document.getElementById('btn-recap');
+      if (btnRecap) btnRecap.classList.add('highlight');
+    } else {
+      sfxPhaseClear();
+      setFeedback('ok', zhMsg, enMsg);
+    }
+  }
+
+  function damagePlayer(zhErr, enErr) {
+    S.focusHp = Math.max(0, S.focusHp - 1);
+    sfxMiss();
+    if (S.focusHp === 0) {
+      setFeedback('err', I18N['zh-CN'].loseBanner, I18N['en'].loseBanner);
+    } else {
+      setFeedback('err', zhErr, enErr);
+    }
+  }
+
+  function applyStep(action) {
+    const id = typeof action === 'string' ? action : action?.id;
+    const legal = getLegalActions(S);
+    if (!legal.some((a) => a.id === id)) return S;
+    S.steps += 1;
+
+    if (id === 'pulse-scan') {
+      S.scanTicks += 1;
+      V.scanWave = 1.0;
+      sfxTick();
+      setFeedback('info',
+        `雷达脉冲扫描 #${S.scanTicks}：核心弱点已标亮，直接操作当前机制击破护甲！`,
+        `Scan Pulse #${S.scanTicks}: Weak points highlighted—execute the graphics mechanism!`
+      );
+      syncUI();
+      return S;
+    }
+
+    if (id === 'next-boss') {
+      const nextIdx = S.bosses.findIndex((b) => !b.cleared);
+      if (nextIdx >= 0) {
+        S.activeBoss = nextIdx;
+        sfxTick();
+        setFeedback('info', `切换至 Boss ${nextIdx + 1}：${I18N['zh-CN'].bosses[nextIdx].name}`, `Engaging Boss ${nextIdx + 1}: ${I18N['en'].bosses[nextIdx].name}`);
+      }
+      syncUI();
+      return S;
+    }
+
+    const ph = getPhaseId(S);
+
+    /* ---- BOSS 1: Q1 ---- */
+    if (ph === 'q1a') {
+      const pkt = Q1A_PACKETS[S.q1aIdx];
+      const ok = (id === 'route-interactive' && pkt.kind === 'interactive') || (id === 'route-passive' && pkt.kind === 'passive');
+      if (ok) {
+        S.q1aIdx += 1;
+        if (S.q1aIdx >= Q1A_PACKETS.length) {
+          awardPhase(0, 5, 'Q1(a) 击破 (+5分)：交互式有实时双向控制，被动式仅单向输出！', 'Q1(a) Cleared (+5m): Interactive has live control; Passive is one-way output!');
+        } else {
+          sfxHit();
+          setFeedback('ok', `分流精准！进度 ${S.q1aIdx}/3`, `Routed cleanly! ${S.q1aIdx}/3`);
+        }
+      } else {
+        damagePlayer('分流错误！电子游戏/CAD 属交互式(Interactive)，电视广播属被动式(Passive)。', 'Wrong conduit! Video game/CAD = Interactive; TV broadcast = Passive.');
+      }
+    } else if (ph === 'q1b') {
+      const blk = Q1B_BLOCKS[S.q1bIdx];
+      const ok = (id === 'bay-vfx' && blk.bay === 'vfx') || (id === 'bay-gui' && blk.bay === 'gui');
+      if (ok) {
+        S.q1bIdx += 1;
+        if (S.q1bIdx >= Q1B_BLOCKS.length) {
+          awardPhase(0, 5, 'Q1(b) 击破 (+5分)：娱乐(电影/短片/TV特效合成)与 GUI(窗口/图标/菜单/按钮)装配完毕！', 'Q1(b) Cleared (+5m): Entertainment CGI & GUI elements assembled!');
+        } else {
+          sfxHit();
+          setFeedback('ok', `模块装填成功！(${S.q1bIdx}/3)`, `Module slotted! (${S.q1bIdx}/3)`);
+        }
+      } else {
+        damagePlayer('舱位不匹配！电影/TV 合成归娱乐 VFX，窗口/图标/按钮/菜单归 GUI。', 'Wrong bay! Movies/TV CGI -> Entertainment VFX; Window/Icon/Menu/Button -> GUI.');
+      }
+    } else if (ph === 'q1c') {
+      const order = ['dvst-primary', 'dvst-grid', 'dvst-flood', 'dvst-collector'];
+      if (id === order[S.q1cStage]) {
+        S.q1cStage += 1;
+        if (S.q1cStage >= 4) {
+          awardPhase(0, 5, 'Q1(c) 击破 (+5分)：DVST 主枪写电荷→存储栅网保存→泛光枪无闪烁点亮→收集极稳流清屏！', 'Q1(c) Cleared (+5m): DVST Primary Gun -> Storage Grid -> Flood Gun -> Collector!');
+        } else {
+          sfxHit();
+          const hintsZh = ['主电子枪已写入电荷分布！下一步锁定【存储栅网】', '存储栅网锁住图像电荷！下一步开启【泛光副枪】无闪烁显示', '泛光副枪持续照亮荧光屏！最后启动【收集极】稳流/清屏'];
+          const hintsEn = ['Primary Gun wrote charge pattern! Next: lock Storage Grid.', 'Storage Grid holds charge! Next: fire continuous Flood Gun.', 'Flood Gun lights phosphor flicker-free! Final: engage Collector.'];
+          setFeedback('ok', hintsZh[S.q1cStage - 1], hintsEn[S.q1cStage - 1]);
+        }
+      } else {
+        damagePlayer(`DVST 顺序错误！请先激发第 ${S.q1cStage + 1} 步组件（1主枪→2存储栅网→3泛光枪→4收集极）。`, `Wrong DVST order! Activate stage ${S.q1cStage + 1} next (Primary -> Grid -> Flood -> Collector).`);
+      }
+    } else if (ph === 'q1d') {
+      const order = ['lock-2d-xy', 'extrude-3d-z', 'enable-3d-depth'];
+      if (id === order[S.q1dStage]) {
+        S.q1dStage += 1;
+        if (S.q1dStage >= 3) {
+          awardPhase(0, 5, 'Q1(d) 击破 (+5分)：2D 仅含 (x,y) 平面，3D 新增 Z 轴深度与透视着色！', 'Q1(d) Cleared (+5m): 2D uses flat (x,y); 3D adds Z depth & shaded volume!');
+        } else {
+          sfxHit();
+          setFeedback('ok',
+            S.q1dStage === 1 ? '已锁定 2D (x,y) 平面蓝图！下一步拉伸 Z 轴深度。' : 'Z 轴深度拉伸完成！最后激活 3D 透视着色击败 Boss 1！',
+            S.q1dStage === 1 ? '2D (x,y) blueprint locked! Next: extrude Z-axis depth.' : 'Z-axis extruded! Final: enable 3D depth shading to finish Boss 1!'
+          );
+        }
+      } else {
+        damagePlayer('维度步骤顺序不对：先锁 2D (x,y) → 再拉 Z 轴 → 最后开 3D 着色！', 'Order: Lock 2D (x,y) -> Extrude Z Depth -> Enable 3D Shading!');
+      }
+    }
+
+    /* ---- BOSS 2: Q2 ---- */
+    else if (ph === 'q2a') {
+      if (id === 'tx-inc') { S.q2aTx = Math.min(7, S.q2aTx + 1); sfxTick(); setFeedback('info', `平移向量 Tx=${S.q2aTx}, Ty=${S.q2aTy}`, `Vector Tx=${S.q2aTx}, Ty=${S.q2aTy}`); }
+      else if (id === 'tx-dec') { S.q2aTx = Math.max(-2, S.q2aTx - 1); sfxTick(); setFeedback('info', `平移向量 Tx=${S.q2aTx}, Ty=${S.q2aTy}`, `Vector Tx=${S.q2aTx}, Ty=${S.q2aTy}`); }
+      else if (id === 'ty-inc') { S.q2aTy = Math.min(6, S.q2aTy + 1); sfxTick(); setFeedback('info', `平移向量 Tx=${S.q2aTx}, Ty=${S.q2aTy}`, `Vector Tx=${S.q2aTx}, Ty=${S.q2aTy}`); }
+      else if (id === 'ty-dec') { S.q2aTy = Math.max(-2, S.q2aTy - 1); sfxTick(); setFeedback('info', `平移向量 Tx=${S.q2aTx}, Ty=${S.q2aTy}`, `Vector Tx=${S.q2aTx}, Ty=${S.q2aTy}`); }
+      else if (id === 'commit-q2a') {
+        if (S.q2aTx === Q2A_TARGET_T[0] && S.q2aTy === Q2A_TARGET_T[1]) {
+          awardPhase(1, 6, 'Q2(a) 击破 (+6分)：x\'=x+Tx, y\'=y+Ty 刚体平移精准对接 (Tx=4, Ty=3)！', 'Q2(a) Cleared (+6m): Rigid 2D translation docked at Tx=+4, Ty=+3!');
+        } else {
+          damagePlayer(`未对齐目标框！当前 (Tx=${S.q2aTx}, Ty=${S.q2aTy})，目标需 x+4, y+3。`, `Misaligned! Current (${S.q2aTx}, ${S.q2aTy}); target needs Tx=+4, Ty=+3.`);
+        }
+      }
+    } else if (ph === 'q2b') {
+      if (id === 'flip-mx') { S.q2bSign[0] *= -1; sfxTick(); setFeedback('info', `反射矩阵对角: diag(${S.q2bSign.join(', ')}, 1)`, `Matrix diag(${S.q2bSign.join(', ')}, 1)`); }
+      else if (id === 'flip-my') { S.q2bSign[1] *= -1; sfxTick(); setFeedback('info', `反射矩阵对角: diag(${S.q2bSign.join(', ')}, 1)`, `Matrix diag(${S.q2bSign.join(', ')}, 1)`); }
+      else if (id === 'flip-mz') { S.q2bSign[2] *= -1; sfxTick(); setFeedback('info', `反射矩阵对角: diag(${S.q2bSign.join(', ')}, 1)`, `Matrix diag(${S.q2bSign.join(', ')}, 1)`); }
+      else if (id === 'commit-q2b') {
+        if (S.q2bSign[0] === 1 && S.q2bSign[1] === 1 && S.q2bSign[2] === -1) {
+          awardPhase(1, 7, 'Q2(b) 击破 (+7分)：xy平面反射 z→−z，得 P\'(4,5,-2), Q\'(7,5,-3), R\'(6,7,-4)！', 'Q2(b) Cleared (+7m): xy-plane reflection diag(1,1,-1,1) -> P\'(4,5,-2), Q\'(7,5,-3), R\'(6,7,-4)!');
+        } else {
+          damagePlayer('镜像偏离！关于 xy 平面反射只把【缺的 Z 轴】取负：diag(1, 1, -1, 1)。', 'Wrong reflection plane! xy-plane reflection negates only Z: diag(1, 1, -1, 1).');
+        }
+      }
+    } else if (ph === 'q2c') {
+      if (id === 'sx-step') { S.q2cScale[0] = (S.q2cScale[0] % 5) + 1; sfxTick(); setFeedback('info', `缩放矩阵: Sx=${S.q2cScale[0]}, Sy=${S.q2cScale[1]}, Sz=${S.q2cScale[2]}`, `Scale Sx=${S.q2cScale[0]}, Sy=${S.q2cScale[1]}, Sz=${S.q2cScale[2]}`); }
+      else if (id === 'sy-step') { S.q2cScale[1] = (S.q2cScale[1] % 5) + 1; sfxTick(); setFeedback('info', `缩放矩阵: Sx=${S.q2cScale[0]}, Sy=${S.q2cScale[1]}, Sz=${S.q2cScale[2]}`, `Scale Sx=${S.q2cScale[0]}, Sy=${S.q2cScale[1]}, Sz=${S.q2cScale[2]}`); }
+      else if (id === 'sz-step') { S.q2cScale[2] = (S.q2cScale[2] % 5) + 1; sfxTick(); setFeedback('info', `缩放矩阵: Sx=${S.q2cScale[0]}, Sy=${S.q2cScale[1]}, Sz=${S.q2cScale[2]}`, `Scale Sx=${S.q2cScale[0]}, Sy=${S.q2cScale[1]}, Sz=${S.q2cScale[2]}`); }
+      else if (id === 'commit-q2c') {
+        if (S.q2cScale[0] === 3 && S.q2cScale[1] === 4 && S.q2cScale[2] === 4) {
+          awardPhase(1, 7, 'Q2(c) 击破 (+7分)：diag(3,4,4,1) 精确命中 P\'(3,16,16), Q\'(12,16,24), R\'(12,4,8), T\'(3,4,4)！', 'Q2(c) Cleared (+7m): diag(3,4,4,1) -> P\'(3,16,16), Q\'(12,16,24), R\'(12,4,8), T\'(3,4,4)!');
+        } else {
+          damagePlayer(`缩放未命中！真题要求 Sx=3, Sy=4, Sz=4，当前 (${S.q2cScale.join(',')})。`, `Scale mismatch! Need Sx=3, Sy=4, Sz=4; currently (${S.q2cScale.join(',')}).`);
+        }
+      }
+    }
+
+    /* ---- BOSS 3: Q3 ---- */
+    else if (ph === 'q3a') {
+      if (id === 'deploy-seed-fill') {
+        S.q3aSeedDone = true;
+        S.q3aLeaked = false;
+        if (S.q3aSeedDone && S.q3aScanDone) {
+          awardPhase(2, 6, 'Q3(a) 击破 (+6分)：内部种子填充(Flood/Boundary)与水平扫描线交点填充双舱完成！', 'Q3(a) Cleared (+6m): Interior Seed Fill & horizontal Scan-Line Fill completed!');
+        } else {
+          sfxHit();
+          setFeedback('ok', '左舱种子填充完成（遇边界停止）！下一步启动右侧【水平扫描线填充】。', 'Left Seed Fill sealed inside boundary! Next: run right Scan-Line Fill.');
+        }
+      } else if (id === 'seed-outside-miss') {
+        S.q3aLeaked = true;
+        damagePlayer('填充泄漏！Seed Fill 必须在多边形【内部】选取种子点，否则向外无限溢出！', 'Fill leaked! Seed Fill requires a strict interior seed pixel!');
+      } else if (id === 'deploy-scanline-fill') {
+        S.q3aScanDone = true;
+        if (S.q3aSeedDone && S.q3aScanDone) {
+          awardPhase(2, 6, 'Q3(a) 击破 (+6分)：内部种子填充与水平扫描线填充双舱完成！', 'Q3(a) Cleared (+6m): Seed Fill & Scan-Line Fill chambers cleared!');
+        } else {
+          sfxHit();
+          setFeedback('ok', '右舱水平扫描线成对填充完成！下一步在左舱播撒【内部种子填充】。', 'Right Scan-Line Fill complete! Next: plant interior Seed Fill on left.');
+        }
+      }
+    } else if (ph === 'q3b') {
+      const b = Q3B_BEAMS[S.q3bIdx];
+      const map = { 'dda-case-lt1': 'lt1', 'dda-case-gt1': 'gt1', 'dda-case-eq1': 'eq1' };
+      if (map[id] === b.expect) {
+        S.q3bIdx += 1;
+        if (S.q3bIdx >= Q3B_BEAMS.length) {
+          awardPhase(2, 7, 'Q3(b) 击破 (+7分)：DDA 三分支 (m<1, m>1, m=1) 全部精准锁定！', 'Q3(b) Cleared (+7m): All 3 DDA slope cases (m<1, m>1, m=1) mastered!');
+        } else {
+          sfxHit();
+          setFeedback('ok', `DDA 斜率匹配成功！(${S.q3bIdx}/3)`, `DDA slope matched! (${S.q3bIdx}/3)`);
+        }
+      } else {
+        damagePlayer(`斜率分支选错！当前 m = ${b.m}，请对照 m<1、m>1、m=1 三种情况。`, `Wrong DDA branch for m = ${b.m}! Check m<1 vs m>1 vs m=1.`);
+      }
+    } else if (ph === 'q3c') {
+      const cur = Q3C_STEPS[S.q3cStep];
+      const ok = (id === 'bres-east' && cur.expect === 'east') || (id === 'bres-ne' && cur.expect === 'ne');
+      if (ok) {
+        S.q3cPlotted.push([cur.nextX, cur.nextY]);
+        S.q3cStep += 1;
+        if (S.q3cStep >= Q3C_STEPS.length) {
+          awardPhase(2, 7, 'Q3(c) 击破 (+7分)：Bresenham 真题 (9,18)→(10,19)→(11,20)→(12,20)→(13,21)→(14,22) 完美收官！', 'Q3(c) Cleared (+7m): Exact Bresenham path (9,18)→(10,19)→(11,20)→(12,20)→(13,21)→(14,22)!');
+        } else {
+          sfxHit();
+          setFeedback('ok',
+            `k=${cur.k}: p=${cur.pk} → 落点 (${cur.nextX},${cur.nextY})，下一步 p_${cur.k + 1}=${cur.pNext}！`,
+            `k=${cur.k}: p=${cur.pk} → plotted (${cur.nextX},${cur.nextY}), next p_${cur.k + 1}=${cur.pNext}!`
+          );
+        }
+      } else {
+        damagePlayer(
+          `Bresenham 判别错！当前 p_${cur.k} = ${cur.pk} (${cur.pk < 0 ? '< 0 应走东 E(x+1,y)' : '≥ 0 应走东北 NE(x+1,y+1)'})！`,
+          `Wrong Bresenham step! p_${cur.k} = ${cur.pk} (${cur.pk < 0 ? '< 0 -> East (x+1,y)' : '>= 0 -> NE (x+1,y+1)'})!`
+        );
+      }
+    }
+
+    /* ---- BOSS 4: Q4 (a, b, d) ---- */
+    else if (ph === 'q4a') {
+      if (id === 'clip-mode-string') {
+        S.q4aMode = 'string';
+        sfxTick();
+        setFeedback('info', '切换为【全串裁剪】：只要串包围盒压线，整个 "GRAPHICS" 整串丢弃（最快）！', 'Switched to All-or-None String: whole "GRAPHICS" discarded on any overlap (fastest)!');
+      } else if (id === 'clip-mode-char') {
+        S.q4aMode = 'char';
+        sfxTick();
+        setFeedback('info', '切换为【逐字裁剪】：保留完全在窗内的 "GRAPH"，仅裁掉越界的 "I" 与窗外的 "CS"！', 'Switched to All-or-None Character: keeps "GRAPH", discards overlapping "I" & outside "CS"!');
+      } else if (id === 'verify-q4a') {
+        if (S.q4aMode === 'string' && !S.q4aStringOk) {
+          S.q4aStringOk = true;
+          if (S.q4aStringOk && S.q4aCharOk) {
+            awardPhase(3, 6, 'Q4(a) 击破 (+6分)：全串裁剪 vs 逐字裁剪双重验证完成！', 'Q4(a) Cleared (+6m): All-or-None String vs Character clipping verified!');
+          } else {
+            sfxHit();
+            setFeedback('ok', '全串裁剪验证通过！现在切换为【逐字模式 (Char)】再验证一次！', 'String-clip verified! Now switch to All-or-None Char and verify!');
+          }
+        } else if (S.q4aMode === 'char' && !S.q4aCharOk) {
+          S.q4aCharOk = true;
+          if (S.q4aStringOk && S.q4aCharOk) {
+            awardPhase(3, 6, 'Q4(a) 击破 (+6分)：全串裁剪 vs 逐字裁剪双重验证完成！', 'Q4(a) Cleared (+6m): All-or-None String vs Character clipping verified!');
+          } else {
+            sfxHit();
+            setFeedback('ok', '逐字裁剪验证通过！现在切换为【全串模式 (String)】再验证一次！', 'Char-clip verified! Now switch to All-or-None String and verify!');
+          }
+        } else {
+          damagePlayer('该模式已验证过了，请切换到另一种文本裁剪模式再锁定验证！', 'Already verified this mode—switch to the other text clipping mode!');
+        }
+      }
+    } else if (ph === 'q4b') {
+      const pt = Q4B_POINTS[S.q4bIdx];
+      const ok = (id === 'pt-accept' && pt.inside) || (id === 'pt-reject' && !pt.inside);
+      if (ok) {
+        S.q4bIdx += 1;
+        if (S.q4bIdx >= Q4B_POINTS.length) {
+          awardPhase(3, 7, 'Q4(b) 击破 (+7分)：点裁剪 4 不等式 (xwmin≤p≤xwmax 且 ywmin≤q≤ywmax) 全数精准裁决！', 'Q4(b) Cleared (+7m): All 4 point-clipping inequality radar checks passed!');
+        } else {
+          sfxHit();
+          setFeedback('ok', `点 ${pt.id}(${pt.x},${pt.y}) 判定正确！(${S.q4bIdx}/4)`, `Point ${pt.id}(${pt.x},${pt.y}) sorted! (${S.q4bIdx}/4)`);
+        }
+      } else {
+        damagePlayer(`点 ${pt.id}(${pt.x},${pt.y}) 判定错！窗口为 20≤p≤80 且 20≤q≤70（含边界 ≤）。`, `Wrong for ${pt.id}(${pt.x},${pt.y})! Window is 20<=p<=80 and 20<=q<=70 (inclusive).`);
+      }
+    } else if (ph === 'q4d') {
+      if (id === 'surf-diffuse') { S.q4dSurface = 'diffuse'; S.q4dFired = false; sfxTick(); setFeedback('info', '已安装【粗糙漫反射板】：向所有方向等强散射 (I = Ip·Kd·cosθ)。', 'Installed Matte Diffuse plate: scatters equally in all directions (I = Ip·Kd·cosθ).'); }
+      else if (id === 'surf-specular') { S.q4dSurface = 'specular'; S.q4dFired = false; sfxTick(); setFeedback('info', '已安装【光滑镜面板】：高光沿 θr = θi 定向反射 (Phong 模型)。', 'Installed Glossy Specular mirror: sharp highlight at θr = θi (Phong model).'); }
+      else if (id === 'angle-left') { S.q4dAngle = Math.max(10, S.q4dAngle - 10); S.q4dFired = false; sfxTick(); setFeedback('info', `当前入射角 θi = ${S.q4dAngle}°（目标镜面传感器在 40°）`, `Incident angle θi = ${S.q4dAngle}° (sensor sits at 40°)`); }
+      else if (id === 'angle-right') { S.q4dAngle = Math.min(60, S.q4dAngle + 10); S.q4dFired = false; sfxTick(); setFeedback('info', `当前入射角 θi = ${S.q4dAngle}°（目标镜面传感器在 40°）`, `Incident angle θi = ${S.q4dAngle}° (sensor sits at 40°)`); }
+      else if (id === 'fire-optics-beam') {
+        S.q4dFired = true;
+        if (S.q4dRound === 0) {
+          if (S.q4dSurface === 'diffuse') {
+            S.q4dRound = 1;
+            S.q4dAngle = 20;
+            S.q4dFired = false;
+            sfxHit();
+            setFeedback('ok', '漫反射命中偏角传感器（与观察者位置无关）！第2轮：换【镜面板】调 θi=40° 击中镜面靶！', 'Diffuse scatter hit off-axis sensor! Round 2: switch to Specular & aim θi=40°!');
+          } else {
+            damagePlayer('镜面光束错过了 65° 偏角传感器！改用【粗糙漫反射板】向全方向均匀散射！', 'Specular beam missed the 65° off-axis sensor! Use Matte Diffuse plate!');
+          }
+        } else {
+          if (S.q4dSurface === 'specular' && S.q4dAngle === 40) {
+            awardPhase(3, 7, 'Q4(d) 击破 (+7分)：漫反射(全向 Lambertian)与镜面反射(θi=θr 高光 Phong)双双通关！', 'Q4(d) Cleared (+7m): Diffuse (Lambertian) & Specular (Phong θi=θr) optics cleared!');
+          } else if (S.q4dSurface !== 'specular') {
+            damagePlayer('高能靶心需要集中镜面高光！请切换为【光滑镜面板】并调入射角至 40°。', 'Narrow target needs focused specular beam! Switch to Glossy Specular & set θi=40°.');
+          } else {
+            damagePlayer(`反射角 θr = θi = ${S.q4dAngle}° 未对准 40° 传感器！请调入射角至 40°。`, `Reflected θr = θi = ${S.q4dAngle}° missed 40° sensor! Adjust θi to 40°.`);
+          }
+        }
+      }
+    }
+
+    /* ---- BOSS 5: Q5 ---- */
+    else if (ph === 'q5a') {
+      const z = Q5A_ZONES[S.q5aIdx];
+      const map = { 'place-point-light': 'point', 'place-parallel-light': 'parallel', 'place-distributed-light': 'distributed' };
+      if (map[id] === z.expect) {
+        S.q5aLights.push(z.expect);
+        S.q5aIdx += 1;
+        if (S.q5aIdx >= Q5A_ZONES.length) {
+          awardPhase(4, 5, 'Q5(a) 击破 (+5分)：点光源(灯泡)、平行光(太阳)、面光源(灯管)+环境光全面点亮！', 'Q5(a) Cleared (+5m): Point, Parallel, and Distributed + Ambient lights deployed!');
+        } else {
+          sfxHit();
+          setFeedback('ok', `光源部署成功！(${S.q5aIdx}/3)`, `Light source deployed! (${S.q5aIdx}/3)`);
+        }
+      } else {
+        damagePlayer(`光源不匹配！当前区域需要：${z.zh}`, `Light mismatch! Current zone needs: ${z.en}`);
+      }
+    } else if (ph === 'q5b') {
+      const order = ['trace-primary', 'trace-shadow', 'trace-reflect'];
+      if (id === order[S.q5bStage]) {
+        S.q5bStage += 1;
+        if (S.q5bStage >= 3) {
+          awardPhase(4, 5, 'Q5(b) 击破 (+5分)：主光线→阴影光线→反射/折射光线追踪完成（源于笛卡尔水球彩虹实验）！', 'Q5(b) Cleared (+5m): Primary -> Shadow -> Reflected ray tracing complete!');
+        } else {
+          sfxHit();
+          setFeedback('ok',
+            S.q5bStage === 1 ? '主光线命中玻璃球表面！下一步发射【阴影光线】检测光源遮挡。' : '阴影光线到达光源！最后发射【反射/折射光线】渲染照片级高光！',
+            S.q5bStage === 1 ? 'Primary ray hit glossy sphere! Next: fire Shadow Ray to light.' : 'Shadow ray cleared! Final: trace Secondary Reflected/Refracted Ray!'
+          );
+        }
+      } else {
+        damagePlayer('光线追踪顺序错误！应先 1.主光线 → 2.阴影光线 → 3.反射/折射光线。', 'Wrong Ray Tracing sequence! Fire 1.Primary -> 2.Shadow -> 3.Reflected.');
+      }
+    } else if (ph === 'q5c') {
+      const order = ['zbuf-init', 'zbuf-draw-dragon', 'zbuf-draw-fortress', 'zbuf-test-mountain'];
+      if (id === order[S.q5cStage]) {
+        S.q5cStage += 1;
+        if (S.q5cStage >= 4) {
+          awardPhase(4, 5, 'Q5(c) 击破 (+5分)：Z-Buffer 双数组(Intensity + Depth)按 z<zBuf 成功移除被遮挡隐藏面！', 'Q5(c) Cleared (+5m): Two-array Z-Buffer (Intensity + Depth) removed hidden surfaces!');
+        } else {
+          sfxHit();
+          const zh = ['已清空 Depth(x,y)=1.0 与 Intensity！下一步写入巨龙 z=0.85', '0.85 < 1.0 → 巨龙写入双缓冲！下一步测试近处堡垒 z=0.30', '0.30 < 0.85 → 堡垒覆写巨龙，消除遮挡穿帮！最后测试远山 z=0.95'];
+          const en = ['Cleared Depth=1.0 & Intensity! Next: rasterize Dragon z=0.85.', '0.85 < 1.0 -> Dragon written! Next: depth-test closer Fortress z=0.30.', '0.30 < 0.85 -> Fortress overwrites Dragon! Final: test far Mountain z=0.95.'];
+          setFeedback('ok', zh[S.q5cStage - 1], en[S.q5cStage - 1]);
+        }
+      } else {
+        damagePlayer(`Z-Buffer 流水线顺序错！请执行第 ${S.q5cStage + 1} 步（清缓存→写龙→堡垒覆写→剔除远山）。`, `Wrong Z-Buffer step! Execute step ${S.q5cStage + 1} next.`);
+      }
+    } else if (ph === 'q5d') {
+      const order = ['uv-pin', 'uv-align', 'uv-bake'];
+      if (id === order[S.q5dStage]) {
+        S.q5dStage += 1;
+        if (S.q5dStage >= 3) {
+          awardPhase(4, 5, 'Q5(d) 击破 (+5分)：2D (u,v) 纹理坐标成功映射至 3D 护盾表面并烘焙凹凸质感！', 'Q5(d) Cleared (+5m): 2D (u,v) texture map pinned, aligned & baked onto 3D shield!');
+        } else {
+          sfxHit();
+          setFeedback('ok',
+            S.q5dStage === 1 ? '(u,v) 四角锚定完成！下一步校准 UV 比例防拉伸。' : 'UV 映射对齐无畸变！最后烘焙纹理与凹凸质感击碎 Boss 5！',
+            S.q5dStage === 1 ? '(u,v) corners pinned! Next: align UV scale & orientation.' : 'UV aligned cleanly! Final: bake texture + bump finish to shatter Boss 5!'
+          );
+        }
+      } else {
+        damagePlayer('UV 贴图顺序错：先 1.锚定四角 → 2.校准拉伸 → 3.烘焙纹理！', 'UV order: 1.Pin corners -> 2.Align UV -> 3.Bake texture!');
+      }
+    }
+
+    syncUI();
+    return S;
+  }
+
+  /* ==================== CANVAS RENDERER (ALL 5 BOSSES & 17 MECHANICS) ==================== */
+  const canvas = document.getElementById('arena-canvas');
+  const ctx = canvas.getContext('2d');
+  let cw = 800, ch = 480;
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cw = Math.max(280, Math.floor(rect.width));
+    ch = Math.max(200, Math.floor(rect.height));
+    canvas.width = Math.floor(cw * dpr);
+    canvas.height = Math.floor(ch * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function addHotspot(x, y, w, h, actionId) {
+    V.hotspots.push({ x, y, w, h, actionId });
+  }
+
+  function drawBossAvatar(cx, cy, bossIdx, hpRatio) {
+    const t = V.t;
+    const pulse = 1 + Math.sin(t * 3.1) * 0.06;
+    const colors = ['#34f5a4', '#38bdf8', '#fbbf24', '#f472b6', '#a78bfa'];
+    const col = colors[bossIdx];
+    ctx.save();
+    ctx.translate(cx, cy + Math.sin(t * 2.2) * 3.5);
+    // Outer rotating halo
+    ctx.strokeStyle = col + '55';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26 * pulse, t * 0.9, t * 0.9 + Math.PI * 1.45);
+    ctx.stroke();
+    ctx.strokeStyle = col + 'aa';
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, -t * 1.3, -t * 1.3 + Math.PI * 1.1);
+    ctx.stroke();
+    // Boss core glyph per boss
+    ctx.fillStyle = hpRatio <= 0 ? 'rgba(52,245,164,0.22)' : 'rgba(16,25,48,0.92)';
+    ctx.strokeStyle = hpRatio <= 0 ? '#34f5a4' : col;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    if (bossIdx === 0) { // CRT Tube hexagon
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3 + t * 0.3;
+        const px = Math.cos(a) * 15, py = Math.sin(a) * 15;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else if (bossIdx === 1) { // Rotating matrix diamond
+      ctx.rotate(t * 0.6);
+      ctx.rect(-12, -12, 24, 24);
+    } else if (bossIdx === 2) { // Pixel titan square crown
+      ctx.rect(-14, -12, 28, 24);
+    } else if (bossIdx === 3) { // Twin prism circles
+      ctx.arc(-6, 0, 10, 0, Math.PI * 2);
+      ctx.moveTo(16, 0);
+      ctx.arc(6, 0, 10, 0, Math.PI * 2);
+    } else { // Citadel 4-point star
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? 17 : 8;
+        const a = i * Math.PI / 4 + t * 0.5;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.stroke();
+    // Eyes
+    ctx.fillStyle = hpRatio <= 0 ? '#34f5a4' : '#fb7185';
+    ctx.beginPath();
+    ctx.arc(-5, -2, 2.5, 0, Math.PI * 2);
+    ctx.arc(5, -2, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function isoProj(x, y, z, ox, oy, scale) {
+    // Right-handed isometric-like 3D projection: +X right-down, +Y up-left/back, +Z up
+    const sx = ox + (x * 0.86 - y * 0.52) * scale;
+    const sy = oy + (x * 0.24 + y * 0.34 - z * 0.92) * scale;
+    return [sx, sy];
+  }
+
+  function renderArena() {
+    V.hotspots = [];
+    const t = V.t;
+    ctx.save();
+    if (V.shake > 0.2) {
+      ctx.translate((Math.random() - 0.5) * V.shake, (Math.random() - 0.5) * V.shake);
+      V.shake *= 0.84;
+    }
+
+    // Background deep cyber grid
+    const grad = ctx.createLinearGradient(0, 0, 0, ch);
+    grad.addColorStop(0, '#091124');
+    grad.addColorStop(1, '#050912');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Subtle moving grid lines (continuous alive motion)
+    const gridStep = 34;
+    const shift = (t * 14) % gridStep;
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.065)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = shift; x < cw; x += gridStep) { ctx.moveTo(x, 0); ctx.lineTo(x, ch); }
+    for (let y = shift * 0.5; y < ch; y += gridStep) { ctx.moveTo(0, y); ctx.lineTo(cw, y); }
+    ctx.stroke();
+
+    // Floating ambient phosphor particles
+    for (const p of V.particles) {
+      const px = ((p.x + t * p.vx + 10) % 1) * cw;
+      const py = ((p.y + t * p.vy + 10) % 1) * ch;
+      ctx.fillStyle = 'rgba(52, 245, 164, 0.22)';
+      ctx.beginPath();
+      ctx.arc(px, py, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Scan wave effect
+    if (V.scanWave > 0.02) {
+      const r = (1 - V.scanWave) * Math.max(cw, ch) * 0.8;
+      ctx.strokeStyle = `rgba(167, 139, 250, ${V.scanWave * 0.7})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cw / 2, ch / 2, r, 0, Math.PI * 2);
+      ctx.stroke();
+      V.scanWave *= 0.93;
+    }
+
+    // Safe inner playbox below top overlay & above toast
+    const padX = Math.max(12, Math.floor(cw * 0.03));
+    const topY = 44;
+    const botY = ch - 44;
+    const playW = cw - padX * 2;
+    const playH = Math.max(150, botY - topY);
+
+    // Boss Avatar parked cleanly at upper-right inside arena
+    const activeB = S.bosses[S.activeBoss];
+    drawBossAvatar(cw - padX - 28, topY + 26, S.activeBoss, (activeB.maxMarks - activeB.marks) / activeB.maxMarks);
+
+    // Phase progress pips top-left inside playbox
+    for (let i = 0; i < activeB.totalPhases; i++) {
+      const px = padX + 8 + i * 20;
+      const py = topY + 12;
+      ctx.fillStyle = (activeB.cleared || i < activeB.subPhase) ? '#34f5a4' : (i === activeB.subPhase ? '#fbbf24' : 'rgba(147,167,199,0.28)');
+      ctx.beginPath();
+      ctx.arc(px, py, i === activeB.subPhase && !activeB.cleared ? 5.5 + Math.sin(t * 6) * 1.2 : 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const ph = getPhaseId(S);
+    const zh = currentLang === 'zh-CN';
+
+    if (getStatus(S) === 'won') {
+      drawVictoryArena(padX, topY, playW, playH, zh);
+    } else if (getStatus(S) === 'lost') {
+      drawLostArena(padX, topY, playW, playH, zh);
+    } else if (ph === 'boss_done') {
+      drawBossClearedArena(padX, topY, playW, playH, zh);
+    } else if (ph === 'q1a') drawQ1a(padX, topY, playW, playH, zh);
+    else if (ph === 'q1b') drawQ1b(padX, topY, playW, playH, zh);
+    else if (ph === 'q1c') drawQ1c(padX, topY, playW, playH, zh);
+    else if (ph === 'q1d') drawQ1d(padX, topY, playW, playH, zh);
+    else if (ph === 'q2a') drawQ2a(padX, topY, playW, playH, zh);
+    else if (ph === 'q2b') drawQ2b(padX, topY, playW, playH, zh);
+    else if (ph === 'q2c') drawQ2c(padX, topY, playW, playH, zh);
+    else if (ph === 'q3a') drawQ3a(padX, topY, playW, playH, zh);
+    else if (ph === 'q3b') drawQ3b(padX, topY, playW, playH, zh);
+    else if (ph === 'q3c') drawQ3c(padX, topY, playW, playH, zh);
+    else if (ph === 'q4a') drawQ4a(padX, topY, playW, playH, zh);
+    else if (ph === 'q4b') drawQ4b(padX, topY, playW, playH, zh);
+    else if (ph === 'q4d') drawQ4d(padX, topY, playW, playH, zh);
+    else if (ph === 'q5a') drawQ5a(padX, topY, playW, playH, zh);
+    else if (ph === 'q5b') drawQ5b(padX, topY, playW, playH, zh);
+    else if (ph === 'q5c') drawQ5c(padX, topY, playW, playH, zh);
+    else if (ph === 'q5d') drawQ5d(padX, topY, playW, playH, zh);
+
+    if (V.flashAlpha > 0.01) {
+      ctx.fillStyle = V.flashColor;
+      ctx.globalAlpha = V.flashAlpha;
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.globalAlpha = 1;
+      V.flashAlpha *= 0.85;
+    }
+    ctx.restore();
+  }
+
+  /* ---- BOSS 1 PHASES ---- */
+  function drawQ1a(x, y, w, h, zh) {
+    const pkt = Q1A_PACKETS[S.q1aIdx] || Q1A_PACKETS[0];
+    const t = V.t;
+    const midX = x + w / 2;
+    const cardW = Math.min(w * 0.78, 340), cardH = 54;
+    const cardY = y + 26 + Math.sin(t * 3.5) * 3;
+    // Incoming packet box
+    roundRect(midX - cardW / 2, cardY, cardW, cardH, 10);
+    ctx.fillStyle = 'rgba(23, 35, 66, 0.94)';
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#eaf2ff';
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(zh ? pkt.labelZh : pkt.labelEn, midX, cardY + 26);
+    ctx.fillStyle = '#93a7c7';
+    ctx.font = '11px monospace';
+    ctx.fillText(`PACKET ${S.q1aIdx + 1}/3`, midX, cardY + 44);
+
+    // Two clickable conduits below
+    const bayW = Math.min((w - 24) / 2, 240), bayH = Math.min(h - cardH - 58, 128);
+    const bayY = cardY + cardH + 26;
+    const leftX = midX - bayW - 10, rightX = midX + 10;
+
+    // Animated signal dashes from packet to conduits
+    ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = -t * 36;
+    ctx.strokeStyle = '#34f5a4';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(midX - 24, cardY + cardH); ctx.lineTo(leftX + bayW / 2, bayY); ctx.stroke();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.beginPath(); ctx.moveTo(midX + 24, cardY + cardH); ctx.lineTo(rightX + bayW / 2, bayY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Left: Interactive Loop
+    roundRect(leftX, bayY, bayW, bayH, 12);
+    ctx.fillStyle = 'rgba(52, 245, 164, 0.12)'; ctx.fill();
+    ctx.strokeStyle = '#34f5a4'; ctx.lineWidth = 2; ctx.stroke();
+    addHotspot(leftX, bayY, bayW, bayH, 'route-interactive');
+    ctx.fillStyle = '#34f5a4'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(zh ? '⚡ 交互式回路 (Interactive)' : '⚡ Interactive Loop', leftX + bayW / 2, bayY + 26);
+    ctx.fillStyle = '#cdeee0'; ctx.font = '11px sans-serif';
+    ctx.fillText(zh ? '输入 ⇄ 图形系统 ⇄ 屏幕' : 'Input ⇄ System ⇄ Screen', leftX + bayW / 2, bayY + 48);
+    // Spinning feedback arrows
+    ctx.strokeStyle = '#34f5a4'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(leftX + bayW / 2, bayY + bayH - 28, 16, t * 2.5, t * 2.5 + 4.8); ctx.stroke();
+
+    // Right: Passive Output
+    roundRect(rightX, bayY, bayW, bayH, 12);
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.12)'; ctx.fill();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
+    addHotspot(rightX, bayY, bayW, bayH, 'route-passive');
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(zh ? '📺 被动输出 (Passive)' : '📺 Passive Output', rightX + bayW / 2, bayY + 26);
+    ctx.fillStyle = '#fde68a'; ctx.font = '11px sans-serif';
+    ctx.fillText(zh ? '单向播映 → 屏幕 (无控制)' : 'One-Way → Screen (No Control)', rightX + bayW / 2, bayY + 48);
+    // One-way animated bar
+    const prog = (t * 0.8) % 1;
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(rightX + 26, bayY + bayH - 30, (bayW - 52) * prog, 6);
+  }
+
+  function drawQ1b(x, y, w, h, zh) {
+    const blk = Q1B_BLOCKS[S.q1bIdx] || Q1B_BLOCKS[0];
+    const t = V.t;
+    const midX = x + w / 2;
+    const cardW = Math.min(w * 0.82, 360), cardH = 52;
+    const cardY = y + 26 + Math.sin(t * 3.2) * 3;
+    roundRect(midX - cardW / 2, cardY, cardW, cardH, 10);
+    ctx.fillStyle = 'rgba(23, 35, 66, 0.95)'; ctx.fill();
+    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 13.5px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(zh ? blk.labelZh : blk.labelEn, midX, cardY + 24);
+    ctx.fillStyle = '#a78bfa'; ctx.font = '11px monospace';
+    ctx.fillText(`MODULE ${S.q1bIdx + 1}/3`, midX, cardY + 42);
+
+    const bayW = Math.min((w - 24) / 2, 240), bayH = Math.min(h - cardH - 58, 128);
+    const bayY = cardY + cardH + 26;
+    const leftX = midX - bayW - 10, rightX = midX + 10;
+
+    // VFX bay
+    roundRect(leftX, bayY, bayW, bayH, 12);
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.12)'; ctx.fill();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
+    addHotspot(leftX, bayY, bayW, bayH, 'bay-vfx');
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(zh ? '🎬 娱乐影视 (Entertainment)' : '🎬 Entertainment VFX', leftX + bayW / 2, bayY + 28);
+    ctx.fillStyle = '#fef3c7'; ctx.font = '11px sans-serif';
+    ctx.fillText(zh ? '电影 / 短片 / TV 实景+CGI' : 'Movies / Short Films / TV CGI', leftX + bayW / 2, bayY + 52);
+
+    // GUI bay
+    roundRect(rightX, bayY, bayW, bayH, 12);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.13)'; ctx.fill();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+    addHotspot(rightX, bayY, bayW, bayH, 'bay-gui');
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 13px sans-serif';
+    ctx.fillText(zh ? '🪟 图形用户界面 (GUI)' : '🪟 GUI Workstation', rightX + bayW / 2, bayY + 28);
+    ctx.fillStyle = '#dbeafe'; ctx.font = '11px sans-serif';
+    ctx.fillText(zh ? 'Window · Icon · Menu · Button · Tab' : 'Window · Icon · Menu · Button · Tab', rightX + bayW / 2, bayY + 52);
+  }
+
+  function drawQ1c(x, y, w, h, zh) {
+    // Full glowing Direct View Storage Tube (DVST) cross-section!
+    const t = V.t;
+    const tx = x + 10, ty = y + 34, tw = w - 20, th = Math.min(h - 46, 210);
+    const midY = ty + th / 2;
+
+    // Glass vacuum envelope outline
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(tx + 8, midY - th * 0.24);
+    ctx.lineTo(tx + tw * 0.34, midY - th * 0.24);
+    ctx.lineTo(tx + tw * 0.72, ty + 8);
+    ctx.lineTo(tx + tw - 12, ty + 8);
+    ctx.lineTo(tx + tw - 12, ty + th - 8);
+    ctx.lineTo(tx + tw * 0.72, ty + th - 8);
+    ctx.lineTo(tx + tw * 0.34, midY + th * 0.24);
+    ctx.lineTo(tx + 8, midY + th * 0.24);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(13, 24, 48, 0.85)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 4 Interactive DVST hardware stages
+    const st = S.q1cStage;
+    // 1. Primary Gun
+    const p1 = { x: tx + 14, y: midY - 22, w: tw * 0.2, h: 44 };
+    roundRect(p1.x, p1.y, p1.w, p1.h, 7);
+    ctx.fillStyle = st >= 1 ? 'rgba(52,245,164,0.35)' : (st === 0 ? 'rgba(251,191,36,0.28)' : 'rgba(30,41,59,0.8)');
+    ctx.fill();
+    ctx.strokeStyle = st >= 1 ? '#34f5a4' : '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
+    addHotspot(p1.x, p1.y, p1.w, p1.h, 'dvst-primary');
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(zh ? '1.主枪' : '1.Primary', p1.x + p1.w / 2, midY + 4);
+
+    // 3. Flood Gun (lower neck)
+    const p3 = { x: tx + tw * 0.26, y: midY + th * 0.14, w: tw * 0.2, h: 36 };
+    roundRect(p3.x, p3.y, p3.w, p3.h, 7);
+    ctx.fillStyle = st >= 3 ? 'rgba(52,245,164,0.35)' : (st === 2 ? 'rgba(251,191,36,0.28)' : 'rgba(30,41,59,0.8)');
+    ctx.fill();
+    ctx.strokeStyle = st >= 3 ? '#34f5a4' : (st === 2 ? '#fbbf24' : '#64748b'); ctx.lineWidth = 2; ctx.stroke();
+    addHotspot(p3.x, p3.y, p3.w, p3.h, 'dvst-flood');
+    ctx.fillStyle = '#eaf2ff'; ctx.fillText(zh ? '3.泛光枪' : '3.Flood Gun', p3.x + p3.w / 2, p3.y + 22);
+
+    // 4. Collector (middle vertical mesh)
+    const colX = tx + tw * 0.56;
+    ctx.fillStyle = st >= 4 ? 'rgba(52,245,164,0.4)' : (st === 3 ? 'rgba(251,191,36,0.3)' : 'rgba(147,167,199,0.18)');
+    ctx.fillRect(colX - 10, ty + 24, 20, th - 48);
+    ctx.strokeStyle = st >= 4 ? '#34f5a4' : (st === 3 ? '#fbbf24' : '#94a3b8');
+    ctx.strokeRect(colX - 10, ty + 24, 20, th - 48);
+    addHotspot(colX - 18, ty + 20, 36, th - 40, 'dvst-collector');
+    ctx.fillStyle = '#eaf2ff'; ctx.fillText(zh ? '4.收集极' : '4.Collector', colX, ty + 18);
+
+    // 2. Storage Grid (behind phosphor screen)
+    const gridX = tx + tw * 0.74;
+    ctx.fillStyle = st >= 2 ? 'rgba(56,189,248,0.35)' : (st === 1 ? 'rgba(251,191,36,0.3)' : 'rgba(147,167,199,0.15)');
+    ctx.fillRect(gridX - 10, ty + 16, 20, th - 32);
+    ctx.strokeStyle = st >= 2 ? '#38bdf8' : (st === 1 ? '#fbbf24' : '#94a3b8');
+    ctx.strokeRect(gridX - 10, ty + 16, 20, th - 32);
+    addHotspot(gridX - 18, ty + 14, 36, th - 28, 'dvst-grid');
+    ctx.fillStyle = '#eaf2ff'; ctx.fillText(zh ? '2.存储栅网' : '2.Storage Grid', gridX, ty + th - 1);
+
+    // Phosphor Coated Screen (rightmost wall)
+    const scrX = tx + tw - 24;
+    ctx.fillStyle = st >= 3 ? `rgba(52, 245, 164, ${0.65 + Math.sin(t * 6) * 0.15})` : 'rgba(52, 245, 164, 0.16)';
+    ctx.fillRect(scrX, ty + 12, 10, th - 24);
+    ctx.fillStyle = '#34f5a4'; ctx.font = 'bold 10px sans-serif';
+    ctx.fillText(zh ? '荧光屏' : 'Phosphor', scrX - 8, ty + 24);
+
+    // Electron beams!
+    if (st >= 1) {
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+      ctx.setLineDash([7, 5]); ctx.lineDashOffset = -t * 50;
+      ctx.beginPath(); ctx.moveTo(p1.x + p1.w, midY); ctx.lineTo(gridX, midY - 12); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (st >= 2) {
+      // Stored charge dots on storage grid
+      for (let i = 0; i < 6; i++) {
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(gridX, ty + 32 + i * ((th - 64) / 5), 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (st >= 3) {
+      // Continuous low-speed flood beam lighting phosphor flicker-free!
+      ctx.strokeStyle = 'rgba(52, 245, 164, 0.72)'; ctx.lineWidth = 2;
+      for (let i = -2; i <= 2; i++) {
+        ctx.beginPath();
+        ctx.moveTo(p3.x + p3.w, p3.y + 18);
+        ctx.lineTo(scrX, midY + i * 24);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawQ1d(x, y, w, h, zh) {
+    const t = V.t;
+    const cx = x + w / 2, cy = y + h * 0.54;
+    const sz = Math.min(w, h) * 0.22;
+    const st = S.q1dStage;
+
+    ctx.save();
+    // Draw axes
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx - sz * 1.4, cy + sz * 0.6); ctx.lineTo(cx + sz * 1.5, cy + sz * 0.6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - sz * 1.2, cy + sz * 0.9); ctx.lineTo(cx - sz * 1.2, cy - sz * 1.2); ctx.stroke();
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 12px monospace';
+    ctx.fillText('X', cx + sz * 1.55, cy + sz * 0.64);
+    ctx.fillText('Y', cx - sz * 1.24, cy - sz * 1.25);
+
+    if (st >= 2) {
+      // Z axis depth!
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(cx - sz * 1.2, cy + sz * 0.6); ctx.lineTo(cx - sz * 0.4, cy - sz * 0.15); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.fillText('Z (Depth)', cx - sz * 0.35, cy - sz * 0.2);
+    }
+
+    // Object: 2D Square -> 3D Rotating Cube
+    if (st < 2) {
+      roundRect(cx - sz * 0.65, cy - sz * 0.65, sz * 1.3, sz * 1.3, 4);
+      ctx.fillStyle = st === 1 ? 'rgba(52, 245, 164, 0.22)' : 'rgba(56, 189, 248, 0.12)';
+      ctx.fill();
+      ctx.strokeStyle = st === 1 ? '#34f5a4' : '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(zh ? '2D 平面图形 (x, y) · 无深度' : '2D Flat Shape (x, y) · No Depth', cx, cy + 5);
+      addHotspot(cx - sz, cy - sz, sz * 2, sz * 2, st === 0 ? 'lock-2d-xy' : 'extrude-3d-z');
+    } else {
+      // 3D Cube rotating cleanly
+      const ang = t * 0.9;
+      const verts = [
+        [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
+        [-1,-1, 1],[1,-1, 1],[1,1, 1],[-1,1, 1]
+      ].map(([vx, vy, vz]) => {
+        const rx = vx * Math.cos(ang) - vz * Math.sin(ang);
+        const rz = vx * Math.sin(ang) + vz * Math.cos(ang);
+        const ry = vy * Math.cos(0.45) - rz * Math.sin(0.45);
+        const rz2 = vy * Math.sin(0.45) + rz * Math.cos(0.45);
+        const persp = 3.6 / (4.4 - rz2);
+        return [cx + rx * sz * 0.85 * persp, cy + ry * sz * 0.85 * persp];
+      });
+      const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+      if (st >= 3) {
+        ctx.fillStyle = 'rgba(167, 139, 250, 0.25)';
+        ctx.beginPath();
+        [4,5,6,7].forEach((idx, k) => k === 0 ? ctx.moveTo(verts[idx][0], verts[idx][1]) : ctx.lineTo(verts[idx][0], verts[idx][1]));
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.strokeStyle = st >= 3 ? '#34f5a4' : '#fbbf24';
+      ctx.lineWidth = 2.4;
+      edges.forEach(([a, b]) => {
+        ctx.beginPath(); ctx.moveTo(verts[a][0], verts[a][1]); ctx.lineTo(verts[b][0], verts[b][1]); ctx.stroke();
+      });
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(zh ? '3D 立体模型 (x, y, z) · 含深度透视' : '3D Volume (x, y, z) · Depth & Perspective', cx, y + h - 10);
+      addHotspot(cx - sz, cy - sz, sz * 2, sz * 2, 'enable-3d-depth');
+    }
+    ctx.restore();
+  }
+
+  /* ---- BOSS 2 PHASES: Q2 ---- */
+  function drawQ2a(x, y, w, h, zh) {
+    const gx = x + 36, gy = y + 26, gw = w - 66, gh = h - 48;
+    const cols = 10, rows = 9;
+    const cellX = gw / cols, cellY = gh / rows;
+    const toPx = (px, py) => [gx + px * cellX, gy + gh - py * cellY];
+
+    // Grid
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)'; ctx.lineWidth = 1;
+    for (let i = 0; i <= cols; i++) { ctx.beginPath(); ctx.moveTo(gx + i * cellX, gy); ctx.lineTo(gx + i * cellX, gy + gh); ctx.stroke(); }
+    for (let j = 0; j <= rows; j++) { ctx.beginPath(); ctx.moveTo(gx, gy + j * cellY); ctx.lineTo(gx + gw, gy + j * cellY); ctx.stroke(); }
+    // Axes labels
+    ctx.fillStyle = '#93a7c7'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+    for (let i = 0; i <= cols; i += 2) ctx.fillText(String(i), gx + i * cellX, gy + gh + 13);
+    for (let j = 0; j <= rows; j += 2) ctx.fillText(String(j), gx - 14, gy + gh - j * cellY + 3);
+
+    // Original ghost triangle
+    const drawTri = (pts, stroke, fill, dashed = false) => {
+      ctx.save();
+      if (dashed) ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => {
+        const [sx, sy] = toPx(px, py);
+        if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      });
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.restore();
+    };
+    drawTri(Q2A_SRC, 'rgba(147,167,199,0.55)', 'rgba(147,167,199,0.08)', true);
+
+    // Target golden triangle (Tx=+4, Ty=+3)
+    const tgt = Q2A_SRC.map(([px, py]) => [px + Q2A_TARGET_T[0], py + Q2A_TARGET_T[1]]);
+    drawTri(tgt, '#fbbf24', 'rgba(251,191,36,0.16)', true);
+
+    // Player live translated triangle
+    const cur = Q2A_SRC.map(([px, py]) => [px + S.q2aTx, py + S.q2aTy]);
+    const match = S.q2aTx === Q2A_TARGET_T[0] && S.q2aTy === Q2A_TARGET_T[1];
+    drawTri(cur, match ? '#34f5a4' : '#38bdf8', match ? 'rgba(52,245,164,0.28)' : 'rgba(56,189,248,0.22)', false);
+
+    // Vector arrow from original vertex 0 to shifted vertex 0
+    const [sx0, sy0] = toPx(Q2A_SRC[0][0], Q2A_SRC[0][1]);
+    const [sx1, sy1] = toPx(cur[0][0], cur[0][1]);
+    ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy1); ctx.stroke();
+
+    // Live formula readout
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(`x' = x + (${S.q2aTx}),  y' = y + (${S.q2aTy})`, gx + 6, gy + 16);
+    if (match) {
+      ctx.fillStyle = '#34f5a4';
+      ctx.fillText(zh ? '✓ 已对齐金色目标！点【发射 2D 平移】' : '✓ Aligned! Hit Fire 2D Shift!', gx + 6, gy + 34);
+    }
+  }
+
+  function drawQ2b(x, y, w, h, zh) {
+    // 3D xy-plane reflection: P(4,5,2), Q(7,5,3), R(6,7,4) -> P'(4,5,-2), Q'(7,5,-3), R'(6,7,-4)
+    const ox = x + w * 0.36, oy = y + h * 0.56;
+    const sc = Math.min(w * 0.042, h * 0.068);
+
+    // Draw translucent xy mirror plane (z = 0)
+    const planePts = [[0,0,0],[9,0,0],[9,9,0],[0,9,0]].map(([a,b,c]) => isoProj(a,b,c,ox,oy,sc));
+    ctx.beginPath();
+    planePts.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.14)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left';
+    ctx.fillText('xy-plane (z=0)', planePts[1][0] - 46, planePts[1][1] + 14);
+
+    // Axes X, Y, Z
+    const o = isoProj(0,0,0,ox,oy,sc);
+    const ax = isoProj(9,0,0,ox,oy,sc), ay = isoProj(0,9,0,ox,oy,sc), az = isoProj(0,0,5.5,ox,oy,sc), azn = isoProj(0,0,-5.5,ox,oy,sc);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#fb7185'; ctx.beginPath(); ctx.moveTo(o[0],o[1]); ctx.lineTo(ax[0],ax[1]); ctx.stroke();
+    ctx.strokeStyle = '#34f5a4'; ctx.beginPath(); ctx.moveTo(o[0],o[1]); ctx.lineTo(ay[0],ay[1]); ctx.stroke();
+    ctx.strokeStyle = '#fbbf24'; ctx.beginPath(); ctx.moveTo(azn[0],azn[1]); ctx.lineTo(az[0],az[1]); ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.fillText('+Z', az[0] + 4, az[1] + 4); ctx.fillText('-Z', azn[0] + 4, azn[1] + 4);
+
+    const draw3DTri = (pts, stroke, fill, dashed = false) => {
+      ctx.save();
+      if (dashed) ctx.setLineDash([4, 4]);
+      const p2 = pts.map((p) => isoProj(p.x, p.y, p.z, ox, oy, sc));
+      ctx.beginPath();
+      p2.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 2.2; ctx.stroke();
+      p2.forEach(([px, py], i) => {
+        ctx.fillStyle = stroke;
+        ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 10px monospace';
+        ctx.fillText(pts[i].id, px + 5, py - 3);
+      });
+      ctx.restore();
+    };
+
+    // Original triangle
+    draw3DTri(Q2B_SRC, '#38bdf8', 'rgba(56,189,248,0.22)');
+    // Target golden pads (z -> -z)
+    const tgt = Q2B_SRC.map((p) => ({ id: p.id + '*', x: p.x, y: p.y, z: -p.z }));
+    draw3DTri(tgt, '#fbbf24', 'rgba(251,191,36,0.16)', true);
+    // Player current matrix result
+    const [mx, my, mz] = S.q2bSign;
+    const cur = Q2B_SRC.map((p) => ({ id: p.id + "'", x: p.x * mx, y: p.y * my, z: p.z * mz }));
+    const ok = mx === 1 && my === 1 && mz === -1;
+    draw3DTri(cur, ok ? '#34f5a4' : '#f472b6', ok ? 'rgba(52,245,164,0.28)' : 'rgba(244,114,182,0.2)');
+
+    // Live 4x4 Matrix & Coordinate Panel on right
+    const bx = x + w * 0.57, by = y + 32, bw = Math.max(150, w * 0.41), bh = Math.min(h - 46, 175);
+    roundRect(bx, by, bw, bh, 10);
+    ctx.fillStyle = 'rgba(13, 22, 44, 0.9)'; ctx.fill();
+    ctx.strokeStyle = ok ? '#34f5a4' : 'rgba(56,189,248,0.45)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 11.5px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(`M = diag(${mx}, ${my}, ${mz}, 1)`, bx + 10, by + 20);
+    ctx.fillStyle = '#eaf2ff'; ctx.font = '11px monospace';
+    cur.forEach((p, idx) => {
+      const s0 = Q2B_SRC[idx];
+      ctx.fillText(`${s0.id}(${s0.x},${s0.y},${s0.z})→${p.id}(${p.x},${p.y},${p.z})`, bx + 10, by + 44 + idx * 22);
+    });
+    ctx.fillStyle = ok ? '#34f5a4' : '#93a7c7';
+    ctx.fillText(zh ? '目标: P\'(4,5,-2) Q\'(7,5,-3) R\'(6,7,-4)' : 'Goal: P\'(4,5,-2) Q\'(7,5,-3) R\'(6,7,-4)', bx + 10, by + bh - 14);
+  }
+
+  function drawQ2c(x, y, w, h, zh) {
+    // 3D Scaling: P(1,4,4), Q(4,4,6), R(4,1,2), T(1,1,1) * (3,4,4)
+    const ox = x + w * 0.34, oy = y + h * 0.78;
+    const sc = Math.min(w * 0.015, h * 0.025);
+    const [sx, sy, sz] = S.q2cScale;
+    const ok = sx === 3 && sy === 4 && sz === 4;
+
+    const drawQuad = (pts, stroke, fill, dashed = false) => {
+      ctx.save();
+      if (dashed) ctx.setLineDash([4, 4]);
+      const p2 = pts.map((p) => isoProj(p.x, p.y, p.z, ox, oy, sc));
+      ctx.beginPath();
+      p2.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+      ctx.closePath();
+      ctx.fillStyle = fill; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.restore();
+    };
+
+    drawQuad(Q2C_SRC, '#93a7c7', 'rgba(147,167,199,0.18)');
+    const tgt = Q2C_SRC.map((p) => ({ id: p.id, x: p.x * 3, y: p.y * 4, z: p.z * 4 }));
+    drawQuad(tgt, '#fbbf24', 'rgba(251,191,36,0.14)', true);
+    const cur = Q2C_SRC.map((p) => ({ id: p.id + "'", x: p.x * sx, y: p.y * sy, z: p.z * sz }));
+    drawQuad(cur, ok ? '#34f5a4' : '#38bdf8', ok ? 'rgba(52,245,164,0.28)' : 'rgba(56,189,248,0.22)');
+
+    // Coordinate readout card
+    const bx = x + w * 0.52, by = y + 30, bw = Math.max(165, w * 0.46), bh = Math.min(h - 44, 185);
+    roundRect(bx, by, bw, bh, 10);
+    ctx.fillStyle = 'rgba(13, 22, 44, 0.92)'; ctx.fill();
+    ctx.strokeStyle = ok ? '#34f5a4' : 'rgba(56,189,248,0.45)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(`S = diag(Sx=${sx}, Sy=${sy}, Sz=${sz}, 1)`, bx + 10, by + 20);
+    ctx.fillStyle = '#eaf2ff'; ctx.font = '11px monospace';
+    cur.forEach((p, i) => {
+      const s0 = Q2C_SRC[i];
+      ctx.fillText(`${s0.id}(${s0.x},${s0.y},${s0.z})→${p.id}(${p.x},${p.y},${p.z})`, bx + 10, by + 44 + i * 21);
+    });
+    ctx.fillStyle = ok ? '#34f5a4' : '#93a7c7';
+    ctx.fillText(zh ? '目标倍率: Sx=3, Sy=4, Sz=4' : 'Target: Sx=3, Sy=4, Sz=4', bx + 10, by + bh - 12);
+  }
+
+  /* ---- BOSS 3 PHASES: Q3 ---- */
+  function drawQ3a(x, y, w, h, zh) {
+    const t = V.t;
+    const bayW = Math.min((w - 22) / 2, 260), bayH = Math.min(h - 46, 190);
+    const leftX = x + w / 2 - bayW - 8, rightX = x + w / 2 + 8, bayY = y + 34;
+
+    // Left: Seed Fill Bay
+    roundRect(leftX, bayY, bayW, bayH, 10);
+    ctx.fillStyle = S.q3aLeaked ? 'rgba(251, 113, 133, 0.22)' : 'rgba(13, 22, 44, 0.85)';
+    ctx.fill();
+    ctx.strokeStyle = S.q3aSeedDone ? '#34f5a4' : '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
+    addHotspot(leftX, bayY, bayW, bayH, 'deploy-seed-fill');
+    ctx.fillStyle = '#34f5a4'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(zh ? '🌱 种子填充 (Seed Fill)' : '🌱 Seed Fill (Flood/Boundary)', leftX + bayW / 2, bayY + 20);
+    // Polygon inside left bay
+    const lcx = leftX + bayW / 2, lcy = bayY + bayH * 0.58, lr = Math.min(bayW, bayH) * 0.3;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3 - 0.3;
+      const px = lcx + Math.cos(a) * lr, py = lcy + Math.sin(a) * lr;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    if (S.q3aSeedDone) {
+      ctx.fillStyle = 'rgba(52, 245, 164, 0.45)'; ctx.fill();
+    } else {
+      // pulsing seed point in center
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(lcx, lcy, 5 + Math.sin(t * 5) * 1.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5; ctx.stroke();
+
+    // Right: Scan-Line Fill Bay
+    roundRect(rightX, bayY, bayW, bayH, 10);
+    ctx.fillStyle = 'rgba(13, 22, 44, 0.85)'; ctx.fill();
+    ctx.strokeStyle = S.q3aScanDone ? '#34f5a4' : '#fbbf24'; ctx.lineWidth = 2; ctx.stroke();
+    addHotspot(rightX, bayY, bayW, bayH, 'deploy-scanline-fill');
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 12px sans-serif';
+    ctx.fillText(zh ? '▤ 扫描线填充 (Scan-Line)' : '▤ Scan-Line Fill', rightX + bayW / 2, bayY + 20);
+
+    const rcx = rightX + bayW / 2, rcy = bayY + bayH * 0.58, rr = Math.min(bayW, bayH) * 0.3;
+    ctx.beginPath();
+    ctx.moveTo(rcx - rr, rcy - rr * 0.7);
+    ctx.lineTo(rcx + rr * 0.9, rcy - rr * 0.5);
+    ctx.lineTo(rcx + rr * 0.6, rcy + rr * 0.8);
+    ctx.lineTo(rcx - rr * 0.8, rcy + rr * 0.6);
+    ctx.closePath();
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.5; ctx.stroke();
+    // Horizontal scan lines
+    const lines = 9;
+    const activeLine = Math.floor((t * 5) % lines);
+    for (let i = 0; i < lines; i++) {
+      const ly = rcy - rr * 0.55 + (i / (lines - 1)) * (rr * 1.18);
+      ctx.strokeStyle = S.q3aScanDone ? 'rgba(52, 245, 164, 0.75)' : (i === activeLine ? '#fbbf24' : 'rgba(251,191,36,0.22)');
+      ctx.lineWidth = S.q3aScanDone || i === activeLine ? 3 : 1.2;
+      ctx.beginPath(); ctx.moveTo(rcx - rr * 0.72, ly); ctx.lineTo(rcx + rr * 0.65, ly); ctx.stroke();
+    }
+  }
+
+  function drawQ3b(x, y, w, h, zh) {
+    const b = Q3B_BEAMS[S.q3bIdx] || Q3B_BEAMS[0];
+    const gx = x + 36, gy = y + 36, gw = w - 72, gh = h - 56;
+    const cellX = gw / 8, cellY = gh / 8;
+    const toPx = (px, py) => [gx + px * cellX, gy + gh - py * cellY];
+
+    // Grid
+    ctx.strokeStyle = 'rgba(56,189,248,0.16)'; ctx.lineWidth = 1;
+    for (let i = 0; i <= 8; i++) {
+      ctx.beginPath(); ctx.moveTo(gx + i * cellX, gy); ctx.lineTo(gx + i * cellX, gy + gh); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(gx, gy + i * cellY); ctx.lineTo(gx + gw, gy + i * cellY); ctx.stroke();
+    }
+    // Ideal beam
+    const [x1, y1] = toPx(b.p1[0], b.p1[1]);
+    const [x2, y2] = toPx(b.p2[0], b.p2[1]);
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    // Endpoints
+    ctx.fillStyle = '#34f5a4'; ctx.beginPath(); ctx.arc(x1, y1, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(x2, y2, 6, 0, Math.PI * 2); ctx.fill();
+
+    // Formula box
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 13px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(`DDA Beam ${S.q3bIdx + 1}/3: ${zh ? b.descZh : b.descEn}`, gx, gy - 10);
+  }
+
+  function drawQ3c(x, y, w, h, zh) {
+    // EXACT 2024 Exam Q3(c): Bresenham (9,18) -> (14,22)
+    const minX = 8, maxX = 15, minY = 17, maxY = 23;
+    const cols = maxX - minX + 1, rows = maxY - minY + 1;
+    const gridW = Math.min(w * 0.56, 360), gridH = Math.min(h - 46, 220);
+    const gx = x + 30, gy = y + 32;
+    const cwCell = gridW / cols, chCell = gridH / rows;
+    const cellRect = (ix, iy) => [gx + (ix - minX) * cwCell, gy + (maxY - iy) * chCell, cwCell, chCell];
+
+    // Grid cells & axis ticks
+    ctx.strokeStyle = 'rgba(56,189,248,0.22)'; ctx.lineWidth = 1;
+    for (let ix = minX; ix <= maxX; ix++) {
+      for (let iy = minY; iy <= maxY; iy++) {
+        const [rx, ry, rw, rh] = cellRect(ix, iy);
+        ctx.strokeRect(rx, ry, rw, rh);
+      }
+      ctx.fillStyle = '#93a7c7'; ctx.font = '10px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(String(ix), gx + (ix - minX + 0.5) * cwCell, gy + gridH + 12);
+    }
+    for (let iy = minY; iy <= maxY; iy++) {
+      ctx.fillStyle = '#93a7c7'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
+      ctx.fillText(String(iy), gx - 5, gy + (maxY - iy + 0.65) * chCell);
+    }
+
+    // Target endpoint highlight (14,22)
+    const [tx, ty, tw, th] = cellRect(14, 22);
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.25)'; ctx.fillRect(tx, ty, tw, th);
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.strokeRect(tx, ty, tw, th);
+
+    // Already plotted pixels
+    S.q3cPlotted.forEach(([px, py]) => {
+      const [rx, ry, rw, rh] = cellRect(px, py);
+      ctx.fillStyle = 'rgba(52, 245, 164, 0.72)';
+      ctx.fillRect(rx + 2, ry + 2, rw - 4, rh - 4);
+    });
+
+    // Ideal mathematical dashed line from center of (9,18) to center of (14,22)
+    const sC = cellRect(9, 18), eC = cellRect(14, 22);
+    ctx.save();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#eaf2ff'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(sC[0] + sC[2] / 2, sC[1] + sC[3] / 2);
+    ctx.lineTo(eC[0] + eC[2] / 2, eC[1] + eC[3] / 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Two clickable candidate pixels for current step!
+    const curStep = Q3C_STEPS[S.q3cStep];
+    if (curStep) {
+      const last = S.q3cPlotted[S.q3cPlotted.length - 1];
+      const east = cellRect(last[0] + 1, last[1]);
+      const ne = cellRect(last[0] + 1, last[1] + 1);
+      // East candidate
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4;
+      ctx.strokeRect(east[0] + 1, east[1] + 1, east[2] - 2, east[3] - 2);
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('E', east[0] + east[2] / 2, east[1] + east[3] / 2 + 3);
+      addHotspot(east[0], east[1], east[2], east[3], 'bres-east');
+      // NE candidate
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.4;
+      ctx.strokeRect(ne[0] + 1, ne[1] + 1, ne[2] - 2, ne[3] - 2);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('NE', ne[0] + ne[2] / 2, ne[1] + ne[3] / 2 + 3);
+      addHotspot(ne[0], ne[1], ne[2], ne[3], 'bres-ne');
+    }
+
+    // Telemetry card on right
+    const bx = gx + gridW + 12, by = gy, bw = Math.max(120, x + w - bx - 4), bh = gridH;
+    roundRect(bx, by, bw, bh, 10);
+    ctx.fillStyle = 'rgba(13, 22, 44, 0.92)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(56,189,248,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 11px monospace';
+    ctx.fillText('Δx=5  Δy=4', bx + 8, by + 18);
+    ctx.fillText('2Δy=8  2Δy-2Δx=-2', bx + 8, by + 34);
+    ctx.fillText('p0 = 2Δy-Δx = 3', bx + 8, by + 50);
+    if (curStep) {
+      ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 13px monospace';
+      ctx.fillText(`Step k=${curStep.k}: p_${curStep.k} = ${curStep.pk}`, bx + 8, by + 76);
+      ctx.fillStyle = '#eaf2ff'; ctx.font = '10.5px sans-serif';
+      ctx.fillText(zh ? (curStep.pk < 0 ? 'pk < 0 → 选 E (x+1,y)' : 'pk ≥ 0 → 选 NE (x+1,y+1)') : (curStep.pk < 0 ? 'pk < 0 → Pick E' : 'pk ≥ 0 → Pick NE'), bx + 8, by + 96);
+    }
+    ctx.fillStyle = '#34f5a4'; ctx.font = '10px monospace';
+    ctx.fillText(`Path: ${S.q3cPlotted.map(([a,b]) => `(${a},${b})`).join('→')}`.slice(0, 34), bx + 8, by + bh - 12);
+  }
+
+  /* ---- BOSS 4 PHASES: Q4 (a, b, d) ---- */
+  function drawQ4a(x, y, w, h, zh) {
+    // Text Clipping Window
+    const wx = x + w * 0.16, wy = y + 40, ww = w * 0.56, wh = Math.min(h - 62, 165);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+    ctx.fillRect(wx, wy, ww, wh);
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+    ctx.strokeRect(wx, wy, ww, wh);
+    ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(zh ? '裁剪窗口 Clip Window' : 'Clip Window', wx + 6, wy - 6);
+
+    // String 1 (fully inside): "CS426"
+    ctx.fillStyle = '#34f5a4'; ctx.font = 'bold 20px monospace';
+    ctx.fillText('CS426', wx + 22, wy + 46);
+    ctx.strokeStyle = 'rgba(52,245,164,0.5)'; ctx.lineWidth = 1.2;
+    ctx.strokeRect(wx + 18, wy + 25, 76, 26);
+
+    // String 2 (straddling right border): "GRAPHICS"
+    const word = 'GRAPHICS';
+    const charW = 19;
+    const startX = wx + ww - charW * 5.4;
+    const baseY = wy + wh * 0.72;
+    const isStrMode = S.q4aMode === 'string';
+
+    if (isStrMode) {
+      // Whole string bounding box overlaps right edge -> ENTIRE string discarded!
+      ctx.strokeStyle = '#fb7185'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
+      ctx.strokeRect(startX - 4, baseY - 22, word.length * charW + 8, 28);
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.45)';
+      ctx.font = 'bold 20px monospace';
+      ctx.fillText(word, startX, baseY);
+    } else {
+      // All-or-None Character mode: test each character box individually
+      ctx.font = 'bold 20px monospace';
+      for (let i = 0; i < word.length; i++) {
+        const cx0 = startX + i * charW;
+        const cx1 = cx0 + charW - 2;
+        const inside = cx0 >= wx && cx1 <= wx + ww;
+        ctx.strokeStyle = inside ? '#34f5a4' : '#fb7185';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(cx0, baseY - 21, charW - 2, 26);
+        ctx.fillStyle = inside ? '#34f5a4' : 'rgba(251, 113, 133, 0.35)';
+        ctx.fillText(word[i], cx0 + 2, baseY);
+      }
+    }
+
+    // Status pills
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`${S.q4aStringOk ? '✅' : '⬜'} ${zh ? '全串验证' : 'String Check'}   ${S.q4aCharOk ? '✅' : '⬜'} ${zh ? '逐字验证' : 'Char Check'}`, wx, wy + wh + 18);
+  }
+
+  function drawQ4b(x, y, w, h, zh) {
+    const pt = Q4B_POINTS[S.q4bIdx] || Q4B_POINTS[0];
+    const gx = x + 36, gy = y + 30, gw = Math.min(w - 72, 420), gh = Math.min(h - 50, 195);
+    const toPx = (px, py) => [gx + (px / 100) * gw, gy + gh - (py / 90) * gh];
+
+    // Outer coordinate space
+    ctx.fillStyle = 'rgba(8, 13, 26, 0.85)'; ctx.fillRect(gx, gy, gw, gh);
+    ctx.strokeStyle = 'rgba(147,167,199,0.28)'; ctx.strokeRect(gx, gy, gw, gh);
+
+    // Clipping window [20..80] x [20..70]
+    const [w1x, w1y] = toPx(20, 70), [w2x, w2y] = toPx(80, 20);
+    ctx.fillStyle = 'rgba(52, 245, 164, 0.12)';
+    ctx.fillRect(w1x, w1y, w2x - w1x, w2y - w1y);
+    ctx.strokeStyle = '#34f5a4'; ctx.lineWidth = 2.2;
+    ctx.strokeRect(w1x, w1y, w2x - w1x, w2y - w1y);
+    ctx.fillStyle = '#34f5a4'; ctx.font = '10px monospace'; ctx.textAlign = 'left';
+    ctx.fillText('xwmin=20..xwmax=80, ywmin=20..ywmax=70', w1x + 4, w1y + 13);
+
+    // Radar sweep line
+    const rcx = (w1x + w2x) / 2, rcy = (w1y + w2y) / 2;
+    ctx.strokeStyle = 'rgba(52, 245, 164, 0.35)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(rcx, rcy);
+    ctx.lineTo(rcx + Math.cos(V.t * 2.2) * 55, rcy + Math.sin(V.t * 2.2) * 40);
+    ctx.stroke();
+
+    // Target point
+    const [px, py] = toPx(pt.x, pt.y);
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(px, py, 6.5 + Math.sin(V.t * 6) * 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 12px monospace';
+    ctx.fillText(`${pt.id}(${pt.x}, ${pt.y})`, px + 9, py + 4);
+
+    // Live 4 inequality LEDs
+    const c1 = 20 <= pt.x, c2 = pt.x <= 80, c3 = 20 <= pt.y, c4 = pt.y <= 70;
+    const conds = [
+      [`20≤${pt.x}`, c1], [`${pt.x}≤80`, c2], [`20≤${pt.y}`, c3], [`${pt.y}≤70`, c4]
+    ];
+    conds.forEach(([txt, ok], idx) => {
+      const lx = gx + idx * (gw / 4);
+      ctx.fillStyle = ok ? '#34f5a4' : '#fb7185';
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`${ok ? '✓' : '✗'} ${txt}`, lx + 4, gy + gh + 15);
+    });
+  }
+
+  function drawQ4d(x, y, w, h, zh) {
+    // Optics Bench: Light Emitter, Surface Slab, Normal N, Observer Drone
+    const cx = x + w * 0.5, sy = y + h * 0.78;
+    const rad = Math.min(w * 0.35, h * 0.58);
+    const isDiff = S.q4dSurface === 'diffuse';
+    const incDeg = S.q4dRound === 0 ? 30 : S.q4dAngle;
+    const incRad = (incDeg * Math.PI) / 180;
+    const sensorDeg = S.q4dRound === 0 ? 65 : 40;
+    const sensorRad = (sensorDeg * Math.PI) / 180;
+
+    // Normal vector N
+    ctx.save();
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(147,167,199,0.75)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(cx, sy); ctx.lineTo(cx, sy - rad); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#93a7c7'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('N̂', cx, sy - rad - 6);
+
+    // Surface slab (jagged rough vs smooth mirror)
+    if (isDiff) {
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = -90; i <= 90; i += 10) {
+        const yy = sy + (Math.abs(i / 10) % 2 === 0 ? 0 : -5);
+        if (i === -90) ctx.moveTo(cx + i, yy); else ctx.lineTo(cx + i, yy);
+      }
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.38)';
+      ctx.fillRect(cx - 90, sy - 4, 180, 10);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(cx - 90, sy - 4); ctx.lineTo(cx + 90, sy - 4); ctx.stroke();
+    }
+    ctx.fillStyle = isDiff ? '#fbbf24' : '#38bdf8'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText(isDiff ? (zh ? '粗糙漫反射面 (Diffuse)' : 'Rough Matte Surface (Diffuse)') : (zh ? '光滑镜面 (Specular)' : 'Glossy Mirror (Specular)'), cx, sy + 20);
+
+    // Incident light source (top-left)
+    const lx = cx - Math.sin(incRad) * rad, ly = sy - Math.cos(incRad) * rad;
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(cx, sy); ctx.stroke();
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(lx, ly, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 11px monospace';
+    ctx.fillText(`θi=${incDeg}°`, lx - 10, ly - 13);
+
+    // Observer Sensor Drone (top-right)
+    const ox = cx + Math.sin(sensorRad) * rad, oy = sy - Math.cos(sensorRad) * rad;
+    ctx.fillStyle = 'rgba(52, 245, 164, 0.25)';
+    ctx.beginPath(); ctx.arc(ox, oy, 15, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#34f5a4'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#34f5a4'; ctx.font = 'bold 11px monospace';
+    ctx.fillText(`👁 ${sensorDeg}°`, ox, oy - 19);
+
+    // Reflected rays preview
+    if (isDiff) {
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)'; ctx.lineWidth = 1.8;
+      for (let d = -65; d <= 65; d += 26) {
+        const rr = (d * Math.PI) / 180;
+        ctx.beginPath(); ctx.moveTo(cx, sy); ctx.lineTo(cx + Math.sin(rr) * rad * 0.85, sy - Math.cos(rr) * rad * 0.85); ctx.stroke();
+      }
+    } else {
+      const rx = cx + Math.sin(incRad) * rad, ry = sy - Math.cos(incRad) * rad;
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx, sy); ctx.lineTo(rx, ry); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.fillText(`θr=${incDeg}°`, rx + 12, ry + 14);
+    }
+
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'left';
+    ctx.fillText(S.q4dRound === 0 ? 'Round 1/2: Diffuse (I=Ip·Kd·cosθ)' : 'Round 2/2: Specular (θi=θr, Phong)', x + 12, y + 36);
+  }
+
+  /* ---- BOSS 5 PHASES: Q5 ---- */
+  function drawQ5a(x, y, w, h, zh) {
+    const colW = (w - 24) / 3, bayY = y + 36, bayH = Math.min(h - 50, 185);
+    const icons = ['💡', '☀️', '🏮'];
+    const namesZh = ['点光源 Point', '平行光 Parallel', '面光+环境光'];
+    const namesEn = ['Point Source', 'Parallel Sun', 'Distributed+Ambient'];
+    Q5A_ZONES.forEach((z, i) => {
+      const bx = x + 6 + i * (colW + 6);
+      const lit = i < S.q5aIdx;
+      const cur = i === S.q5aIdx;
+      roundRect(bx, bayY, colW, bayH, 10);
+      ctx.fillStyle = lit ? 'rgba(251, 191, 36, 0.2)' : (cur ? 'rgba(56, 189, 248, 0.14)' : 'rgba(8, 13, 26, 0.8)');
+      ctx.fill();
+      ctx.strokeStyle = lit ? '#34f5a4' : (cur ? '#fbbf24' : 'rgba(147,167,199,0.28)');
+      ctx.lineWidth = cur ? 2.4 : 1.6;
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.font = '24px sans-serif';
+      ctx.fillText(lit ? icons[i] : '🌑', bx + colW / 2, bayY + 46);
+      ctx.fillStyle = lit ? '#34f5a4' : '#eaf2ff';
+      ctx.font = 'bold 11.5px sans-serif';
+      ctx.fillText(lit ? (zh ? namesZh[i] : namesEn[i]) : (zh ? `区域 ${i + 1}` : `Zone ${i + 1}`), bx + colW / 2, bayY + 76);
+      ctx.fillStyle = '#93a7c7'; ctx.font = '10.5px sans-serif';
+      const sub = zh ? z.zh : z.en;
+      ctx.fillText(sub.slice(0, 14), bx + colW / 2, bayY + 102);
+      ctx.fillText(sub.slice(14, 28), bx + colW / 2, bayY + 118);
+    });
+  }
+
+  function drawQ5b(x, y, w, h, zh) {
+    // Ray Tracing Scene: Eye -> Pixel Grid -> Glossy Sphere -> Light Source
+    const eyeX = x + 36, eyeY = y + h * 0.62;
+    const imgX = x + w * 0.26, imgY = y + h * 0.44;
+    const sphX = x + w * 0.62, sphY = y + h * 0.58, sphR = Math.min(w, h) * 0.15;
+    const lightX = x + w * 0.78, lightY = y + 48;
+    const st = S.q5bStage;
+
+    // Eye
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(eyeX, eyeY, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText(zh ? '👁 观察眼' : '👁 Eye', eyeX, eyeY + 24);
+
+    // Image Plane Pixel Grid
+    ctx.strokeStyle = '#93a7c7'; ctx.lineWidth = 2;
+    ctx.strokeRect(imgX - 6, imgY - 26, 12, 72);
+    ctx.fillStyle = '#34f5a4'; ctx.fillRect(imgX - 5, eyeY - 12, 10, 10);
+    ctx.fillStyle = '#93a7c7'; ctx.fillText(zh ? '像素屏' : 'Pixels', imgX, imgY - 32);
+
+    // Glass/Glossy Sphere
+    const sg = ctx.createRadialGradient(sphX - sphR * 0.3, sphY - sphR * 0.3, 4, sphX, sphY, sphR);
+    sg.addColorStop(0, '#e0f2fe');
+    sg.addColorStop(0.45, '#38bdf8');
+    sg.addColorStop(1, '#1e1b4b');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(sphX, sphY, sphR, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2; ctx.stroke();
+
+    // Light Source
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(lightX, lightY, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText(zh ? '☀️ 光源' : '☀️ Light', lightX, lightY - 16);
+
+    const hitX = sphX - sphR * 0.88, hitY = sphY - sphR * 0.25;
+    if (st >= 1) { // Primary ray
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(eyeX, eyeY); ctx.lineTo(hitX, hitY); ctx.stroke();
+      ctx.fillStyle = '#38bdf8'; ctx.fillText('1.Primary', (eyeX + hitX) / 2, eyeY + 14);
+    }
+    if (st >= 2) { // Shadow ray
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]);
+      ctx.beginPath(); ctx.moveTo(hitX, hitY); ctx.lineTo(lightX, lightY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fbbf24'; ctx.fillText('2.Shadow', (hitX + lightX) / 2 - 12, (hitY + lightY) / 2 - 8);
+    }
+    if (st >= 3) { // Secondary reflected ray
+      ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2.8;
+      ctx.beginPath(); ctx.moveTo(hitX, hitY); ctx.lineTo(hitX - 55, hitY - 62); ctx.stroke();
+      ctx.fillStyle = '#a78bfa'; ctx.fillText('3.Reflected', hitX - 52, hitY - 68);
+    }
+    addHotspot(x + 12, y + 32, w - 24, h - 44, st === 0 ? 'trace-primary' : st === 1 ? 'trace-shadow' : 'trace-reflect');
+  }
+
+  function drawQ5c(x, y, w, h, zh) {
+    // Z-Buffer: Left live overlapping scene + Right 2 arrays (Intensity & Depth z)
+    const st = S.q5cStage;
+    const lw = w * 0.52, lh = Math.min(h - 46, 185);
+    const lx = x + 10, ly = y + 34;
+
+    roundRect(lx, ly, lw, lh, 10);
+    ctx.fillStyle = '#0a1226'; ctx.fill();
+    ctx.strokeStyle = 'rgba(56,189,248,0.45)'; ctx.lineWidth = 1.6; ctx.stroke();
+
+    // Draw overlapping scene layers
+    if (st === 0) {
+      // Glitchy wrong order: Dragon (z=0.85) drawn ON TOP of Fortress (z=0.30)!
+      ctx.fillStyle = 'rgba(52, 245, 164, 0.75)'; ctx.fillRect(lx + 24, ly + 42, lw * 0.55, lh * 0.58);
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.88)'; ctx.fillRect(lx + lw * 0.3, ly + 22, lw * 0.52, lh * 0.62);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(zh ? '⚠️ 穿帮！远龙(z=0.85)盖住了近堡垒(z=0.30)' : '⚠️ Glitch! Far Dragon covers Near Fortress!', lx + lw / 2, ly + lh - 10);
+    } else {
+      if (st >= 2) { // Dragon z=0.85
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.82)'; ctx.fillRect(lx + lw * 0.3, ly + 22, lw * 0.52, lh * 0.62);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+        ctx.fillText('Dragon z=0.85', lx + lw * 0.56, ly + 40);
+      }
+      if (st >= 3) { // Fortress z=0.30 overwrites Dragon!
+        ctx.fillStyle = 'rgba(52, 245, 164, 0.92)'; ctx.fillRect(lx + 24, ly + 42, lw * 0.55, lh * 0.58);
+        ctx.fillStyle = '#07131c'; ctx.font = 'bold 12px monospace';
+        ctx.fillText('Fortress z=0.30', lx + 24 + lw * 0.275, ly + 42 + lh * 0.34);
+      }
+    }
+
+    // Right: Two 2D Arrays (Intensity + Depth z)
+    const rx = lx + lw + 10, rw = w - lw - 26;
+    roundRect(rx, ly, rw, lh, 10);
+    ctx.fillStyle = 'rgba(13, 22, 44, 0.92)'; ctx.fill();
+    ctx.strokeStyle = '#34f5a4'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 11.5px monospace';
+    ctx.fillText('2 Arrays (x, y):', rx + 10, ly + 20);
+    const curZ = st === 0 ? '??' : st === 1 ? '1.00' : st === 2 ? '0.85' : '0.30';
+    const curCol = st === 0 ? 'Glitch' : st === 1 ? 'BG' : st === 2 ? 'Dragon' : 'Fortress';
+    ctx.fillStyle = '#38bdf8'; ctx.font = '11.5px monospace';
+    ctx.fillText(`Depth z(x,y) = ${curZ}`, rx + 10, ly + 48);
+    ctx.fillStyle = '#34f5a4';
+    ctx.fillText(`Intensity = ${curCol}`, rx + 10, ly + 72);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '10.5px sans-serif';
+    ctx.fillText(st === 0 ? '1. Init zBuf=1.0' : st === 1 ? '2. 0.85 < 1.0 → Write' : st === 2 ? '3. 0.30 < 0.85 → Overwrite' : '4. 0.95 > 0.30 → Reject', rx + 10, ly + 108);
+  }
+
+  function drawQ5d(x, y, w, h, zh) {
+    // (u, v) Texture Mapping onto 3D Boss Shield
+    const st = S.q5dStage;
+    const tx = x + 18, ty = y + 40, sz = Math.min(w * 0.34, h - 64, 150);
+
+    // Left: 2D Texture Map (u,v) in [0,1]^2
+    ctx.fillStyle = '#11223e'; ctx.fillRect(tx, ty, sz, sz);
+    const step = sz / 4;
+    for (let r = 0; r < 4; r++) {
+      for (let c = 0; c < 4; c++) {
+        ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(52, 245, 164, 0.55)' : 'rgba(251, 191, 36, 0.5)';
+        ctx.fillRect(tx + c * step, ty + r * step, step, step);
+      }
+    }
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.strokeRect(tx, ty, sz, sz);
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
+    ctx.fillText('(0,1)', tx - 2, ty - 5); ctx.fillText('(1,1)', tx + sz - 24, ty - 5);
+    ctx.fillText('(0,0)', tx - 2, ty + sz + 12); ctx.fillText('(1,0)', tx + sz - 24, ty + sz + 12);
+
+    // Right: 3D Boss Shield polygon
+    const scx = x + w * 0.72, scy = ty + sz * 0.52, sr = sz * 0.52;
+    const pts = [
+      [scx - sr * 0.85, scy - sr * 0.78],
+      [scx + sr * 0.85, scy - sr * 0.62],
+      [scx + sr * 0.65, scy + sr * 0.85],
+      [scx - sr * 0.75, scy + sr * 0.65]
+    ];
+    ctx.beginPath();
+    pts.forEach(([px, py], i) => i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py));
+    ctx.closePath();
+    ctx.fillStyle = st >= 3 ? 'rgba(52, 245, 164, 0.38)' : (st >= 2 ? 'rgba(56, 189, 248, 0.22)' : 'rgba(13, 22, 44, 0.85)');
+    ctx.fill();
+    ctx.strokeStyle = st >= 3 ? '#fbbf24' : '#38bdf8'; ctx.lineWidth = 2.6; ctx.stroke();
+
+    if (st >= 1) {
+      // Pin rays from (u,v) corners to 3D vertices
+      const uvCorners = [[tx, ty], [tx + sz, ty], [tx + sz, ty + sz], [tx, ty + sz]];
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.65)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.6;
+      uvCorners.forEach(([ux, uy], i) => {
+        ctx.beginPath(); ctx.moveTo(ux, uy); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
+      });
+      ctx.setLineDash([]);
+    }
+    if (st >= 2) {
+      // Internal UV mesh lines across 3D shield
+      ctx.strokeStyle = st >= 3 ? 'rgba(251, 191, 36, 0.85)' : 'rgba(52, 245, 164, 0.7)';
+      ctx.lineWidth = 1.5;
+      for (let k = 1; k <= 3; k++) {
+        const f = k / 4;
+        const lx1 = pts[0][0] + (pts[3][0] - pts[0][0]) * f, ly1 = pts[0][1] + (pts[3][1] - pts[0][1]) * f;
+        const rx1 = pts[1][0] + (pts[2][0] - pts[1][0]) * f, ry1 = pts[1][1] + (pts[2][1] - pts[1][1]) * f;
+        ctx.beginPath(); ctx.moveTo(lx1, ly1); ctx.lineTo(rx1, ry1); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#eaf2ff'; ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(zh ? '3D Boss 护盾表面' : '3D Boss Shield', scx, ty + sz + 14);
+    addHotspot(scx - sr, scy - sr, sr * 2, sr * 2, st === 0 ? 'uv-pin' : st === 1 ? 'uv-align' : 'uv-bake');
+  }
+
+  function drawBossClearedArena(x, y, w, h, zh) {
+    const cx = x + w / 2, cy = y + h / 2;
+    ctx.fillStyle = '#34f5a4'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(zh ? `🏆 BOSS ${S.activeBoss + 1} 已击破！20 / 20 分` : `🏆 BOSS ${S.activeBoss + 1} CLEARED! 20 / 20`, cx, cy - 10);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '13px sans-serif';
+    ctx.fillText(zh ? '点击下方【挑战下一位 Boss】或点击顶部任意关卡！' : 'Hit Next Boss below or select any Boss tab above!', cx, cy + 20);
+  }
+
+  function drawVictoryArena(x, y, w, h, zh) {
+    const cx = x + w / 2, cy = y + h / 2;
+    ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 24px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(zh ? '👑 S-RANK · 2024 真题五关 100/100 满贯通关！' : '👑 S-RANK · ALL 5 BOSSES CLEARED (100/100)!', cx, cy - 12);
+    ctx.fillStyle = '#34f5a4'; ctx.font = 'bold 14px sans-serif';
+    ctx.fillText(zh ? '考场策略 Q1+最佳2题 = 60/60 满分 · 点右上角【真题图解】随时考前复盘！' : 'Exam Strategy Q1+Best 2 = 60/60 · Open Exam Key for full diagrams!', cx, cy + 20);
+  }
+
+  function drawLostArena(x, y, w, h, zh) {
+    const cx = x + w / 2, cy = y + h / 2;
+    ctx.fillStyle = '#fb7185'; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(zh ? '💥 护盾过载 · 请点击右上角 ↺ 重置再战' : '💥 SHIELD OVERHEATED · Press ↺ Reset', cx, cy);
+  }
+
+  /* ==================== DIRECT CANVAS POINTER / TOUCH INTERACTION ==================== */
+  canvas.addEventListener('pointerdown', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    // Check direct hotspots
+    for (const hs of V.hotspots) {
+      if (px >= hs.x && px <= hs.x + hs.w && py >= hs.y && py <= hs.y + hs.h) {
+        applyStep(hs.actionId);
+        return;
+      }
+    }
+    // Drag start for Q2a (2D translation) or Q4d (optics angle)
+    const ph = getPhaseId(S);
+    if (ph === 'q2a' || (ph === 'q4d' && S.q4dRound === 1)) {
+      V.dragMode = ph;
+      V.dragStart = { x: px, y: py };
+      canvas.setPointerCapture(e.pointerId);
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!V.dragMode || !V.dragStart) return;
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const dx = px - V.dragStart.x, dy = py - V.dragStart.y;
+    if (V.dragMode === 'q2a') {
+      if (Math.abs(dx) >= 28) {
+        applyStep(dx > 0 ? 'tx-inc' : 'tx-dec');
+        V.dragStart.x = px;
+      }
+      if (Math.abs(dy) >= 28) {
+        applyStep(dy < 0 ? 'ty-inc' : 'ty-dec');
+        V.dragStart.y = py;
+      }
+    } else if (V.dragMode === 'q4d') {
+      if (Math.abs(dx) >= 24) {
+        applyStep(dx < 0 ? 'angle-right' : 'angle-left');
+        V.dragStart.x = px;
+      }
+    }
+  });
+  canvas.addEventListener('pointerup', () => { V.dragMode = null; V.dragStart = null; });
+  canvas.addEventListener('pointercancel', () => { V.dragMode = null; V.dragStart = null; });
+
+  /* ==================== UI & DOM SYNCHRONIZATION ==================== */
+  function syncUI() {
+    const L = I18N[currentLang];
+    document.documentElement.lang = currentLang;
+    document.getElementById('ui-title').textContent = L.title;
+    document.getElementById('lbl-recap').textContent = L.recapBtn;
+    document.getElementById('btn-lang').textContent = L.langBtn;
+    document.getElementById('btn-mute').textContent = audioMuted ? '🔇' : '🔊';
+    document.getElementById('recap-title').textContent = L.recapTitle;
+    document.getElementById('lbl-recap-close').textContent = L.recapClose;
+
+    const sc = computeScores(S);
+    document.getElementById('score-exam60').textContent = `${L.exam60}: ${sc.exam60}/60`;
+    document.getElementById('score-all5').textContent = `${L.all100}: ${sc.all100}/100`;
+    document.getElementById('focus-hp').textContent = `♥ ${S.focusHp}/${S.maxFocusHp}`;
+
+    // Boss selector strip
+    const strip = document.getElementById('boss-strip');
+    strip.innerHTML = '';
+    S.bosses.forEach((b, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `boss-tab${idx === S.activeBoss ? ' active' : ''}${b.cleared ? ' cleared' : ''}`;
+      btn.dataset.bossIdx = String(idx);
+      const bi = L.bosses[idx];
+      btn.innerHTML = `<span class="bt-top">${bi.code} ${bi.short}</span><span class="bt-sub">${b.cleared ? '✓ 20/20' : `${b.marks}/20`}</span><span class="bt-bar" style="width:${(b.marks / b.maxMarks) * 100}%"></span>`;
+      btn.addEventListener('click', () => {
+        if (getStatus(S) === 'lost') return;
+        S.activeBoss = idx;
+        sfxTick();
+        syncUI();
+      });
+      strip.appendChild(btn);
+    });
+
+    // Active Boss meter
+    const ab = S.bosses[S.activeBoss];
+    const hpRemain = ab.maxMarks - ab.marks;
+    document.getElementById('boss-badge').textContent = `${L.bosses[S.activeBoss].code} ${L.bosses[S.activeBoss].name}`;
+    document.getElementById('boss-hp-fill').style.width = `${(hpRemain / ab.maxMarks) * 100}%`;
+    document.getElementById('boss-hp-txt').textContent = `${hpRemain}/${ab.maxMarks}`;
+
+    // Mission prompt & feedback toast
+    const ph = getPhaseId(S);
+    document.getElementById('mission-prompt').textContent = L.phases[ph] || L.phases.boss_done;
+    document.getElementById('phase-tag').textContent = ph.toUpperCase();
+    const toast = document.getElementById('feedback-toast');
+    toast.className = `feedback-toast ${S.lastFeedback.kind}`;
+    document.getElementById('feedback-text').textContent = currentLang === 'zh-CN' ? S.lastFeedback.zh : S.lastFeedback.en;
+
+    // Action dock: render EVERY legal action as a visible >=44px [data-ga-action] button
+    const dock = document.getElementById('action-dock');
+    dock.innerHTML = '';
+    const acts = getLegalActions(S);
+    if (acts.length === 0) {
+      const rbtn = document.createElement('button');
+      rbtn.type = 'button';
+      rbtn.className = 'act-btn primary';
+      rbtn.setAttribute('data-ga-ui', 'retry');
+      rbtn.textContent = currentLang === 'zh-CN' ? '↺ 重新挑战五关 Boss' : '↺ Play Again';
+      rbtn.addEventListener('click', () => { window.__GA__.reset(S.seed); });
+      dock.appendChild(rbtn);
+    } else {
+      acts.forEach((a) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `act-btn ${a.style || ''}`;
+        btn.setAttribute('data-ga-action', a.id);
+        btn.textContent = a.label;
+        btn.addEventListener('click', () => applyStep(a.id));
+        dock.appendChild(btn);
+      });
+    }
+  }
+
+  /* ==================== 2024 EXAM MODEL ANSWER & MUST-DRAW DIAGRAM MODAL ==================== */
+  let recapTab = 0;
+  const RECAP_DATA = [
+    {
+      tab: 'Q1 (20m ★)',
+      htmlZh: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q1(a) Interactive vs Passive (5m)</h3><ul><li><b>Interactive Graphics</b>：用户实时操控画面，输入→应用模型→图形系统→屏幕双向回路。例：<b>Video game</b>、CAD。</li><li><b>Passive Graphics</b>：画面单向显示在监视器，用户无任何控制权。例：<b>TV show</b>。</li></ul></div>
+        <div class="recap-box"><h3>Q1(b) Entertainment &amp; GUI (5m)</h3><ul><li><b>Entertainment</b>：电影、短片、TV 剧集中的 3D 建模与表面渲染，常与实景演员合成。</li><li><b>GUI</b>：通过 <b>Window, Icon, Menu, Button, Dialog, Tab</b> 让用户直观操作计算机。</li></ul></div>
+        <div class="recap-box"><h3>Q1(c) DVST 各部件功能 (5m · 必画图)</h3><ul><li><b>Primary Gun (主枪)</b>：高速电子束将图像写入并存储为电荷分布。</li><li><b>Storage Grid (存储栅网)</b>：位于荧光屏后方，长期保持图像电荷（无需刷新缓冲）。</li><li><b>Flood / Secondary Gun (泛光副枪)</b>：持续发射低速电子束穿透带电区域，无闪烁高分辨显示。</li><li><b>Collector (收集极)</b>：平滑稳流并用于擦除清屏。</li></ul>
+        <svg class="svg-diagram" viewBox="0 0 360 110"><rect x="8" y="34" width="66" height="24" rx="4" fill="#172342" stroke="#34f5a4"/><text x="41" y="50" fill="#eaf2ff" font-size="10" text-anchor="middle">Primary Gun</text><rect x="66" y="72" width="66" height="22" rx="4" fill="#172342" stroke="#fbbf24"/><text x="99" y="87" fill="#eaf2ff" font-size="10" text-anchor="middle">Flood Gun</text><rect x="200" y="18" width="14" height="74" fill="#1e293b" stroke="#94a3b8"/><text x="207" y="13" fill="#94a3b8" font-size="9" text-anchor="middle">Collector</text><rect x="268" y="16" width="14" height="78" fill="#0f2942" stroke="#38bdf8"/><text x="275" y="106" fill="#38bdf8" font-size="9" text-anchor="middle">Storage Grid</text><rect x="332" y="14" width="12" height="82" fill="#34f5a4"/><text x="338" y="11" fill="#34f5a4" font-size="9" text-anchor="middle">Phosphor</text><line x1="74" y1="46" x2="268" y2="46" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5,3"/><line x1="132" y1="82" x2="332" y2="30" stroke="#34f5a4" stroke-width="1.5"/><line x1="132" y1="82" x2="332" y2="75" stroke="#34f5a4" stroke-width="1.5"/></svg></div>
+        <div class="recap-box"><h3>Q1(d) 2D vs 3D Representations (5m · 必画图)</h3><ul><li><b>2D</b>：仅含长度与宽度 <code>(x, y)</code> 两个坐标轴，平面图形无深度信息（如平面图、2D 图标）。</li><li><b>3D</b>：增加深度轴 <code>(x, y, z)</code>，支持体积、透视投影与真实感光照着色。</li></ul>
+        <svg class="svg-diagram" viewBox="0 0 360 100"><line x1="30" y1="80" x2="140" y2="80" stroke="#38bdf8" stroke-width="2"/><line x1="30" y1="80" x2="30" y2="16" stroke="#38bdf8" stroke-width="2"/><rect x="52" y="34" width="54" height="36" fill="rgba(52,245,164,0.2)" stroke="#34f5a4" stroke-width="2"/><text x="79" y="56" fill="#eaf2ff" font-size="11" text-anchor="middle">2D (x,y)</text><line x1="215" y1="80" x2="330" y2="80" stroke="#38bdf8" stroke-width="2"/><line x1="215" y1="80" x2="215" y2="16" stroke="#38bdf8" stroke-width="2"/><line x1="215" y1="80" x2="252" y2="52" stroke="#fbbf24" stroke-width="2"/><rect x="242" y="34" width="44" height="36" fill="rgba(167,139,250,0.2)" stroke="#a78bfa" stroke-width="2"/><rect x="260" y="20" width="44" height="36" fill="none" stroke="#fbbf24" stroke-width="1.8"/><line x1="242" y1="34" x2="260" y2="20" stroke="#fbbf24"/><line x1="286" y1="34" x2="304" y2="20" stroke="#fbbf24"/><line x1="286" y1="70" x2="304" y2="56" stroke="#fbbf24"/><text x="275" y="94" fill="#fbbf24" font-size="10" text-anchor="middle">3D (x,y,z)</text></svg></div>
+      </div>`,
+      htmlEn: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q1(a) Interactive vs Passive (5m)</h3><ul><li><b>Interactive</b>: User controls the displayed picture in real time (e.g., Video game, CAD).</li><li><b>Passive</b>: Picture displayed one-way on monitor with no user control (e.g., TV show).</li></ul></div>
+        <div class="recap-box"><h3>Q1(b) Entertainment &amp; GUI (5m)</h3><ul><li><b>Entertainment</b>: CGI scenes in movies, short films, and TV serials often combined with live actors.</li><li><b>GUI</b>: Interactive Window, Icon, Menu, Button, Dialog, and Tab controls.</li></ul></div>
+        <div class="recap-box"><h3>Q1(c) DVST Components (5m)</h3><ul><li><b>Primary Gun</b>: Writes &amp; stores image charge pattern.</li><li><b>Storage Grid</b>: Holds charge distribution behind phosphor screen.</li><li><b>Flood/Secondary Gun</b>: Continuous low-speed electrons for flicker-free high-res display.</li><li><b>Collector</b>: Smooths flood beam and clears screen.</li></ul></div>
+        <div class="recap-box"><h3>Q1(d) 2D vs 3D (5m)</h3><ul><li><b>2D</b>: Flat geometry on (x, y) axes—width &amp; height only, no depth.</li><li><b>3D</b>: Adds Z-depth axis (x, y, z) enabling perspective, volume, and lighting.</li></ul></div>
+      </div>`
+    },
+    {
+      tab: 'Q2 (20m)',
+      htmlZh: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q2(a) 2D Translation (6m)</h3><p>刚体平移公式：<code>x1 = x0 + Tx</code>, <code>y1 = y0 + Ty</code>（形状大小与方向不变）。3×3 齐次矩阵最后一列为 <code>[Tx, Ty, 1]^T</code>。</p></div>
+        <div class="recap-box"><h3>Q2(b) 3D xy 平面反射 (7m · 满分验证)</h3><p>反射矩阵 <code>M_xy = diag(1, 1, −1, 1)</code>（z 取负）：</p>
+          <table class="mono-table"><tr><th>原点</th><th>计算 (x, y, -z)</th><th>新坐标</th></tr><tr><td>P(4,5,2)</td><td>(4, 5, -2)</td><td><b>P'(4, 5, -2)</b></td></tr><tr><td>Q(7,5,3)</td><td>(7, 5, -3)</td><td><b>Q'(7, 5, -3)</b></td></tr><tr><td>R(6,7,4)</td><td>(6, 7, -4)</td><td><b>R'(6, 7, -4)</b></td></tr></table></div>
+        <div class="recap-box"><h3>Q2(c) 3D 缩放 (Sx=3, Sy=4, Sz=4) (7m · 满分验证)</h3><p>缩放矩阵 <code>M_S = diag(3, 4, 4, 1)</code>：</p>
+          <table class="mono-table"><tr><th>原点</th><th>(3x, 4y, 4z)</th><th>新坐标</th></tr><tr><td>P(1,4,4)</td><td>(3×1, 4×4, 4×4)</td><td><b>P'(3, 16, 16)</b></td></tr><tr><td>Q(4,4,6)</td><td>(3×4, 4×4, 4×6)</td><td><b>Q'(12, 16, 24)</b></td></tr><tr><td>R(4,1,2)</td><td>(3×4, 4×1, 4×2)</td><td><b>R'(12, 4, 8)</b></td></tr><tr><td>T(1,1,1)</td><td>(3×1, 4×1, 4×1)</td><td><b>T'(3, 4, 4)</b></td></tr></table></div>
+      </div>`,
+      htmlEn: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q2(a) 2D Translation (6m)</h3><p>Rigid shift: <code>x1 = x0 + Tx</code>, <code>y1 = y0 + Ty</code>.</p></div>
+        <div class="recap-box"><h3>Q2(b) 3D xy-Plane Reflection (7m)</h3><p><code>M_xy = diag(1, 1, -1, 1)</code>: <b>P'(4,5,-2), Q'(7,5,-3), R'(6,7,-4)</b>.</p></div>
+        <div class="recap-box"><h3>Q2(c) 3D Scaling S=(3,4,4) (7m)</h3><p><code>M_S = diag(3, 4, 4, 1)</code>: <b>P'(3,16,16), Q'(12,16,24), R'(12,4,8), T'(3,4,4)</b>.</p></div>
+      </div>`
+    },
+    {
+      tab: 'Q3 (20m)',
+      htmlZh: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q3(a) Seed Fill vs Scan-Line Fill (6m)</h3><ul><li><b>Seed Fill</b>：选多边形内部种子点向邻域扩展（含 <b>Flood Fill</b> 与 <b>Boundary Fill</b>）。</li><li><b>Scan-Line Fill</b>：水平扫描线求与多边形边交点并成对填充区间。</li></ul></div>
+        <div class="recap-box"><h3>Q3(b) DDA 算法 (7m)</h3><ul><li>算 <code>Δx=x2-x1, Δy=y2-y1, m=Δy/Δx</code></li><li>Case 1 (<code>m&lt;1</code>): <code>(x+1, y+m)</code></li><li>Case 2 (<code>m&gt;1</code>): <code>(x+1/m, y+1)</code></li><li>Case 3 (<code>m=1</code>): <code>(x+1, y+1)</code>，重复至终点。</li></ul></div>
+        <div class="recap-box"><h3>Q3(c) Bresenham (9,18)→(14,22) (7m · Lecture 3 原表)</h3><p><code>Δx=5, Δy=4, 2Δy=8, 2Δy-2Δx=-2, p0=2Δy-Δx=3</code></p>
+          <table class="mono-table"><tr><th>k</th><th>pk</th><th>分支</th><th>(xk+1, yk+1)</th><th>pk+1</th></tr>
+          <tr><td>0</td><td>3</td><td>≥0</td><td><b>(10, 19)</b></td><td>1</td></tr>
+          <tr><td>1</td><td>1</td><td>≥0</td><td><b>(11, 20)</b></td><td>-1</td></tr>
+          <tr><td>2</td><td>-1</td><td>&lt;0</td><td><b>(12, 20)</b></td><td>7</td></tr>
+          <tr><td>3</td><td>7</td><td>≥0</td><td><b>(13, 21)</b></td><td>5</td></tr>
+          <tr><td>4</td><td>5</td><td>≥0</td><td><b>(14, 22)</b></td><td>3</td></tr></table>
+          <p>像素序列：<code>(9,18)→(10,19)→(11,20)→(12,20)→(13,21)→(14,22)</code></p></div>
+      </div>`,
+      htmlEn: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q3(a) Seed vs Scan-Line Fill (6m)</h3><p>Seed Fill expands from interior pixel (Flood/Boundary); Scan-Line intersects horizontal lines with polygon edges and fills pairs.</p></div>
+        <div class="recap-box"><h3>Q3(b) DDA Algorithm (7m)</h3><p>m=Δy/Δx: m&lt;1 → (x+1,y+m); m&gt;1 → (x+1/m,y+1); m=1 → (x+1,y+1).</p></div>
+        <div class="recap-box"><h3>Q3(c) Bresenham (9,18)→(14,22) (7m)</h3><p>Δx=5, Δy=4, p0=3 → (10,19) p1=1 → (11,20) p2=-1 → (12,20) p3=7 → (13,21) p4=5 → (14,22) p5=3.</p></div>
+      </div>`
+    },
+    {
+      tab: 'Q4 (20m)',
+      htmlZh: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q4(a) Text Clipping (6m)</h3><ul><li><b>All-or-none string</b>：检查整串包围盒，只要任一部分越界则整串丢弃（速度最快）。</li><li><b>All-or-none character</b>：逐字检查包围盒，仅丢弃越界或窗外字符，保留完全在窗内字符。</li></ul></div>
+        <div class="recap-box"><h3>Q4(b) Point Clipping (7m)</h3><p>判定点 A(p,q) 满足 4 条不等式：<code>xwmin ≤ p ≤ xwmax</code> 且 <code>ywmin ≤ q ≤ ywmax</code> → 显示，否则裁剪剔除。</p></div>
+        <div class="recap-box"><h3>Q4(d) Diffuse vs Specular Reflection (7m · 必画图)</h3><ul><li><b>Diffuse (Lambertian)</b>：粗糙表面向各方向等强散射，与观察者位置无关：<code>I = Ip·Kd·cosθ = Ip·Kd(N̂·L̂)</code>。</li><li><b>Specular (Phong)</b>：光滑镜面定向反射高光，依赖视角与 <code>θi = θr</code>：<code>I = Ip·cos^n(α)·W(θ)</code>。</li></ul></div>
+      </div>`,
+      htmlEn: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q4(a) Text Clipping (6m)</h3><p>All-or-none string tests whole string box (fastest); All-or-none character tests each character box individually.</p></div>
+        <div class="recap-box"><h3>Q4(b) Point Clipping (7m)</h3><p>Keep A(p,q) iff xwmin ≤ p ≤ xwmax and ywmin ≤ q ≤ ywmax; otherwise discard.</p></div>
+        <div class="recap-box"><h3>Q4(d) Diffuse vs Specular (7m)</h3><p>Diffuse: rough surface, equal scatter, viewer-independent, I=Ip·Kd·cosθ. Specular: shiny surface, Phong I=Ip·cos^n(α)·W(θ).</p></div>
+      </div>`
+    },
+    {
+      tab: 'Q5 (20m)',
+      htmlZh: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q5(a) Light Sources (5m)</h3><ul><li><b>Point Source</b>：局部点光源（灯泡）。</li><li><b>Parallel Source</b>：无限远平行光（太阳）。</li><li><b>Distributed Source</b>：有限发光面积（日光灯管）+ <b>Ambient</b> <code>I = Ia·Ka</code>。</li></ul></div>
+        <div class="recap-box"><h3>Q5(b) Ray Tracing (5m)</h3><p>追踪光线从光源/观察眼经像素打到物体后的主光线、阴影光线与反射/折射光线，生成照片级真实感；灵感源于<b>笛卡尔玻璃水球彩虹实验</b>。</p></div>
+        <div class="recap-box"><h3>Q5(c) Z-Buffer / Depth Buffer (5m)</h3><p>帧缓冲扩展，需 <b>2 个二维数组</b>：<code>Intensity(x,y)</code> 与 <code>Depth z(x,y)</code>。逐像素比较深度，保留离观察者最近的表面以移除隐藏面。</p></div>
+        <div class="recap-box"><h3>Q5(d) Texture Mapping (5m)</h3><p>将 2D 纹理图案 <code>(u,v)</code> 映射到 3D 物体表面（如壁纸、砖纹），增强表面细节；<b>Bump Mapping</b> 进一步模拟微小凹凸褶皱。</p></div>
+      </div>`,
+      htmlEn: `<div class="recap-grid">
+        <div class="recap-box"><h3>Q5(a) Light Sources (5m)</h3><p>Point (bulb), Parallel (sun), Distributed (tube light), plus Ambient base (I = Ia·Ka).</p></div>
+        <div class="recap-box"><h3>Q5(b) Ray Tracing (5m)</h3><p>Traces primary, shadow, and secondary rays to synthesize photorealistic images (originated from René Descartes' water-filled glass sphere rainbow experiment).</p></div>
+        <div class="recap-box"><h3>Q5(c) Z-Buffer (5m)</h3><p>Extension of frame buffer with 2 arrays—Intensity(x,y) &amp; Depth z(x,y)—keeping closest visible surface per pixel for hidden-surface removal.</p></div>
+        <div class="recap-box"><h3>Q5(d) Texture Mapping (5m)</h3><p>Maps 2D surface pattern (u,v) onto 3D geometry (wallpaper, paint); Bump Mapping simulates micro-roughness/wrinkles.</p></div>
+      </div>`
+    }
+  ];
+
+  function renderRecapModal() {
+    const tabsEl = document.getElementById('recap-tabs');
+    tabsEl.innerHTML = '';
+    RECAP_DATA.forEach((item, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `recap-tab${i === recapTab ? ' active' : ''}`;
+      b.textContent = item.tab;
+      b.addEventListener('click', () => { recapTab = i; renderRecapModal(); });
+      tabsEl.appendChild(b);
+    });
+    const d = RECAP_DATA[recapTab];
+    document.getElementById('recap-body').innerHTML = currentLang === 'zh-CN' ? d.htmlZh : d.htmlEn;
+  }
+
+  /* ==================== UTILITY BUTTON EVENTS ==================== */
+  document.getElementById('btn-mute').addEventListener('click', () => {
+    audioMuted = !audioMuted;
+    if (!audioMuted) playTone(520, 0.1, 'sine', 0.1, 660);
+    syncUI();
+  });
+  document.getElementById('btn-lang').addEventListener('click', () => {
+    currentLang = currentLang === 'zh-CN' ? 'en' : 'zh-CN';
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.set('lang', currentLang);
+      window.history.replaceState(null, '', u.toString());
+    } catch (_) {}
+    syncUI();
+    if (document.getElementById('recap-modal').classList.contains('open')) renderRecapModal();
+  });
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    window.__GA__.reset(S.seed);
+  });
+  document.getElementById('btn-recap').addEventListener('click', () => {
+    recapTab = S.activeBoss;
+    document.getElementById('btn-recap').classList.remove('highlight');
+    renderRecapModal();
+    document.getElementById('recap-modal').classList.add('open');
+  });
+  document.getElementById('btn-recap-close').addEventListener('click', () => {
+    document.getElementById('recap-modal').classList.remove('open');
+  });
+  document.getElementById('recap-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'recap-modal') document.getElementById('recap-modal').classList.remove('open');
+  });
+
+  /* ==================== GAME-ANYTHING V1 API CONTRACT ==================== */
+  function cloneJSON(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+  window.__GA__ = {
+    version: 1,
+    reset(seed = 1) {
+      S = makeFreshState(seed);
+      const rec = document.getElementById('recap-modal');
+      if (rec) rec.classList.remove('open');
+      syncUI();
+      renderArena();
+      return cloneJSON(S);
+    },
+    state() {
+      const sc = computeScores(S);
+      return cloneJSON({ ...S, exam60: sc.exam60, all100: sc.all100, phase: getPhaseId(S) });
+    },
+    status() { return getStatus(S); },
+    legalActions() {
+      return getLegalActions(S).map(({ id, label, idle, type }) => ({
+        id, label, type, ...(idle ? { idle: true } : {})
+      }));
+    },
+    step(action) {
+      applyStep(action);
+      return window.__GA__.state();
+    },
+    progress() { return getProgress(S); },
+    snapshot() { return cloneJSON(S); },
+    restore(snap) {
+      if (snap && typeof snap === 'object' && Array.isArray(snap.bosses)) {
+        S = cloneJSON(snap);
+        syncUI();
+        renderArena();
+      }
+      return window.__GA__.state();
+    },
+    actionTags(action) { return getActionTags(action); },
+    phase() { return getPhaseId(S); }
+  };
+
+  /* ==================== BOOT & ANIMATION LOOP ==================== */
+  resizeCanvas();
+  syncUI();
+  renderArena();
+  window.__GA_READY__ = true;
+
+  let lastTs = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    V.t += fastMode ? dt * 1.5 : dt;
+    renderArena();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

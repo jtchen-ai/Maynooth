@@ -1,0 +1,68 @@
+{
+  "id": "l1-display-lab",
+  "title": "显示硬件与图形系统工坊",
+  "subtitle": "Display & Graphics Forge — CS426 Lecture 1",
+  "domain": "CS426 Computer Graphics: Foundations, Application Areas, I/O Peripherals, and Display Hardware",
+  "knowledgeGoal": "Distinguish interactive vs passive and raster vs vector pipelines, assemble GUI and CG application workflows, select impact/non-impact printers and vector plotters, and operate CRT, Color CRT, DVST dual electron guns, and flat-panel display hardware.",
+  "genre": {
+    "zh-CN": "图形硬件工程模拟与流水线调度",
+    "en": "Graphics Hardware Engineering Sim & Pipeline Dispatcher"
+  },
+  "entry": "game/index.html",
+  "version": "1.0.0",
+  "minutes": 8,
+  "platforms": [
+    "desktop",
+    "phone"
+  ],
+  "orientation": "any",
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "crt-vector",
+    "stylisation": "Tactile phosphor-oscilloscope hardware laboratory with glowing electron beams, live optical zoom loupe, animated print bays, and interactive vacuum-tube cross-sections",
+    "palette": [
+      "#090E17",
+      "#111827",
+      "#1E293B",
+      "#38BDF8",
+      "#34D399",
+      "#F59E0B",
+      "#F43F5E",
+      "#F8FAFC"
+    ],
+    "camera": "Front-facing interactive hardware workbench and live cross-section display chamber",
+    "conceit": "Chief Display Hardware Engineer at the CS426 Graphics Forge routing real pipelines, print bays, and CRT/DVST tubes"
+  },
+  "audio": {
+    "mode": "opt-in",
+    "music": false,
+    "line": "code"
+  },
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "zh-CN",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 2
+      }
+    }
+  },
+  "claims": {
+    "agents": false,
+    "knowledge": true
+  },
+  "playtest": {
+    "episodes": 8,
+    "maxSteps": 40
+  }
+}

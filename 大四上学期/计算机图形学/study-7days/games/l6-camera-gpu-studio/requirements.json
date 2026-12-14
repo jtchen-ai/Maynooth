@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "CS426 Lecture 6 Camera Optics GPU Computing OpenGL Blender and Unity Game",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Playable optical darkroom comparing Pinhole vs Thin-Lens camera models and all 6 camera components (Aperture ring, Leaf vs Focal-plane Shutter, Flash button intensity, Focusing screen, Prime vs Zoom Lens, Digital Viewfinder).",
+      "source": "user",
+      "quote": "Camera Optics",
+      "check": { "kind": "play" }
+    },
+    {
+      "id": "R2",
+      "text": "Interactive workstation hardware rig and parallel lane scheduler covering Integrated vs Discrete GPUs, VRAM, Dual-Screen support, VGA/DVI/HDMI/DisplayPort interfaces, and CUDA/OpenCL/OpenACC/OpenMP.",
+      "source": "user",
+      "quote": "GPU Computing",
+      "check": { "kind": "play" }
+    },
+    {
+      "id": "R3",
+      "text": "Live OpenGL command assembler covering GL/GLU/GLUT libraries, lowercase-prefix + CamelCase + parameter naming convention, and exact OpenGL data types (GLbyte through GLboolean) rendering onto a 3D viewport.",
+      "source": "user",
+      "quote": "OpenGL",
+      "check": { "kind": "play" }
+    },
+    {
+      "id": "R4",
+      "text": "Interactive 3D production pipeline transitioning a live 3D mascot from Blender (1994, open-source, C/C++/Python, OpenGL GUI, Stable vs Regular, modeling/texturing/rigging/animation) to Unity (2005, Personal/Plus/Pro, runtime debugging, adaptable graphics across PC/Android/iOS).",
+      "source": "user",
+      "quote": "Blender and Unity",
+      "check": { "kind": "play" }
+    },
+    {
+      "id": "R5",
+      "text": "Free Sandbox mode with live Pinhole/Thin-Lens optical ray simulator and interactive OpenGL function decoder + 3D primitive painter.",
+      "source": "domain",
+      "check": { "kind": "visual" }
+    },
+    {
+      "id": "R6",
+      "text": "Bilingual zh-CN/en live switching preserving state, touch-first responsive layout for desktop (1280x800) and phone (390x844), synthesized WebAudio SFX with mute toggle, and Post-Level Exam Recap Cards.",
+      "source": "domain",
+      "check": { "kind": "visual" }
+    },
+    {
+      "id": "R7",
+      "text": "Full Game-Anything v1 window.__GA__ deterministic contract with visible data-ga-action controls and clean retry after terminal win/loss states.",
+      "source": "harness",
+      "check": {
+        "kind": "state",
+        "seed": 42,
+        "script": ["cam-toggle-model"],
+        "expect": "s.camera.model === 'thinlens' && st === 'playing'"
+      }
+    }
+  ]
+}

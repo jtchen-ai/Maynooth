@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "CS426 Lecture 5 Rendering Z-Buffer Ray Tracing Textures Animation Lighting and Shading Game",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Playable Z-Buffer depth duel with dual (x,y) Depth and Color arrays, Painter's cyclic overlap failure comparison, Scan-Line Active Edge List (AEL) sweep, Hidden-Line toggle, and Real-Time vs Offline indicator.",
+      "source": "user",
+      "quote": "Rendering Z-Buffer",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "Interactive Ray Tracing optical bench with Primary Eye Rays, Shadow Rays, Reflected Rays (angle of incidence equals reflection), and Refracted Rays through Descartes's water-filled glass sphere.",
+      "source": "user",
+      "quote": "Ray Tracing",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Interactive UV Texture Mapping pin unwrapper, Bump Mapping normal perturbation toggle without adding polygons, Motion Blur shutter trail, and Keyframe Morphing / Panning / Zooming / Fractal animation controls.",
+      "source": "user",
+      "quote": "Textures Animation",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "Real-time 3D lighting stage with Point, Parallel, Distributed, and Spot light sources plus interactive L, N, R, V vector dragging contrasting view-independent Diffuse reflection against view-dependent Specular reflection and Ambient fill.",
+      "source": "user",
+      "quote": "Lighting",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R5",
+      "text": "Software barycentric 3D rasterizer switching live between Flat Shading, Gouraud Shading (missing mid-face specular highlight), and Phong Shading (per-pixel normal interpolation restoring crisp highlights).",
+      "source": "user",
+      "quote": "Shading",
+      "check": {
+        "kind": "visual"
+      }
+    },
+    {
+      "id": "R6",
+      "text": "Deterministic Game-Anything v1 API (window.__GA__), bilingual zh-CN/en live switching without resetting state, touch-first mobile and desktop layout, synthesized WebAudio SFX with mute toggle, and offline single-file HTML delivery.",
+      "source": "harness",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": ["m1-flush-s1"],
+        "expect": "s.m1.flushed.includes('S1') && st === 'playing'"
+      }
+    }
+  ]
+}

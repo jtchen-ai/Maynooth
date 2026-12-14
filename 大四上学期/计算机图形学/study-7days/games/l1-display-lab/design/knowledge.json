@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "goal": "Operate graphics pipelines, application workstations, I/O print/plot peripherals, and CRT/DVST/flat-panel display chambers according to CS426 Lecture 1 hardware principles.",
+  "player": "Undergraduate Computer Science student preparing for Maynooth University CS426FZ Computer Graphics written exam (Question 1).",
+  "rules": [
+    {
+      "id": "K1",
+      "kind": "skill",
+      "role": "deciding",
+      "statement": "Select Raster (pixel bitmap: JPEG/PNG/APNG/GIF) vs Vector (mathematical formulas: SVG/EPS/PDF/AI) and Interactive (user controls and modifies image via bidirectional input loop) vs Passive (one-way display with no user control, e.g. TV show) pipelines to match job requirements.",
+      "misconception": "Treat scalable logos as bitmap rasters or treat passive TV broadcasts as interactive pipelines simply because frames animate on screen.",
+      "boundary": "exact",
+      "source": "Dr. Srikanta Pal, CS426FZ Lecture 1, Slides 1-14 to 1-20; 2024 Exam Q1(a)",
+      "mechanic": "Mission 1 pipeline dispatcher routes orders across 4 interactive/passive × raster/vector bays with a live 1x-8x optical zoom loupe showing pixelation vs sharp vector curves.",
+      "dependsOn": []
+    },
+    {
+      "id": "K2",
+      "kind": "skill",
+      "role": "deciding",
+      "statement": "Match CG application commissions across the 8 areas, specifically assembling all 7 GUI elements (Button, Dialog box, Icon, Menu, Menu bar, Tab, Window) and Entertainment CGI compositing/surface rendering (Star Trek, Red's Dream, Knick-knack, Deep Space Nine, Stay Tuned), CAD wireframe/multi-window/shaded models, Presentation 4 chart types, Image Processing (MRI/CT), Training simulators, and Scientific/Business Visualization.",
+      "misconception": "Confuse GUI elements with pure command-line interfaces or omit surface rendering and live-actor compositing in Entertainment CGI.",
+      "boundary": "exact",
+      "source": "Dr. Srikanta Pal, CS426FZ Lecture 1, Slides 1-21 to 1-58; 2024 Exam Q1(b)",
+      "mechanic": "Mission 2 studio control room commissions require assembling the exact GUI element kit and CG application pipeline on a live studio monitor.",
+      "dependsOn": [
+        "K1"
+      ]
+    },
+    {
+      "id": "K3",
+      "kind": "skill",
+      "role": "deciding",
+      "statement": "Classify Manual Data Entry (Keyboard, Mouse, Joystick, Touch screen, Microphone, Light pen) vs Direct Data Entry (Scanner, Barcode reader, OCR, Sensor), Impact Printers (physical contact with ribbon: Daisy Wheel 90 cps, Drum 132 tracks 150-2500 lpm, Dot Matrix 9-24 pins) vs Non-Impact Printers (no contact/no ribbon, page at a time: 4-nozzle Inkjet, Laser/Page Printer), and Vector Plotters (Flatbed fixed paper vs Drum/Roller moving paper up to A0).",
+      "misconception": "Classify Microphone or Light pen as Direct sensors, assume Dot Matrix is non-impact because it prints charts, or route large A0 vector CAD drawings to standard bitmap printers.",
+      "boundary": "exact",
+      "source": "Dr. Srikanta Pal, CS426FZ Lecture 1, Slides 1-59 to 1-76",
+      "mechanic": "Mission 3 I/O and print-bay simulator routes input signals and operates animated impact hammers, 4-nozzle inkjet/laser heads, and flatbed/drum plotters.",
+      "dependsOn": [
+        "K1"
+      ]
+    },
+    {
+      "id": "K4",
+      "kind": "skill",
+      "role": "deciding",
+      "statement": "Operate CRT components (Electron gun, Focusing/accelerating anodes, H/V deflection plates, Phosphor screen) in Raster Scan (top-to-bottom scanlines from Refresh/Frame Buffer) vs Random/Vector Scan (stroke-writing straight lines at 30-60 Hz), and select Color CRT Beam-Penetration (Red/Green double phosphor yielding only Red, Green, Orange, Yellow) vs Shadow-Mask (raster scan with RGB 3-dot pixel triads for wide gamut).",
+      "misconception": "Expect Beam-Penetration CRT to produce full-spectrum RGB color or confuse Random Scan stroke-writing with top-to-bottom Raster Scan.",
+      "boundary": "exact",
+      "source": "Dr. Srikanta Pal, CS426FZ Lecture 1, Slides 1-78 to 1-86",
+      "mechanic": "Mission 4 Stages 1-2 steer live CRT electron beams in Raster vs Random vector modes and compare Beam-Penetration 4-color voltage depth against Shadow-Mask RGB triads.",
+      "dependsOn": [
+        "K1"
+      ]
+    },
+    {
+      "id": "K5",
+      "kind": "skill",
+      "role": "deciding",
+      "statement": "Operate DVST in strict dual-gun order: Primary Gun writes picture charge distribution onto the Storage Grid first, then Flood/Secondary Gun emits slow electrons (smoothed by Collector) to display steadily without flicker (Less Time Consuming, High-Resolution, Less Cost); and distinguish flat/3D panels: LCD (no direct light emission, reflector, AC power, lower power than LED), LED (silicon semiconductor emitting light directly, high temperature), Plasma (ionized gas with Anode +, Cathode -, Gas Plates as capacitors), and 3D Stereoscope (Holographic/Retina depth perception).",
+      "misconception": "Reverse DVST Primary Gun and Flood Gun roles (trying to store with Flood Gun), or assume LCD emits light directly on DC power.",
+      "boundary": "exact",
+      "source": "Dr. Srikanta Pal, CS426FZ Lecture 1, Slides 1-87 to 1-92; 2024 Exam Q1(c)",
+      "mechanic": "Mission 4 Stages 3-5 require firing Primary Gun before Flood Gun inside a live DVST cross-section chamber and matching flat-panel specifications.",
+      "dependsOn": [
+        "K4"
+      ]
+    }
+  ]
+}

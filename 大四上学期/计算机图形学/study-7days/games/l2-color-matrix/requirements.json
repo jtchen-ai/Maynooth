@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "CS426 Lecture 2 Color Models and 2D 3D Matrix Transformations Game",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Deliver an interactive playable game covering CS426 Lecture 2 Color Models (RGB additive spotlights, CMYK subtractive ink press, pixel 2D array & JPEG/PNG/GIF/TIFF image formats).",
+      "source": "user",
+      "quote": "Color Models",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "Implement exact 2D 3x3 column-vector homogeneous matrix transformations (translation, scaling, CCW/CW rotation, and all 4 reflections) with live visual docking and Lecture 2 worked examples.",
+      "source": "user",
+      "quote": "2D",
+      "check": {
+        "kind": "state",
+        "seed": 17,
+        "script": [
+          "rgb-r",
+          "rgb-g",
+          "fire-stage"
+        ],
+        "expect": "s.score > 0 && st === 'playing'"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Demonstrate composite matrix chaining and non-commutativity (T*R != R*T) through reorderable transformation cards and live ghost trajectories.",
+      "source": "domain",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "Implement interactive orbitable 3D wireframe 4x4 homogeneous transformations including exact Lecture 2 / 2024 Exam Q2(b) xy-plane reflection, Q2(c) (3,4,4) scaling, X/Y/Z principal-axis rotations (including Ry sign flip), and 3D translation.",
+      "source": "user",
+      "quote": "3D Matrix Transformations",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R5",
+      "text": "Provide a Free Sandbox mode, bilingual zh-CN/en live switching preserving state, touch-first mobile layout (390x844), WebAudio synth SFX with mute toggle, and an Exam Recap card.",
+      "source": "user",
+      "quote": "CS426 Lecture 2 Color Models and 2D 3D Matrix Transformations Game",
+      "check": {
+        "kind": "visual"
+      }
+    }
+  ]
+}

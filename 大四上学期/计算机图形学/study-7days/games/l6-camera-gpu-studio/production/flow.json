@@ -1,0 +1,16 @@
+{
+  "version": 7,
+  "creationMode": "native",
+  "request": "CS426 Lecture 6 Camera Optics GPU Computing OpenGL Blender and Unity Game",
+  "lang": "en",
+  "created": "2026-12-14T08:38:36.511Z",
+  "timeline": [
+    {
+      "round": 1,
+      "stage": "create",
+      "reason": "ga.json is missing \"genre\"",
+      "at": "2026-12-14T08:38:36.528Z",
+      "elapsedMs": 17
+    }
+  ]
+}

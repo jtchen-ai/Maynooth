@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "mode": "on-start",
+  "mute": "#muteBtn",
+  "loudness": false,
+  "scenes": [
+    {
+      "seed": 17,
+      "steps": [
+        { "event": "start", "selector": "[data-ga-action='cam-toggle-model']", "impact": "[data-ga-feedback]", "role": "ui", "cue": "dial-click", "waitMs": 150 },
+        { "event": "success", "selector": "[data-ga-action='cam-focus-plus']", "impact": "[data-ga-feedback]", "role": "action", "cue": "optic-chime", "waitMs": 150 },
+        { "event": "costly", "selector": "[data-ga-action='wait-cycle']", "impact": "[data-ga-hud]", "role": "warning", "cue": "cycle-tick", "waitMs": 150 },
+        { "selector": "[data-ga-action='wait-cycle']", "waitMs": 120 },
+        { "selector": "[data-ga-action='wait-cycle']", "waitMs": 120 },
+        { "selector": "[data-ga-action='wait-cycle']", "waitMs": 120 },
+        { "event": "loss", "selector": "[data-ga-action='wait-cycle']", "impact": "[data-ga-cause]", "role": "ending", "cue": "budget-alarm", "waitMs": 200 },
+        { "event": "retry", "selector": "[data-ga-ui='retry']", "impact": "[data-ga-hud]", "role": "ui", "cue": "studio-reset", "waitMs": 150 }
+      ]
+    },
+    {
+      "seed": 42,
+      "steps": [
+        { "event": "start", "selector": "[data-ga-action='cam-toggle-model']", "impact": "[data-ga-feedback]", "role": "ui", "cue": "dial-click", "waitMs": 150 },
+        { "event": "win", "selector": "[data-ga-action='cam-capture']", "impact": "[data-ga-feedback]", "role": "ending", "cue": "shutter-fanfare", "waitMs": 200 },
+        { "event": "retry", "selector": "[data-ga-ui='retry']", "impact": "[data-ga-hud]", "role": "ui", "cue": "studio-reset", "waitMs": 150 }
+      ]
+    }
+  ]
+}

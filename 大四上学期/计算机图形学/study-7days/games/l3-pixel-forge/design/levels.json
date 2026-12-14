@@ -1,0 +1,83 @@
+{
+  "version": 1,
+  "sessionMinutes": 10,
+  "beats": [
+    {
+      "id": "m1-primitives",
+      "kind": "teach",
+      "intendedDifficulty": 1,
+      "rules": [
+        "K1"
+      ],
+      "newConcepts": [
+        "Cartesian pixel plotting",
+        "Open Polyline (N-1 edges) vs Closed Polygon (N edges)"
+      ],
+      "goal": "Forge three laser blueprints: an open polyline, a closed convex polygon, and a closed concave polygon.",
+      "minutes": 2
+    },
+    {
+      "id": "m2-fill",
+      "kind": "practise",
+      "intendedDifficulty": 2,
+      "rules": [
+        "K2",
+        "K3"
+      ],
+      "newConcepts": [
+        "4- vs 8-connected Seed Fill",
+        "Scan-Line sorted intersection pairs"
+      ],
+      "goal": "Seal three foundry coolant chambers without leaking across diagonal seams or multi-color walls, then sweep a concave U-chamber with Scan-Line Fill.",
+      "minutes": 2.5
+    },
+    {
+      "id": "m3-dda",
+      "kind": "practise",
+      "intendedDifficulty": 3,
+      "rules": [
+        "K4"
+      ],
+      "newConcepts": [
+        "DDA 3-case slope branching",
+        "Floating-point accumulation and rounding cost"
+      ],
+      "goal": "Lock the matching slope branch (m<1, m>1, m=1) and round floating-point DDA pixel coordinates across three line rails.",
+      "minutes": 2.5
+    },
+    {
+      "id": "m4-bresenham",
+      "kind": "climax",
+      "intendedDifficulty": 4,
+      "rules": [
+        "K5",
+        "K6"
+      ],
+      "newConcepts": [
+        "Pure-integer Bresenham p_k decision beam",
+        "Mid-Point d_i and Delta_d equivalence"
+      ],
+      "goal": "Forge Exam Q3(c) (9,18)->(14,22) and Mid-Point (6,10)->(13,17) plus oscillating (2,3)->(9,6) using zero floating-point operations.",
+      "minutes": 3
+    },
+    {
+      "id": "sandbox",
+      "kind": "rest",
+      "intendedDifficulty": 1,
+      "rules": [
+        "K1",
+        "K2",
+        "K3",
+        "K4",
+        "K5",
+        "K6"
+      ],
+      "newConcepts": [
+        "Free endpoint race",
+        "Custom polygon fill testing"
+      ],
+      "goal": "Race DDA, Bresenham, and Mid-Point side-by-side on custom endpoints and test Flood/Boundary/Scan-Line fill on custom chambers.",
+      "minutes": 2
+    }
+  ]
+}

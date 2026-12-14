@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "goal": "Select and execute exact rasterization and region-fill rules from CS426 Lecture 3 (Output Primitives, Flood/Boundary vs Scan-Line Fill, DDA 3-case stepping, Bresenham integer p_k, and Mid-Point d_i) on an interactive integer pixel grid.",
+  "player": "Undergraduate Computer Graphics students (CS426FZ) preparing for hands-on rasterization and closed-book exam Question 3.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "A Polyline connects N vertices with N-1 edges and leaves the first and last vertices unconnected (open); a Polygon connects N vertices with N edges by joining the last vertex back to the first (closed), and is concave if any interior turn reverses winding.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Treating a polyline as closed or assuming N vertices always produce N edges.",
+      "source": "Dr. Srikanta Pal, Computer Graphics-CS426-Lectures-3.pdf, pp. 2-7 (Points, Line, Polyline, Polygon).",
+      "dependsOn": [],
+      "mechanic": "Mission 1 Blueprint Forge: plotting vertices and choosing Commit Open Polyline vs Seal Closed Polygon against target blueprint contracts.",
+      "verification": "Mission 1 stages 1A (open polyline N=4, 3 edges), 1B (convex polygon N=4, 4 edges), and 1C (concave polygon N=5, 5 edges)."
+    },
+    {
+      "id": "K2",
+      "statement": "Seed Fill starts from an interior seed pixel: Flood Fill replaces interconnected pixels matching the old interior color (stopping at any different color, even multi-colored borders), whereas Boundary Fill stops only upon hitting a single specified boundary color; 8-connected fill leaks across diagonal-only corner walls where 4-connected remains sealed.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Assuming 8-connected fill is always better than 4-connected or that Boundary Fill stops at any non-interior wall color.",
+      "source": "Dr. Srikanta Pal, Computer Graphics-CS426-Lectures-3.pdf, pp. 8-11; 2024-CS426FZ-January Exam Q3(a).",
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "Mission 2 Rounds 2A and 2B: choosing 4-connected Flood vs 8-connected Flood (diagonal leak hazard) and Flood Fill vs Boundary Fill (multi-color vault breach).",
+      "verification": "Running 8-connected in Round 2A leaks outside diagonal walls; running Boundary Fill in Round 2B breaches the copper wall; 4-connected Flood succeeds cleanly."
+    },
+    {
+      "id": "K3",
+      "statement": "Scan-Line Fill sweeps horizontal scanlines across a polygon, computes intersections with polygon edges, sorts intersection x-coordinates in ascending order, and fills pixel spans between consecutive pairs [x1,x2], [x3,x4], handling concave polygons without an interior seed or deep recursion stack.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Believing every scanline intersects a polygon in only one pair or requires an interior seed point.",
+      "source": "Dr. Srikanta Pal, Computer Graphics-CS426-Lectures-3.pdf, p. 12; 2024-CS426FZ-January Exam Q3(a).",
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "Mission 2 Round 2C: sweeping horizontal scanlines across a concave U-shaped chamber to generate sorted 4-intersection and 2-intersection fill spans.",
+      "verification": "Upper U-arm scanlines produce 4 sorted intersections (2 filled spans) and base scanlines produce 2 intersections (1 filled span)."
+    },
+    {
+      "id": "K4",
+      "statement": "DDA computes dx = x2 - x1, dy = y2 - y1, m = dy/dx and steps by Case 1 (m < 1: x+1, y+m), Case 2 (m > 1: y+1, x+1/m), or Case 3 (m = 1: x+1, y+1), rounding floating-point coordinates at each step at the cost of floating-point arithmetic and rounding drift.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Incrementing x by +m instead of +1/m when m > 1, or always stepping x by 1 on steep lines (creating pixel gaps).",
+      "source": "Dr. Srikanta Pal, Computer Graphics-CS426-Lectures-3.pdf, pp. 17-34 (incl. (1,7)->(11,17)); 2024-CS426FZ-January Exam Q3(b).",
+      "dependsOn": [],
+      "mechanic": "Mission 3 DDA Plotter: selecting the matching slope branch and rounding floating-point coordinates across m<1, m>1, and m=1 lines.",
+      "verification": "Stages 3A (2,3)->(8,7), 3B (3,2)->(6,9), and 3C (1,7)->(11,17) exact step traces."
+    },
+    {
+      "id": "K5",
+      "statement": "Bresenham's Line Algorithm (0 <= m <= 1) uses only integer arithmetic: p0 = 2*dy - dx; if p_k < 0 choose East (x_k+1, y_k) and p_{k+1} = p_k + 2*dy; if p_k >= 0 choose North-East (x_k+1, y_k+1) and p_{k+1} = p_k + 2*dy - 2*dx.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Computing 2*dy - 2*dx with positive sign when dy < dx, or checking p_{k+1} instead of current p_k to choose E vs NE.",
+      "source": "Dr. Srikanta Pal, Computer Graphics-CS426-Lectures-3.pdf, pp. 35-48 ((9,18)->(14,22)); 2024-CS426FZ-January Exam Q3(c).",
+      "dependsOn": [
+        "K4"
+      ],
+      "mechanic": "Mission 4 Phase 4A Signature Boss: pure-integer p_k balance beam plotting (9,18)->(14,22) through p_k sequence 3, 1, -1, 7, 5 -> 3.",
+      "verification": "Exact coordinates P1=(9,18), P2=(10,19), P3=(11,20), P4=(12,20), P5=(13,21), P6=(14,22) verified against Lecture 3 pp. 45-48."
+    },
+    {
+      "id": "K6",
+      "statement": "Pitteway and Van Aken's Mid-Point Line Algorithm computes Delta_d = 2*(dy - dx) and initial d_i = 2*dy - dx; for d_i < 0 choose East with d_n = d_i + 2*dy, and for d_i >= 0 choose North-East with d_n = d_i + Delta_d, producing algebraically identical pixels to Bresenham.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Thinking Mid-Point and Bresenham produce different pixel paths or miscomputing Delta_d = 2*(dx - dy).",
+      "source": "Dr. Srikanta Pal, Computer Graphics-CS426-Lectures-3.pdf, pp. 49-59 ((6,10)->(13,17)).",
+      "dependsOn": [
+        "K5"
+      ],
+      "mechanic": "Mission 4 Phase 4B Mid-Point Boss: plotting slide example (6,10)->(13,17) (Delta_d=0, d_i=7) and oscillating line (2,3)->(9,6) (Delta_d=-8).",
+      "verification": "Exact slide coordinates (6,10),(7,11),(8,12),(9,13),(10,14),(11,15),(12,16),(13,17) and equivalence check in Free Sandbox."
+    }
+  ]
+}

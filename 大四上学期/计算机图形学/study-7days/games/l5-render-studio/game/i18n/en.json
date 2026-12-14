@@ -1,0 +1,99 @@
+{
+  "title": "Light & Render Studio",
+  "subtitle": "CS426 Lecture 5 · Rendering, Z-Buffer, Ray Tracing, Textures, Lighting & Shading",
+  "tabs": {
+    "m1": "M1 Z-Buffer",
+    "m2": "M2 Ray Trace",
+    "m3": "M3 UV & Anim",
+    "m4": "M4 Lighting",
+    "m5": "M5 Shading",
+    "sandbox": "Sandbox"
+  },
+  "hud": {
+    "score": "Score",
+    "takes": "Takes",
+    "budget": "Deadline",
+    "realtime": "Real-Time · 60fps",
+    "offline": "Offline · HQ",
+    "mute": "Mute",
+    "unmute": "Audio",
+    "lang": "中文",
+    "guide": "Exam Notes",
+    "tick": "Next Frame"
+  },
+  "missions": {
+    "m1": {
+      "name": "M1 · Z-Buffer Depth Duel",
+      "goal": "Switch to Z-Buffer dual arrays and flush scrambled surfaces S1/S2/S3 (smaller z wins) to fix Painter's cyclic overlap glitch!",
+      "examTag": "Exam Q5(c) · Z-Buffer / Scan-Line / Hidden-Line"
+    },
+    "m2": {
+      "name": "M2 · Ray Tracing Bounce Lab",
+      "goal": "Aim the mirror and engage Descartes's glass sphere refraction so Primary -> Reflected -> Refracted rays hit the beacon with a clear Shadow Ray!",
+      "examTag": "Exam Q5(b) · Ray Tracing + Descartes"
+    },
+    "m3": {
+      "name": "M3 · UV Texture, Bump & Keyframe Lab",
+      "goal": "Pin all 4 UV corners to [0,1]², enable Bump Mapping (0 added polys), tune Motion Blur, and trigger 3-step Keyframe Morphing!",
+      "examTag": "Exam Q5(d) · UV / Bump / Motion Blur / Morphing"
+    },
+    "m4": {
+      "name": "M4 · Lighting Stage: Sources & Reflection",
+      "goal": "Drag Light L and Eye V: move V to feel Diffuse stay constant while Specular shifts, then match the Director's light type, angles & gloss!",
+      "examTag": "Exam Q5(a) + Q4(d) · Lights & Diffuse/Specular/Ambient"
+    },
+    "m5": {
+      "name": "M5 · Shader Assembly: Flat / Gouraud / Phong",
+      "goal": "Aim the highlight onto the low-poly facet center, observe Gouraud lose the glint, then upgrade to Phong normal interpolation!",
+      "examTag": "Lecture 5 pp.55-59 · Flat vs Gouraud vs Phong"
+    },
+    "sandbox": {
+      "name": "Free Render Sandbox · Full Pipeline",
+      "goal": "Mix light sources, shading models, Z-Buffer heatmaps, Scan-Line AEL, UV/Bump maps & Morphing freely in real time!",
+      "examTag": "Full Lecture 5 Pipeline"
+    }
+  },
+  "actions": {
+    "m1_zbuf": "Use Z-Buffer",
+    "m1_painter": "Painter (Glitch)",
+    "m1_scanline": "Scan-Line AEL",
+    "m1_hidden": "Hidden-Line",
+    "m1_s1": "Flush S1",
+    "m1_s2": "Flush S2",
+    "m1_s3": "Flush S3",
+    "m1_reset": "Clear Buffers",
+    "m2_rotL": "Mirror -3°",
+    "m2_rotR": "Mirror +3°",
+    "m2_glass": "Water Sphere",
+    "m2_blocker": "Shift Blocker",
+    "m2_fire": "Trace Full Ray",
+    "m3_snap": "Snap Next UV",
+    "m3_bump": "Toggle Bump",
+    "m3_blur": "Tune Blur",
+    "m3_morph": "Play Morph",
+    "m3_panzoom": "Pan/Zoom/Fractal",
+    "m4_type": "Cycle Light Type",
+    "m4_view": "Move Eye V",
+    "m4_light": "Aim Light L",
+    "m4_gloss": "Tune Gloss n",
+    "m4_check": "Meter & Shoot",
+    "m5_flat": "Flat Shading",
+    "m5_gouraud": "Gouraud Interp",
+    "m5_phong": "Phong Normals",
+    "m5_center": "Aim Facet Center",
+    "m5_gloss": "Sharpen n+",
+    "sb_mode": "Render View",
+    "sb_shade": "Shader Mode",
+    "sb_light": "Light Type",
+    "sb_fx": "UV / Bump FX",
+    "retry": "Reshoot Take",
+    "nextMission": "Next Mission ->",
+    "close": "Keep Exploring"
+  },
+  "recap": {
+    "approved": "TAKE APPROVED!",
+    "premiere": "STUDIO PREMIERE · ALL 5 TAKES COMPLETE!",
+    "timeout": "Studio Deadline Exceeded",
+    "timeoutCause": "Render deadline reached zero before the take was approved. Tap Reshoot Take to jump right back in!"
+  }
+}

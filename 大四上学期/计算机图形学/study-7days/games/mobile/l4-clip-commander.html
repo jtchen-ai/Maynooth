@@ -1,0 +1,3759 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>视口裁剪指挥官 · Clip Commander — CS426 Lecture 4</title>
+<style>
+  :root {
+    --bg: #07111d;
+    --bg-panel: #0d1b2a;
+    --bg-card: #12253a;
+    --bg-elev: #17304a;
+    --border: #214263;
+    --border-bright: #2e608e;
+    --text: #e6f1ff;
+    --text-muted: #8fb2d4;
+    --cyan: #22d3ee;
+    --cyan-dim: rgba(34, 211, 238, 0.16);
+    --emerald: #10b981;
+    --emerald-dim: rgba(16, 185, 129, 0.18);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.18);
+    --crimson: #f43f5e;
+    --crimson-dim: rgba(244, 63, 94, 0.18);
+    --violet: #a78bfa;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  #app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 8px 10px 10px;
+    gap: 8px;
+  }
+
+  /* Top Tactical HUD */
+  .hud-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: linear-gradient(180deg, #102438 0%, #0b1929 100%);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px 10px;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .radar-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: 0.3px;
+    color: #f0f9ff;
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: none;
+  }
+
+  @media (min-width: 960px) {
+    .brand-sub { display: inline; }
+  }
+
+  .meters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .meter-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .meter-pill .lbl {
+    color: var(--text-muted);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 11px;
+  }
+
+  .meter-val-score { color: var(--cyan); }
+  .meter-val-shield { color: var(--emerald); }
+  .meter-val-shield.warn { color: var(--amber); }
+  .meter-val-shield.crit { color: var(--crimson); }
+  .meter-val-wave { color: var(--violet); }
+
+  .hud-utils {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .util-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .util-btn:hover { background: var(--bg-elev); border-color: var(--cyan); }
+  .util-btn:active { transform: scale(0.97); }
+  .util-btn.accent {
+    border-color: rgba(245, 158, 11, 0.7);
+    background: rgba(245, 158, 11, 0.14);
+    color: #fde68a;
+  }
+
+  /* Mission Tabs Strip */
+  .mission-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+  }
+  .mission-strip::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-panel);
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+  }
+
+  .tab-btn:hover { border-color: var(--border-bright); color: var(--text); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(16, 185, 129, 0.16));
+    border-color: var(--cyan);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.25);
+  }
+  .tab-btn.cleared::after {
+    content: " ✓";
+    color: var(--emerald);
+  }
+  .tab-btn.sandbox-tab.active {
+    background: linear-gradient(135deg, rgba(167, 139, 250, 0.26), rgba(34, 211, 238, 0.16));
+    border-color: var(--violet);
+  }
+
+  /* Main Cockpit Grid */
+  .cockpit {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    flex: 1;
+    min-height: 0;
+  }
+
+  @media (min-width: 900px) {
+    .cockpit {
+      grid-template-columns: minmax(0, 1.55fr) minmax(340px, 0.95fr);
+      align-items: stretch;
+    }
+  }
+
+  /* World Canvas Stage */
+  .world-stage {
+    position: relative;
+    background: radial-gradient(circle at 50% 45%, #0c2135 0%, #07111d 75%);
+    border: 1px solid var(--border-bright);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 310px;
+    box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.55), 0 6px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  @media (min-width: 900px) {
+    .world-stage { min-height: 540px; }
+  }
+
+  #world-canvas {
+    width: 100%;
+    height: 100%;
+    min-height: 308px;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  @media (min-width: 900px) {
+    #world-canvas { min-height: 538px; }
+  }
+
+  .canvas-badge {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    background: rgba(7, 17, 29, 0.84);
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--cyan);
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+  }
+
+  .canvas-hint {
+    position: absolute;
+    bottom: 8px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .hint-chip {
+    background: rgba(7, 17, 29, 0.84);
+    border: 1px solid rgba(143, 178, 212, 0.3);
+    border-radius: 7px;
+    padding: 3px 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  /* Tactical Control Console */
+  .console-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    min-height: 0;
+  }
+
+  .brief-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--cyan);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+
+  .brief-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .brief-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+
+  .rule-chip {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--cyan-dim);
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    color: var(--cyan);
+    white-space: nowrap;
+  }
+
+  .brief-text {
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #cbd5e1;
+    margin: 0;
+  }
+
+  /* Telemetry / Interactive Sub-Panel (TBRL switches, inequalities, LB readout, SH list) */
+  .telemetry-box {
+    background: #081523;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .led-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .led-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .led-item.ok {
+    border-color: rgba(16, 185, 129, 0.7);
+    background: rgba(16, 185, 129, 0.14);
+    color: #6ee7b7;
+  }
+
+  .led-item.bad {
+    border-color: rgba(244, 63, 94, 0.7);
+    background: rgba(244, 63, 94, 0.14);
+    color: #fda4af;
+  }
+
+  /* TBRL Switch Bank */
+  .tbrl-bank {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .tbrl-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tbrl-row-lbl {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--cyan);
+    min-width: 72px;
+  }
+
+  .bit-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 8px;
+    border: 1px solid var(--border-bright);
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+    transition: all 0.1s ease;
+  }
+
+  .bit-btn.on {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: var(--amber);
+    color: #fef3c7;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);
+  }
+
+  .tbrl-ops {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 11.5px;
+    padding-top: 2px;
+  }
+
+  .op-tag {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  /* Feedback Strip */
+  .feedback-bar {
+    min-height: 36px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--cyan);
+    display: flex;
+    align-items: center;
+    line-height: 1.35;
+  }
+
+  .feedback-bar.ok {
+    background: var(--emerald-dim);
+    border-color: rgba(16, 185, 129, 0.6);
+    color: #a7f3d0;
+  }
+
+  .feedback-bar.bad {
+    background: var(--crimson-dim);
+    border-color: rgba(244, 63, 94, 0.65);
+    color: #fecdd3;
+  }
+
+  .feedback-bar.warn {
+    background: var(--amber-dim);
+    border-color: rgba(245, 158, 11, 0.65);
+    color: #fde68a;
+  }
+
+  /* Tactical Action Dock — Strictly >= 44px touch targets & >= 8px gap */
+  .action-dock {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: auto;
+  }
+
+  .act-btn {
+    min-height: 46px;
+    min-width: 44px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border-bright);
+    background: linear-gradient(180deg, #16304c 0%, #102338 100%);
+    color: #f8fafc;
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 6px;
+    line-height: 1.2;
+    transition: transform 0.08s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+  }
+
+  .act-btn:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(34, 211, 238, 0.22); }
+  .act-btn:active { transform: scale(0.97); }
+  .act-btn.primary {
+    border-color: rgba(16, 185, 129, 0.8);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.34), rgba(6, 95, 70, 0.45));
+    color: #ecfdf5;
+  }
+  .act-btn.danger {
+    border-color: rgba(244, 63, 94, 0.75);
+    background: linear-gradient(180deg, rgba(244, 63, 94, 0.28), rgba(136, 19, 55, 0.4));
+    color: #fff1f2;
+  }
+  .act-btn.laser {
+    border-color: rgba(245, 158, 11, 0.85);
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.32), rgba(120, 53, 15, 0.45));
+    color: #fffbeb;
+  }
+  .act-btn.active-mode {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.35);
+    background: linear-gradient(180deg, rgba(34, 211, 238, 0.32), rgba(14, 116, 144, 0.45));
+  }
+  .act-btn.idle-btn {
+    border-style: dashed;
+    border-color: rgba(143, 178, 212, 0.55);
+    background: rgba(13, 27, 42, 0.85);
+    color: var(--text-muted);
+  }
+  .act-btn.span-2 { grid-column: span 2; }
+
+  /* Result Overlay Banner */
+  .overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 10, 18, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 60;
+  }
+
+  .overlay-backdrop.show { display: flex; }
+
+  .result-card {
+    width: 100%;
+    max-width: 480px;
+    background: linear-gradient(180deg, #102438 0%, #091522 100%);
+    border: 2px solid var(--cyan);
+    border-radius: 16px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+  }
+
+  .result-card.lost { border-color: var(--crimson); }
+  .result-card.won { border-color: var(--emerald); }
+
+  .result-card h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 800;
+  }
+
+  .result-card p {
+    margin: 0 0 14px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #cbd5e1;
+  }
+
+  .result-stats {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+  }
+
+  .result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  /* Exam Recap Modal */
+  .recap-card {
+    width: 100%;
+    max-width: 860px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    background: #0b1826;
+    border: 1px solid var(--border-bright);
+    border-radius: 16px;
+    padding: 16px;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+  }
+
+  .recap-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 12px;
+    position: sticky;
+    top: -16px;
+    background: #0b1826;
+    z-index: 2;
+    padding-top: 4px;
+  }
+
+  .recap-header h2 {
+    margin: 0;
+    font-size: 16px;
+    color: var(--cyan);
+  }
+
+  .recap-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  @media (min-width: 760px) {
+    .recap-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .recap-sec {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+
+  .recap-sec.full { grid-column: 1 / -1; }
+
+  .recap-sec h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: #fde68a;
+  }
+
+  .recap-pre {
+    margin: 6px 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #06101b;
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+  }
+
+  .recap-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    margin-top: 6px;
+  }
+
+  .recap-table th, .recap-table td {
+    border: 1px solid var(--border);
+    padding: 5px 6px;
+    text-align: left;
+  }
+
+  .recap-table th {
+    background: #091726;
+    color: var(--cyan);
+  }
+
+  .tbrl-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  .tbrl-mini-cell {
+    padding: 6px 4px;
+    border-radius: 6px;
+    background: #071320;
+    border: 1px solid var(--border);
+  }
+
+  .tbrl-mini-cell.win {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: var(--emerald);
+    color: #6ee7b7;
+    font-weight: 800;
+  }
+
+  /* Phone Compact Tune (390x844) */
+  @media (max-width: 600px) {
+    #app { padding: 6px; gap: 6px; }
+    .hud-bar { padding: 5px 8px; gap: 6px; }
+    .brand-title { font-size: 14px; }
+    .util-btn { padding: 0 8px; font-size: 11.5px; }
+    .world-stage { min-height: 256px; }
+    #world-canvas { min-height: 254px; height: 256px; }
+    .console-panel { padding: 8px; gap: 6px; }
+    .brief-card { padding: 6px 8px; }
+    .brief-text { font-size: 11.5px; }
+    .act-btn { font-size: 11.5px; padding: 6px 8px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top Tactical HUD -->
+  <header class="hud-bar" data-ga-hud>
+    <div class="brand-group">
+      <span class="radar-dot" aria-hidden="true"></span>
+      <span class="brand-title" id="ui-title">视口裁剪指挥官</span>
+      <span class="brand-sub" id="ui-subtitle">CS426 Lecture 4 · 雷达与激光裁剪控制台</span>
+    </div>
+    <div class="meters">
+      <div class="meter-pill" data-ga-meter="score">
+        <span class="lbl" id="lbl-score">得分</span>
+        <span class="meter-val-score" id="val-score">0</span>
+      </div>
+      <div class="meter-pill" data-ga-meter="shields">
+        <span class="lbl" id="lbl-shield">护盾</span>
+        <span class="meter-val-shield" id="val-shield">100</span>
+      </div>
+      <div class="meter-pill" data-ga-meter="wave">
+        <span class="lbl" id="lbl-wave">波次</span>
+        <span class="meter-val-wave" id="val-wave">1/14</span>
+      </div>
+    </div>
+    <div class="hud-utils">
+      <button type="button" class="util-btn" id="btn-locale" data-ga-locale-switch aria-label="Switch language">EN</button>
+      <button type="button" class="util-btn" id="btn-mute" data-ga-audio="mute" aria-label="Toggle audio">音效:开</button>
+      <button type="button" class="util-btn accent" id="btn-recap" aria-label="Exam Recap">真题复盘</button>
+      <button type="button" class="util-btn" id="btn-reset-top" aria-label="Reset game">重置</button>
+    </div>
+  </header>
+
+  <!-- Mission Quick-Nav Strip -->
+  <nav class="mission-strip" id="mission-tabs" aria-label="Mission selection">
+    <button type="button" class="tab-btn active" data-mission="m1" id="tab-m1">M1 点雷达</button>
+    <button type="button" class="tab-btn" data-mission="m2a" id="tab-m2a">M2A TBRL</button>
+    <button type="button" class="tab-btn" data-mission="m2b" id="tab-m2b">M2B 参数/二分</button>
+    <button type="button" class="tab-btn" data-mission="m3" id="tab-m3">M3 断头台</button>
+    <button type="button" class="tab-btn" data-mission="m4" id="tab-m4">M4 文本室</button>
+    <button type="button" class="tab-btn sandbox-tab" data-mission="sandbox" id="tab-sandbox">自由沙盒</button>
+  </nav>
+
+  <!-- Main Tactical Cockpit -->
+  <main class="cockpit">
+    <!-- Living Optical Radar & Shear Canvas -->
+    <section class="world-stage" data-ga-world data-ga-art-stage data-ga-world-surface>
+      <canvas id="world-canvas" aria-label="Clipping Radar and Laser-Shear World"></canvas>
+      <div class="canvas-badge" id="canvas-badge">M1 · POINT RADAR</div>
+      <div class="canvas-hint">
+        <span class="hint-chip" id="canvas-drag-hint">拖拽窗口/端点/文本实时观察裁剪</span>
+        <span class="hint-chip" id="canvas-win-readout">W:[20,80]×[20,80]</span>
+      </div>
+    </section>
+
+    <!-- Tactical Console & Action Dock -->
+    <aside class="console-panel">
+      <div class="brief-card">
+        <div class="brief-head">
+          <span class="brief-title" id="brief-title">Mission 1</span>
+          <span class="rule-chip" id="brief-rule">K1 · Q4(b)</span>
+        </div>
+        <p class="brief-text" id="brief-text" data-ga-prompt>加载中...</p>
+      </div>
+
+      <div class="telemetry-box" id="telemetry-box"></div>
+
+      <div class="feedback-bar" id="feedback-bar" data-ga-feedback role="status" aria-live="polite">
+        控制台就绪 · 选择裁剪指令
+      </div>
+
+      <div class="action-dock" id="action-dock" role="group" aria-label="Tactical Clipping Actions"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- Victory / Defeat Result Banner -->
+<div class="overlay-backdrop" id="result-banner" role="dialog" aria-modal="true" aria-labelledby="result-title">
+  <div class="result-card" id="result-card">
+    <h2 id="result-title">全波次裁剪通关！</h2>
+    <p id="result-body" data-ga-cause></p>
+    <div class="result-stats">
+      <span class="meter-pill"><span class="lbl" id="res-lbl-score">得分</span> <span class="meter-val-score" id="res-score">0</span></span>
+      <span class="meter-pill"><span class="lbl" id="res-lbl-shield">护盾</span> <span class="meter-val-shield" id="res-shield">100</span></span>
+    </div>
+    <div class="result-actions">
+      <button type="button" class="act-btn primary" id="btn-retry-modal" data-ga-ui="restart">重新出击</button>
+      <button type="button" class="act-btn laser" id="btn-result-recap">查看真题复盘卡</button>
+      <button type="button" class="act-btn" id="btn-result-sandbox">进入自由沙盒</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lecture 4 Exam Recap Sheet Modal (Exam Q4a + Q4b + A5 TBRL + SH 4-Case + WA ABCDEFG) -->
+<div class="overlay-backdrop" id="recap-modal" role="dialog" aria-modal="true" aria-labelledby="recap-title">
+  <div class="recap-card">
+    <div class="recap-header">
+      <h2 id="recap-title">CS426 Lecture 4 考场真题复盘卡（Exam Q4a + Q4b + A5）</h2>
+      <button type="button" class="util-btn" id="btn-close-recap">返回控制台</button>
+    </div>
+    <div class="recap-grid" id="recap-content"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Game-Anything v1 readiness handshake: false until initial paint & controls are live
+  window.__GA_READY__ = false;
+
+  /* =========================================================================
+     1. BILINGUAL I18N TABLES (Embedded offline copy matching game/i18n/*.json)
+     ========================================================================= */
+  const I18N = {
+    'zh-CN': {
+      title: '视口裁剪指挥官',
+      subtitle: 'CS426 Lecture 4 · 雷达与激光裁剪控制台',
+      langSwitch: 'EN',
+      muteOn: '音效:开',
+      muteOff: '音效:静',
+      recapBtn: '真题复盘',
+      restartBtn: '重置',
+      scoreLabel: '得分',
+      shieldLabel: '护盾',
+      waveLabel: '波次',
+      tabs: { m1: 'M1 点雷达', m2a: 'M2A TBRL', m2b: 'M2B 参数/二分', m3: 'M3 断头台', m4: 'M4 文本室', sandbox: '自由沙盒' },
+      dragHints: {
+        m1: '拖拽绿色窗口边角实时看视口映射，或判定信标 A=(p,q)',
+        m2a: '点击 9 宫格或开关切换 TBRL 位码，发射位运算激光',
+        m2b: '逐边界收紧 Liang-Barsky [t1,t2] 或执行中点二分',
+        m3: '按 左→右→上→下 挥刀裁剪，或在凹多边形上双表分裂',
+        m4: '拖拽霓虹文字跨过边界，切换 3 种文本裁剪策略',
+        sandbox: '自由拖拽点、端点、多边形顶点与文本，实时对比全算法'
+      },
+      actions: {
+        m1Accept: '保留点 (Accept)',
+        m1Reject: '裁剪点 (Reject)',
+        m1Expand: '扩窗纳点 (Window+)',
+        radarSweep: '雷达扫描 (-20盾)',
+        csAccept: 'OR=0000 全保留',
+        csReject: 'AND≠0 平凡拒绝',
+        csSlice: 'AND=0 激光求交',
+        lbLeft: '左界 k=1 (p1=-Δx)',
+        lbRight: '右界 k=2 (p2=+Δx)',
+        lbBottom: '下界 k=3 (p3=-Δy)',
+        lbTop: '上界 k=4 (p4=+Δy)',
+        lbCommit: '锁定 [t1, t2]',
+        lbRejectParallel: '平行外侧拒绝',
+        mpBisect: '中点二分 Pm=(P1+P2)/2',
+        mpLock: '锁定边界交点',
+        shOutIn: '外→内：输出 I, V2',
+        shInIn: '内→内：输出 V2',
+        shInOut: '内→外：输出 I',
+        shOutOut: '外→外：无输出 ∅',
+        bladeLeft: '1. 左刀 Left',
+        bladeRight: '2. 右刀 Right',
+        bladeTop: '3. 上刀 Top',
+        bladeBottom: '4. 下刀 Bottom',
+        waMark: '1. 标记进/出交点',
+        waTrace1: "2. 追踪区1 A'BCD'A'",
+        waTrace2: "3. 追踪区2 E'EFF'E'",
+        waToggleSH: '对比 SH 伪连线',
+        txtModeString: '整串全留/全裁',
+        txtModeChar: '字符全留/全裁',
+        txtModeIndiv: '单字符笔画裁剪',
+        txtDeploy: '部署霓虹看板',
+        sbModePoint: '点+视口',
+        sbModeLine: '三线对比',
+        sbModePoly: '多边形对比',
+        sbModeText: '文本对比',
+        sbPresetNext: '切换经典预设'
+      },
+      result: {
+        wonTitle: '全波次裁剪通关！',
+        wonBody: '已实战验证 CS426 Lecture 4 全部 7 项核心裁剪规则与真题 Q4(a)/Q4(b)！',
+        lostTitle: '视口护盾失守！',
+        lostBody: '越界信号或雷达超时击穿了视口护盾，点击重新出击再次迎战。',
+        retryBtn: '重新出击',
+        openRecap: '查看真题复盘卡',
+        enterSandbox: '进入自由沙盒'
+      },
+      recap: {
+        title: 'CS426 Lecture 4 考场真题复盘卡（Exam Q4a + Q4b + A5）',
+        close: '返回控制台'
+      }
+    },
+    en: {
+      title: 'Clip Commander',
+      subtitle: 'CS426 Lecture 4 · Radar & Laser-Shear Console',
+      langSwitch: '中文',
+      muteOn: 'SFX:ON',
+      muteOff: 'SFX:OFF',
+      recapBtn: 'Exam Recap',
+      restartBtn: 'Restart',
+      scoreLabel: 'SCORE',
+      shieldLabel: 'SHIELD',
+      waveLabel: 'WAVE',
+      tabs: { m1: 'M1 Point', m2a: 'M2A TBRL', m2b: 'M2B LB/Mid', m3: 'M3 Poly', m4: 'M4 Text', sandbox: 'Sandbox' },
+      dragHints: {
+        m1: 'Drag green World Window to watch live Viewport mapping, or classify A=(p,q)',
+        m2a: 'Click 9-region grid or flip TBRL switches, then fire bitwise laser',
+        m2b: 'Tighten Liang-Barsky [t1,t2] gates or bisect with Midpoint Subdivision',
+        m3: 'Run Left->Right->Top->Bottom guillotine or split concave ABCDEFG via WA',
+        m4: 'Drag neon marquee across borders & toggle all 3 Lecture 4 Text modes',
+        sandbox: 'Drag points, endpoints, polygon vertices & text to compare live'
+      },
+      actions: {
+        m1Accept: 'Accept Point',
+        m1Reject: 'Reject / Clip',
+        m1Expand: 'Expand Window',
+        radarSweep: 'Radar Sweep (-20)',
+        csAccept: 'OR=0000 Accept',
+        csReject: 'AND!=0 Reject',
+        csSlice: 'AND=0 Laser Slice',
+        lbLeft: 'Left k=1 (p1=-dx)',
+        lbRight: 'Right k=2 (p2=+dx)',
+        lbBottom: 'Bottom k=3 (p3=-dy)',
+        lbTop: 'Top k=4 (p4=+dy)',
+        lbCommit: 'Lock [t1, t2]',
+        lbRejectParallel: 'Reject Parallel',
+        mpBisect: 'Bisect Pm=(P1+P2)/2',
+        mpLock: 'Lock Border Hit',
+        shOutIn: 'Out->In: Emit I, V2',
+        shInIn: 'In->In: Emit V2',
+        shInOut: 'In->Out: Emit I',
+        shOutOut: 'Out->Out: Emit None',
+        bladeLeft: '1. Left Blade',
+        bladeRight: '2. Right Blade',
+        bladeTop: '3. Top Blade',
+        bladeBottom: '4. Bottom Blade',
+        waMark: '1. Mark In/Out Hits',
+        waTrace1: "2. Trace R1 A'BCD'A'",
+        waTrace2: "3. Trace R2 E'EFF'E'",
+        waToggleSH: 'Compare SH Bridge',
+        txtModeString: 'All-or-None String',
+        txtModeChar: 'All-or-None Char',
+        txtModeIndiv: 'Individual Char',
+        txtDeploy: 'Deploy Marquee',
+        sbModePoint: 'Point+VP',
+        sbModeLine: '3-Line Lab',
+        sbModePoly: 'Poly Lab',
+        sbModeText: 'Text Lab',
+        sbPresetNext: 'Cycle Preset'
+      },
+      result: {
+        wonTitle: 'ALL CLIPPING SECTORS CLEARED!',
+        wonBody: 'You mastered every CS426 Lecture 4 clipping algorithm and 2024 Exam Q4(a)/Q4(b) rule!',
+        lostTitle: 'VIEWPORT SHIELDS BREACHED!',
+        lostBody: 'Unclipped out-of-bounds signals or radar timeouts drained your shields. Restart to re-engage.',
+        retryBtn: 'Retry Mission',
+        openRecap: 'Open Exam Recap',
+        enterSandbox: 'Free Sandbox'
+      },
+      recap: {
+        title: 'CS426 Lecture 4 Exam Recap Sheet (Q4a + Q4b + A5)',
+        close: 'Back to Console'
+      }
+    }
+  };
+
+  /* =========================================================================
+     2. EXACT LECTURE 4 CLIPPING MATHEMATICS ENGINE
+     ========================================================================= */
+  const TOP = 8, BOTTOM = 4, RIGHT = 2, LEFT = 1; // Exact CS426 Lecture 4 TBRL order!
+
+  function toBin4(n) {
+    return (n & 15).toString(2).padStart(4, '0');
+  }
+
+  function fmt(v) {
+    if (!Number.isFinite(v)) return '0';
+    return Math.abs(v - Math.round(v)) < 1e-4 ? String(Math.round(v)) : v.toFixed(2);
+  }
+
+  function windowToViewport(wx, wy, win, vp) {
+    const sx = (vp.xmax - vp.xmin) / Math.max(1e-6, win.xmax - win.xmin);
+    const sy = (vp.ymax - vp.ymin) / Math.max(1e-6, win.ymax - win.ymin);
+    return {
+      xv: vp.xmin + (wx - win.xmin) * sx,
+      yv: vp.ymin + (wy - win.ymin) * sy,
+      sx,
+      sy
+    };
+  }
+
+  function pointClip(p, q, win) {
+    const c1 = p >= win.xmin;
+    const c2 = p <= win.xmax;
+    const c3 = q >= win.ymin;
+    const c4 = q <= win.ymax;
+    return { c1, c2, c3, c4, inside: c1 && c2 && c3 && c4 };
+  }
+
+  function tbrlCode(x, y, win) {
+    let code = 0;
+    if (y > win.ymax + 1e-9) code |= TOP;
+    else if (y < win.ymin - 1e-9) code |= BOTTOM;
+    if (x > win.xmax + 1e-9) code |= RIGHT;
+    else if (x < win.xmin - 1e-9) code |= LEFT;
+    return code;
+  }
+
+  function cohenSutherlandClip(x1, y1, x2, y2, win) {
+    const c1Init = tbrlCode(x1, y1, win);
+    const c2Init = tbrlCode(x2, y2, win);
+    const orInit = c1Init | c2Init;
+    const andInit = c1Init & c2Init;
+
+    let ax = x1, ay = y1, bx = x2, by = y2;
+    let c1 = c1Init, c2 = c2Init;
+    let accepted = false;
+    const cuts = [];
+
+    for (let iter = 0; iter < 12; iter++) {
+      if ((c1 | c2) === 0) {
+        accepted = true;
+        break;
+      }
+      if ((c1 & c2) !== 0) {
+        accepted = false;
+        break;
+      }
+      const cOut = c1 !== 0 ? c1 : c2;
+      const dx = bx - ax;
+      const dy = by - ay;
+      let x = ax, y = ay, edge = '';
+      if (cOut & TOP) {
+        x = Math.abs(dy) < 1e-9 ? ax : ax + dx * (win.ymax - ay) / dy;
+        y = win.ymax;
+        edge = 'Top';
+      } else if (cOut & BOTTOM) {
+        x = Math.abs(dy) < 1e-9 ? ax : ax + dx * (win.ymin - ay) / dy;
+        y = win.ymin;
+        edge = 'Bottom';
+      } else if (cOut & RIGHT) {
+        y = Math.abs(dx) < 1e-9 ? ay : ay + dy * (win.xmax - ax) / dx;
+        x = win.xmax;
+        edge = 'Right';
+      } else if (cOut & LEFT) {
+        y = Math.abs(dx) < 1e-9 ? ay : ay + dy * (win.xmin - ax) / dx;
+        x = win.xmin;
+        edge = 'Left';
+      }
+      cuts.push({ edge, x, y, which: cOut === c1 ? 'P1' : 'P2' });
+      if (cOut === c1) {
+        ax = x; ay = y; c1 = tbrlCode(ax, ay, win);
+      } else {
+        bx = x; by = y; c2 = tbrlCode(bx, by, win);
+      }
+    }
+    return { c1Init, c2Init, orInit, andInit, accepted, cx1: ax, cy1: ay, cx2: bx, cy2: by, cuts };
+  }
+
+  function liangBarskyClip(x1, y1, x2, y2, win) {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const p = [-dx, dx, -dy, dy];
+    const q = [x1 - win.xmin, win.xmax - x1, y1 - win.ymin, win.ymax - y1];
+    const keys = ['left', 'right', 'bottom', 'top'];
+    let t1 = 0, t2 = 1;
+    let parallelOut = false;
+    const rows = [];
+
+    for (let k = 0; k < 4; k++) {
+      let r = null;
+      let kind = 'parallel-in';
+      if (Math.abs(p[k]) < 1e-9) {
+        if (q[k] < 0) {
+          parallelOut = true;
+          kind = 'parallel-out';
+        }
+      } else {
+        r = q[k] / p[k];
+        if (p[k] < 0) {
+          kind = 'enter';
+          if (r > t1) t1 = r;
+        } else {
+          kind = 'exit';
+          if (r < t2) t2 = r;
+        }
+      }
+      rows.push({ k: k + 1, key: keys[k], pk: p[k], qk: q[k], r, kind });
+    }
+    const visible = !parallelOut && t1 <= t2 + 1e-9;
+    return {
+      rows, t1, t2, parallelOut, visible,
+      cx1: x1 + t1 * dx, cy1: y1 + t1 * dy,
+      cx2: x1 + t2 * dx, cy2: y1 + t2 * dy
+    };
+  }
+
+  function midpointBisectAll(x1, y1, x2, y2, win, maxDepth) {
+    const midpoints = [];
+    const kept = [];
+    const rejected = [];
+    function rec(ax, ay, bx, by, depth) {
+      const c1 = tbrlCode(ax, ay, win);
+      const c2 = tbrlCode(bx, by, win);
+      if ((c1 | c2) === 0) {
+        kept.push({ x1: ax, y1: ay, x2: bx, y2: by });
+        return;
+      }
+      if ((c1 & c2) !== 0) {
+        rejected.push({ x1: ax, y1: ay, x2: bx, y2: by });
+        return;
+      }
+      const dist = Math.hypot(bx - ax, by - ay);
+      if (depth >= (maxDepth || 8) || dist < 0.8) {
+        return;
+      }
+      const mx = (ax + bx) * 0.5;
+      const my = (ay + by) * 0.5;
+      midpoints.push({ x: mx, y: my, depth: depth + 1 });
+      rec(ax, ay, mx, my, depth + 1);
+      rec(mx, my, bx, by, depth + 1);
+    }
+    rec(x1, y1, x2, y2, 0);
+    return { midpoints, kept, rejected };
+  }
+
+  // Sutherland-Hodgman single boundary helper
+  function shInside(pt, edge, win) {
+    if (edge === 'left') return pt.x >= win.xmin - 1e-9;
+    if (edge === 'right') return pt.x <= win.xmax + 1e-9;
+    if (edge === 'top') return pt.y <= win.ymax + 1e-9;
+    return pt.y >= win.ymin - 1e-9;
+  }
+
+  function shIntersect(v1, v2, edge, win) {
+    const dx = v2.x - v1.x;
+    const dy = v2.y - v1.y;
+    let t = 0;
+    if (edge === 'left') t = Math.abs(dx) < 1e-9 ? 0 : (win.xmin - v1.x) / dx;
+    else if (edge === 'right') t = Math.abs(dx) < 1e-9 ? 0 : (win.xmax - v1.x) / dx;
+    else if (edge === 'top') t = Math.abs(dy) < 1e-9 ? 0 : (win.ymax - v1.y) / dy;
+    else t = Math.abs(dy) < 1e-9 ? 0 : (win.ymin - v1.y) / dy;
+    t = Math.max(0, Math.min(1, t));
+    return { x: v1.x + t * dx, y: v1.y + t * dy };
+  }
+
+  function shClassifyEdge(v1, v2, edge, win) {
+    const in1 = shInside(v1, edge, win);
+    const in2 = shInside(v2, edge, win);
+    if (!in1 && in2) {
+      const inter = shIntersect(v1, v2, edge, win);
+      return { rule: 'out-in', inter, emitted: [inter, { x: v2.x, y: v2.y }] };
+    }
+    if (in1 && in2) {
+      return { rule: 'in-in', inter: null, emitted: [{ x: v2.x, y: v2.y }] };
+    }
+    if (in1 && !in2) {
+      const inter = shIntersect(v1, v2, edge, win);
+      return { rule: 'in-out', inter, emitted: [inter] };
+    }
+    return { rule: 'out-out', inter: null, emitted: [] };
+  }
+
+  function shClipStage(poly, edge, win) {
+    if (!poly.length) return [];
+    const out = [];
+    for (let i = 0; i < poly.length; i++) {
+      const v1 = poly[i];
+      const v2 = poly[(i + 1) % poly.length];
+      const res = shClassifyEdge(v1, v2, edge, win);
+      for (const p of res.emitted) out.push(p);
+    }
+    return out;
+  }
+
+  function shClipFull(poly, win) {
+    const s1 = shClipStage(poly, 'left', win);
+    const s2 = shClipStage(s1, 'right', win);
+    const s3 = shClipStage(s2, 'top', win);
+    const s4 = shClipStage(s3, 'bottom', win);
+    return { stages: { left: s1, right: s2, top: s3, bottom: s4 }, result: s4 };
+  }
+
+  // Exact Lecture 4 pp. 58-61 Concave Polygon ABCDEFG + General Weiler-Atherton for Rect Window
+  const WA_ABCDEFG = [
+    { x: 10, y: 72, name: 'A' },
+    { x: 60, y: 72, name: 'B' },
+    { x: 60, y: 59, name: 'C' },
+    { x: 10, y: 54, name: 'D' },
+    { x: 60, y: 44, name: 'E' },
+    { x: 60, y: 28, name: 'F' },
+    { x: 10, y: 33, name: 'G' }
+  ];
+
+  // Clean Weiler-Atherton for simple CW polygon vs rectangular clip window C1(xmin,ymax)->C2(xmax,ymax)->C3(xmax,ymin)->C4(xmin,ymin)
+  function weilerAthertonRect(subjectPoly, win) {
+    // Ensure CW orientation in Cartesian (Y-up): signed area < 0 is CW
+    let area2 = 0;
+    for (let i = 0; i < subjectPoly.length; i++) {
+      const a = subjectPoly[i], b = subjectPoly[(i + 1) % subjectPoly.length];
+      area2 += a.x * b.y - b.x * a.y;
+    }
+    const subj = area2 > 0 ? [...subjectPoly].reverse() : [...subjectPoly];
+    const clip = [
+      { x: win.xmin, y: win.ymax, name: 'C1' },
+      { x: win.xmax, y: win.ymax, name: 'C2' },
+      { x: win.xmax, y: win.ymin, name: 'C3' },
+      { x: win.xmin, y: win.ymin, name: 'C4' }
+    ];
+
+    function segHit(a, b, c, d) {
+      const rX = b.x - a.x, rY = b.y - a.y;
+      const sX = d.x - c.x, sY = d.y - c.y;
+      const denom = rX * sY - rY * sX;
+      if (Math.abs(denom) < 1e-9) return null;
+      const t = ((c.x - a.x) * sY - (c.y - a.y) * sX) / denom;
+      const u = ((c.x - a.x) * rY - (c.y - a.y) * rX) / denom;
+      if (t > 1e-6 && t < 1 - 1e-6 && u >= -1e-6 && u <= 1 + 1e-6) {
+        // For CW clip edge c->d, interior is to the RIGHT: cross(d-c, b-a) < 0 means entering
+        // Let's check with C4(20,20)->C1(20,80): d-c = (0, +60). A(10,72)->B(60,72): b-a = (+50, 0).
+        // sX*rY - sY*rX = 0*0 - 60*50 = -3000 < 0 => Entering!
+        const cross = sX * rY - sY * rX;
+        return { x: a.x + t * rX, y: a.y + t * rY, t, u: Math.max(0, Math.min(1, u)), entering: cross < 0 };
+      }
+      return null;
+    }
+
+    const subjNodes = [];
+    const clipEdgeHits = [[], [], [], []];
+    const allHits = [];
+
+    for (let i = 0; i < subj.length; i++) {
+      const a = subj[i], b = subj[(i + 1) % subj.length];
+      subjNodes.push({ kind: 'v', x: a.x, y: a.y, name: a.name || ('V' + i) });
+      const edgeHits = [];
+      for (let j = 0; j < 4; j++) {
+        const hit = segHit(a, b, clip[j], clip[(j + 1) % 4]);
+        if (hit) {
+          const id = allHits.length;
+          const node = { kind: 'i', id, x: hit.x, y: hit.y, t: hit.t, u: hit.u, entering: hit.entering, clipEdge: j, visited: false };
+          edgeHits.push(node);
+          clipEdgeHits[j].push(node);
+          allHits.push(node);
+        }
+      }
+      edgeHits.sort((m, n) => m.t - n.t);
+      for (const h of edgeHits) subjNodes.push(h);
+    }
+
+    if (allHits.length === 0) {
+      // Either completely inside or completely outside (or contains window)
+      const allIn = subj.every((pt) => pointClip(pt.x, pt.y, win).inside);
+      return { regions: allIn ? [subj] : [], hits: [] };
+    }
+
+    const clipNodes = [];
+    for (let j = 0; j < 4; j++) {
+      clipNodes.push({ kind: 'c', x: clip[j].x, y: clip[j].y, name: clip[j].name });
+      clipEdgeHits[j].sort((m, n) => m.u - n.u);
+      for (const h of clipEdgeHits[j]) clipNodes.push(h);
+    }
+
+    const regions = [];
+    for (const startHit of allHits) {
+      if (!startHit.entering || startHit.visited) continue;
+      const polyOut = [];
+      let onSubj = true;
+      let idx = subjNodes.findIndex((n) => n.kind === 'i' && n.id === startHit.id);
+      let guard = 0;
+      while (guard++ < 120) {
+        const list = onSubj ? subjNodes : clipNodes;
+        const cur = list[idx];
+        polyOut.push({ x: cur.x, y: cur.y, name: cur.name || '' });
+        if (cur.kind === 'i') cur.visited = true;
+        idx = (idx + 1) % list.length;
+        const nxt = list[idx];
+        if (nxt.kind === 'i' && nxt.id === startHit.id) {
+          break;
+        }
+        if (nxt.kind === 'i') {
+          if (onSubj && !nxt.entering) {
+            // Switch from Subject list to Clip list at Exiting intersection!
+            onSubj = false;
+            idx = clipNodes.findIndex((n) => n.kind === 'i' && n.id === nxt.id);
+          } else if (!onSubj && nxt.entering) {
+            onSubj = true;
+            idx = subjNodes.findIndex((n) => n.kind === 'i' && n.id === nxt.id);
+          }
+        }
+      }
+      if (polyOut.length >= 3) regions.push(polyOut);
+    }
+    return { regions, hits: allHits };
+  }
+
+  /* =========================================================================
+     3. VECTOR OUTLINE FONT FOR REAL INDIVIDUAL-CHARACTER LINE CLIPPING
+     ========================================================================= */
+  const VECTOR_FONT = {
+    S: [[[1,0.85],[0.8,1],[0.2,1],[0,0.8],[0,0.58],[0.2,0.5],[0.8,0.5],[1,0.4],[1,0.18],[0.8,0],[0.2,0],[0,0.15]]],
+    T: [[[0,1],[1,1]], [[0.5,1],[0.5,0]]],
+    R: [[[0,0],[0,1],[0.78,1],[1,0.85],[1,0.62],[0.78,0.5],[0,0.5]], [[0.48,0.5],[1,0]]],
+    I: [[[0.18,1],[0.82,1]], [[0.5,1],[0.5,0]], [[0.18,0],[0.82,0]]],
+    N: [[[0,0],[0,1],[1,0],[1,1]]],
+    G: [[[1,0.82],[0.8,1],[0.2,1],[0,0.8],[0,0.2],[0.2,0],[0.85,0],[1,0.18],[1,0.48],[0.55,0.48]]],
+    C: [[[1,0.82],[0.8,1],[0.2,1],[0,0.8],[0,0.2],[0.2,0],[0.8,0],[1,0.18]]],
+    L: [[[0.08,1],[0.08,0],[0.95,0]]],
+    P: [[[0,0],[0,1],[0.78,1],[1,0.85],[1,0.62],[0.78,0.5],[0,0.5]]],
+    V: [[[0,1],[0.5,0],[1,1]]],
+    E: [[[0.95,1],[0.08,1],[0.08,0],[0.95,0]], [[0.08,0.52],[0.78,0.52]]],
+    W: [[[0,1],[0.22,0],[0.5,0.55],[0.78,0],[1,1]]],
+    O: [[[0.2,1],[0.8,1],[1,0.8],[1,0.2],[0.8,0],[0.2,0],[0,0.2],[0,0.8],[0.2,1]]],
+    '4': [[[0.78,0],[0.78,1],[0.05,0.34],[1,0.34]]],
+    '2': [[[0.05,0.8],[0.25,1],[0.8,1],[1,0.82],[1,0.62],[0.05,0],[1,0]]],
+    '6': [[[0.92,0.88],[0.75,1],[0.25,1],[0.05,0.78],[0.05,0.2],[0.25,0],[0.8,0],[1,0.2],[1,0.46],[0.8,0.58],[0.25,0.58],[0.05,0.44]]],
+    ' ': []
+  };
+
+  function getGlyphSegments(ch, gx, gy, gw, gh) {
+    const polylines = VECTOR_FONT[ch] || VECTOR_FONT['I'];
+    const segs = [];
+    for (const pl of polylines) {
+      for (let i = 0; i < pl.length - 1; i++) {
+        segs.push({
+          x1: gx + pl[i][0] * gw,
+          y1: gy + pl[i][1] * gh,
+          x2: gx + pl[i + 1][0] * gw,
+          y2: gy + pl[i + 1][1] * gh
+        });
+      }
+    }
+    return segs;
+  }
+
+  function evaluateTextClip(text, tx, ty, charW, charH, gap, mode, win) {
+    const totalW = text.length * charW + Math.max(0, text.length - 1) * gap;
+    const strBox = { xmin: tx, xmax: tx + totalW, ymin: ty, ymax: ty + charH };
+    const stringFullyInside =
+      strBox.xmin >= win.xmin && strBox.xmax <= win.xmax &&
+      strBox.ymin >= win.ymin && strBox.ymax <= win.ymax;
+
+    const chars = [];
+    for (let i = 0; i < text.length; i++) {
+      const cx = tx + i * (charW + gap);
+      const box = { xmin: cx, xmax: cx + charW, ymin: ty, ymax: ty + charH };
+      const fullyInside = box.xmin >= win.xmin && box.xmax <= win.xmax && box.ymin >= win.ymin && box.ymax <= win.ymax;
+      const completelyOut = box.xmax < win.xmin || box.xmin > win.xmax || box.ymax < win.ymin || box.ymin > win.ymax;
+      const segs = getGlyphSegments(text[i], cx + 0.8, ty + 1.2, charW - 1.6, charH - 2.4);
+      const clippedSegs = [];
+      for (const seg of segs) {
+        const res = cohenSutherlandClip(seg.x1, seg.y1, seg.x2, seg.y2, win);
+        if (res.accepted) clippedSegs.push({ x1: res.cx1, y1: res.cy1, x2: res.cx2, y2: res.cy2 });
+      }
+      let status = 'kept';
+      if (mode === 'string') {
+        status = stringFullyInside ? 'kept' : 'dropped';
+      } else if (mode === 'char') {
+        status = fullyInside ? 'kept' : 'dropped';
+      } else {
+        status = fullyInside ? 'kept' : (clippedSegs.length > 0 ? 'sliced' : 'dropped');
+      }
+      chars.push({ ch: text[i], box, fullyInside, completelyOut, segs, clippedSegs, status });
+    }
+    return { strBox, stringFullyInside, chars };
+  }
+
+  /* =========================================================================
+     4. WEBAUDIO SYNTH SFX ENGINE (Zero files, zero autoplay, clean mute)
+     ========================================================================= */
+  const AudioEngine = {
+    ctx: null,
+    master: null,
+    muted: false,
+    occCounter: 0,
+
+    unlock() {
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC({ latencyHint: 'interactive' });
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.32;
+      this.master.connect(this.ctx.destination);
+    },
+
+    setMuted(flag) {
+      this.muted = Boolean(flag);
+      if (this.ctx && this.master) {
+        const now = this.ctx.currentTime;
+        this.master.gain.cancelScheduledValues(now);
+        this.master.gain.setValueAtTime(this.master.gain.value, now);
+        this.master.gain.linearRampToValueAtTime(this.muted ? 0 : 0.32, now + 0.02);
+      }
+    },
+
+    play(cue, role) {
+      this.occCounter += 1;
+      const occ = `s/${this.occCounter}/${cue}`;
+      const fb = document.getElementById('feedback-bar');
+      if (fb) fb.setAttribute('data-ga-audio-occurrence', occ);
+      if (this.muted || !this.ctx || !this.master) return occ;
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+
+      const now = this.ctx.currentTime;
+      const cueGain = this.ctx.createGain();
+      cueGain.connect(this.master);
+
+      const tone = (type, f0, f1, dur, delay, vol) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f0, now + delay);
+        if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), now + delay + dur);
+        g.gain.setValueAtTime(0.0001, now + delay);
+        g.gain.linearRampToValueAtTime(vol, now + delay + 0.01);
+        g.gain.linearRampToValueAtTime(0.0001, now + delay + dur);
+        osc.connect(g);
+        g.connect(cueGain);
+        osc.start(now + delay);
+        osc.stop(now + delay + dur + 0.015);
+      };
+
+      let endOffset = 0.25;
+      if (cue === 'lock-ok') {
+        tone('triangle', 520, 780, 0.12, 0, 0.45);
+        tone('sine', 780, 1040, 0.16, 0.07, 0.38);
+        endOffset = 0.25;
+      } else if (cue === 'slice-laser') {
+        tone('sawtooth', 1400, 260, 0.16, 0, 0.28);
+        tone('triangle', 660, 990, 0.14, 0.06, 0.32);
+        endOffset = 0.22;
+      } else if (cue === 'switch-click') {
+        tone('square', 720, 920, 0.035, 0, 0.16);
+        endOffset = 0.05;
+      } else if (cue === 'breach-buzz') {
+        tone('sawtooth', 240, 120, 0.22, 0, 0.38);
+        tone('square', 160, 95, 0.18, 0.05, 0.24);
+        endOffset = 0.26;
+      } else if (cue === 'sweep-warn') {
+        tone('sine', 420, 290, 0.18, 0, 0.30);
+        endOffset = 0.20;
+      } else if (cue === 'win-fanfare') {
+        tone('triangle', 523.25, 523.25, 0.14, 0, 0.35);
+        tone('triangle', 659.25, 659.25, 0.14, 0.1, 0.35);
+        tone('triangle', 783.99, 783.99, 0.16, 0.2, 0.38);
+        tone('sine', 1046.5, 1046.5, 0.32, 0.32, 0.42);
+        endOffset = 0.66;
+      } else if (cue === 'hull-down') {
+        tone('sawtooth', 320, 75, 0.42, 0, 0.36);
+        endOffset = 0.45;
+      } else {
+        tone('sine', 600, 880, 0.1, 0, 0.28);
+        endOffset = 0.12;
+      }
+
+      if (window.__GA_AUDIO_PROBE__ && typeof window.__GA_AUDIO_PROBE__.observeStinger === 'function') {
+        window.__GA_AUDIO_PROBE__.observeStinger(cue, cueGain, now, now + endOffset, { role: role || 'contact', occurrence: occ });
+      }
+      return occ;
+    }
+  };
+
+  /* =========================================================================
+     5. CAMPAIGN WAVES DEFINITION (14 Punchy Waves Covering 100% of Lecture 4)
+     ========================================================================= */
+  const CAMPAIGN_WAVES = [
+    // --- MISSION 1: Window-to-Viewport & Point Clipping (Exam Q4b) ---
+    {
+      id: 'm1-w1', mission: 'm1', rule: 'K1 · Q4(b)',
+      zhTitle: 'M1-1 · 点裁剪雷达：窗内信标',
+      enTitle: 'M1-1 · Point Radar: Inside Beacon',
+      zhBrief: '信标 A=(45, 55) 进入窗口 [20,80]×[20,80]。核对 4 项点裁剪不等式并执行保留或裁剪！',
+      enBrief: 'Beacon A=(45, 55) entered window [20,80]x[20,80]. Verify the 4 inequalities and Accept or Reject!',
+      point: { x: 45, y: 55 }, win: { xmin: 20, xmax: 80, ymin: 20, ymax: 80 }, needsExpand: false
+    },
+    {
+      id: 'm1-w2', mission: 'm1', rule: 'K1 · Q4(b)',
+      zhTitle: 'M1-2 · 点裁剪雷达：右界越界',
+      enTitle: 'M1-2 · Point Radar: Right Breach',
+      zhBrief: '信标 A=(86, 52) 突破右边界 xwmax=80！只要任意一项不等式不满足，立即裁剪移除！',
+      enBrief: 'Beacon A=(86, 52) violates p <= xwmax (80)! Whenever any inequality fails, Reject/Clip it!',
+      point: { x: 86, y: 52 }, win: { xmin: 20, xmax: 80, ymin: 20, ymax: 80 }, needsExpand: false
+    },
+    {
+      id: 'm1-w3', mission: 'm1', rule: 'K1 · Q4(b)',
+      zhTitle: 'M1-3 · 边界临界点考验',
+      enTitle: 'M1-3 · Exact Corner Boundary',
+      zhBrief: '信标 A=(20, 80) 恰好压在左上角边界！点裁剪使用闭区间 ≤，它是窗内还是窗外？',
+      enBrief: 'Beacon A=(20, 80) sits right on the top-left corner! Point clipping uses inclusive <=. Inside or outside?',
+      point: { x: 20, y: 80 }, win: { xmin: 20, xmax: 80, ymin: 20, ymax: 80 }, needsExpand: false
+    },
+    {
+      id: 'm1-w4', mission: 'm1', rule: 'K1 · W->V',
+      zhTitle: 'M1-4 · 窗口视口联动捕获',
+      enTitle: 'M1-4 · Window-to-Viewport Capture',
+      zhBrief: '友方信标 A=(88, 60) 在窗外！拖拽绿色窗口右边界（或点“扩窗纳点”）扩大 World Window 囊括它，观察右侧 Viewport 实时重映射，再点保留！',
+      enBrief: 'Friendly beacon A=(88, 60) is outside! Drag the World Window right edge (or click Expand Window) to include it, watch Viewport remap live, then Accept!',
+      point: { x: 88, y: 60 }, win: { xmin: 20, xmax: 80, ymin: 20, ymax: 80 }, needsExpand: true
+    },
+
+    // --- MISSION 2A: Cohen-Sutherland TBRL 9-Region Laser Grid ---
+    {
+      id: 'm2a-w1', mission: 'm2a', rule: 'K2 · TBRL',
+      zhTitle: 'M2A-1 · 经典线段 CD（全可见）',
+      enTitle: 'M2A-1 · Classic Line CD (Visible)',
+      zhBrief: '确认 P1(32,36) 与 P2(68,66) 的 4 位 TBRL 区域码均为 0000，触发 OR=0000 平凡接受！',
+      enBrief: 'Confirm P1(32,36) and P2(68,66) both have TBRL code 0000, then fire OR=0000 Trivial Accept!',
+      p1: { x: 32, y: 36 }, p2: { x: 68, y: 66 }, expected: 'accept'
+    },
+    {
+      id: 'm2a-w2', mission: 'm2a', rule: 'K2 · TBRL',
+      zhTitle: 'M2A-2 · 经典线段 EF（平凡拒绝）',
+      enTitle: 'M2A-2 · Classic Line EF (Trivial Reject)',
+      zhBrief: '拨动 P1(28,8) 与 P2(72,12) 的 TBRL 开关（下界 B=0100），触发 AND≠0000 平凡拒绝！',
+      enBrief: 'Flip TBRL switches for P1(28,8) & P2(72,12) (Bottom=0100), then fire AND!=0 Trivial Reject!',
+      p1: { x: 28, y: 8 }, p2: { x: 72, y: 12 }, expected: 'reject'
+    },
+    {
+      id: 'm2a-w3', mission: 'm2a', rule: 'K2 · A5',
+      zhTitle: 'M2A-3 · 激光求交 P1(10,30)→P2(40,90)',
+      enTitle: 'M2A-3 · Laser Slice P1(10,30)->P2(40,90)',
+      zhBrief: '拨准 P1(左=0001) 与 P2(上=1000) 开关：AND=0000！发射边界激光在 (20,50) 与 (35,80) 精确切割！',
+      enBrief: 'Set P1(Left=0001) & P2(Top=1000): AND=0000! Fire Laser Slice to cut exactly at (20,50) & (35,80)!',
+      p1: { x: 10, y: 30 }, p2: { x: 40, y: 90 }, expected: 'slice'
+    },
+    {
+      id: 'm2a-w4', mission: 'm2a', rule: 'K2 · Trap',
+      zhTitle: 'M2A-4 · 高频陷阱：AND=0000 却擦角外过',
+      enTitle: 'M2A-4 · Trap: AND=0000 Corner Miss',
+      zhBrief: 'P1(10,76) [0001] → P2(40,95) [1000] 满足 AND=0000，但它真的穿过窗口吗？拨准 TBRL 开关并执行激光求交验证！',
+      enBrief: 'P1(10,76) [0001] -> P2(40,95) [1000] has AND=0000, yet does it enter the window? Dial TBRL and fire Laser Slice to expose the corner miss!',
+      p1: { x: 10, y: 76 }, p2: { x: 40, y: 95 }, expected: 'slice'
+    },
+
+    // --- MISSION 2B: Liang-Barsky Parametric & Midpoint Subdivision ---
+    {
+      id: 'm2b-w1', mission: 'm2b', rule: 'K3 · LB',
+      zhTitle: 'M2B-1 · Liang-Barsky 参数区间收紧',
+      enTitle: 'M2B-1 · Liang-Barsky Interval Tighten',
+      zhBrief: '线段 P1(10,30)→P2(40,90)（Δx=30, Δy=60）。点击左界(k=1, p1<0 推进 t1=0.333) 与上界(k=4, p4>0 收紧 t2=0.833)，再锁定 [t1, t2]！',
+      enBrief: 'Line P1(10,30)->P2(40,90) (dx=30, dy=60). Fire Left (k=1, p1<0 -> t1=0.333) & Top (k=4, p4>0 -> t2=0.833), then Lock [t1,t2]!',
+      subType: 'lb-clip', p1: { x: 10, y: 30 }, p2: { x: 40, y: 90 }
+    },
+    {
+      id: 'm2b-w2', mission: 'm2b', rule: 'K3 · LB',
+      zhTitle: 'M2B-2 · Liang-Barsky 平行越界秒拒',
+      enTitle: 'M2B-2 · Liang-Barsky Parallel Reject',
+      zhBrief: '水平线 P1(10,90)→P2(88,90)：Δy=0 导致 p4=0 且 q4=80-90=-10 < 0！立即触发“平行外侧拒绝”！',
+      enBrief: 'Horizontal line P1(10,90)->P2(88,90): dy=0 gives p4=0 and q4=-10 < 0! Trigger Reject Parallel!',
+      subType: 'lb-parallel', p1: { x: 10, y: 90 }, p2: { x: 88, y: 90 }
+    },
+    {
+      id: 'm2b-w3', mission: 'm2b', rule: 'K4 · Mid',
+      zhTitle: 'M2B-3 · 中点二分算法（零除法硬件裁剪）',
+      enTitle: 'M2B-3 · Midpoint Subdivision Bisection',
+      zhBrief: '线段 P1(10,50)→P2(50,50) 跨过左界 x=20。连续点击“中点二分”用 (P1+P2)/2 逼近边界，命中 (20,50) 后锁定！',
+      enBrief: 'Line P1(10,50)->P2(50,50) crosses Left x=20. Press Bisect repeatedly using (P1+P2)/2 until locking onto (20,50)!',
+      subType: 'midpoint', p1: { x: 10, y: 50 }, p2: { x: 50, y: 50 }
+    },
+
+    // --- MISSION 3: Polygon Guillotine (Sutherland-Hodgman & Weiler-Atherton) ---
+    {
+      id: 'm3-w1', mission: 'm3', rule: 'K5 · SH 4-Case',
+      zhTitle: 'M3-1 · Sutherland-Hodgman 四规则实战',
+      enTitle: 'M3-1 · Sutherland-Hodgman 4 Edge Rules',
+      zhBrief: '左断头台 x=20 已就位！逐条判别高亮有向边 V1→V2 属于哪一规则，按顺序输出裁剪顶点表！',
+      enBrief: 'Left blade x=20 armed! Classify each glowing directed edge V1->V2 using the exact 4 Sutherland-Hodgman rules!',
+      subType: 'sh-edges',
+      poly: [
+        { x: 10, y: 35, name: 'V0' },
+        { x: 55, y: 25, name: 'V1' },
+        { x: 65, y: 70, name: 'V2' },
+        { x: 8, y: 65, name: 'V3' }
+      ]
+    },
+    {
+      id: 'm3-w2', mission: 'm3', rule: 'K5 · 4-Stage',
+      zhTitle: 'M3-2 · 四级断头台流水线 (L→R→T→B)',
+      enTitle: 'M3-2 · 4-Blade Pipeline (L->R->T->B)',
+      zhBrief: '大型五边形四面越界！按 Lecture 4 严格顺序依次挥刀：1.左 → 2.右 → 3.上 → 4.下，上步输出自动喂入下步！',
+      enBrief: 'Giant pentagon overflows all 4 sides! Fire blades in strict Lecture 4 order: 1.Left -> 2.Right -> 3.Top -> 4.Bottom!',
+      subType: 'sh-pipeline',
+      poly: [
+        { x: 6, y: 50, name: 'P0' },
+        { x: 48, y: 94, name: 'P1' },
+        { x: 94, y: 62, name: 'P2' },
+        { x: 76, y: 8, name: 'P3' },
+        { x: 24, y: 12, name: 'P4' }
+      ]
+    },
+    {
+      id: 'm3-w3', mission: 'm3', rule: 'K6 · WA',
+      zhTitle: 'M3-3 · Weiler-Atherton 凹多边形 ABCDEFG 分裂',
+      enTitle: 'M3-3 · Weiler-Atherton Concave ABCDEFG Split',
+      zhBrief: 'Sutherland-Hodgman 裁剪凹多边形 ABCDEFG 会产生多余边界伪连线！依次标记进/出交点并沿 Subject↔Clip 双表追踪两个独立闭合区！',
+      enBrief: 'SH leaves a spurious edge on concave ABCDEFG! Mark Entering/Exiting hits, then trace both independent loops via Subject<->Clip list switching!',
+      subType: 'weiler-atherton'
+    },
+
+    // --- MISSION 4: Neon Marquee Text Clipping (Exam Q4a) ---
+    {
+      id: 'm4-w1', mission: 'm4', rule: 'K7 · Q4(a)',
+      zhTitle: 'M4-1 · 文本裁剪：最快整串模式',
+      enTitle: 'M4-1 · Text Mode 1: Fastest String Clip',
+      zhBrief: '霓虹看板 "STRING" 右端跨界！客户要求“速度最快、只要任意像素出界就整串丢弃”的策略。切换正确模式并部署！',
+      enBrief: 'Neon sign "STRING" crosses the right border! Client demands the FASTEST mode that discards the ENTIRE string on any overlap. Select & Deploy!',
+      text: 'STRING', tx: 37, ty: 44, targetMode: 'string'
+    },
+    {
+      id: 'm4-w2', mission: 'm4', rule: 'K7 · Q4(a)',
+      zhTitle: 'M4-2 · 文本裁剪：保留完整字符',
+      enTitle: 'M4-2 · Text Mode 2: Keep Intact Letters',
+      zhBrief: '同一块跨界看板 "STRING"！客户改单：保留完整在窗内的 "STRI"，仅丢弃跨界字母 "N" 与窗外 "G"！切换模式并部署！',
+      enBrief: 'Same crossing "STRING"! Client now wants fully-inside "STRI" kept while dropping crossing "N" and outside "G". Select & Deploy!',
+      text: 'STRING', tx: 37, ty: 44, targetMode: 'char'
+    },
+    {
+      id: 'm4-w3', mission: 'm4', rule: 'K7 · Q4(a)',
+      zhTitle: 'M4-3 · 文本裁剪：矢量笔画精切',
+      enTitle: 'M4-3 · Text Mode 3: Outline Stroke Slice',
+      zhBrief: '最终看板 "CS426" 跨过右界！客户要求把轮廓字体当作线段，沿 xwmax 精确切开字母 "2" 的笔画！切换模式并部署通关！',
+      enBrief: 'Final sign "CS426" crosses the right edge! Treat outline font as line segments to slice the strokes of "2" right at xwmax. Select & Deploy to WIN!',
+      text: 'CS426', tx: 46, ty: 44, targetMode: 'individual'
+    }
+  ];
+
+  /* =========================================================================
+     6. DETERMINISTIC GAME STATE & KERNEL (window.__GA__ v1)
+     ========================================================================= */
+  const DEFAULT_WIN = { xmin: 20, xmax: 80, ymin: 20, ymax: 80 };
+  const SANDBOX_LINE_PRESETS = [
+    { p1: { x: 10, y: 30 }, p2: { x: 40, y: 90 } },
+    { p1: { x: 32, y: 36 }, p2: { x: 68, y: 66 } },
+    { p1: { x: 10, y: 90 }, p2: { x: 88, y: 90 } },
+    { p1: { x: 10, y: 76 }, p2: { x: 40, y: 95 } }
+  ];
+  const SANDBOX_POLY_PRESETS = [
+    WA_ABCDEFG.map((v) => ({ x: v.x, y: v.y, name: v.name })),
+    [
+      { x: 10, y: 35, name: 'V0' },
+      { x: 55, y: 25, name: 'V1' },
+      { x: 65, y: 70, name: 'V2' },
+      { x: 8, y: 65, name: 'V3' }
+    ],
+    [
+      { x: 6, y: 50, name: 'P0' },
+      { x: 48, y: 94, name: 'P1' },
+      { x: 94, y: 62, name: 'P2' },
+      { x: 76, y: 8, name: 'P3' },
+      { x: 24, y: 12, name: 'P4' }
+    ]
+  ];
+
+  let S = null;
+  let currentLocale = 'zh-CN';
+  const fxList = []; // Visual-only sparks/beams (never stored in deterministic state)
+  let animTime = 0;
+
+  function cloneState(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function initWaveState(state, waveIdx) {
+    fxList.length = 0;
+    state.waveIndex = waveIdx;
+    const w = CAMPAIGN_WAVES[waveIdx];
+    state.mission = w.mission;
+    state.mode = 'campaign';
+    state.win = w.win ? { ...w.win } : { ...DEFAULT_WIN };
+    // Mission 1
+    state.m1Point = w.point ? { ...w.point } : { x: 45, y: 55 };
+    // Mission 2A
+    state.csP1 = w.p1 ? { ...w.p1 } : { x: 10, y: 30 };
+    state.csP2 = w.p2 ? { ...w.p2 } : { x: 40, y: 90 };
+    state.csCode1 = 0;
+    state.csCode2 = 0;
+    state.csLastSlice = null;
+    // Mission 2B
+    state.lbT1 = 0;
+    state.lbT2 = 1;
+    state.lbApplied = [];
+    state.mpSeg = w.p1 && w.p2 ? { x1: w.p1.x, y1: w.p1.y, x2: w.p2.x, y2: w.p2.y } : { x1: 10, y1: 50, x2: 50, y2: 50 };
+    state.mpMidpoints = [];
+    state.mpKept = [];
+    state.mpSteps = 0;
+    // Mission 3
+    state.shPoly = w.poly ? w.poly.map((v) => ({ ...v })) : [];
+    state.shEdgeIdx = 0;
+    state.shOutput = [];
+    state.shStageIdx = 0; // 0:left, 1:right, 2:top, 3:bottom
+    state.waStage = 0; // 0:initial, 1:marked, 2:region1, 3:region2
+    state.waShowSH = true;
+    // Mission 4
+    state.txtStr = w.text || 'STRING';
+    state.txtX = typeof w.tx === 'number' ? w.tx : 42;
+    state.txtY = typeof w.ty === 'number' ? w.ty : 44;
+    state.txtMode = 'string';
+    if (w.mission === 'm4' && w.targetMode === 'string') {
+      // Start on a different mode on wave 4.1 so player actively switches to All-or-None String!
+      state.txtMode = 'char';
+    } else if (w.mission === 'm4' && w.targetMode === 'char') {
+      state.txtMode = 'string';
+    } else if (w.mission === 'm4' && w.targetMode === 'individual') {
+      state.txtMode = 'char';
+    }
+  }
+
+  function createInitialState(seed) {
+    const st = {
+      seed: Number.isInteger(seed) ? seed : 1,
+      status: 'playing', // 'playing' | 'won' | 'lost'
+      mode: 'campaign',  // 'campaign' | 'sandbox'
+      mission: 'm1',
+      waveIndex: 0,
+      clearedWaves: [],
+      score: 0,
+      shields: 100,
+      turn: 0,
+      lastFeedback: {
+        tone: 'info',
+        zh: '雷达上线！检查信标 A=(45, 55) 是否满足全部 4 项点裁剪不等式。',
+        en: 'Radar online! Check if beacon A=(45, 55) satisfies all 4 Point Clipping inequalities.'
+      },
+      // Sandbox state
+      sbTool: 'line', // 'point' | 'line' | 'poly' | 'text'
+      sbPresetIdx: 0,
+      sbWin: { xmin: 20, xmax: 80, ymin: 20, ymax: 80 },
+      sbPoint: { x: 48, y: 56 },
+      sbP1: { x: 10, y: 30 },
+      sbP2: { x: 40, y: 90 },
+      sbPoly: WA_ABCDEFG.map((v) => ({ ...v })),
+      sbText: 'STRING',
+      sbTxtX: 37,
+      sbTxtY: 44,
+      sbTxtMode: 'individual',
+      sbShowWA: true
+    };
+    initWaveState(st, 0);
+    return st;
+  }
+
+  function addFX(kind, x1, y1, x2, y2, color) {
+    fxList.push({ kind, x1, y1, x2, y2, color, born: animTime, life: 0.65 });
+    if (fxList.length > 24) fxList.shift();
+  }
+
+  function getCurrentWave() {
+    return CAMPAIGN_WAVES[Math.min(S.waveIndex, CAMPAIGN_WAVES.length - 1)];
+  }
+
+  function advanceWave(bonus, zhMsg, enMsg) {
+    const w = getCurrentWave();
+    if (!S.clearedWaves.includes(w.id)) S.clearedWaves.push(w.id);
+    S.score += bonus;
+    if (S.waveIndex + 1 >= CAMPAIGN_WAVES.length) {
+      S.status = 'won';
+      S.lastFeedback = { tone: 'ok', zh: zhMsg + ' 全战役通关！', en: enMsg + ' Campaign Cleared!' };
+      AudioEngine.play('win-fanfare', 'win');
+    } else {
+      initWaveState(S, S.waveIndex + 1);
+      S.lastFeedback = { tone: 'ok', zh: zhMsg, en: enMsg };
+      AudioEngine.play('lock-ok', 'contact');
+    }
+  }
+
+  function hurtShield(dmg, zhMsg, enMsg, cue) {
+    S.shields = Math.max(0, S.shields - dmg);
+    if (S.shields <= 0) {
+      S.status = 'lost';
+      S.lastFeedback = { tone: 'bad', zh: zhMsg + ' 视口护盾归零！', en: enMsg + ' Viewport shields depleted!' };
+      AudioEngine.play('hull-down', 'loss');
+    } else {
+      S.lastFeedback = { tone: 'bad', zh: zhMsg, en: enMsg };
+      AudioEngine.play(cue || 'breach-buzz', 'mistake');
+    }
+  }
+
+  function computeLegalActions() {
+    if (S.status !== 'playing') return [];
+    const t = I18N[currentLocale].actions;
+    const idleAct = { id: 'radar-sweep', label: t.radarSweep, idle: true, type: 'radar-sweep' };
+
+    if (S.mode === 'sandbox') {
+      return [
+        { id: 'sb-tool-point', label: t.sbModePoint, type: 'sb-tool' },
+        { id: 'sb-tool-line', label: t.sbModeLine, type: 'sb-tool' },
+        { id: 'sb-tool-poly', label: t.sbModePoly, type: 'sb-tool' },
+        { id: 'sb-tool-text', label: t.sbModeText, type: 'sb-tool' },
+        { id: 'sb-preset-next', label: t.sbPresetNext, type: 'sb-preset' },
+        idleAct
+      ];
+    }
+
+    const w = getCurrentWave();
+    if (w.mission === 'm1') {
+      const list = [
+        { id: 'm1-accept', label: t.m1Accept, type: 'm1-verdict' },
+        { id: 'm1-reject', label: t.m1Reject, type: 'm1-verdict' }
+      ];
+      if (w.needsExpand) {
+        list.push({ id: 'm1-expand', label: t.m1Expand, type: 'm1-window' });
+      }
+      list.push(idleAct);
+      return list;
+    }
+
+    if (w.mission === 'm2a') {
+      return [
+        { id: 'cs-p1-t', label: 'P1:T', type: 'cs-bit' },
+        { id: 'cs-p1-b', label: 'P1:B', type: 'cs-bit' },
+        { id: 'cs-p1-r', label: 'P1:R', type: 'cs-bit' },
+        { id: 'cs-p1-l', label: 'P1:L', type: 'cs-bit' },
+        { id: 'cs-p2-t', label: 'P2:T', type: 'cs-bit' },
+        { id: 'cs-p2-b', label: 'P2:B', type: 'cs-bit' },
+        { id: 'cs-p2-r', label: 'P2:R', type: 'cs-bit' },
+        { id: 'cs-p2-l', label: 'P2:L', type: 'cs-bit' },
+        { id: 'cs-accept', label: t.csAccept, type: 'cs-verdict' },
+        { id: 'cs-reject', label: t.csReject, type: 'cs-verdict' },
+        { id: 'cs-slice', label: t.csSlice, type: 'cs-verdict' },
+        idleAct
+      ];
+    }
+
+    if (w.mission === 'm2b') {
+      if (w.subType === 'lb-clip') {
+        return [
+          { id: 'lb-left', label: t.lbLeft, type: 'lb-gate' },
+          { id: 'lb-right', label: t.lbRight, type: 'lb-gate' },
+          { id: 'lb-bottom', label: t.lbBottom, type: 'lb-gate' },
+          { id: 'lb-top', label: t.lbTop, type: 'lb-gate' },
+          { id: 'lb-commit', label: t.lbCommit, type: 'lb-verdict' },
+          idleAct
+        ];
+      }
+      if (w.subType === 'lb-parallel') {
+        return [
+          { id: 'lb-reject-parallel', label: t.lbRejectParallel, type: 'lb-verdict' },
+          { id: 'lb-commit', label: t.lbCommit, type: 'lb-verdict' },
+          idleAct
+        ];
+      }
+      return [
+        { id: 'mp-bisect', label: t.mpBisect, type: 'mp-step' },
+        { id: 'mp-lock', label: t.mpLock, type: 'mp-verdict' },
+        idleAct
+      ];
+    }
+
+    if (w.mission === 'm3') {
+      if (w.subType === 'sh-edges') {
+        return [
+          { id: 'sh-out-in', label: t.shOutIn, type: 'sh-rule' },
+          { id: 'sh-in-in', label: t.shInIn, type: 'sh-rule' },
+          { id: 'sh-in-out', label: t.shInOut, type: 'sh-rule' },
+          { id: 'sh-out-out', label: t.shOutOut, type: 'sh-rule' },
+          idleAct
+        ];
+      }
+      if (w.subType === 'sh-pipeline') {
+        return [
+          { id: 'blade-left', label: t.bladeLeft, type: 'sh-blade' },
+          { id: 'blade-right', label: t.bladeRight, type: 'sh-blade' },
+          { id: 'blade-top', label: t.bladeTop, type: 'sh-blade' },
+          { id: 'blade-bottom', label: t.bladeBottom, type: 'sh-blade' },
+          idleAct
+        ];
+      }
+      return [
+        { id: 'wa-mark', label: t.waMark, type: 'wa-step' },
+        { id: 'wa-trace-1', label: t.waTrace1, type: 'wa-step' },
+        { id: 'wa-trace-2', label: t.waTrace2, type: 'wa-step' },
+        { id: 'wa-toggle-sh', label: t.waToggleSH, type: 'wa-view' },
+        idleAct
+      ];
+    }
+
+    // Mission 4: Text Clipping
+    return [
+      { id: 'txt-mode-string', label: t.txtModeString, type: 'txt-mode' },
+      { id: 'txt-mode-char', label: t.txtModeChar, type: 'txt-mode' },
+      { id: 'txt-mode-individual', label: t.txtModeIndiv, type: 'txt-mode' },
+      { id: 'txt-deploy', label: t.txtDeploy, type: 'txt-verdict' },
+      idleAct
+    ];
+  }
+
+  function computeActionTags(actionOrId) {
+    const id = typeof actionOrId === 'string' ? actionOrId : (actionOrId && actionOrId.id);
+    if (!id || S.mode === 'sandbox' || S.status !== 'playing') return [];
+    const w = getCurrentWave();
+
+    if (w.mission === 'm1') {
+      const pc = pointClip(S.m1Point.x, S.m1Point.y, S.win);
+      if (id === 'm1-expand') return w.needsExpand && !pc.inside ? ['K1:follow'] : [];
+      if (id === 'm1-accept') return pc.inside ? ['K1:follow'] : ['K1:violate'];
+      if (id === 'm1-reject') return !pc.inside && !w.needsExpand ? ['K1:follow'] : ['K1:violate'];
+    }
+    if (w.mission === 'm2a') {
+      if (id === 'cs-accept') return w.expected === 'accept' ? ['K2:follow'] : ['K2:violate'];
+      if (id === 'cs-reject') return w.expected === 'reject' ? ['K2:follow'] : ['K2:violate'];
+      if (id === 'cs-slice') return w.expected === 'slice' ? ['K2:follow'] : ['K2:violate'];
+    }
+    if (w.mission === 'm2b') {
+      if (w.subType === 'lb-clip') {
+        if (id === 'lb-left' || id === 'lb-top' || id === 'lb-commit') return ['K3:follow'];
+      }
+      if (w.subType === 'lb-parallel') {
+        if (id === 'lb-reject-parallel') return ['K3:follow'];
+        if (id === 'lb-commit') return ['K3:violate'];
+      }
+      if (w.subType === 'midpoint') {
+        if (id === 'mp-bisect' || id === 'mp-lock') return ['K4:follow'];
+      }
+    }
+    if (w.mission === 'm3') {
+      if (w.subType === 'sh-edges') {
+        const v1 = S.shPoly[S.shEdgeIdx];
+        const v2 = S.shPoly[(S.shEdgeIdx + 1) % S.shPoly.length];
+        const rule = shClassifyEdge(v1, v2, 'left', S.win).rule;
+        if (id.startsWith('sh-')) return id === 'sh-' + rule ? ['K5:follow'] : ['K5:violate'];
+      }
+      if (w.subType === 'sh-pipeline') {
+        const order = ['blade-left', 'blade-right', 'blade-top', 'blade-bottom'];
+        if (id.startsWith('blade-')) return id === order[S.shStageIdx] ? ['K5:follow'] : ['K5:violate'];
+      }
+      if (w.subType === 'weiler-atherton') {
+        const waOrder = ['wa-mark', 'wa-trace-1', 'wa-trace-2'];
+        if (waOrder.includes(id)) return id === waOrder[S.waStage] ? ['K6:follow'] : ['K6:violate'];
+      }
+    }
+    if (w.mission === 'm4' && id === 'txt-deploy') {
+      return S.txtMode === w.targetMode ? ['K7:follow'] : ['K7:violate'];
+    }
+    return [];
+  }
+
+  function applyStep(actionOrId) {
+    if (S.status !== 'playing') return false;
+    const id = typeof actionOrId === 'string' ? actionOrId : (actionOrId && actionOrId.id);
+    const legal = computeLegalActions();
+    if (!legal.some((a) => a.id === id)) return false;
+
+    S.turn += 1;
+
+    // Universal Idle Action: Radar Sweep (drains 20 shield cleanly so inaction leads to breach/loss)
+    if (id === 'radar-sweep') {
+      hurtShield(
+        20,
+        '雷达空扫一次：未处理越界信号，视口护盾 -20！',
+        'Idle radar sweep: unclipped traffic struck viewport shields (-20)!',
+        'sweep-warn'
+      );
+      return true;
+    }
+
+    // Free Sandbox actions
+    if (S.mode === 'sandbox') {
+      if (id === 'sb-tool-point') S.sbTool = 'point';
+      else if (id === 'sb-tool-line') S.sbTool = 'line';
+      else if (id === 'sb-tool-poly') S.sbTool = 'poly';
+      else if (id === 'sb-tool-text') S.sbTool = 'text';
+      else if (id === 'sb-preset-next') {
+        S.sbPresetIdx = (S.sbPresetIdx + 1) % 4;
+        if (S.sbTool === 'line') {
+          const p = SANDBOX_LINE_PRESETS[S.sbPresetIdx % SANDBOX_LINE_PRESETS.length];
+          S.sbP1 = { ...p.p1 }; S.sbP2 = { ...p.p2 };
+        } else if (S.sbTool === 'poly') {
+          const p = SANDBOX_POLY_PRESETS[S.sbPresetIdx % SANDBOX_POLY_PRESETS.length];
+          S.sbPoly = p.map((v) => ({ ...v }));
+          S.sbShowWA = !S.sbShowWA;
+        } else if (S.sbTool === 'text') {
+          const modes = ['string', 'char', 'individual'];
+          S.sbTxtMode = modes[S.sbPresetIdx % 3];
+        } else {
+          const pts = [{ x: 48, y: 56 }, { x: 88, y: 52 }, { x: 20, y: 80 }, { x: 10, y: 12 }];
+          S.sbPoint = { ...pts[S.sbPresetIdx % pts.length] };
+        }
+      }
+      S.lastFeedback = {
+        tone: 'info',
+        zh: '自由沙盒已切换：直接在画布拖拽图元即可实时观察 Lecture 4 全部裁剪算法！',
+        en: 'Sandbox updated: drag primitives directly on canvas to compare all Lecture 4 clippers live!'
+      };
+      AudioEngine.play('switch-click', 'ack');
+      return true;
+    }
+
+    const w = getCurrentWave();
+
+    /* --- MISSION 1: Point Clipping & Window-to-Viewport --- */
+    if (w.mission === 'm1') {
+      if (id === 'm1-expand') {
+        S.win.xmax = Math.min(96, S.win.xmax + 12);
+        S.lastFeedback = {
+          tone: 'info',
+          zh: `World Window 已扩至 xwmax=${S.win.xmax}，右侧 Viewport 比例同步重算！现在判定信标！`,
+          en: `World Window expanded to xwmax=${S.win.xmax} with live Viewport remapping! Now classify beacon!`
+        };
+        AudioEngine.play('switch-click', 'ack');
+        return true;
+      }
+      const pc = pointClip(S.m1Point.x, S.m1Point.y, S.win);
+      if (id === 'm1-accept') {
+        if (pc.inside) {
+          addFX('ring', S.m1Point.x, S.m1Point.y, 0, 0, '#10b981');
+          advanceWave(100,
+            `精确保留 A=(${fmt(S.m1Point.x)}, ${fmt(S.m1Point.y)})！4 项点裁剪不等式全部满足 (+100)。`,
+            `Accepted A=(${fmt(S.m1Point.x)}, ${fmt(S.m1Point.y)})! All 4 Point Clipping inequalities satisfied (+100).`
+          );
+        } else {
+          addFX('ring', S.m1Point.x, S.m1Point.y, 0, 0, '#f43f5e');
+          hurtShield(20,
+            w.needsExpand
+              ? `A=(${fmt(S.m1Point.x)},${fmt(S.m1Point.y)}) 仍在窗外！请先拖拽或点“扩窗纳点”把窗口扩大到 ≥88。`
+              : `放行了越界点 A=(${fmt(S.m1Point.x)},${fmt(S.m1Point.y)})！违反了点裁剪不等式，护盾 -20。`,
+            w.needsExpand
+              ? `A=(${fmt(S.m1Point.x)},${fmt(S.m1Point.y)}) is still outside! Drag or Expand Window past 88 first.`
+              : `Accepted out-of-bounds point A=(${fmt(S.m1Point.x)},${fmt(S.m1Point.y)})! Shield -20.`
+          );
+        }
+        return true;
+      }
+      if (id === 'm1-reject') {
+        if (!pc.inside && !w.needsExpand) {
+          addFX('ring', S.m1Point.x, S.m1Point.y, 0, 0, '#f59e0b');
+          advanceWave(100,
+            `成功裁剪越界点 A=(${fmt(S.m1Point.x)}, ${fmt(S.m1Point.y)})！(+100)`,
+            `Clipped out-of-bounds beacon A=(${fmt(S.m1Point.x)}, ${fmt(S.m1Point.y)})! (+100)`
+          );
+        } else {
+          hurtShield(20,
+            w.needsExpand
+              ? '这是友方信标！请先扩窗囊括它再保留（不要裁剪它），护盾 -20。'
+              : `误裁了有效窗内点 A=(${fmt(S.m1Point.x)}, ${fmt(S.m1Point.y)})！注意边界 ≤ 属于窗内！护盾 -20。`,
+            w.needsExpand
+              ? 'Friendly beacon! Expand the World Window to capture it instead of clipping (-20).'
+              : `Wrongly clipped valid point A=(${fmt(S.m1Point.x)}, ${fmt(S.m1Point.y)})! Boundary <= is INSIDE! (-20).`
+          );
+        }
+        return true;
+      }
+    }
+
+    /* --- MISSION 2A: Cohen-Sutherland TBRL --- */
+    if (w.mission === 'm2a') {
+      const bitMap = {
+        'cs-p1-t': ['csCode1', TOP], 'cs-p1-b': ['csCode1', BOTTOM],
+        'cs-p1-r': ['csCode1', RIGHT], 'cs-p1-l': ['csCode1', LEFT],
+        'cs-p2-t': ['csCode2', TOP], 'cs-p2-b': ['csCode2', BOTTOM],
+        'cs-p2-r': ['csCode2', RIGHT], 'cs-p2-l': ['csCode2', LEFT]
+      };
+      if (bitMap[id]) {
+        const [field, mask] = bitMap[id];
+        S[field] ^= mask;
+        S.lastFeedback = {
+          tone: 'info',
+          zh: `TBRL 拨码更新：P1=${toBin4(S.csCode1)}, P2=${toBin4(S.csCode2)} | OR=${toBin4(S.csCode1 | S.csCode2)} | AND=${toBin4(S.csCode1 & S.csCode2)}`,
+          en: `TBRL updated: P1=${toBin4(S.csCode1)}, P2=${toBin4(S.csCode2)} | OR=${toBin4(S.csCode1 | S.csCode2)} | AND=${toBin4(S.csCode1 & S.csCode2)}`
+        };
+        AudioEngine.play('switch-click', 'ack');
+        return true;
+      }
+
+      const trueC1 = tbrlCode(S.csP1.x, S.csP1.y, S.win);
+      const trueC2 = tbrlCode(S.csP2.x, S.csP2.y, S.win);
+      const cs = cohenSutherlandClip(S.csP1.x, S.csP1.y, S.csP2.x, S.csP2.y, S.win);
+      const codesMatch = S.csCode1 === trueC1 && S.csCode2 === trueC2;
+      const verdictMap = { 'cs-accept': 'accept', 'cs-reject': 'reject', 'cs-slice': 'slice' };
+      const chosen = verdictMap[id];
+
+      if (!codesMatch) {
+        hurtShield(15,
+          `TBRL 编码未拨准！应为 P1=${toBin4(trueC1)}, P2=${toBin4(trueC2)}（记住 TBRL: 上=1000 下=0100 右=0010 左=0001）。护盾 -15。`,
+          `TBRL mismatch! True codes: P1=${toBin4(trueC1)}, P2=${toBin4(trueC2)} (T=1000 B=0100 R=0010 L=0001). Shield -15.`
+        );
+        return true;
+      }
+
+      if (chosen === w.expected) {
+        addFX('beam', S.csP1.x, S.csP1.y, S.csP2.x, S.csP2.y, cs.accepted ? '#10b981' : '#f59e0b');
+        AudioEngine.play('slice-laser', 'contact');
+        const detailZh = chosen === 'slice'
+          ? (cs.accepted
+            ? `激光精准求交：(${fmt(cs.cx1)},${fmt(cs.cy1)}) → (${fmt(cs.cx2)},${fmt(cs.cy2)})！(+150)`
+            : '陷阱破解！虽 AND=0000，求交后证实该斜线完全擦过左上角外侧 → 丢弃！(+180)')
+          : (chosen === 'accept' ? 'OR=0000 平凡接受，线段完全可见！(+120)' : 'AND≠0000 同侧越界，平凡拒绝！(+120)');
+        const detailEn = chosen === 'slice'
+          ? (cs.accepted
+            ? `Laser sliced cleanly: (${fmt(cs.cx1)},${fmt(cs.cy1)}) -> (${fmt(cs.cx2)},${fmt(cs.cy2)})! (+150)`
+            : 'Corner-miss trap exposed! AND=0000 yet intersection reveals segment misses top-left corner -> Rejected! (+180)')
+          : (chosen === 'accept' ? 'OR=0000 Trivial Accept — completely visible! (+120)' : 'AND!=0000 same outside half-plane — Trivial Reject! (+120)');
+        advanceWave(chosen === 'slice' ? 150 : 120, detailZh, detailEn);
+      } else {
+        hurtShield(20,
+          `位运算判定有误！当前 OR=${toBin4(trueC1 | trueC2)}，AND=${toBin4(trueC1 & trueC2)}，请对照 Cohen-Sutherland Step 3 重判。护盾 -20。`,
+          `Wrong bitwise verdict! OR=${toBin4(trueC1 | trueC2)}, AND=${toBin4(trueC1 & trueC2)}. Check Cohen-Sutherland Step 3. Shield -20.`
+        );
+      }
+      return true;
+    }
+
+    /* --- MISSION 2B: Liang-Barsky & Midpoint Subdivision --- */
+    if (w.mission === 'm2b') {
+      const lb = liangBarskyClip(S.csP1.x, S.csP1.y, S.csP2.x, S.csP2.y, S.win);
+
+      if (w.subType === 'lb-clip') {
+        const gateIndex = { 'lb-left': 0, 'lb-right': 1, 'lb-bottom': 2, 'lb-top': 3 };
+        if (id in gateIndex) {
+          const row = lb.rows[gateIndex[id]];
+          if (!S.lbApplied.includes(row.key)) S.lbApplied.push(row.key);
+          if (row.kind === 'enter' && row.r > S.lbT1) S.lbT1 = Number(row.r.toFixed(4));
+          if (row.kind === 'exit' && row.r < S.lbT2) S.lbT2 = Number(row.r.toFixed(4));
+          addFX('beam', S.csP1.x, S.csP1.y, S.csP2.x, S.csP2.y, '#f59e0b');
+          AudioEngine.play('slice-laser', 'contact');
+          S.lastFeedback = {
+            tone: 'info',
+            zh: `边界 k=${row.k}(${row.key}): pk=${fmt(row.pk)}, qk=${fmt(row.qk)}, rk=${row.r === null ? '—' : row.r.toFixed(3)} → 当前 [t1=${S.lbT1.toFixed(3)}, t2=${S.lbT2.toFixed(3)}]`,
+            en: `Gate k=${row.k}(${row.key}): pk=${fmt(row.pk)}, qk=${fmt(row.qk)}, rk=${row.r === null ? '-' : row.r.toFixed(3)} -> [t1=${S.lbT1.toFixed(3)}, t2=${S.lbT2.toFixed(3)}]`
+          };
+          return true;
+        }
+        if (id === 'lb-commit') {
+          const ok = Math.abs(S.lbT1 - lb.t1) < 0.01 && Math.abs(S.lbT2 - lb.t2) < 0.01;
+          if (ok) {
+            advanceWave(160,
+              `Liang-Barsky 区间精确锁定 [t1=${lb.t1.toFixed(3)}, t2=${lb.t2.toFixed(3)}] → (${fmt(lb.cx1)},${fmt(lb.cy1)}) 到 (${fmt(lb.cx2)},${fmt(lb.cy2)})！(+160)`,
+              `Liang-Barsky locked [t1=${lb.t1.toFixed(3)}, t2=${lb.t2.toFixed(3)}] -> (${fmt(lb.cx1)},${fmt(lb.cy1)}) to (${fmt(lb.cx2)},${fmt(lb.cy2)})! (+160)`
+            );
+          } else {
+            hurtShield(15,
+              `区间尚未收紧完毕！当前 [${S.lbT1.toFixed(3)}, ${S.lbT2.toFixed(3)}]，请先激活左界(k=1)推进 t1 与上界(k=4)收紧 t2！护盾 -15。`,
+              `Interval not tightened yet! Current [${S.lbT1.toFixed(3)}, ${S.lbT2.toFixed(3)}]. Apply Left (k=1) and Top (k=4) gates first! (-15).`
+            );
+          }
+          return true;
+        }
+      }
+
+      if (w.subType === 'lb-parallel') {
+        if (id === 'lb-reject-parallel') {
+          advanceWave(140,
+            '正确识别平行外侧线：p4 = Δy = 0 且 q4 = ywmax - y1 = -10 < 0 → 直接丢弃！(+140)',
+            'Parallel outside line rejected: p4 = dy = 0 and q4 = ywmax - y1 = -10 < 0! (+140)'
+          );
+        } else {
+          hurtShield(20,
+            '该线平行于上边界且位于窗口外侧 (p4=0, q4=-10<0)，无法保留！护盾 -20。',
+            'Line is parallel and outside Top boundary (p4=0, q4=-10<0) — must Reject Parallel! (-20).'
+          );
+        }
+        return true;
+      }
+
+      if (w.subType === 'midpoint') {
+        if (id === 'mp-bisect') {
+          const seg = S.mpSeg;
+          const mx = (seg.x1 + seg.x2) * 0.5;
+          const my = (seg.y1 + seg.y2) * 0.5;
+          S.mpSteps += 1;
+          S.mpMidpoints.push({ x: mx, y: my, step: S.mpSteps });
+          const cLeft = tbrlCode(seg.x1, seg.y1, S.win);
+          const cMid = tbrlCode(mx, my, S.win);
+          const cRight = tbrlCode(seg.x2, seg.y2, S.win);
+          // Keep the inside half and narrow the boundary-crossing half!
+          if ((cMid | cRight) === 0) {
+            S.mpKept.push({ x1: mx, y1: my, x2: seg.x2, y2: seg.y2 });
+            S.mpSeg = { x1: seg.x1, y1: seg.y1, x2: mx, y2: my };
+          } else if ((cLeft | cMid) === 0) {
+            S.mpKept.push({ x1: seg.x1, y1: seg.y1, x2: mx, y2: my });
+            S.mpSeg = { x1: mx, y1: my, x2: seg.x2, y2: seg.y2 };
+          } else if ((cLeft & cMid) !== 0) {
+            S.mpSeg = { x1: mx, y1: my, x2: seg.x2, y2: seg.y2 };
+          } else {
+            S.mpSeg = { x1: seg.x1, y1: seg.y1, x2: mx, y2: my };
+          }
+          addFX('ring', mx, my, 0, 0, '#22d3ee');
+          AudioEngine.play('slice-laser', 'contact');
+          const locked = Math.abs(mx - S.win.xmin) < 0.6;
+          S.lastFeedback = {
+            tone: locked ? 'ok' : 'info',
+            zh: locked
+              ? `第 ${S.mpSteps} 次二分命中中点 Pm=(${fmt(mx)}, ${fmt(my)}) —— 恰好锁死左边界 x=20！点击“锁定边界交点”！`
+              : `第 ${S.mpSteps} 次二分：Pm=(${fmt(mx)}, ${fmt(my)})，窗内右半段已保留，继续二分左半段！`,
+            en: locked
+              ? `Bisection #${S.mpSteps} hit Pm=(${fmt(mx)}, ${fmt(my)}) right on Left edge x=20! Click Lock Border Hit!`
+              : `Bisection #${S.mpSteps}: Pm=(${fmt(mx)}, ${fmt(my)}). Inside half kept — bisect remaining crossing half!`
+          };
+          return true;
+        }
+        if (id === 'mp-lock') {
+          const hit = S.mpMidpoints.some((m) => Math.abs(m.x - S.win.xmin) < 0.6);
+          if (hit) {
+            advanceWave(150,
+              `中点二分零除法完成！经 ${S.mpSteps} 次移位/2 精准锁定边界 (20,50)→(50,50)！(+150)`,
+              `Zero-division Midpoint Subdivision complete in ${S.mpSteps} bisections! Locked (20,50)->(50,50)! (+150)`
+            );
+          } else {
+            hurtShield(15,
+              '尚未二分到左边界 x=20！请先按“中点二分”计算 Pm=(P1+P2)/2 逼近边界。护盾 -15。',
+              'Not converged to x=20 yet! Press Bisect to compute Pm=(P1+P2)/2 until hitting the border. (-15).'
+            );
+          }
+          return true;
+        }
+      }
+    }
+
+    /* --- MISSION 3: Sutherland-Hodgman & Weiler-Atherton --- */
+    if (w.mission === 'm3') {
+      if (w.subType === 'sh-edges') {
+        const v1 = S.shPoly[S.shEdgeIdx];
+        const v2 = S.shPoly[(S.shEdgeIdx + 1) % S.shPoly.length];
+        const res = shClassifyEdge(v1, v2, 'left', S.win);
+        const chosenRule = id.replace('sh-', '');
+        if (chosenRule === res.rule) {
+          for (const pt of res.emitted) S.shOutput.push(pt);
+          addFX('beam', v1.x, v1.y, v2.x, v2.y, '#10b981');
+          AudioEngine.play('slice-laser', 'contact');
+          S.shEdgeIdx += 1;
+          S.score += 40;
+          if (S.shEdgeIdx >= S.shPoly.length) {
+            advanceWave(120,
+              `左断头台 4 条有向边全规则通关！输出顶点表共 ${S.shOutput.length} 个顶点！(+120)`,
+              `All 4 Sutherland-Hodgman edge rules mastered on Left blade! Output list has ${S.shOutput.length} vertices! (+120)`
+            );
+          } else {
+            const nxt1 = S.shPoly[S.shEdgeIdx];
+            const nxt2 = S.shPoly[(S.shEdgeIdx + 1) % S.shPoly.length];
+            S.lastFeedback = {
+              tone: 'ok',
+              zh: `正确 [${res.rule}]！已写入输出表 (${S.shOutput.length}点)。下一条边：${nxt1.name}→${nxt2.name}`,
+              en: `Correct [${res.rule}]! Output list now has ${S.shOutput.length} pts. Next edge: ${nxt1.name}->${nxt2.name}`
+            };
+          }
+        } else {
+          hurtShield(15,
+            `规则判错！请看 ${v1.name}(${fmt(v1.x)},${fmt(v1.y)}) → ${v2.name}(${fmt(v2.x)},${fmt(v2.y)}) 相对左界 x=20 的内外位置。护盾 -15。`,
+            `Wrong SH rule! Check ${v1.name}(${fmt(v1.x)},${fmt(v1.y)}) -> ${v2.name}(${fmt(v2.x)},${fmt(v2.y)}) against Left edge x=20. (-15).`
+          );
+        }
+        return true;
+      }
+
+      if (w.subType === 'sh-pipeline') {
+        const order = ['left', 'right', 'top', 'bottom'];
+        const expectedBlade = order[S.shStageIdx];
+        const chosenBlade = id.replace('blade-', '');
+        if (chosenBlade === expectedBlade) {
+          S.shPoly = shClipStage(S.shPoly, chosenBlade, S.win);
+          S.shStageIdx += 1;
+          S.score += 35;
+          addFX('blade', chosenBlade === 'left' ? S.win.xmin : S.win.xmax, S.win.ymin, S.win.xmax, S.win.ymax, '#f59e0b');
+          AudioEngine.play('slice-laser', 'contact');
+          if (S.shStageIdx >= 4) {
+            advanceWave(140,
+              `四级断头台 Left→Right→Top→Bottom 全部切完！输出干净凸多边形（${S.shPoly.length} 顶点）！(+140)`,
+              `4-stage guillotine Left->Right->Top->Bottom complete! Clean polygon (${S.shPoly.length} vertices)! (+140)`
+            );
+          } else {
+            S.lastFeedback = {
+              tone: 'ok',
+              zh: `${chosenBlade.toUpperCase()} 刀完成！当前顶点表 (${S.shPoly.length} 点) 送入下一刀：${order[S.shStageIdx].toUpperCase()}！`,
+              en: `${chosenBlade.toUpperCase()} blade sheared! Passing ${S.shPoly.length} vertices to ${order[S.shStageIdx].toUpperCase()} blade!`
+            };
+          }
+        } else {
+          hurtShield(15,
+            `请按 Lecture 4 流水线顺序挥刀！当前应执行：${(S.shStageIdx + 1)}. ${expectedBlade.toUpperCase()}。护盾 -15。`,
+            `Follow Lecture 4 pipeline order! Expected stage ${S.shStageIdx + 1}: ${expectedBlade.toUpperCase()}. (-15).`
+          );
+        }
+        return true;
+      }
+
+      if (w.subType === 'weiler-atherton') {
+        if (id === 'wa-toggle-sh') {
+          S.waShowSH = !S.waShowSH;
+          S.lastFeedback = {
+            tone: 'info',
+            zh: S.waShowSH ? '已显示 SH 红色多余伪连线（D\'—E\'）：单表无法分裂凹多边形！' : '已隐藏 SH 伪连线参照，专注 Weiler-Atherton 双表追踪。',
+            en: S.waShowSH ? 'Showing SH crimson spurious bridge edge (D\'—E\'): single list cannot split concave polygons!' : 'Hid SH ghost bridge; focus on Weiler-Atherton dual-list split.'
+          };
+          AudioEngine.play('switch-click', 'ack');
+          return true;
+        }
+        const steps = ['wa-mark', 'wa-trace-1', 'wa-trace-2'];
+        if (id === steps[S.waStage]) {
+          S.waStage += 1;
+          S.score += 50;
+          AudioEngine.play('slice-laser', 'contact');
+          if (S.waStage === 1) {
+            addFX('ring', 20, 72, 0, 0, '#f59e0b');
+            addFX('ring', 20, 55, 0, 0, '#f43f5e');
+            S.lastFeedback = {
+              tone: 'ok',
+              zh: "Step 1 完成：标出 A'(进), D'(出), E'(进), F'(出) 并插入 Subject 与 Clip 双表！下一步追踪 Region 1。",
+              en: "Step 1 done: marked A'(In), D'(Out), E'(In), F'(Out) in Subject & Clip lists! Next: Trace Region 1."
+            };
+          } else if (S.waStage === 2) {
+            addFX('ring', 40, 65, 0, 0, '#10b981');
+            S.lastFeedback = {
+              tone: 'ok',
+              zh: "Iteration 1 完成：A'→B→C→D' 在离开点切换 Clip 表回到 A'，闭合 Region 1！下一步追踪 Region 2。",
+              en: "Iteration 1 done: A'->B->C->D' switched to Clip list back to A', sealing Region 1! Next: Trace Region 2."
+            };
+          } else {
+            advanceWave(180,
+              "Iteration 2 完成：E'→E→F→F'→E' 独立闭合！Weiler-Atherton 彻底消除凹多边形伪连线！(+180)",
+              "Iteration 2 done: E'->E->F->F'->E' sealed! Weiler-Atherton cleanly split concave ABCDEFG with zero spurious edge! (+180)"
+            );
+          }
+        } else {
+          hurtShield(15,
+            `请按 Weiler-Atherton 步骤依次推进（当前需执行第 ${S.waStage + 1} 步）。护盾 -15。`,
+            `Execute Weiler-Atherton in order (Step ${S.waStage + 1} required now). Shield -15.`
+          );
+        }
+        return true;
+      }
+    }
+
+    /* --- MISSION 4: Neon Marquee Text Clipping (Exam Q4a) --- */
+    if (w.mission === 'm4') {
+      if (id === 'txt-mode-string' || id === 'txt-mode-char' || id === 'txt-mode-individual') {
+        S.txtMode = id.replace('txt-mode-', '');
+        AudioEngine.play('switch-click', 'ack');
+        const modeDescZh = {
+          string: '整串全留/全裁（All-or-None String）：最快，整串外接矩形只要碰界就全串丢弃！',
+          char: '字符全留/全裁（All-or-None Character）：按单字符框判别，仅丢弃跨界与窗外字母！',
+          individual: '单字符笔画裁剪（Individual Character）：把轮廓字体当线段，沿边界精切跨界笔画！'
+        };
+        const modeDescEn = {
+          string: 'All-or-None String: fastest bounding-box test; any overlap discards the ENTIRE string!',
+          char: 'All-or-None Character: per-letter bounding boxes; keeps intact inside letters, drops crossing/outside ones!',
+          individual: 'Individual Character: treats outline font strokes as line segments and clips right at the border!'
+        };
+        S.lastFeedback = { tone: 'info', zh: modeDescZh[S.txtMode], en: modeDescEn[S.txtMode] };
+        return true;
+      }
+      if (id === 'txt-deploy') {
+        if (S.txtMode === w.targetMode) {
+          addFX('beam', S.win.xmax, S.win.ymin, S.win.xmax, S.win.ymax, '#10b981');
+          advanceWave(160,
+            `霓虹看板部署成功！精确匹配 ${w.targetMode.toUpperCase()} 文本裁剪规格！(+160)`,
+            `Marquee deployed! Exact match for ${w.targetMode.toUpperCase()} text clipping spec! (+160)`
+          );
+        } else {
+          hurtShield(20,
+            `文本裁剪策略不符客户需求！当前为 ${S.txtMode}，请对比观察画布效果后切换正确策略。护盾 -20。`,
+            `Wrong text clipping mode (${S.txtMode}) for this client spec! Inspect the marquee preview and switch mode. (-20).`
+          );
+        }
+        return true;
+      }
+    }
+
+    return true;
+  }
+
+  function jumpToMission(missionKey) {
+    if (S.status !== 'playing') {
+      S.status = 'playing';
+      S.shields = Math.max(40, S.shields);
+    }
+    if (missionKey === 'sandbox') {
+      S.mode = 'sandbox';
+      S.mission = 'sandbox';
+      S.lastFeedback = {
+        tone: 'info',
+        zh: '已进入自由沙盒！拖拽点/线段端点/多边形顶点/霓虹文本实时对比所有 Lecture 4 算法。',
+        en: 'Free Sandbox active! Drag points, line endpoints, polygon vertices & text to compare all Lecture 4 clippers.'
+      };
+    } else {
+      const idx = CAMPAIGN_WAVES.findIndex((w) => w.mission === missionKey);
+      if (idx >= 0) {
+        initWaveState(S, idx);
+        const w = CAMPAIGN_WAVES[idx];
+        S.lastFeedback = { tone: 'info', zh: w.zhBrief, en: w.enBrief };
+      }
+    }
+    AudioEngine.play('switch-click', 'ack');
+    renderUI();
+  }
+
+  /* =========================================================================
+     7. CANVAS RENDERER (Vibrant Living Neon-Vector Radar + Laser Shear)
+     ========================================================================= */
+  const canvas = document.getElementById('world-canvas');
+  const ctx = canvas.getContext('2d');
+  let canvasMetrics = { w: 640, h: 400, padL: 44, padR: 24, padT: 32, padB: 32, plotW: 572, plotH: 336 };
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = Math.max(280, Math.round(rect.width));
+    const ch = Math.max(240, Math.round(rect.height));
+    if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const padL = cw < 420 ? 34 : 48;
+    const padR = cw < 420 ? 18 : 26;
+    const padT = cw < 420 ? 40 : 44;
+    const padB = cw < 420 ? 48 : 44;
+    // When M1 or Sandbox Point is active, split space on wider screens for side-by-side Viewport Preview!
+    const dualVP = (S && ((S.mode === 'campaign' && S.mission === 'm1') || (S.mode === 'sandbox' && S.sbTool === 'point')));
+    const plotW = dualVP ? Math.round((cw - padL - padR) * 0.64) : (cw - padL - padR);
+    const plotH = ch - padT - padB;
+    canvasMetrics = { w: cw, h: ch, padL, padR, padT, padB, plotW, plotH, dualVP };
+  }
+
+  function toSX(wx) { return canvasMetrics.padL + (wx / 100) * canvasMetrics.plotW; }
+  function toSY(wy) { return canvasMetrics.padT + ((100 - wy) / 100) * canvasMetrics.plotH; }
+  function toWX(sx) { return Math.max(0, Math.min(100, ((sx - canvasMetrics.padL) / canvasMetrics.plotW) * 100)); }
+  function toWY(sy) { return Math.max(0, Math.min(100, 100 - ((sy - canvasMetrics.padT) / canvasMetrics.plotH) * 100)); }
+
+  function drawGridAndWindow(win, showTBRL, highlightCodes) {
+    const { w, h, padL, padT, plotW, plotH } = canvasMetrics;
+    ctx.clearRect(0, 0, w, h);
+
+    // Deep radar background gradient
+    const bgGrad = ctx.createRadialGradient(padL + plotW * 0.5, padT + plotH * 0.5, 20, padL + plotW * 0.5, padT + plotH * 0.5, Math.max(plotW, plotH) * 0.78);
+    bgGrad.addColorStop(0, '#0e243a');
+    bgGrad.addColorStop(1, '#06101b');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle coordinate grid (10-unit steps)
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.08)';
+    ctx.lineWidth = 1;
+    for (let v = 0; v <= 100; v += 10) {
+      ctx.beginPath();
+      ctx.moveTo(toSX(v), padT);
+      ctx.lineTo(toSX(v), padT + plotH);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(padL, toSY(v));
+      ctx.lineTo(padL + plotW, toSY(v));
+      ctx.stroke();
+    }
+
+    // Living rotating radar sweep wedge (keeps render visibly alive even at rest!)
+    const cx = padL + plotW * 0.5;
+    const cy = padT + plotH * 0.5;
+    const rad = Math.min(plotW, plotH) * 0.48;
+    const sweepAng = (animTime * 0.85) % (Math.PI * 2);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(padL, padT, plotW, plotH);
+    ctx.clip();
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, rad * 1.45, sweepAng - i * 0.085, sweepAng - (i + 1) * 0.085, true);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(34, 211, 238, ${0.065 - i * 0.009})`;
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(sweepAng) * rad * 1.45, cy + Math.sin(sweepAng) * rad * 1.45);
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.38)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+
+    // Extended laser clipping boundary lines (9-region divider)
+    const wxMin = toSX(win.xmin), wxMax = toSX(win.xmax);
+    const wyTop = toSY(win.ymax), wyBot = toSY(win.ymin);
+
+    if (showTBRL) {
+      const xs = [0, win.xmin, win.xmax, 100];
+      const ys = [100, win.ymax, win.ymin, 0];
+      const codes = [[9, 8, 10], [1, 0, 2], [5, 4, 6]];
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const rx = toSX(xs[c]), ry = toSY(ys[r]);
+          const rw = toSX(xs[c + 1]) - rx, rh = toSY(ys[r + 1]) - ry;
+          const codeVal = codes[r][c];
+          const lit = highlightCodes && highlightCodes.includes(codeVal);
+          if (codeVal !== 0 && lit) {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+            ctx.fillRect(rx, ry, rw, rh);
+          }
+          ctx.font = w < 420 ? '700 10.5px Consolas, monospace' : '700 12px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = codeVal === 0 ? 'rgba(16, 185, 129, 0.65)' : (lit ? '#fcd34d' : 'rgba(143, 178, 212, 0.55)');
+          ctx.fillText(toBin4(codeVal), rx + rw * 0.5, ry + rh * 0.5);
+        }
+      }
+    }
+
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.36)';
+    ctx.lineWidth = 1.2;
+    [wxMin, wxMax].forEach((x) => {
+      ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+    });
+    [wyTop, wyBot].forEach((y) => {
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    });
+    ctx.restore();
+
+    // Glowing Clipping Window rectangle
+    const pulse = 0.72 + 0.28 * Math.sin(animTime * 3.4);
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+    ctx.fillRect(wxMin, wyTop, wxMax - wxMin, wyBot - wyTop);
+    ctx.strokeStyle = `rgba(16, 185, 129, ${pulse})`;
+    ctx.lineWidth = 2.6;
+    ctx.strokeRect(wxMin, wyTop, wxMax - wxMin, wyBot - wyTop);
+
+    // Corner brackets on window (draggable cues in M1/Sandbox)
+    const bLen = 10;
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 3;
+    [[wxMin, wyTop, 1, 1], [wxMax, wyTop, -1, 1], [wxMin, wyBot, 1, -1], [wxMax, wyBot, -1, -1]].forEach(([x, y, dx, dy]) => {
+      ctx.beginPath();
+      ctx.moveTo(x, y + dy * bLen);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + dx * bLen, y);
+      ctx.stroke();
+    });
+
+    // Axis labels
+    ctx.fillStyle = '#8fb2d4';
+    ctx.font = '600 10.5px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    [0, Math.round(win.xmin), Math.round(win.xmax), 100].forEach((v) => {
+      ctx.fillStyle = (v === Math.round(win.xmin) || v === Math.round(win.xmax)) ? '#34d399' : '#64748b';
+      ctx.fillText(String(v), toSX(v), padT + plotH + 6);
+    });
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    [0, Math.round(win.ymin), Math.round(win.ymax), 100].forEach((v) => {
+      ctx.fillStyle = (v === Math.round(win.ymin) || v === Math.round(win.ymax)) ? '#34d399' : '#64748b';
+      ctx.fillText(String(v), padL - 7, toSY(v));
+    });
+  }
+
+  function drawViewportPreview(pt, win) {
+    const { w, padL, padR, padT, plotW, plotH } = canvasMetrics;
+    const vx = padL + plotW + 16;
+    const vw = w - vx - padR;
+    if (vw < 80) return;
+    const vh = Math.min(plotH * 0.62, vw * 1.05);
+    const vy = padT + (plotH - vh) * 0.5;
+
+    // Connecting mapping rays (World Window -> Device Viewport)
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(167, 139, 250, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(toSX(win.xmax), toSY(win.ymax));
+    ctx.lineTo(vx, vy);
+    ctx.moveTo(toSX(win.xmax), toSY(win.ymin));
+    ctx.lineTo(vx, vy + vh);
+    ctx.stroke();
+    ctx.restore();
+
+    // Device Viewport frame
+    ctx.fillStyle = 'rgba(167, 139, 250, 0.08)';
+    ctx.fillRect(vx, vy, vw, vh);
+    ctx.strokeStyle = '#a78bfa';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(vx, vy, vw, vh);
+
+    ctx.fillStyle = '#c4b5fd';
+    ctx.font = '700 11px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('VIEWPORT', vx + vw * 0.5, vy - 5);
+
+    const vp = { xmin: 0, xmax: 320, ymin: 0, ymax: 240 };
+    const pc = pointClip(pt.x, pt.y, win);
+    const mapped = windowToViewport(pt.x, pt.y, win, vp);
+
+    if (pc.inside) {
+      const px = vx + (mapped.xv / vp.xmax) * vw;
+      const py = vy + (1 - mapped.yv / vp.ymax) * vh;
+      ctx.beginPath();
+      ctx.fillStyle = '#10b981';
+      ctx.arc(px, py, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '700 10.5px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(`(${Math.round(mapped.xv)},${Math.round(mapped.yv)})`, vx + vw * 0.5, vy + vh + 6);
+    } else {
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '700 11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('CLIPPED', vx + vw * 0.5, vy + vh * 0.5);
+      ctx.textBaseline = 'top';
+      ctx.fillText('OUT OF RANGE', vx + vw * 0.5, vy + vh + 6);
+    }
+  }
+
+  function drawPointScene(pt, win) {
+    drawGridAndWindow(win, false, null);
+    drawViewportPreview(pt, win);
+
+    const pc = pointClip(pt.x, pt.y, win);
+    const sx = toSX(pt.x), sy = toSY(pt.y);
+
+    // Crosshair guides from point to axes
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = pc.inside ? 'rgba(16, 185, 129, 0.55)' : 'rgba(244, 63, 94, 0.55)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(sx, canvasMetrics.padT + canvasMetrics.plotH);
+    ctx.lineTo(sx, sy);
+    ctx.lineTo(canvasMetrics.padL, sy);
+    ctx.stroke();
+    ctx.restore();
+
+    // Pulsing radar beacon ring
+    const ringR = 11 + 5 * Math.sin(animTime * 5);
+    ctx.beginPath();
+    ctx.strokeStyle = pc.inside ? 'rgba(16, 185, 129, 0.75)' : 'rgba(244, 63, 94, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.arc(sx, sy, ringR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.fillStyle = pc.inside ? '#10b981' : '#f43f5e';
+    ctx.arc(sx, sy, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.font = '700 12px Consolas, monospace';
+    ctx.fillStyle = '#f8fafc';
+    ctx.textAlign = pt.x > 74 ? 'right' : 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(`A(${fmt(pt.x)},${fmt(pt.y)})`, sx + (pt.x > 74 ? -12 : 12), sy - 8);
+  }
+
+  function drawLineScene(p1, p2, win, modeTag) {
+    const cs = cohenSutherlandClip(p1.x, p1.y, p2.x, p2.y, win);
+    const highlight = modeTag === 'm2a' ? [S.csCode1, S.csCode2] : [cs.c1Init, cs.c2Init];
+    drawGridAndWindow(win, true, highlight);
+
+    // Original segment (dashed crimson)
+    ctx.save();
+    ctx.setLineDash([7, 5]);
+    ctx.strokeStyle = '#f43f5e';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(toSX(p1.x), toSY(p1.y));
+    ctx.lineTo(toSX(p2.x), toSY(p2.y));
+    ctx.stroke();
+    ctx.restore();
+
+    if (modeTag === 'lb') {
+      // Draw player's live Liang-Barsky [lbT1, lbT2] active plasma interval!
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      if (S.lbT1 <= S.lbT2) {
+        const ax = p1.x + S.lbT1 * dx, ay = p1.y + S.lbT1 * dy;
+        const bx = p1.x + S.lbT2 * dx, by = p1.y + S.lbT2 * dy;
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 4.6;
+        ctx.beginPath();
+        ctx.moveTo(toSX(ax), toSY(ay));
+        ctx.lineTo(toSX(bx), toSY(by));
+        ctx.stroke();
+        // t1/t2 calipers
+        [{ x: ax, y: ay, lbl: `t1=${S.lbT1.toFixed(2)}` }, { x: bx, y: by, lbl: `t2=${S.lbT2.toFixed(2)}` }].forEach((m) => {
+          ctx.beginPath();
+          ctx.fillStyle = '#f59e0b';
+          ctx.arc(toSX(m.x), toSY(m.y), 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '700 11px Consolas, monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(m.lbl, toSX(m.x) + 9, toSY(m.y) - 6);
+        });
+      }
+    } else if (modeTag === 'midpoint') {
+      // Kept halves in emerald
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 4.6;
+      for (const k of S.mpKept) {
+        ctx.beginPath();
+        ctx.moveTo(toSX(k.x1), toSY(k.y1));
+        ctx.lineTo(toSX(k.x2), toSY(k.y2));
+        ctx.stroke();
+      }
+      // Active bisecting segment in bright amber
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(toSX(S.mpSeg.x1), toSY(S.mpSeg.y1));
+      ctx.lineTo(toSX(S.mpSeg.x2), toSY(S.mpSeg.y2));
+      ctx.stroke();
+      // Midpoint markers
+      for (const m of S.mpMidpoints) {
+        ctx.beginPath();
+        ctx.fillStyle = '#22d3ee';
+        ctx.arc(toSX(m.x), toSY(m.y), 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#cffafe';
+        ctx.font = '700 11px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`Pm${m.step}(${fmt(m.x)},${fmt(m.y)})`, toSX(m.x), toSY(m.y) - 9);
+      }
+    } else {
+      // Sandbox or M2A preview: show clipped emerald segment (in sandbox always; in M2A show faint preview only when inside or on sandbox)
+      if (modeTag === 'sandbox' && cs.accepted) {
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 4.6;
+        ctx.beginPath();
+        ctx.moveTo(toSX(cs.cx1), toSY(cs.cy1));
+        ctx.lineTo(toSX(cs.cx2), toSY(cs.cy2));
+        ctx.stroke();
+        // Intersection dots
+        [{ x: cs.cx1, y: cs.cy1, ox: p1.x, oy: p1.y }, { x: cs.cx2, y: cs.cy2, ox: p2.x, oy: p2.y }].forEach((pt) => {
+          if (Math.hypot(pt.x - pt.ox, pt.y - pt.oy) > 0.3) {
+            ctx.beginPath();
+            ctx.fillStyle = '#f59e0b';
+            ctx.arc(toSX(pt.x), toSY(pt.y), 6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+      }
+    }
+
+    // Endpoints P1, P2
+    [{ pt: p1, name: 'P1', col: '#22d3ee', code: modeTag === 'm2a' ? S.csCode1 : cs.c1Init },
+     { pt: p2, name: 'P2', col: '#a78bfa', code: modeTag === 'm2a' ? S.csCode2 : cs.c2Init }].forEach(({ pt, name, col, code }) => {
+      const sx = toSX(pt.x), sy = toSY(pt.y);
+      ctx.beginPath();
+      ctx.fillStyle = col;
+      ctx.arc(sx, sy, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 11.5px Consolas, monospace';
+      ctx.textAlign = pt.x > 72 ? 'right' : 'left';
+      ctx.textBaseline = pt.y < 14 ? 'bottom' : 'top';
+      ctx.fillText(`${name}(${fmt(pt.x)},${fmt(pt.y)}) [${toBin4(code)}]`, sx + (pt.x > 72 ? -10 : 10), sy + (pt.y < 14 ? -10 : 8));
+    });
+  }
+
+  function drawPolyOutline(poly, stroke, fill, dashed, width) {
+    if (!poly || poly.length < 2) return;
+    ctx.save();
+    if (dashed) ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(toSX(poly[0].x), toSY(poly[0].y));
+    for (let i = 1; i < poly.length; i++) ctx.lineTo(toSX(poly[i].x), toSY(poly[i].y));
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width || 2.2; ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function drawPolygonScene() {
+    const win = S.mode === 'sandbox' ? S.sbWin : S.win;
+    drawGridAndWindow(win, false, null);
+
+    if (S.mode === 'sandbox') {
+      const poly = S.sbPoly;
+      drawPolyOutline(poly, '#f43f5e', 'rgba(244, 63, 94, 0.10)', true, 1.8);
+      if (S.sbShowWA) {
+        const wa = weilerAthertonRect(poly, win);
+        wa.regions.forEach((reg, idx) => {
+          drawPolyOutline(reg, '#10b981', idx % 2 === 0 ? 'rgba(16, 185, 129, 0.28)' : 'rgba(34, 211, 238, 0.25)', false, 3);
+        });
+      } else {
+        const sh = shClipFull(poly, win).result;
+        drawPolyOutline(sh, '#f59e0b', 'rgba(245, 158, 11, 0.22)', false, 3);
+      }
+      poly.forEach((v, i) => {
+        ctx.beginPath();
+        ctx.fillStyle = '#22d3ee';
+        ctx.arc(toSX(v.x), toSY(v.y), 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 11px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(v.name || ('V' + i), toSX(v.x) + 8, toSY(v.y) - 6);
+      });
+      return;
+    }
+
+    const w = getCurrentWave();
+
+    if (w.subType === 'sh-edges') {
+      // Glowing active Left guillotine blade
+      ctx.save();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(toSX(win.xmin), canvasMetrics.padT);
+      ctx.lineTo(toSX(win.xmin), canvasMetrics.padT + canvasMetrics.plotH);
+      ctx.stroke();
+      ctx.restore();
+
+      drawPolyOutline(S.shPoly, 'rgba(143, 178, 212, 0.65)', 'rgba(34, 211, 238, 0.08)', true, 2);
+      if (S.shOutput.length >= 2) {
+        drawPolyOutline(S.shOutput, '#10b981', 'rgba(16, 185, 129, 0.22)', false, 2.8);
+      }
+
+      // Highlight active directed edge V1 -> V2
+      const v1 = S.shPoly[S.shEdgeIdx];
+      const v2 = S.shPoly[(S.shEdgeIdx + 1) % S.shPoly.length];
+      if (v1 && v2) {
+        const res = shClassifyEdge(v1, v2, 'left', win);
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(toSX(v1.x), toSY(v1.y));
+        ctx.lineTo(toSX(v2.x), toSY(v2.y));
+        ctx.stroke();
+        // Mid-edge direction arrow
+        const mx = (toSX(v1.x) + toSX(v2.x)) * 0.5;
+        const my = (toSY(v1.y) + toSY(v2.y)) * 0.5;
+        const ang = Math.atan2(toSY(v2.y) - toSY(v1.y), toSX(v2.x) - toSX(v1.x));
+        ctx.save();
+        ctx.translate(mx, my);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#22d3ee';
+        ctx.beginPath();
+        ctx.moveTo(8, 0); ctx.lineTo(-6, -6); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
+        ctx.restore();
+
+        if (res.inter) {
+          ctx.beginPath();
+          ctx.fillStyle = '#f59e0b';
+          ctx.arc(toSX(res.inter.x), toSY(res.inter.y), 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '700 11.5px Consolas, monospace';
+          ctx.fillText('I', toSX(res.inter.x) + 9, toSY(res.inter.y) - 6);
+        }
+      }
+
+      S.shPoly.forEach((v, idx) => {
+        const isV1 = idx === S.shEdgeIdx;
+        const isV2 = idx === (S.shEdgeIdx + 1) % S.shPoly.length;
+        ctx.beginPath();
+        ctx.fillStyle = isV1 ? '#f59e0b' : (isV2 ? '#22d3ee' : '#64748b');
+        ctx.arc(toSX(v.x), toSY(v.y), isV1 || isV2 ? 7 : 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 11.5px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(v.name + (isV1 ? ' (V1)' : isV2 ? ' (V2)' : ''), toSX(v.x) + 8, toSY(v.y) - 4);
+      });
+      return;
+    }
+
+    if (w.subType === 'sh-pipeline') {
+      // Original polygon ghost
+      drawPolyOutline(w.poly, 'rgba(244, 63, 94, 0.45)', 'rgba(244, 63, 94, 0.06)', true, 1.6);
+      // Current surviving polygon
+      drawPolyOutline(S.shPoly, '#10b981', 'rgba(16, 185, 129, 0.25)', false, 3.2);
+      // Highlight next guillotine blade
+      const order = ['left', 'right', 'top', 'bottom'];
+      const nxt = order[S.shStageIdx];
+      ctx.save();
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      if (nxt === 'left') { ctx.moveTo(toSX(win.xmin), canvasMetrics.padT); ctx.lineTo(toSX(win.xmin), canvasMetrics.padT + canvasMetrics.plotH); }
+      else if (nxt === 'right') { ctx.moveTo(toSX(win.xmax), canvasMetrics.padT); ctx.lineTo(toSX(win.xmax), canvasMetrics.padT + canvasMetrics.plotH); }
+      else if (nxt === 'top') { ctx.moveTo(canvasMetrics.padL, toSY(win.ymax)); ctx.lineTo(canvasMetrics.padL + canvasMetrics.plotW, toSY(win.ymax)); }
+      else if (nxt === 'bottom') { ctx.moveTo(canvasMetrics.padL, toSY(win.ymin)); ctx.lineTo(canvasMetrics.padL + canvasMetrics.plotW, toSY(win.ymin)); }
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    // Weiler-Atherton Concave ABCDEFG (Exact Lecture 4 pp. 58-61)
+    drawPolyOutline(WA_ABCDEFG, '#f43f5e', 'rgba(244, 63, 94, 0.08)', true, 1.8);
+
+    // Optional SH Spurious Edge Ghost comparison
+    if (S.waShowSH && S.waStage < 3) {
+      ctx.save();
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(toSX(20), toSY(55));
+      ctx.lineTo(toSX(20), toSY(52));
+      ctx.stroke();
+      ctx.fillStyle = '#fda4af';
+      ctx.font = '700 11px Consolas, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('SH Spurious Bridge!', toSX(20) + 8, toSY(53.5));
+      ctx.restore();
+    }
+
+    const r1 = [{ x: 20, y: 72 }, { x: 60, y: 72 }, { x: 60, y: 59 }, { x: 20, y: 55 }];
+    const r2 = [{ x: 20, y: 52 }, { x: 60, y: 44 }, { x: 60, y: 28 }, { x: 20, y: 32 }];
+    if (S.waStage >= 2) {
+      drawPolyOutline(r1, '#10b981', 'rgba(16, 185, 129, 0.28)', false, 3);
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '800 12px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Region 1', toSX(40), toSY(65));
+    }
+    if (S.waStage >= 3) {
+      drawPolyOutline(r2, '#22d3ee', 'rgba(34, 211, 238, 0.25)', false, 3);
+      ctx.fillStyle = '#67e8f9';
+      ctx.font = '800 12px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Region 2', toSX(40), toSY(38));
+    }
+
+    // Window corner labels C1..C4
+    [{ x: 20, y: 80, l: 'C1' }, { x: 80, y: 80, l: 'C2' }, { x: 80, y: 20, l: 'C3' }, { x: 20, y: 20, l: 'C4' }].forEach((c) => {
+      ctx.fillStyle = '#34d399';
+      ctx.font = '700 11px Consolas, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(c.l, toSX(c.x) + (c.x === 20 ? -12 : 12), toSY(c.y) + (c.y === 80 ? -6 : 12));
+    });
+
+    // Vertices A..G
+    WA_ABCDEFG.forEach((v) => {
+      ctx.beginPath();
+      ctx.fillStyle = v.x >= 20 ? '#10b981' : '#f43f5e';
+      ctx.arc(toSX(v.x), toSY(v.y), 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '700 11.5px Consolas, monospace';
+      ctx.textAlign = v.x < 20 ? 'right' : 'left';
+      ctx.fillText(v.name, toSX(v.x) + (v.x < 20 ? -7 : 7), toSY(v.y) + 4);
+    });
+
+    // Intersections A'(In), D'(Out), E'(In), F'(Out)
+    if (S.waStage >= 1) {
+      [
+        { x: 20, y: 72, l: "A'(In)", col: '#f59e0b' },
+        { x: 20, y: 55, l: "D'(Out)", col: '#f43f5e' },
+        { x: 20, y: 52, l: "E'(In)", col: '#f59e0b' },
+        { x: 20, y: 32, l: "F'(Out)", col: '#f43f5e' }
+      ].forEach((h) => {
+        ctx.beginPath();
+        ctx.fillStyle = h.col;
+        ctx.arc(toSX(h.x), toSY(h.y), 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#fde68a';
+        ctx.font = '700 10.5px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(h.l, toSX(h.x) + 8, toSY(h.y) + (h.l.startsWith('E') ? 10 : -5));
+      });
+    }
+  }
+
+  function drawTextScene(str, tx, ty, mode, win) {
+    drawGridAndWindow(win, false, null);
+    const charW = 8.2, charH = 14, gap = 1.6;
+    const ev = evaluateTextClip(str, tx, ty, charW, charH, gap, mode, win);
+
+    // Draw whole-string bounding box in All-or-None String mode
+    if (mode === 'string') {
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = ev.stringFullyInside ? '#10b981' : '#f43f5e';
+      ctx.lineWidth = 2.2;
+      const bx = toSX(ev.strBox.xmin), by = toSY(ev.strBox.ymax);
+      const bw = toSX(ev.strBox.xmax) - bx, bh = toSY(ev.strBox.ymin) - by;
+      ctx.strokeRect(bx, by, bw, bh);
+      ctx.restore();
+    }
+
+    // Draw each character box + vector glyph strokes!
+    for (const item of ev.chars) {
+      const bx = toSX(item.box.xmin), by = toSY(item.box.ymax);
+      const bw = toSX(item.box.xmax) - bx, bh = toSY(item.box.ymin) - by;
+
+      if (mode === 'char') {
+        ctx.save();
+        ctx.setLineDash(item.status === 'kept' ? [] : [4, 3]);
+        ctx.strokeStyle = item.status === 'kept' ? 'rgba(16, 185, 129, 0.8)' : 'rgba(244, 63, 94, 0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(bx, by, bw, bh);
+        ctx.restore();
+      }
+
+      // Ghost original strokes for dropped/sliced parts
+      ctx.save();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.36)';
+      ctx.lineWidth = 2;
+      for (const seg of item.segs) {
+        ctx.beginPath();
+        ctx.moveTo(toSX(seg.x1), toSY(seg.y1));
+        ctx.lineTo(toSX(seg.x2), toSY(seg.y2));
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Surviving neon strokes!
+      if (mode === 'string' && ev.stringFullyInside || mode === 'char' && item.status === 'kept') {
+        ctx.save();
+        ctx.strokeStyle = '#10b981';
+        ctx.shadowColor = '#10b981';
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        for (const seg of item.segs) {
+          ctx.beginPath();
+          ctx.moveTo(toSX(seg.x1), toSY(seg.y1));
+          ctx.lineTo(toSX(seg.x2), toSY(seg.y2));
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (mode === 'individual' && item.clippedSegs.length > 0) {
+        ctx.save();
+        ctx.strokeStyle = item.status === 'sliced' ? '#22d3ee' : '#10b981';
+        ctx.shadowColor = item.status === 'sliced' ? '#22d3ee' : '#10b981';
+        ctx.shadowBlur = 8;
+        ctx.lineWidth = 3.4;
+        ctx.lineCap = 'round';
+        for (const seg of item.clippedSegs) {
+          ctx.beginPath();
+          ctx.moveTo(toSX(seg.x1), toSY(seg.y1));
+          ctx.lineTo(toSX(seg.x2), toSY(seg.y2));
+          ctx.stroke();
+          // Boundary spark if sliced right on border
+          if (item.status === 'sliced') {
+            [ [seg.x1, seg.y1], [seg.x2, seg.y2] ].forEach(([px, py]) => {
+              if (Math.abs(px - win.xmin) < 0.2 || Math.abs(px - win.xmax) < 0.2 || Math.abs(py - win.ymin) < 0.2 || Math.abs(py - win.ymax) < 0.2) {
+                ctx.beginPath();
+                ctx.fillStyle = '#f59e0b';
+                ctx.arc(toSX(px), toSY(py), 3.6, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            });
+          }
+        }
+        ctx.restore();
+      }
+    }
+
+    // Status stamp at top of window
+    ctx.font = '700 11.5px Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = mode === 'string' && !ev.stringFullyInside ? '#fda4af' : '#6ee7b7';
+    const label = mode === 'string'
+      ? (ev.stringFullyInside ? 'ALL-OR-NONE STRING: KEPT' : 'ALL-OR-NONE STRING: ALL DISCARDED')
+      : mode === 'char'
+        ? `ALL-OR-NONE CHAR: KEPT "${ev.chars.filter((c) => c.status === 'kept').map((c) => c.ch).join('')}"`
+        : 'INDIVIDUAL CHAR: STROKES CLIPPED AT EDGE';
+    ctx.fillText(label, toSX((win.xmin + win.xmax) * 0.5), toSY(win.ymax) + 16);
+  }
+
+  function drawFX() {
+    for (let i = fxList.length - 1; i >= 0; i--) {
+      const fx = fxList[i];
+      const age = (animTime - fx.born) / fx.life;
+      if (age >= 1) { fxList.splice(i, 1); continue; }
+      const alpha = 1 - age;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      if (fx.kind === 'ring') {
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(toSX(fx.x1), toSY(fx.y1), 10 + age * 28, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = fx.color;
+        ctx.lineWidth = 5 * (1 - age * 0.6);
+        ctx.beginPath();
+        ctx.moveTo(toSX(fx.x1), toSY(fx.y1));
+        ctx.lineTo(toSX(fx.x2), toSY(fx.y2));
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function renderFrame() {
+    if (!S) return;
+    resizeCanvas();
+    const win = S.mode === 'sandbox' ? S.sbWin : S.win;
+
+    if (S.mode === 'sandbox') {
+      if (S.sbTool === 'point') drawPointScene(S.sbPoint, win);
+      else if (S.sbTool === 'line') drawLineScene(S.sbP1, S.sbP2, win, 'sandbox');
+      else if (S.sbTool === 'poly') drawPolygonScene();
+      else drawTextScene(S.sbText, S.sbTxtX, S.sbTxtY, S.sbTxtMode, win);
+    } else {
+      const w = getCurrentWave();
+      if (w.mission === 'm1') drawPointScene(S.m1Point, win);
+      else if (w.mission === 'm2a') drawLineScene(S.csP1, S.csP2, win, 'm2a');
+      else if (w.mission === 'm2b') drawLineScene(S.csP1, S.csP2, win, w.subType === 'midpoint' ? 'midpoint' : 'lb');
+      else if (w.mission === 'm3') drawPolygonScene();
+      else drawTextScene(S.txtStr, S.txtX, S.txtY, S.txtMode, win);
+    }
+
+    drawFX();
+  }
+
+  /* =========================================================================
+     8. DIRECT CANVAS POINTER/TOUCH DRAG INTERACTION (Touch-First!)
+     ========================================================================= */
+  let dragTarget = null;
+
+  function getCanvasPos(ev) {
+    const r = canvas.getBoundingClientRect();
+    return { sx: ev.clientX - r.left, sy: ev.clientY - r.top };
+  }
+
+  canvas.addEventListener('pointerdown', (ev) => {
+    AudioEngine.unlock();
+    const { sx, sy } = getCanvasPos(ev);
+    const wx = toWX(sx), wy = toWY(sy);
+    const win = S.mode === 'sandbox' ? S.sbWin : S.win;
+
+    // 1. In M2A, clicking any of the 9 TBRL region cells directly dials P1 or P2 outcode!
+    if (S.mode === 'campaign' && S.mission === 'm2a' && S.status === 'playing') {
+      const d1 = Math.hypot(wx - S.csP1.x, wy - S.csP1.y);
+      const d2 = Math.hypot(wx - S.csP2.x, wy - S.csP2.y);
+      const cellCode = tbrlCode(wx, wy, win);
+      if (d1 <= d2) S.csCode1 = cellCode;
+      else S.csCode2 = cellCode;
+      S.turn += 1;
+      AudioEngine.play('switch-click', 'ack');
+      renderUI();
+      return;
+    }
+
+    // 2. Drag World Window edges in M1 or Sandbox Point
+    if ((S.mode === 'campaign' && S.mission === 'm1') || (S.mode === 'sandbox' && S.sbTool === 'point')) {
+      if (S.mode === 'sandbox' && Math.hypot(wx - S.sbPoint.x, wy - S.sbPoint.y) < 8) {
+        dragTarget = { kind: 'sb-point' };
+        canvas.setPointerCapture(ev.pointerId);
+        return;
+      }
+      if (Math.abs(wx - win.xmax) < 7 && wy >= win.ymin - 5 && wy <= win.ymax + 5) {
+        dragTarget = { kind: 'win-right' };
+      } else if (Math.abs(wx - win.xmin) < 7 && wy >= win.ymin - 5 && wy <= win.ymax + 5) {
+        dragTarget = { kind: 'win-left' };
+      } else if (Math.abs(wy - win.ymax) < 7 && wx >= win.xmin - 5 && wx <= win.xmax + 5) {
+        dragTarget = { kind: 'win-top' };
+      } else if (Math.abs(wy - win.ymin) < 7 && wx >= win.xmin - 5 && wx <= win.xmax + 5) {
+        dragTarget = { kind: 'win-bottom' };
+      } else if (wx > win.xmin && wx < win.xmax && wy > win.ymin && wy < win.ymax) {
+        dragTarget = { kind: 'win-move', ox: wx - win.xmin, oy: wy - win.ymin, w: win.xmax - win.xmin, h: win.ymax - win.ymin };
+      }
+      if (dragTarget) canvas.setPointerCapture(ev.pointerId);
+      return;
+    }
+
+    // 3. Drag P1/P2 endpoints in Sandbox Line
+    if (S.mode === 'sandbox' && S.sbTool === 'line') {
+      if (Math.hypot(wx - S.sbP1.x, wy - S.sbP1.y) < 10) dragTarget = { kind: 'sb-p1' };
+      else if (Math.hypot(wx - S.sbP2.x, wy - S.sbP2.y) < 10) dragTarget = { kind: 'sb-p2' };
+      if (dragTarget) canvas.setPointerCapture(ev.pointerId);
+      return;
+    }
+
+    // 4. Drag polygon vertices in Sandbox Poly
+    if (S.mode === 'sandbox' && S.sbTool === 'poly') {
+      for (let i = 0; i < S.sbPoly.length; i++) {
+        if (Math.hypot(wx - S.sbPoly[i].x, wy - S.sbPoly[i].y) < 9) {
+          dragTarget = { kind: 'sb-poly-v', idx: i };
+          canvas.setPointerCapture(ev.pointerId);
+          return;
+        }
+      }
+    }
+
+    // 5. Drag Neon Marquee text string in M4 or Sandbox Text!
+    if ((S.mode === 'campaign' && S.mission === 'm4') || (S.mode === 'sandbox' && S.sbTool === 'text')) {
+      const tx = S.mode === 'sandbox' ? S.sbTxtX : S.txtX;
+      const ty = S.mode === 'sandbox' ? S.sbTxtY : S.txtY;
+      dragTarget = { kind: 'text', ox: wx - tx, oy: wy - ty };
+      canvas.setPointerCapture(ev.pointerId);
+    }
+  });
+
+  canvas.addEventListener('pointermove', (ev) => {
+    if (!dragTarget) return;
+    const { sx, sy } = getCanvasPos(ev);
+    const wx = Math.round(toWX(sx));
+    const wy = Math.round(toWY(sy));
+    const win = S.mode === 'sandbox' ? S.sbWin : S.win;
+
+    if (dragTarget.kind === 'sb-point') { S.sbPoint.x = wx; S.sbPoint.y = wy; }
+    else if (dragTarget.kind === 'win-right') { win.xmax = Math.max(win.xmin + 14, Math.min(98, wx)); }
+    else if (dragTarget.kind === 'win-left') { win.xmin = Math.min(win.xmax - 14, Math.max(2, wx)); }
+    else if (dragTarget.kind === 'win-top') { win.ymax = Math.max(win.ymin + 14, Math.min(98, wy)); }
+    else if (dragTarget.kind === 'win-bottom') { win.ymin = Math.min(win.ymax - 14, Math.max(2, wy)); }
+    else if (dragTarget.kind === 'win-move') {
+      const nx = Math.max(2, Math.min(98 - dragTarget.w, wx - dragTarget.ox));
+      const ny = Math.max(2, Math.min(98 - dragTarget.h, wy - dragTarget.oy));
+      win.xmin = nx; win.xmax = nx + dragTarget.w;
+      win.ymin = ny; win.ymax = ny + dragTarget.h;
+    } else if (dragTarget.kind === 'sb-p1') { S.sbP1.x = wx; S.sbP1.y = wy; }
+    else if (dragTarget.kind === 'sb-p2') { S.sbP2.x = wx; S.sbP2.y = wy; }
+    else if (dragTarget.kind === 'sb-poly-v') { S.sbPoly[dragTarget.idx].x = wx; S.sbPoly[dragTarget.idx].y = wy; }
+    else if (dragTarget.kind === 'text') {
+      const nx = Math.max(2, Math.min(72, Math.round(wx - dragTarget.ox)));
+      const ny = Math.max(4, Math.min(82, Math.round(wy - dragTarget.oy)));
+      if (S.mode === 'sandbox') { S.sbTxtX = nx; S.sbTxtY = ny; }
+      else { S.txtX = nx; S.txtY = ny; }
+    }
+    renderUI();
+  });
+
+  canvas.addEventListener('pointerup', () => { dragTarget = null; });
+  canvas.addEventListener('pointercancel', () => { dragTarget = null; });
+
+  /* =========================================================================
+     9. DOM CONSOLE, TELEMETRY, ACTION DOCK & EXAM RECAP RENDERING
+     ========================================================================= */
+  function renderTelemetry() {
+    const box = document.getElementById('telemetry-box');
+    const win = S.mode === 'sandbox' ? S.sbWin : S.win;
+
+    if ((S.mode === 'campaign' && S.mission === 'm1') || (S.mode === 'sandbox' && S.sbTool === 'point')) {
+      const pt = S.mode === 'sandbox' ? S.sbPoint : S.m1Point;
+      const pc = pointClip(pt.x, pt.y, win);
+      const vp = windowToViewport(pt.x, pt.y, win, { xmin: 0, xmax: 320, ymin: 0, ymax: 240 });
+      box.innerHTML =
+        `<div class="led-grid">` +
+          `<div class="led-item ${pc.c1 ? 'ok' : 'bad'}"><span>xwmin ≤ p</span><span>${win.xmin}≤${fmt(pt.x)} ${pc.c1 ? '✓' : '✗'}</span></div>` +
+          `<div class="led-item ${pc.c2 ? 'ok' : 'bad'}"><span>p ≤ xwmax</span><span>${fmt(pt.x)}≤${win.xmax} ${pc.c2 ? '✓' : '✗'}</span></div>` +
+          `<div class="led-item ${pc.c3 ? 'ok' : 'bad'}"><span>ywmin ≤ q</span><span>${win.ymin}≤${fmt(pt.y)} ${pc.c3 ? '✓' : '✗'}</span></div>` +
+          `<div class="led-item ${pc.c4 ? 'ok' : 'bad'}"><span>q ≤ ywmax</span><span>${fmt(pt.y)}≤${win.ymax} ${pc.c4 ? '✓' : '✗'}</span></div>` +
+        `</div>` +
+        `<div style="color:#c4b5fd;font-size:11.5px;">Viewport(320×240): (${Math.round(vp.xv)}, ${Math.round(vp.yv)}) · Scale=(${vp.sx.toFixed(2)}, ${vp.sy.toFixed(2)})</div>`;
+      return;
+    }
+
+    if (S.mode === 'campaign' && S.mission === 'm2a') {
+      const orVal = S.csCode1 | S.csCode2;
+      const andVal = S.csCode1 & S.csCode2;
+      box.innerHTML =
+        `<div class="tbrl-bank">` +
+          `<div class="tbrl-row"><span class="tbrl-row-lbl">P1 [${toBin4(S.csCode1)}]</span>` +
+            `<button type="button" class="bit-btn ${(S.csCode1 & TOP) ? 'on' : ''}" data-ga-action="cs-p1-t"><span>T</span><span>${(S.csCode1 & TOP) ? 1 : 0}</span></button>` +
+            `<button type="button" class="bit-btn ${(S.csCode1 & BOTTOM) ? 'on' : ''}" data-ga-action="cs-p1-b"><span>B</span><span>${(S.csCode1 & BOTTOM) ? 1 : 0}</span></button>` +
+            `<button type="button" class="bit-btn ${(S.csCode1 & RIGHT) ? 'on' : ''}" data-ga-action="cs-p1-r"><span>R</span><span>${(S.csCode1 & RIGHT) ? 1 : 0}</span></button>` +
+            `<button type="button" class="bit-btn ${(S.csCode1 & LEFT) ? 'on' : ''}" data-ga-action="cs-p1-l"><span>L</span><span>${(S.csCode1 & LEFT) ? 1 : 0}</span></button>` +
+          `</div>` +
+          `<div class="tbrl-row"><span class="tbrl-row-lbl">P2 [${toBin4(S.csCode2)}]</span>` +
+            `<button type="button" class="bit-btn ${(S.csCode2 & TOP) ? 'on' : ''}" data-ga-action="cs-p2-t"><span>T</span><span>${(S.csCode2 & TOP) ? 1 : 0}</span></button>` +
+            `<button type="button" class="bit-btn ${(S.csCode2 & BOTTOM) ? 'on' : ''}" data-ga-action="cs-p2-b"><span>B</span><span>${(S.csCode2 & BOTTOM) ? 1 : 0}</span></button>` +
+            `<button type="button" class="bit-btn ${(S.csCode2 & RIGHT) ? 'on' : ''}" data-ga-action="cs-p2-r"><span>R</span><span>${(S.csCode2 & RIGHT) ? 1 : 0}</span></button>` +
+            `<button type="button" class="bit-btn ${(S.csCode2 & LEFT) ? 'on' : ''}" data-ga-action="cs-p2-l"><span>L</span><span>${(S.csCode2 & LEFT) ? 1 : 0}</span></button>` +
+          `</div>` +
+          `<div class="tbrl-ops">` +
+            `<span class="op-tag">OR = ${toBin4(orVal)}</span>` +
+            `<span class="op-tag">AND = ${toBin4(andVal)}</span>` +
+          `</div>` +
+        `</div>`;
+      // Wire the inline TBRL bit buttons straight through step()
+      box.querySelectorAll('[data-ga-action]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          AudioEngine.unlock();
+          applyStep(btn.getAttribute('data-ga-action'));
+          renderUI();
+        });
+      });
+      return;
+    }
+
+    if ((S.mode === 'campaign' && S.mission === 'm2b') || (S.mode === 'sandbox' && S.sbTool === 'line')) {
+      const p1 = S.mode === 'sandbox' ? S.sbP1 : S.csP1;
+      const p2 = S.mode === 'sandbox' ? S.sbP2 : S.csP2;
+      const cs = cohenSutherlandClip(p1.x, p1.y, p2.x, p2.y, win);
+      const lb = liangBarskyClip(p1.x, p1.y, p2.x, p2.y, win);
+      const mp = midpointBisectAll(p1.x, p1.y, p2.x, p2.y, win, 5);
+      const dispT1 = S.mode === 'sandbox' ? lb.t1 : S.lbT1;
+      const dispT2 = S.mode === 'sandbox' ? lb.t2 : S.lbT2;
+      const barL = Math.max(0, Math.min(1, dispT1)) * 100;
+      const barW = Math.max(0, Math.min(1, dispT2) * 100 - barL);
+      box.innerHTML =
+        `<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">` +
+          `<span style="color:#22d3ee;">TBRL: ${toBin4(cs.c1Init)} | ${toBin4(cs.c2Init)} (AND=${toBin4(cs.andInit)})</span>` +
+          `<span style="color:#fde68a;">t∈[${dispT1.toFixed(3)}, ${dispT2.toFixed(3)}]</span>` +
+        `</div>` +
+        `<div style="position:relative;height:14px;background:#0f2438;border-radius:6px;overflow:hidden;border:1px solid #214263;">` +
+          (dispT1 <= dispT2 && !lb.parallelOut
+            ? `<div style="position:absolute;top:0;bottom:0;left:${barL}%;width:${barW}%;background:#10b981;"></div>`
+            : `<div style="position:absolute;inset:0;background:rgba(244,63,94,0.45);"></div>`) +
+        `</div>` +
+        `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px;font-size:11px;color:#cbd5e1;">` +
+          lb.rows.map((r) => `<span>k=${r.k}(${r.key[0].toUpperCase()}): p=${fmt(r.pk)}, q=${fmt(r.qk)}${r.r !== null ? ', r=' + r.r.toFixed(2) : ''}</span>`).join('') +
+        `</div>` +
+        (S.mode === 'sandbox' ? `<div style="color:#a78bfa;font-size:11px;">Midpoint bisections: ${mp.midpoints.length} | CS=${cs.accepted ? 'VISIBLE' : 'REJECTED'} | LB=${lb.visible ? 'VISIBLE' : 'REJECTED'}</div>` : '');
+      return;
+    }
+
+    if ((S.mode === 'campaign' && S.mission === 'm3') || (S.mode === 'sandbox' && S.sbTool === 'poly')) {
+      if (S.mode === 'sandbox') {
+        const wa = weilerAthertonRect(S.sbPoly, win);
+        const sh = shClipFull(S.sbPoly, win).result;
+        box.innerHTML =
+          `<div style="color:#6ee7b7;">Weiler-Atherton Regions: ${wa.regions.length} (${wa.regions.map((r, i) => `R${i + 1}:${r.length}v`).join(', ') || '0'})</div>` +
+          `<div style="color:#fde68a;">Sutherland-Hodgman Single List: ${sh.length} vertices ${wa.regions.length > 1 ? '⚠ Spurious Bridge!' : ''}</div>` +
+          `<div style="color:#94a3b8;font-size:11px;">View: ${S.sbShowWA ? 'Weiler-Atherton (Multi-Region)' : 'Sutherland-Hodgman (Single List)'}</div>`;
+        return;
+      }
+      const w = getCurrentWave();
+      if (w.subType === 'sh-edges') {
+        const v1 = S.shPoly[S.shEdgeIdx], v2 = S.shPoly[(S.shEdgeIdx + 1) % S.shPoly.length];
+        box.innerHTML =
+          `<div style="color:#22d3ee;">Active Edge (${S.shEdgeIdx + 1}/${S.shPoly.length}): ${v1.name}(${fmt(v1.x)},${fmt(v1.y)}) → ${v2.name}(${fmt(v2.x)},${fmt(v2.y)}) vs x≥20</div>` +
+          `<div style="color:#6ee7b7;">Output List (${S.shOutput.length}): [${S.shOutput.map((p) => `(${fmt(p.x)},${fmt(p.y)})`).join(', ') || '∅'}]</div>`;
+      } else if (w.subType === 'sh-pipeline') {
+        const stages = ['Left', 'Right', 'Top', 'Bottom'];
+        box.innerHTML =
+          `<div style="color:#fde68a;">Pipeline: ${stages.map((s, i) => i < S.shStageIdx ? `✓${s}` : (i === S.shStageIdx ? `▶${s}` : s)).join(' → ')}</div>` +
+          `<div style="color:#6ee7b7;">Current Polygon Vertices: ${S.shPoly.length}</div>`;
+      } else {
+        box.innerHTML =
+          `<div style="color:#fde68a;">Subject: A → A'(In) → B → C → D'(Out) → D → E'(In) → E → F → F'(Out) → G</div>` +
+          `<div style="color:#6ee7b7;">R1: ${S.waStage >= 2 ? "A'→B→C→D'→A' ✓" : 'Pending'} | R2: ${S.waStage >= 3 ? "E'→E→F→F'→E' ✓" : 'Pending'}</div>`;
+      }
+      return;
+    }
+
+    // Text Clipping Telemetry
+    const str = S.mode === 'sandbox' ? S.sbText : S.txtStr;
+    const tx = S.mode === 'sandbox' ? S.sbTxtX : S.txtX;
+    const ty = S.mode === 'sandbox' ? S.sbTxtY : S.txtY;
+    const mode = S.mode === 'sandbox' ? S.sbTxtMode : S.txtMode;
+    const ev = evaluateTextClip(str, tx, ty, 8.2, 14, 1.6, mode, win);
+    const keptStr = ev.chars.filter((c) => c.status === 'kept').map((c) => c.ch).join('');
+    const slicedStr = ev.chars.filter((c) => c.status === 'sliced').map((c) => c.ch).join('');
+    box.innerHTML =
+      `<div style="color:#22d3ee;">Text="${str}" @ (${tx}, ${ty}) · Mode=${mode.toUpperCase()}</div>` +
+      `<div style="color:#6ee7b7;">Intact: "${keptStr || '∅'}" | Sliced: "${slicedStr || '∅'}" | Whole Box Inside: ${ev.stringFullyInside ? 'YES' : 'NO'}</div>`;
+  }
+
+  function renderActionDock() {
+    const dock = document.getElementById('action-dock');
+    const legal = computeLegalActions();
+    // Filter out cs-p1-*/cs-p2-* from bottom dock because they already exist as live [data-ga-action] buttons in telemetry-box!
+    const dockActions = legal.filter((a) => !a.id.startsWith('cs-p1-') && !a.id.startsWith('cs-p2-'));
+
+    dock.innerHTML = '';
+    for (const act of dockActions) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'act-btn';
+      btn.setAttribute('data-ga-action', act.id);
+      btn.textContent = act.label;
+
+      if (act.idle) btn.classList.add('idle-btn');
+      else if (act.id === 'm1-accept' || act.id === 'cs-accept' || act.id === 'lb-commit' || act.id === 'mp-lock' || act.id === 'txt-deploy') btn.classList.add('primary');
+      else if (act.id === 'm1-reject' || act.id === 'cs-reject' || act.id === 'lb-reject-parallel') btn.classList.add('danger');
+      else if (act.id === 'cs-slice' || act.id === 'mp-bisect' || act.id.startsWith('blade-') || act.id.startsWith('wa-trace')) btn.classList.add('laser');
+
+      // Active highlight for text/sandbox mode selectors
+      if (S.mode === 'campaign' && act.id === 'txt-mode-' + S.txtMode) btn.classList.add('active-mode');
+      if (S.mode === 'sandbox' && act.id === 'sb-tool-' + S.sbTool) btn.classList.add('active-mode');
+
+      btn.addEventListener('click', () => {
+        AudioEngine.unlock();
+        applyStep(act.id);
+        renderUI();
+      });
+      dock.appendChild(btn);
+    }
+  }
+
+  function renderUI() {
+    const t = I18N[currentLocale];
+    document.documentElement.lang = currentLocale;
+
+    // Header & Meters
+    document.getElementById('ui-title').textContent = t.title;
+    document.getElementById('ui-subtitle').textContent = t.subtitle;
+    document.getElementById('lbl-score').textContent = t.scoreLabel;
+    document.getElementById('lbl-shield').textContent = t.shieldLabel;
+    document.getElementById('lbl-wave').textContent = t.waveLabel;
+    document.getElementById('btn-locale').textContent = t.langSwitch;
+    document.getElementById('btn-mute').textContent = AudioEngine.muted ? t.muteOff : t.muteOn;
+    document.getElementById('btn-recap').textContent = t.recapBtn;
+    document.getElementById('btn-reset-top').textContent = t.restartBtn;
+
+    document.getElementById('val-score').textContent = String(S.score);
+    const shEl = document.getElementById('val-shield');
+    shEl.textContent = String(S.shields);
+    shEl.className = 'meter-val-shield' + (S.shields <= 20 ? ' crit' : S.shields <= 50 ? ' warn' : '');
+    document.getElementById('val-wave').textContent = S.mode === 'sandbox' ? 'FREE' : `${S.waveIndex + 1}/${CAMPAIGN_WAVES.length}`;
+
+    // Mission tabs
+    ['m1', 'm2a', 'm2b', 'm3', 'm4', 'sandbox'].forEach((k) => {
+      const btn = document.getElementById('tab-' + k);
+      btn.textContent = t.tabs[k];
+      btn.classList.toggle('active', S.mission === k);
+      const missionWaves = CAMPAIGN_WAVES.filter((w) => w.mission === k);
+      const allCleared = missionWaves.length > 0 && missionWaves.every((w) => S.clearedWaves.includes(w.id));
+      btn.classList.toggle('cleared', allCleared);
+    });
+
+    // Brief card & Canvas badges
+    const win = S.mode === 'sandbox' ? S.sbWin : S.win;
+    document.getElementById('canvas-win-readout').textContent = `W:[${win.xmin},${win.xmax}]×[${win.ymin},${win.ymax}]`;
+    document.getElementById('canvas-drag-hint').textContent = t.dragHints[S.mission] || '';
+
+    if (S.mode === 'sandbox') {
+      document.getElementById('brief-title').textContent = currentLocale === 'zh-CN' ? '自由裁剪沙盒 · 全算法对比' : 'Free Sandbox · Live Algorithm Lab';
+      document.getElementById('brief-rule').textContent = 'K1–K7';
+      document.getElementById('brief-text').textContent = currentLocale === 'zh-CN'
+        ? '切换点/线/多边形/文本工具并直接拖拽画布图元，实时观察 Window-Viewport、CS/LB/Midpoint、SH vs WA 及 3 种文本裁剪结果！'
+        : 'Switch Point/Line/Polygon/Text tools and drag on canvas to compare Window-Viewport, CS/LB/Midpoint, SH vs WA & 3 Text modes live!';
+      document.getElementById('canvas-badge').textContent = `SANDBOX · ${S.sbTool.toUpperCase()}`;
+    } else {
+      const w = getCurrentWave();
+      document.getElementById('brief-title').textContent = currentLocale === 'zh-CN' ? w.zhTitle : w.enTitle;
+      document.getElementById('brief-rule').textContent = w.rule;
+      document.getElementById('brief-text').textContent = currentLocale === 'zh-CN' ? w.zhBrief : w.enBrief;
+      document.getElementById('canvas-badge').textContent = `${w.mission.toUpperCase()} · ${w.rule}`;
+    }
+
+    // Feedback strip
+    const fb = document.getElementById('feedback-bar');
+    fb.textContent = currentLocale === 'zh-CN' ? S.lastFeedback.zh : S.lastFeedback.en;
+    fb.className = 'feedback-bar' + (S.lastFeedback.tone === 'ok' ? ' ok' : S.lastFeedback.tone === 'bad' ? ' bad' : S.lastFeedback.tone === 'warn' ? ' warn' : '');
+
+    // Telemetry + Action Dock
+    renderTelemetry();
+    renderActionDock();
+
+    // Result Banner Overlay
+    const banner = document.getElementById('result-banner');
+    const card = document.getElementById('result-card');
+    if (S.status === 'won' || S.status === 'lost') {
+      banner.classList.add('show');
+      card.className = 'result-card ' + S.status;
+      document.getElementById('result-title').textContent = S.status === 'won' ? t.result.wonTitle : t.result.lostTitle;
+      document.getElementById('result-body').textContent = S.status === 'won' ? t.result.wonBody : t.result.lostBody;
+      document.getElementById('res-lbl-score').textContent = t.scoreLabel;
+      document.getElementById('res-lbl-shield').textContent = t.shieldLabel;
+      document.getElementById('res-score').textContent = String(S.score);
+      document.getElementById('res-shield').textContent = String(S.shields);
+      document.getElementById('btn-retry-modal').textContent = t.result.retryBtn;
+      document.getElementById('btn-result-recap').textContent = t.result.openRecap;
+      document.getElementById('btn-result-sandbox').textContent = t.result.enterSandbox;
+    } else {
+      banner.classList.remove('show');
+    }
+
+    renderFrame();
+  }
+
+  function renderRecapModal() {
+    const t = I18N[currentLocale].recap;
+    const isZh = currentLocale === 'zh-CN';
+    document.getElementById('recap-title').textContent = t.title;
+    document.getElementById('btn-close-recap').textContent = t.close;
+
+    document.getElementById('recap-content').innerHTML = `
+      <!-- 1. Exam Q4(b): Point Clipping Pseudocode + Diagram -->
+      <section class="recap-sec">
+        <h3>${isZh ? '1. 2024 真题 Q4(b) · 点裁剪算法（7 Marks）' : '1. 2024 Exam Q4(b) · Point Clipping (7 Marks)'}</h3>
+        <div class="recap-pre">Point A = (p, q), Window = [xwmin, xwmax] × [ywmin, ywmax]
+4 Inequations:
+  xwmin <= P   AND   P <= xwmax (xwmax >= P)
+  ywmin <= Q   AND   Q <= ywmax (ywmax >= Q)
+
+Step 1: Set window coordinates (xwmin, xwmax) & (ywmin, ywmax).
+Step 2: Set coordinates of given point (P, Q).
+Step 3: Check all four inequality conditions.
+Step 4: If (xwmin<=P<=xwmax) AND (ywmin<=Q<=ywmax)
+          Then { Point is inside, display the point }
+          Else { Remove / clip the point }
+Step 5: Stop.</div>
+        <svg viewBox="0 0 340 135" width="100%" height="135" role="img" aria-label="Point clipping diagram">
+          <rect width="340" height="135" fill="#06101b" rx="8"/>
+          <line x1="24" y1="115" x2="320" y2="115" stroke="#64748b" stroke-width="1.4"/>
+          <line x1="24" y1="115" x2="24" y2="12" stroke="#64748b" stroke-width="1.4"/>
+          <rect x="96" y="28" width="148" height="68" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="2"/>
+          <text x="170" y="45" text-anchor="middle" fill="#6ee7b7" font-size="11" font-weight="700">Clipping Window</text>
+          <text x="96" y="129" text-anchor="middle" fill="#22d3ee" font-size="10.5">xwmin</text>
+          <text x="244" y="129" text-anchor="middle" fill="#22d3ee" font-size="10.5">xwmax</text>
+          <text x="28" y="99" fill="#22d3ee" font-size="10">ywmin</text>
+          <text x="28" y="31" fill="#22d3ee" font-size="10">ywmax</text>
+          <circle cx="170" cy="68" r="4.5" fill="#10b981"/><text x="170" y="84" text-anchor="middle" fill="#a7f3d0" font-size="10.5">A(p,q) Inside ✓</text>
+          <circle cx="58" cy="62" r="4" fill="#f43f5e"/><text x="58" y="53" text-anchor="middle" fill="#fda4af" font-size="9.5">p&lt;xwmin ✗</text>
+          <circle cx="288" cy="62" r="4" fill="#f43f5e"/><text x="288" y="53" text-anchor="middle" fill="#fda4af" font-size="9.5">p&gt;xwmax ✗</text>
+          <circle cx="170" cy="14" r="4" fill="#f43f5e"/><text x="214" y="18" fill="#fda4af" font-size="9.5">q&gt;ywmax ✗</text>
+        </svg>
+      </section>
+
+      <!-- 2. Cohen-Sutherland TBRL 9-Region + Liang-Barsky -->
+      <section class="recap-sec">
+        <h3>${isZh ? '2. Cohen-Sutherland TBRL 9区 + Liang-Barsky' : '2. Cohen-Sutherland TBRL + Liang-Barsky'}</h3>
+        <div class="tbrl-mini-grid">
+          <div class="tbrl-mini-cell">1001<br>Top-Left</div>
+          <div class="tbrl-mini-cell">1000<br>Top</div>
+          <div class="tbrl-mini-cell">1010<br>Top-Right</div>
+          <div class="tbrl-mini-cell">0001<br>Left</div>
+          <div class="tbrl-mini-cell win">0000<br>WINDOW</div>
+          <div class="tbrl-mini-cell">0010<br>Right</div>
+          <div class="tbrl-mini-cell">0101<br>Bot-Left</div>
+          <div class="tbrl-mini-cell">0100<br>Bottom</div>
+          <div class="tbrl-mini-cell">0110<br>Bot-Right</div>
+        </div>
+        <div class="recap-pre">OR == 0000 -> Visible (Accept)
+AND != 0000 -> Invisible (Reject)
+AND == 0000 -> Clip: m=(y1-y0)/(x1-x0)
+  Left/Right: y0 = y1 + m(x0 - x1)
+  Top/Bottom: x0 = x1 + (y0 - y1)/m
+Liang-Barsky: p=[-dx,dx,-dy,dy], q=[x1-xmin,xmax-x1,y1-ymin,ymax-y1]
+  pk=0 & qk&lt;0 -> Reject | pk&lt;0 -> t1=max | pk&gt;0 -> t2=min
+Midpoint: Pm = ((x1+x2)/2, (y1+y2)/2) (no division!)</div>
+      </section>
+
+      <!-- 3. Exam Q4(a): 3 Text Clipping SVG Diagrams -->
+      <section class="recap-sec full">
+        <h3>${isZh ? '3. 2024 真题 Q4(a) · 三种文本裁剪对比示意图（6 Marks）' : '3. 2024 Exam Q4(a) · Three Text Clipping Modes (6 Marks)'}</h3>
+        <svg viewBox="0 0 720 148" width="100%" height="148" role="img" aria-label="Three Text Clipping Strategies">
+          <rect width="720" height="148" fill="#06101b" rx="8"/>
+          <!-- Panel 1: All-or-None String -->
+          <text x="120" y="19" text-anchor="middle" fill="#22d3ee" font-size="12" font-weight="700">1. All-or-None String (Fastest)</text>
+          <rect x="44" y="28" width="110" height="40" fill="#0d1b2a" stroke="#10b981" stroke-width="1.8"/>
+          <rect x="92" y="36" width="88" height="24" fill="none" stroke="#f43f5e" stroke-dasharray="4 2"/>
+          <text x="97" y="54" fill="#e2e8f0" font-family="Consolas,monospace" font-size="18" font-weight="700">STRING</text>
+          <text x="120" y="84" text-anchor="middle" fill="#fda4af" font-size="10.5">↓ Overlaps -> Discard ALL</text>
+          <rect x="44" y="92" width="110" height="40" fill="rgba(244,63,94,0.12)" stroke="#10b981" stroke-width="1.8"/>
+          <text x="99" y="117" text-anchor="middle" fill="#fda4af" font-size="11" font-weight="700">(Empty)</text>
+
+          <line x1="240" y1="10" x2="240" y2="140" stroke="#214263"/>
+
+          <!-- Panel 2: All-or-None Character -->
+          <text x="360" y="19" text-anchor="middle" fill="#22d3ee" font-size="12" font-weight="700">2. All-or-None Character</text>
+          <rect x="284" y="28" width="110" height="40" fill="#0d1b2a" stroke="#10b981" stroke-width="1.8"/>
+          <text x="336" y="54" fill="#6ee7b7" font-family="Consolas,monospace" font-size="18" font-weight="700">STRI</text>
+          <text x="380" y="54" fill="#fda4af" font-family="Consolas,monospace" font-size="18" font-weight="700">NG</text>
+          <text x="360" y="84" text-anchor="middle" fill="#6ee7b7" font-size="10.5">↓ Keep STRI · Drop N, G</text>
+          <rect x="284" y="92" width="110" height="40" fill="rgba(16,185,129,0.12)" stroke="#10b981" stroke-width="1.8"/>
+          <text x="336" y="118" fill="#6ee7b7" font-family="Consolas,monospace" font-size="18" font-weight="700">STRI</text>
+
+          <line x1="480" y1="10" x2="480" y2="140" stroke="#214263"/>
+
+          <!-- Panel 3: Individual Character -->
+          <text x="600" y="19" text-anchor="middle" fill="#22d3ee" font-size="12" font-weight="700">3. Individual Character</text>
+          <rect x="524" y="28" width="110" height="40" fill="#0d1b2a" stroke="#10b981" stroke-width="1.8"/>
+          <text x="576" y="54" fill="#e2e8f0" font-family="Consolas,monospace" font-size="18" font-weight="700">STRING</text>
+          <text x="600" y="84" text-anchor="middle" fill="#fde68a" font-size="10.5">↓ Slice strokes of N at border</text>
+          <defs><clipPath id="recapIndClip"><rect x="524" y="92" width="110" height="40"/></clipPath></defs>
+          <rect x="524" y="92" width="110" height="40" fill="rgba(34,211,238,0.12)" stroke="#10b981" stroke-width="1.8"/>
+          <text x="576" y="118" fill="#67e8f9" font-family="Consolas,monospace" font-size="18" font-weight="700" clip-path="url(#recapIndClip)">STRING</text>
+        </svg>
+      </section>
+
+      <!-- 4. Sutherland-Hodgman 4-Case Table & Weiler-Atherton -->
+      <section class="recap-sec full">
+        <h3>${isZh ? '4. Sutherland-Hodgman 四规则表 & Weiler-Atherton 凹多边形分裂' : '4. Sutherland-Hodgman 4-Case Table & Weiler-Atherton Concave Split'}</h3>
+        <table class="recap-table">
+          <thead>
+            <tr><th>Case</th><th>Edge V1 → V2</th><th>Output Added</th><th>${isZh ? '记忆法则' : 'Memory Rule'}</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>1</strong></td><td>Outside → Inside</td><td><code>I (v'1), V2</code></td><td>${isZh ? '跨界输交点 I，终点在内置入 V2' : 'Crossing emits I, inside V2 emits V2'}</td></tr>
+            <tr><td><strong>2</strong></td><td>Inside → Inside</td><td><code>V2</code></td><td>${isZh ? '仅输出第二顶点 V2（避免重复）' : 'Emit V2 only (V1 already emitted)'}</td></tr>
+            <tr><td><strong>3</strong></td><td>Inside → Outside</td><td><code>I (v'1)</code></td><td>${isZh ? '仅输出边界交点 I' : 'Emit boundary intersection I only'}</td></tr>
+            <tr><td><strong>4</strong></td><td>Outside → Outside</td><td><code>Nothing (∅)</code></td><td>${isZh ? '全在窗外，无输出' : 'Both outside — emit nothing'}</td></tr>
+          </tbody>
+        </table>
+        <div class="recap-pre">Pipeline Order: Case 1 Left -> Case 2 Right -> Case 3 Top -> Case 4 Bottom.
+Weiler-Atherton (Concave ABCDEFG vs C1C2C3C4): Subject List + Clip List, switch Subject->Clip at Exiting hits!
+  Iter 1: A', B, C, D', A'   |   Iter 2: E', E, F, F', E'   (Zero spurious boundary bridge!)</div>
+      </section>
+    `;
+  }
+
+  /* =========================================================================
+     10. WIRE CONTROLS + EXPOSE window.__GA__ v1 + START RAF LOOP
+     ========================================================================= */
+  document.getElementById('btn-locale').addEventListener('click', () => {
+    AudioEngine.unlock();
+    currentLocale = currentLocale === 'zh-CN' ? 'en' : 'zh-CN';
+    AudioEngine.play('switch-click', 'ack');
+    renderUI();
+    if (document.getElementById('recap-modal').classList.contains('show')) renderRecapModal();
+  });
+
+  document.getElementById('btn-mute').addEventListener('click', () => {
+    AudioEngine.unlock();
+    AudioEngine.setMuted(!AudioEngine.muted);
+    renderUI();
+  });
+
+  document.getElementById('btn-recap').addEventListener('click', () => {
+    AudioEngine.unlock();
+    renderRecapModal();
+    document.getElementById('recap-modal').classList.add('show');
+  });
+
+  document.getElementById('btn-close-recap').addEventListener('click', () => {
+    document.getElementById('recap-modal').classList.remove('show');
+  });
+
+  document.getElementById('btn-reset-top').addEventListener('click', () => {
+    AudioEngine.unlock();
+    window.__GA__.reset(S.seed);
+    AudioEngine.play('reset-chime', 'ack');
+  });
+
+  document.getElementById('btn-retry-modal').addEventListener('click', () => {
+    AudioEngine.unlock();
+    window.__GA__.reset(S.seed);
+    AudioEngine.play('reset-chime', 'ack');
+  });
+
+  document.getElementById('btn-result-recap').addEventListener('click', () => {
+    renderRecapModal();
+    document.getElementById('recap-modal').classList.add('show');
+  });
+
+  document.getElementById('btn-result-sandbox').addEventListener('click', () => {
+    document.getElementById('result-banner').classList.remove('show');
+    jumpToMission('sandbox');
+  });
+
+  document.querySelectorAll('#mission-tabs .tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      AudioEngine.unlock();
+      jumpToMission(btn.getAttribute('data-mission'));
+    });
+  });
+
+  window.addEventListener('resize', renderFrame);
+
+  // Full Game-Anything v1 Browser API
+  window.__GA__ = {
+    version: 1,
+    reset(seed) {
+      const n = Number.isFinite(Number(seed)) ? Math.floor(Number(seed)) : 1;
+      S = createInitialState(n);
+      fxList.length = 0;
+      renderUI();
+      return cloneState(S);
+    },
+    state() {
+      return cloneState(S);
+    },
+    status() {
+      return S.status;
+    },
+    legalActions() {
+      return computeLegalActions();
+    },
+    step(action) {
+      const ok = applyStep(action);
+      if (ok) renderUI();
+      return ok;
+    },
+    progress() {
+      if (S.status === 'won') return 1;
+      return Math.min(1, S.clearedWaves.length / CAMPAIGN_WAVES.length);
+    },
+    snapshot() {
+      return cloneState(S);
+    },
+    restore(snap) {
+      S = cloneState(snap);
+      renderUI();
+    },
+    actionTags(action) {
+      return computeActionTags(action);
+    },
+    phase() {
+      return S.mode === 'sandbox' ? 'sandbox' : getCurrentWave().id;
+    }
+  };
+
+  // Expose pure math helpers for deterministic audit / console verification
+  window.__CLIP_MATH__ = {
+    windowToViewport, pointClip, tbrlCode, cohenSutherlandClip,
+    liangBarskyClip, midpointBisectAll, shClassifyEdge, shClipStage, shClipFull,
+    weilerAthertonRect, evaluateTextClip, WA_ABCDEFG
+  };
+
+  // URL params: ?lang=en|zh-CN & ?seed=N
+  const params = new URLSearchParams(window.location.search);
+  const qLang = params.get('lang');
+  if (qLang === 'en' || qLang === 'zh-CN') currentLocale = qLang;
+  const qSeed = Number(params.get('seed'));
+  const initSeed = Number.isInteger(qSeed) && qSeed > 0 ? qSeed : 1;
+
+  S = createInitialState(initSeed);
+  renderUI();
+
+  // Continuous living radar animation loop (purely visual, zero rule-state drift!)
+  let lastTs = 0;
+  function tick(ts) {
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+    animTime += dt;
+    renderFrame();
+    window.requestAnimationFrame(tick);
+  }
+  window.requestAnimationFrame(tick);
+
+  // Ready after initial DOM & canvas frame are painted
+  window.__GA_READY__ = true;
+})();
+</script>
+</body>
+</html>

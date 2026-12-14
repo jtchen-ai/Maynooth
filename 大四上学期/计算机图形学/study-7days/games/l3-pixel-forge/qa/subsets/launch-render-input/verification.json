@@ -1,0 +1,2332 @@
+{
+  "version": 1,
+  "game": "l3-pixel-forge",
+  "gameVersion": "0.1.0",
+  "at": "2026-12-14T08:52:07.833Z",
+  "scope": "subset",
+  "status": "PASS",
+  "suites": {
+    "launch": {
+      "status": "PASS",
+      "summary": "loads, API complete, no errors",
+      "details": {
+        "url": "http://127.0.0.1:63900/game/index.html?seed=1",
+        "errors": [],
+        "api": {
+          "missing": [],
+          "json": true,
+          "status": "playing",
+          "n": 4,
+          "idle": 1,
+          "noId": 0
+        }
+      }
+    },
+    "render": {
+      "status": "PASS",
+      "summary": "drawn and alive on supported platforms",
+      "details": {
+        "platform": "desktop",
+        "width": 1280,
+        "height": 800,
+        "start": {
+          "variance": 314.95356233560165,
+          "colors": 91,
+          "hash": "77c59583"
+        },
+        "later": {
+          "variance": 317.41866486834374,
+          "colors": 92,
+          "hash": "56ed583f"
+        },
+        "profiles": {
+          "desktop": {
+            "status": "PASS",
+            "summary": "drawn (91 colours) and alive",
+            "details": {
+              "platform": "desktop",
+              "width": 1280,
+              "height": 800,
+              "start": {
+                "variance": 314.95356233560165,
+                "colors": 91,
+                "hash": "77c59583"
+              },
+              "later": {
+                "variance": 317.41866486834374,
+                "colors": 92,
+                "hash": "56ed583f"
+              }
+            }
+          },
+          "phone": {
+            "status": "PASS",
+            "summary": "drawn (237 colours) and alive",
+            "details": {
+              "platform": "phone",
+              "width": 390,
+              "height": 844,
+              "start": {
+                "variance": 713.9151746785244,
+                "colors": 237,
+                "hash": "983f2ba4"
+              },
+              "later": {
+                "variance": 715.6678812141636,
+                "colors": 239,
+                "hash": "b2c5c165"
+              }
+            }
+          }
+        }
+      }
+    },
+    "input": {
+      "status": "PASS",
+      "summary": "live touch changed state on phone",
+      "details": {
+        "desktop": {
+          "status": "PASS",
+          "summary": "pointer on \"m1-plot-next\", state changed; all 4 actions clickable",
+          "details": {
+            "ids": [
+              "m1-plot-next",
+              "m1-commit-polyline",
+              "m1-commit-polygon",
+              "wait"
+            ],
+            "missing": [],
+            "target": "m1-plot-next",
+            "cold": {
+              "profile": "desktop",
+              "viewport": {
+                "width": 1280,
+                "height": 720
+              },
+              "method": "pointer",
+              "seed": 1,
+              "url": "http://127.0.0.1:63900/game/index.html?seed=1&lang=zh-CN",
+              "primary": false,
+              "locale": "zh-CN",
+              "opening": {
+                "state": {
+                  "seed": 1,
+                  "turn": 0,
+                  "phase": "m1-primitives",
+                  "status": "playing",
+                  "lossReason": "",
+                  "integrity": 5,
+                  "maxIntegrity": 5,
+                  "shiftClock": 10,
+                  "maxShiftClock": 10,
+                  "score": 0,
+                  "cleared": {
+                    "m1": false,
+                    "m2": false,
+                    "m3": false,
+                    "m4": false
+                  },
+                  "feedbackKey": "m1.intro",
+                  "feedbackExtra": "",
+                  "feedbackTone": "info",
+                  "m1": {
+                    "stageIdx": 0,
+                    "vertices": [],
+                    "closed": false,
+                    "lastShape": "open"
+                  },
+                  "m2": {
+                    "stageIdx": 0,
+                    "seed": {
+                      "x": 7,
+                      "y": 5
+                    },
+                    "lastAlgo": "",
+                    "filledCells": [],
+                    "leakedCells": [],
+                    "scanRowDone": 0,
+                    "lastPairs": []
+                  },
+                  "m3": {
+                    "stageIdx": 0,
+                    "caseLocked": "",
+                    "stepIdx": 0,
+                    "xFloat": 2,
+                    "yFloat": 3,
+                    "plotted": [
+                      {
+                        "x": 2,
+                        "y": 3,
+                        "xf": 2,
+                        "yf": 3,
+                        "k": 0
+                      }
+                    ],
+                    "floatOps": 0,
+                    "lastDrift": 0,
+                    "badPreview": ""
+                  },
+                  "m4": {
+                    "stageIdx": 0,
+                    "algo": "bresenham",
+                    "dx": 5,
+                    "dy": 4,
+                    "twoDy": 8,
+                    "twoDyMinusTwoDx": -2,
+                    "pCur": 3,
+                    "curX": 9,
+                    "curY": 18,
+                    "stepIdx": 0,
+                    "plotted": [
+                      {
+                        "x": 9,
+                        "y": 18
+                      }
+                    ],
+                    "rows": [],
+                    "intOps": 0
+                  },
+                  "sb": {
+                    "mode": "line",
+                    "presetIdx": 0,
+                    "x1": 9,
+                    "y1": 18,
+                    "x2": 14,
+                    "y2": 22,
+                    "raceStep": 5,
+                    "fillAlgo": "flood4",
+                    "fillGrid": [
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        2,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        2,
+                        1,
+                        2,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        2,
+                        1,
+                        1,
+                        1,
+                        2,
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        2,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        2,
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        2,
+                        1,
+                        1,
+                        1,
+                        2,
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        2,
+                        1,
+                        2,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        2,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                      ]
+                    ],
+                    "fillSeed": {
+                      "x": 7,
+                      "y": 5
+                    },
+                    "fillCells": [],
+                    "leakCells": [],
+                    "pickSecond": false
+                  }
+                },
+                "status": "playing",
+                "flow": null,
+                "feedback": [
+                  "1A · 开放折线 Polyline（N=4 顶点，N−1=3 条边，首尾不连）",
+                  "按蓝图点亮整数坐标像素，并辨别开放折线 (N−1 边) 与闭合多边形 (N 边)。"
+                ]
+              },
+              "frames": {
+                "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l3-pixel-forge\\qa\\subsets\\launch-render-input\\shots\\input-desktop-opening.png",
+                "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l3-pixel-forge\\qa\\subsets\\launch-render-input\\shots\\input-desktop-first-move.png"
+              },
+              "mode": "direct",
+              "move": {
+                "action": "m1-plot-next",
+                "before": {
+                  "state": {
+                    "seed": 1,
+                    "turn": 0,
+                    "phase": "m1-primitives",
+                    "status": "playing",
+                    "lossReason": "",
+                    "integrity": 5,
+                    "maxIntegrity": 5,
+                    "shiftClock": 10,
+                    "maxShiftClock": 10,
+                    "score": 0,
+                    "cleared": {
+                      "m1": false,
+                      "m2": false,
+                      "m3": false,
+                      "m4": false
+                    },
+                    "feedbackKey": "m1.intro",
+                    "feedbackExtra": "",
+                    "feedbackTone": "info",
+                    "m1": {
+                      "stageIdx": 0,
+                      "vertices": [],
+                      "closed": false,
+                      "lastShape": "open"
+                    },
+                    "m2": {
+                      "stageIdx": 0,
+                      "seed": {
+                        "x": 7,
+                        "y": 5
+                      },
+                      "lastAlgo": "",
+                      "filledCells": [],
+                      "leakedCells": [],
+                      "scanRowDone": 0,
+                      "lastPairs": []
+                    },
+                    "m3": {
+                      "stageIdx": 0,
+                      "caseLocked": "",
+                      "stepIdx": 0,
+                      "xFloat": 2,
+                      "yFloat": 3,
+                      "plotted": [
+                        {
+                          "x": 2,
+                          "y": 3,
+                          "xf": 2,
+                          "yf": 3,
+                          "k": 0
+                        }
+                      ],
+                      "floatOps": 0,
+                      "lastDrift": 0,
+                      "badPreview": ""
+                    },
+                    "m4": {
+                      "stageIdx": 0,
+                      "algo": "bresenham",
+                      "dx": 5,
+                      "dy": 4,
+                      "twoDy": 8,
+                      "twoDyMinusTwoDx": -2,
+                      "pCur": 3,
+                      "curX": 9,
+                      "curY": 18,
+                      "stepIdx": 0,
+                      "plotted": [
+                        {
+                          "x": 9,
+                          "y": 18
+                        }
+                      ],
+                      "rows": [],
+                      "intOps": 0
+                    },
+                    "sb": {
+                      "mode": "line",
+                      "presetIdx": 0,
+                      "x1": 9,
+                      "y1": 18,
+                      "x2": 14,
+                      "y2": 22,
+                      "raceStep": 5,
+                      "fillAlgo": "flood4",
+                      "fillGrid": [
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          1,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          1,
+                          1,
+                          1,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          1,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ]
+                      ],
+                      "fillSeed": {
+                        "x": 7,
+                        "y": 5
+                      },
+                      "fillCells": [],
+                      "leakCells": [],
+                      "pickSecond": false
+                    }
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "1A · 开放折线 Polyline（N=4 顶点，N−1=3 条边，首尾不连）",
+                    "按蓝图点亮整数坐标像素，并辨别开放折线 (N−1 边) 与闭合多边形 (N 边)。"
+                  ]
+                },
+                "after": {
+                  "state": {
+                    "seed": 1,
+                    "turn": 1,
+                    "phase": "m1-primitives",
+                    "status": "playing",
+                    "lossReason": "",
+                    "integrity": 5,
+                    "maxIntegrity": 5,
+                    "shiftClock": 10,
+                    "maxShiftClock": 10,
+                    "score": 15,
+                    "cleared": {
+                      "m1": false,
+                      "m2": false,
+                      "m3": false,
+                      "m4": false
+                    },
+                    "feedbackKey": "m1.okVert",
+                    "feedbackExtra": " (2, 2)  [N=1]",
+                    "feedbackTone": "ok",
+                    "m1": {
+                      "stageIdx": 0,
+                      "vertices": [
+                        {
+                          "x": 2,
+                          "y": 2
+                        }
+                      ],
+                      "closed": false,
+                      "lastShape": "open"
+                    },
+                    "m2": {
+                      "stageIdx": 0,
+                      "seed": {
+                        "x": 7,
+                        "y": 5
+                      },
+                      "lastAlgo": "",
+                      "filledCells": [],
+                      "leakedCells": [],
+                      "scanRowDone": 0,
+                      "lastPairs": []
+                    },
+                    "m3": {
+                      "stageIdx": 0,
+                      "caseLocked": "",
+                      "stepIdx": 0,
+                      "xFloat": 2,
+                      "yFloat": 3,
+                      "plotted": [
+                        {
+                          "x": 2,
+                          "y": 3,
+                          "xf": 2,
+                          "yf": 3,
+                          "k": 0
+                        }
+                      ],
+                      "floatOps": 0,
+                      "lastDrift": 0,
+                      "badPreview": ""
+                    },
+                    "m4": {
+                      "stageIdx": 0,
+                      "algo": "bresenham",
+                      "dx": 5,
+                      "dy": 4,
+                      "twoDy": 8,
+                      "twoDyMinusTwoDx": -2,
+                      "pCur": 3,
+                      "curX": 9,
+                      "curY": 18,
+                      "stepIdx": 0,
+                      "plotted": [
+                        {
+                          "x": 9,
+                          "y": 18
+                        }
+                      ],
+                      "rows": [],
+                      "intOps": 0
+                    },
+                    "sb": {
+                      "mode": "line",
+                      "presetIdx": 0,
+                      "x1": 9,
+                      "y1": 18,
+                      "x2": 14,
+                      "y2": 22,
+                      "raceStep": 5,
+                      "fillAlgo": "flood4",
+                      "fillGrid": [
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          1,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          1,
+                          1,
+                          1,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          1,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ]
+                      ],
+                      "fillSeed": {
+                        "x": 7,
+                        "y": 5
+                      },
+                      "fillCells": [],
+                      "leakCells": [],
+                      "pickSecond": false
+                    }
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "1A · 开放折线 Polyline（N=4 顶点，N−1=3 条边，首尾不连）",
+                    "已焊接顶点 (2, 2) [N=1]"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "profiles": {
+          "phone": {
+            "status": "PASS",
+            "summary": "touch on \"m1-plot-next\", state changed; all 4 actions clickable",
+            "details": {
+              "ids": [
+                "m1-plot-next",
+                "m1-commit-polyline",
+                "m1-commit-polygon",
+                "wait"
+              ],
+              "missing": [],
+              "target": "m1-plot-next",
+              "cold": {
+                "profile": "phone",
+                "viewport": {
+                  "width": 390,
+                  "height": 844,
+                  "dpr": 2
+                },
+                "method": "touch",
+                "seed": 1,
+                "url": "http://127.0.0.1:63900/game/index.html?seed=1&lang=zh-CN",
+                "primary": true,
+                "locale": "zh-CN",
+                "opening": {
+                  "state": {
+                    "seed": 1,
+                    "turn": 0,
+                    "phase": "m1-primitives",
+                    "status": "playing",
+                    "lossReason": "",
+                    "integrity": 5,
+                    "maxIntegrity": 5,
+                    "shiftClock": 10,
+                    "maxShiftClock": 10,
+                    "score": 0,
+                    "cleared": {
+                      "m1": false,
+                      "m2": false,
+                      "m3": false,
+                      "m4": false
+                    },
+                    "feedbackKey": "m1.intro",
+                    "feedbackExtra": "",
+                    "feedbackTone": "info",
+                    "m1": {
+                      "stageIdx": 0,
+                      "vertices": [],
+                      "closed": false,
+                      "lastShape": "open"
+                    },
+                    "m2": {
+                      "stageIdx": 0,
+                      "seed": {
+                        "x": 7,
+                        "y": 5
+                      },
+                      "lastAlgo": "",
+                      "filledCells": [],
+                      "leakedCells": [],
+                      "scanRowDone": 0,
+                      "lastPairs": []
+                    },
+                    "m3": {
+                      "stageIdx": 0,
+                      "caseLocked": "",
+                      "stepIdx": 0,
+                      "xFloat": 2,
+                      "yFloat": 3,
+                      "plotted": [
+                        {
+                          "x": 2,
+                          "y": 3,
+                          "xf": 2,
+                          "yf": 3,
+                          "k": 0
+                        }
+                      ],
+                      "floatOps": 0,
+                      "lastDrift": 0,
+                      "badPreview": ""
+                    },
+                    "m4": {
+                      "stageIdx": 0,
+                      "algo": "bresenham",
+                      "dx": 5,
+                      "dy": 4,
+                      "twoDy": 8,
+                      "twoDyMinusTwoDx": -2,
+                      "pCur": 3,
+                      "curX": 9,
+                      "curY": 18,
+                      "stepIdx": 0,
+                      "plotted": [
+                        {
+                          "x": 9,
+                          "y": 18
+                        }
+                      ],
+                      "rows": [],
+                      "intOps": 0
+                    },
+                    "sb": {
+                      "mode": "line",
+                      "presetIdx": 0,
+                      "x1": 9,
+                      "y1": 18,
+                      "x2": 14,
+                      "y2": 22,
+                      "raceStep": 5,
+                      "fillAlgo": "flood4",
+                      "fillGrid": [
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          1,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          1,
+                          1,
+                          1,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          1,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          1,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          2,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ],
+                        [
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0,
+                          0
+                        ]
+                      ],
+                      "fillSeed": {
+                        "x": 7,
+                        "y": 5
+                      },
+                      "fillCells": [],
+                      "leakCells": [],
+                      "pickSecond": false
+                    }
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "1A · 开放折线 Polyline（N=4 顶点，N−1=3 条边，首尾不连）",
+                    "按蓝图点亮整数坐标像素，并辨别开放折线 (N−1 边) 与闭合多边形 (N 边)。"
+                  ]
+                },
+                "frames": {
+                  "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l3-pixel-forge\\qa\\subsets\\launch-render-input\\shots\\input-phone-opening.png",
+                  "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l3-pixel-forge\\qa\\subsets\\launch-render-input\\shots\\input-phone-first-move.png",
+                  "result": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l3-pixel-forge\\qa\\subsets\\launch-render-input\\shots\\input-phone-result.png",
+                  "retry": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l3-pixel-forge\\qa\\subsets\\launch-render-input\\shots\\input-phone-retry.png"
+                },
+                "mode": "direct",
+                "move": {
+                  "action": "m1-plot-next",
+                  "before": {
+                    "state": {
+                      "seed": 1,
+                      "turn": 0,
+                      "phase": "m1-primitives",
+                      "status": "playing",
+                      "lossReason": "",
+                      "integrity": 5,
+                      "maxIntegrity": 5,
+                      "shiftClock": 10,
+                      "maxShiftClock": 10,
+                      "score": 0,
+                      "cleared": {
+                        "m1": false,
+                        "m2": false,
+                        "m3": false,
+                        "m4": false
+                      },
+                      "feedbackKey": "m1.intro",
+                      "feedbackExtra": "",
+                      "feedbackTone": "info",
+                      "m1": {
+                        "stageIdx": 0,
+                        "vertices": [],
+                        "closed": false,
+                        "lastShape": "open"
+                      },
+                      "m2": {
+                        "stageIdx": 0,
+                        "seed": {
+                          "x": 7,
+                          "y": 5
+                        },
+                        "lastAlgo": "",
+                        "filledCells": [],
+                        "leakedCells": [],
+                        "scanRowDone": 0,
+                        "lastPairs": []
+                      },
+                      "m3": {
+                        "stageIdx": 0,
+                        "caseLocked": "",
+                        "stepIdx": 0,
+                        "xFloat": 2,
+                        "yFloat": 3,
+                        "plotted": [
+                          {
+                            "x": 2,
+                            "y": 3,
+                            "xf": 2,
+                            "yf": 3,
+                            "k": 0
+                          }
+                        ],
+                        "floatOps": 0,
+                        "lastDrift": 0,
+                        "badPreview": ""
+                      },
+                      "m4": {
+                        "stageIdx": 0,
+                        "algo": "bresenham",
+                        "dx": 5,
+                        "dy": 4,
+                        "twoDy": 8,
+                        "twoDyMinusTwoDx": -2,
+                        "pCur": 3,
+                        "curX": 9,
+                        "curY": 18,
+                        "stepIdx": 0,
+                        "plotted": [
+                          {
+                            "x": 9,
+                            "y": 18
+                          }
+                        ],
+                        "rows": [],
+                        "intOps": 0
+                      },
+                      "sb": {
+                        "mode": "line",
+                        "presetIdx": 0,
+                        "x1": 9,
+                        "y1": 18,
+                        "x2": 14,
+                        "y2": 22,
+                        "raceStep": 5,
+                        "fillAlgo": "flood4",
+                        "fillGrid": [
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ]
+                        ],
+                        "fillSeed": {
+                          "x": 7,
+                          "y": 5
+                        },
+                        "fillCells": [],
+                        "leakCells": [],
+                        "pickSecond": false
+                      }
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "1A · 开放折线 Polyline（N=4 顶点，N−1=3 条边，首尾不连）",
+                      "按蓝图点亮整数坐标像素，并辨别开放折线 (N−1 边) 与闭合多边形 (N 边)。"
+                    ]
+                  },
+                  "after": {
+                    "state": {
+                      "seed": 1,
+                      "turn": 1,
+                      "phase": "m1-primitives",
+                      "status": "playing",
+                      "lossReason": "",
+                      "integrity": 5,
+                      "maxIntegrity": 5,
+                      "shiftClock": 10,
+                      "maxShiftClock": 10,
+                      "score": 15,
+                      "cleared": {
+                        "m1": false,
+                        "m2": false,
+                        "m3": false,
+                        "m4": false
+                      },
+                      "feedbackKey": "m1.okVert",
+                      "feedbackExtra": " (2, 2)  [N=1]",
+                      "feedbackTone": "ok",
+                      "m1": {
+                        "stageIdx": 0,
+                        "vertices": [
+                          {
+                            "x": 2,
+                            "y": 2
+                          }
+                        ],
+                        "closed": false,
+                        "lastShape": "open"
+                      },
+                      "m2": {
+                        "stageIdx": 0,
+                        "seed": {
+                          "x": 7,
+                          "y": 5
+                        },
+                        "lastAlgo": "",
+                        "filledCells": [],
+                        "leakedCells": [],
+                        "scanRowDone": 0,
+                        "lastPairs": []
+                      },
+                      "m3": {
+                        "stageIdx": 0,
+                        "caseLocked": "",
+                        "stepIdx": 0,
+                        "xFloat": 2,
+                        "yFloat": 3,
+                        "plotted": [
+                          {
+                            "x": 2,
+                            "y": 3,
+                            "xf": 2,
+                            "yf": 3,
+                            "k": 0
+                          }
+                        ],
+                        "floatOps": 0,
+                        "lastDrift": 0,
+                        "badPreview": ""
+                      },
+                      "m4": {
+                        "stageIdx": 0,
+                        "algo": "bresenham",
+                        "dx": 5,
+                        "dy": 4,
+                        "twoDy": 8,
+                        "twoDyMinusTwoDx": -2,
+                        "pCur": 3,
+                        "curX": 9,
+                        "curY": 18,
+                        "stepIdx": 0,
+                        "plotted": [
+                          {
+                            "x": 9,
+                            "y": 18
+                          }
+                        ],
+                        "rows": [],
+                        "intOps": 0
+                      },
+                      "sb": {
+                        "mode": "line",
+                        "presetIdx": 0,
+                        "x1": 9,
+                        "y1": 18,
+                        "x2": 14,
+                        "y2": 22,
+                        "raceStep": 5,
+                        "fillAlgo": "flood4",
+                        "fillGrid": [
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ]
+                        ],
+                        "fillSeed": {
+                          "x": 7,
+                          "y": 5
+                        },
+                        "fillCells": [],
+                        "leakCells": [],
+                        "pickSecond": false
+                      }
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "1A · 开放折线 Polyline（N=4 顶点，N−1=3 条边，首尾不连）",
+                      "已焊接顶点 (2, 2) [N=1]"
+                    ]
+                  }
+                },
+                "result": {
+                  "method": "touch",
+                  "actions": [
+                    "wait",
+                    "wait",
+                    "wait",
+                    "wait",
+                    "wait",
+                    "wait",
+                    "wait",
+                    "wait",
+                    "wait",
+                    "wait"
+                  ],
+                  "expected": "lost",
+                  "beforeRetry": {
+                    "state": {
+                      "seed": 1,
+                      "turn": 11,
+                      "phase": "m1-primitives",
+                      "status": "lost",
+                      "lossReason": "clock",
+                      "integrity": 5,
+                      "maxIntegrity": 5,
+                      "shiftClock": 0,
+                      "maxShiftClock": 10,
+                      "score": 15,
+                      "cleared": {
+                        "m1": false,
+                        "m2": false,
+                        "m3": false,
+                        "m4": false
+                      },
+                      "feedbackKey": "common.wait",
+                      "feedbackExtra": " (0/10)",
+                      "feedbackTone": "warn",
+                      "m1": {
+                        "stageIdx": 0,
+                        "vertices": [
+                          {
+                            "x": 2,
+                            "y": 2
+                          }
+                        ],
+                        "closed": false,
+                        "lastShape": "open"
+                      },
+                      "m2": {
+                        "stageIdx": 0,
+                        "seed": {
+                          "x": 7,
+                          "y": 5
+                        },
+                        "lastAlgo": "",
+                        "filledCells": [],
+                        "leakedCells": [],
+                        "scanRowDone": 0,
+                        "lastPairs": []
+                      },
+                      "m3": {
+                        "stageIdx": 0,
+                        "caseLocked": "",
+                        "stepIdx": 0,
+                        "xFloat": 2,
+                        "yFloat": 3,
+                        "plotted": [
+                          {
+                            "x": 2,
+                            "y": 3,
+                            "xf": 2,
+                            "yf": 3,
+                            "k": 0
+                          }
+                        ],
+                        "floatOps": 0,
+                        "lastDrift": 0,
+                        "badPreview": ""
+                      },
+                      "m4": {
+                        "stageIdx": 0,
+                        "algo": "bresenham",
+                        "dx": 5,
+                        "dy": 4,
+                        "twoDy": 8,
+                        "twoDyMinusTwoDx": -2,
+                        "pCur": 3,
+                        "curX": 9,
+                        "curY": 18,
+                        "stepIdx": 0,
+                        "plotted": [
+                          {
+                            "x": 9,
+                            "y": 18
+                          }
+                        ],
+                        "rows": [],
+                        "intOps": 0
+                      },
+                      "sb": {
+                        "mode": "line",
+                        "presetIdx": 0,
+                        "x1": 9,
+                        "y1": 18,
+                        "x2": 14,
+                        "y2": 22,
+                        "raceStep": 5,
+                        "fillAlgo": "flood4",
+                        "fillGrid": [
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ]
+                        ],
+                        "fillSeed": {
+                          "x": 7,
+                          "y": 5
+                        },
+                        "fillCells": [],
+                        "leakCells": [],
+                        "pickSecond": false
+                      }
+                    },
+                    "status": "lost",
+                    "flow": null,
+                    "feedback": [
+                      "1A · 开放折线 Polyline（N=4 顶点，N−1=3 条边，首尾不连）",
+                      "待机降温 (跳过) (0/10)",
+                      "班次燃料耗尽：待机过久导致激光锻炉冷却，请重新启动锻造。"
+                    ]
+                  },
+                  "control": "retry",
+                  "afterRetry": {
+                    "state": {
+                      "seed": 1,
+                      "turn": 0,
+                      "phase": "m1-primitives",
+                      "status": "playing",
+                      "lossReason": "",
+                      "integrity": 5,
+                      "maxIntegrity": 5,
+                      "shiftClock": 10,
+                      "maxShiftClock": 10,
+                      "score": 0,
+                      "cleared": {
+                        "m1": false,
+                        "m2": false,
+                        "m3": false,
+                        "m4": false
+                      },
+                      "feedbackKey": "m1.intro",
+                      "feedbackExtra": "",
+                      "feedbackTone": "info",
+                      "m1": {
+                        "stageIdx": 0,
+                        "vertices": [],
+                        "closed": false,
+                        "lastShape": "open"
+                      },
+                      "m2": {
+                        "stageIdx": 0,
+                        "seed": {
+                          "x": 7,
+                          "y": 5
+                        },
+                        "lastAlgo": "",
+                        "filledCells": [],
+                        "leakedCells": [],
+                        "scanRowDone": 0,
+                        "lastPairs": []
+                      },
+                      "m3": {
+                        "stageIdx": 0,
+                        "caseLocked": "",
+                        "stepIdx": 0,
+                        "xFloat": 2,
+                        "yFloat": 3,
+                        "plotted": [
+                          {
+                            "x": 2,
+                            "y": 3,
+                            "xf": 2,
+                            "yf": 3,
+                            "k": 0
+                          }
+                        ],
+                        "floatOps": 0,
+                        "lastDrift": 0,
+                        "badPreview": ""
+                      },
+                      "m4": {
+                        "stageIdx": 0,
+                        "algo": "bresenham",
+                        "dx": 5,
+                        "dy": 4,
+                        "twoDy": 8,
+                        "twoDyMinusTwoDx": -2,
+                        "pCur": 3,
+                        "curX": 9,
+                        "curY": 18,
+                        "stepIdx": 0,
+                        "plotted": [
+                          {
+                            "x": 9,
+                            "y": 18
+                          }
+                        ],
+                        "rows": [],
+                        "intOps": 0
+                      },
+                      "sb": {
+                        "mode": "line",
+                        "presetIdx": 0,
+                        "x1": 9,
+                        "y1": 18,
+                        "x2": 14,
+                        "y2": 22,
+                        "raceStep": 5,
+                        "fillAlgo": "flood4",
+                        "fillGrid": [
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            1,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            1,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            2,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          [
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0
+                          ]
+                        ],
+                        "fillSeed": {
+                          "x": 7,
+                          "y": 5
+                        },
+                        "fillCells": [],
+                        "leakCells": [],
+                        "pickSecond": false
+                      }
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "1A · 开放折线 Polyline（N=4 顶点，N−1=3 条边，首尾不连）",
+                      "按蓝图点亮整数坐标像素，并辨别开放折线 (N−1 边) 与闭合多边形 (N 边)。"
+                    ]
+                  }
+                }
+              }
+            },
+            "viewport": {
+              "width": 390,
+              "height": 844,
+              "dpr": 2
+            }
+          }
+        }
+      }
+    }
+  },
+  "profile": "default",
+  "buildDigest": "sha256:bdedbe457556698a3d22608f6d85999b81651350538706ffc5b990a5c6fc1f45",
+  "runtimeDigest": "d4fde385ab16c1c0514e8e5cd438d4deb32d462e488fcceb1eed1516d712af22",
+  "evidenceSet": {
+    "id": "browser",
+    "version": 3,
+    "buildDigest": "sha256:bdedbe457556698a3d22608f6d85999b81651350538706ffc5b990a5c6fc1f45"
+  },
+  "reportFile": "qa/subsets/launch-render-input/verification.json",
+  "savedFullReport": null
+}

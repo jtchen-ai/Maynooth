@@ -1,0 +1,49 @@
+{
+  "id": "l6-camera-gpu-studio",
+  "title": "虚拟摄影与 GPU/OpenGL 引擎室 · Camera, GPU & OpenGL Director",
+  "subtitle": "真实光学相机暗房、显卡接口与 GPU 并行调度、OpenGL 指令拼装与 Blender→Unity 3D 制片管线模拟",
+  "version": "1.0.0",
+  "genre": {
+    "zh-CN": "光学与图形引擎模拟",
+    "en": "Optics & Graphics Engine Studio"
+  },
+  "entry": "game/index.html",
+  "domain": "CS426 Computer Graphics Lecture 6: Camera Optics, Graphics Cards, GPU Computing, OpenGL, Blender and Unity",
+  "knowledgeGoal": "Configure pinhole vs thin-lens optics and six camera components, wire discrete GPU display ports and dispatch parallel workloads across CUDA/OpenCL/OpenACC/OpenMP, assemble valid OpenGL GL/GLU/GLUT commands with exact data types, and manage a Blender-to-Unity cross-platform 3D release pipeline.",
+  "platforms": ["desktop", "phone"],
+  "orientation": "any",
+  "claims": {
+    "agents": false,
+    "knowledge": true
+  },
+  "audio": {
+    "mode": "on-start",
+    "music": false,
+    "line": "code"
+  },
+  "i18n": {
+    "locales": ["zh-CN", "en"],
+    "default": "zh-CN",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": { "width": 390, "height": 844, "dpr": 3 }
+    }
+  },
+  "look": {
+    "dimension": "2.5d",
+    "style": "blueprint",
+    "stylisation": "Dark cinema-optics and silicon-telemetry studio with glowing light rays, PCB signal traces, live 3D software-projected OpenGL viewport, and articulated 3D studio mascot",
+    "palette": ["#0b1120", "#131c31", "#38bdf8", "#f59e0b", "#10b981", "#f43f5e", "#f8fafc"],
+    "camera": "Split optical workbench, live viewfinder monitor, workstation PCB bay, and interactive 3D viewport",
+    "conceit": "Directing a 4-department Computer Graphics Studio from optical capture to GPU dispatch, OpenGL rendering, and cross-platform 3D release"
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "playtest": {
+    "episodes": 12,
+    "maxSteps": 60,
+    "minWinSteps": 4
+  }
+}

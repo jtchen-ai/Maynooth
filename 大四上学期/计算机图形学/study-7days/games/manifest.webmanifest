@@ -1,0 +1,16 @@
+{
+  "name": "CS426 Computer Graphics Arcade · 7款图形学互动游戏",
+  "short_name": "CS426 Arcade",
+  "description": "Maynooth CS426FZ 计算机图形学全 6 讲 + 2024 真题 7 款离线双语互动学习游戏",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

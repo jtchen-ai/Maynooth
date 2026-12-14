@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CS426 Arcade">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icon-512.svg">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <title>CS426 计算机图形学 · 7 款互动游戏总大厅 (Game-Anything Arcade)</title>
+  <style>
+    :root {
+      --bg: #0b1120; --surface: #111c33; --surface-2: #172542; --border: #26395f;
+      --ink: #f1f5f9; --muted: #94a3b8; --teal: #14b8a6; --amber: #f59e0b; --ok: #10b981; --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      background: radial-gradient(circle at 12% 0%, rgba(20,184,166,0.18), transparent 40%), radial-gradient(circle at 88% 8%, rgba(59,130,246,0.18), transparent 38%), var(--bg);
+      color: var(--ink); line-height: 1.55; min-height: 100dvh;
+    }
+    a { color: inherit; text-decoration: none; }
+    .topbar { position: sticky; top: 0; z-index: 40; background: rgba(11,17,32,0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+    .topbar-inner { max-width: 1180px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 15.5px; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: rgba(20,184,166,0.16); color: #5eead4; border: 1px solid rgba(94,234,212,0.35); }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 8px 14px; border-radius: 10px;
+      font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--ink);
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .btn:hover { border-color: var(--teal); transform: translateY(-1px); }
+    .btn-primary { background: linear-gradient(135deg, #0f766e, #0d9488); border-color: #14b8a6; color: #fff; }
+    .btn-amber { background: linear-gradient(135deg, #b45309, #d97706); border-color: #f59e0b; color: #fff; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 64px; }
+    .hero { background: linear-gradient(145deg, rgba(17,28,51,0.96), rgba(15,118,110,0.22)); border: 1.5px solid var(--border); border-radius: 20px; padding: 22px; margin-bottom: 20px; }
+    .hero h1 { margin: 8px 0; font-size: clamp(21px, 3.4vw, 30px); line-height: 1.25; }
+    .hero p { margin: 0 0 16px; color: var(--muted); font-size: 14.5px; max-width: 820px; }
+    .progress-box { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: rgba(11,17,32,0.55); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; }
+    .bar-track { flex: 1 1 200px; height: 10px; border-radius: 999px; background: #1e293b; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #14b8a6, #38bdf8, #f59e0b); transition: width 0.25s ease; }
+    .mobile-banner { background: linear-gradient(135deg, rgba(180,83,9,0.20), rgba(15,118,110,0.18)); border: 1.5px solid rgba(245,158,11,0.45); border-radius: 16px; padding: 16px 20px; margin-bottom: 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .mobile-banner h2 { margin: 0 0 4px; font-size: 16px; color: #fde68a; }
+    .mobile-banner p { margin: 0; font-size: 13.2px; color: #e2e8f0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
+    .card { background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 11px; transition: transform 0.16s ease, border-color 0.16s ease; }
+    .card:hover { transform: translateY(-3px); border-color: var(--teal); }
+    .card.cleared { border-color: var(--ok); box-shadow: 0 0 0 1px rgba(16,185,129,0.35); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .icon-box { width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 24px; flex-shrink: 0; color: #fff; font-weight: 800; }
+    .meta-tags { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .tag { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25); }
+    .tag-exam { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(248,113,113,0.35); }
+    .card h3 { margin: 0; font-size: 17px; line-height: 1.3; }
+    .sub-en { font-size: 12.5px; color: var(--muted); margin-top: -6px; }
+    .desc { margin: 0; font-size: 13.5px; color: #cbd5e1; flex: 1; }
+    .card-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+    .card-actions .btn { flex: 1 1 auto; padding: 8px 10px; font-size: 12.8px; }
+    .btn-done.is-done { background: rgba(16,185,129,0.2); border-color: #10b981; color: #6ee7b7; }
+    .dl-panel { margin-top: 26px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+    .dl-panel h2 { margin: 0 0 8px; font-size: 16.5px; }
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-top: 12px; }
+    @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } .hero { padding: 16px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span>🎮 CS426 Arcade</span>
+        <span class="badge" id="brandBadge">Game-Anything · 7 款全覆盖</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn" id="langBtn" aria-label="切换中英文">🌐 EN / 中文</button>
+        <button type="button" class="btn btn-amber" id="installPwaBtn" style="display:none;">📲 安装到桌面 App</button>
+        <a class="btn" href="../index.html" id="backCourseBtn">← 7天总控台</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <span class="badge">Maynooth CS426FZ</span>
+        <span class="badge" id="chipOffline">100% 离线 · 零 CDN · 触屏自适应</span>
+        <span class="badge" id="chipGa">HKUDS/Game-Anything v0.1.3 验收通过</span>
+      </div>
+      <h1 id="heroTitle">CS426 计算机图形学 · 7 款互动学习游戏总大厅</h1>
+      <p id="heroDesc">
+        依据 Dr. Srikanta Pal 全部 6 讲课件与 2024 期末真题打造。拒绝枯燥选择题——每款游戏把真实算法做成可操作的物理/像素/光学机制，支持中英双语切换、桌面与手机全触控，每过一关自动附带「考卷直通复盘卡」！
+      </p>
+      <div class="progress-box">
+        <strong id="progLabel">通关进度：0 / 7 款</strong>
+        <div class="bar-track"><div class="bar-fill" id="barFill"></div></div>
+        <button type="button" class="btn" id="resetBtn" style="min-height:38px;padding:6px 12px;">重置打卡</button>
+      </div>
+    </section>
+
+    <section class="mobile-banner">
+      <div>
+        <h2 id="mobTitle">📱 手机离线畅玩包（iOS / Android 通吃）</h2>
+        <p id="mobDesc">支持两种零门槛方式：① 直接下载下方「单文件 7 合 1 离线 HTML」（仅 ~1.4 MB，发微信或传手机点开即玩）；② 通过 GitHub Pages 打开本页并点「添加到主屏幕」，即可断网像原生 App 一样畅玩！</p>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <a class="btn btn-amber" href="./mobile/cs426-arcade-mobile.html" download="cs426-arcade-mobile.html" id="dlAllBtn">⬇️ 下载 7 合 1 手机单文件</a>
+        <a class="btn btn-primary" href="./mobile/cs426-arcade-mobile.html" id="openMobBtn">📱 打开手机合集版</a>
+      </div>
+    </section>
+
+    <section class="grid" id="gameGrid"></section>
+
+    <section class="dl-panel">
+      <h2 id="dlTitle">📦 7 款独立单文件手机离线包（按课单独传手机，每款仅 120–165 KB）</h2>
+      <div class="dl-grid" id="dlGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var GAMES = [
+        { id:"l1-display-lab", num:"01", source:"Lectures-1.pdf (92pp)", examTag:"Exam Q1(a)(b)(c)", accent:"#0d9488", icon:"📺", titleZh:"显示硬件与图形系统工坊", titleEn:"Display & Graphics Forge", descZh:"交互/被动与光栅/矢量调度、八大应用与 GUI、I/O 印绘工厂、CRT / 彩色 CRT / DVST 双电子枪实操", descEn:"Interactive/Passive & Raster/Vector routing, 8 Apps & GUI, I/O printers/plotters, CRT/Color CRT & DVST dual electron guns", missions:"4 关 + 5 沙盒", lesson:"../lessons/day01-foundations-devices.html" },
+        { id:"l2-color-matrix", num:"02", source:"Lectures-2.pdf (89pp)", examTag:"Exam Q1(d) + Q2(a)(b)(c)", accent:"#2563eb", icon:"🎨", titleZh:"色彩魔盒与齐次矩阵变换工坊", titleEn:"Color & Matrix Studio", descZh:"RGB 加色 vs CMYK 减色台、像素格式、2D 3×3 齐次矩阵导航、复合顺序陷阱、3D 4×4 旋转/缩放/xy 反射", descEn:"RGB Additive vs CMYK Subtractive, pixel formats, 2D 3x3 homogeneous docking, T*R != R*T, 3D 4x4 scaling & xy reflection", missions:"4 关 (15 幕) + 沙盒", lesson:"../lessons/day02-color-images-2d-transforms.html" },
+        { id:"l3-pixel-forge", num:"03", source:"Lectures-3.pdf (59pp)", examTag:"Exam Q3(a)(b)(c)", accent:"#d97706", icon:"🧱", titleZh:"像素锻造厂：图元、画线与填充", titleEn:"Pixel Forge: Primitives & Lines", descZh:"图元蓝图、4/8 连通种子填充漏水 vs 扫描线填充、DDA 三斜率分支、Bresenham (9,18)→(14,22) 纯整数决策", descEn:"Primitives, 4/8-conn Seed Fill vs Scan-Line Fill, 3-case DDA stepper, pure-integer Bresenham (9,18)->(14,22) & Mid-Point", missions:"4 关 + 双沙盒", lesson:"../lessons/day04-primitives-lines-filling.html" },
+        { id:"l4-clip-commander", num:"04", source:"Lectures-4.pdf (69pp)", examTag:"Exam Q4(a)(b)", accent:"#7c3aed", icon:"✂️", titleZh:"视口裁剪指挥官", titleEn:"Clip Commander", descZh:"窗口视口与点裁剪雷达、Cohen-Sutherland TBRL / Liang-Barsky / 中点二分、Sutherland-Hodgman & Weiler-Atherton、三大文本裁剪", descEn:"Window-Viewport & Point Clipping, Cohen-Sutherland TBRL / Liang-Barsky / Midpoint, SH & Weiler-Atherton, 3 Text Clipping modes", missions:"4 关 (17 波) + 沙盒", lesson:"../lessons/day05-clipping-algorithms.html" },
+        { id:"l5-render-studio", num:"05", source:"Lectures-5.pdf (59pp)", examTag:"Exam Q4(d) + Q5(a–d)", accent:"#db2777", icon:"💡", titleZh:"光影渲染制片厂", titleEn:"Light & Render Studio", descZh:"Z-Buffer 深度决斗、光线追踪反弹实验、UV 纹理/凹凸/关键帧动画、光源类型与漫反射/镜面反射、Flat/Gouraud/Phong 着色", descEn:"Z-Buffer depth duel, Ray Tracing optics, UV/Bump/Keyframe Animation, Light sources + Diffuse/Specular, Flat/Gouraud/Phong shading", missions:"5 关 + 沙盒", lesson:"../lessons/day06-rendering-lighting-shading.html" },
+        { id:"l6-camera-gpu-studio", num:"06", source:"Lectures-6.pdf (56pp)", examTag:"Camera · GPU · OpenGL", accent:"#0284c7", icon:"📷", titleZh:"虚拟摄影与 GPU/OpenGL 引擎室", titleEn:"Camera, GPU & OpenGL Director", descZh:"针孔/薄透镜光圈快门光学暗房、显卡接口与 OpenCL/OpenACC/OpenMP 并行调度、OpenGL 4-Token 指令拼装、Blender→Unity 管线", descEn:"Pinhole/Thin-Lens optical bench, Graphics Card & OpenCL/OpenACC/OpenMP lanes, OpenGL 4-token assembler, Blender->Unity pipeline", missions:"4 关 + 双沙盒", lesson:"../lessons/day07-animation-camera-gpu-exam.html" },
+        { id:"l7-exam-boss", num:"07", source:"2024-CS426FZ-January.pdf", examTag:"全卷真题 Q1–Q5 (60/100分)", accent:"#dc2626", icon:"⚔️", titleZh:"CS426 期末真题五关 Boss 攻防战", titleEn:"CS426 Final Exam Boss Rush", descZh:"把 2024 真题 Q1–Q5 全部做成 5 场高燃交互 Boss 战（DVST 接线、3D 矩阵反射缩放、Bresenham 狙击、裁剪反射、渲染四天王），真实考场计分", descEn:"All 5 real 2024 CS426FZ past-exam questions turned into interactive Boss Fights with official Q1 + Best 2 (60m) & All-5 (100m) scoring", missions:"5 大真题 Boss 关", lesson:"../reference/cs426-exam-cheatsheet.html" }
+      ];
+      var STORAGE_KEY = "cs426_arcade_cleared_v1";
+      var lang = "zh";
+      var deferredPrompt = null;
+
+      function loadCleared() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (e) { return {}; }
+      }
+      function saveCleared(obj) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); } catch (e) {}
+      }
+
+      function render() {
+        var cleared = loadCleared();
+        var doneCount = GAMES.filter(function (g) { return !!cleared[g.id]; }).length;
+        var pct = Math.round((doneCount / GAMES.length) * 100);
+        document.getElementById("barFill").style.width = pct + "%";
+
+        if (lang === "zh") {
+          document.getElementById("brandBadge").textContent = "Game-Anything · 7 款全覆盖";
+          document.getElementById("backCourseBtn").textContent = "← 7天总控台";
+          document.getElementById("chipOffline").textContent = "100% 离线 · 零 CDN · 触屏自适应";
+          document.getElementById("chipGa").textContent = "HKUDS/Game-Anything v0.1.3 验收通过";
+          document.getElementById("heroTitle").textContent = "CS426 计算机图形学 · 7 款互动学习游戏总大厅";
+          document.getElementById("heroDesc").textContent = "依据 Dr. Srikanta Pal 全部 6 讲课件与 2024 期末真题打造。拒绝枯燥选择题——每款游戏把真实算法做成可操作的物理/像素/光学机制，支持中英双语切换、桌面与手机全触控，每过一关自动附带「考卷直通复盘卡」！";
+          document.getElementById("progLabel").textContent = "通关进度：" + doneCount + " / " + GAMES.length + " 款 (" + pct + "%)";
+          document.getElementById("resetBtn").textContent = "重置打卡";
+          document.getElementById("mobTitle").textContent = "📱 手机离线畅玩包（iOS / Android 通吃）";
+          document.getElementById("mobDesc").textContent = "支持两种零门槛方式：① 直接下载下方「单文件 7 合 1 离线 HTML」（仅 ~1.4 MB，发微信或传手机点开即玩）；② 通过 GitHub Pages 打开本页并点「添加到主屏幕」，即可断网像原生 App 一样畅玩！";
+          document.getElementById("dlAllBtn").textContent = "⬇️ 下载 7 合 1 手机单文件";
+          document.getElementById("openMobBtn").textContent = "📱 打开手机合集版";
+          document.getElementById("dlTitle").textContent = "📦 7 款独立单文件手机离线包（按课单独传手机，每款仅 120–165 KB）";
+        } else {
+          document.getElementById("brandBadge").textContent = "Game-Anything · All 7 Modules";
+          document.getElementById("backCourseBtn").textContent = "← 7-Day Hub";
+          document.getElementById("chipOffline").textContent = "100% Offline · Zero CDN · Touch Ready";
+          document.getElementById("chipGa").textContent = "HKUDS/Game-Anything v0.1.3 Verified";
+          document.getElementById("heroTitle").textContent = "CS426 Computer Graphics · 7-Game Interactive Arcade";
+          document.getElementById("heroDesc").textContent = "Built directly from Dr. Srikanta Pal's Lectures 1–6 and the 2024 Past Exam. Every algorithm is a real playable physics/pixel/optics mechanic with bilingual toggle, phone touch controls, and Exam-Ready Recap Cards!";
+          document.getElementById("progLabel").textContent = "Cleared: " + doneCount + " / " + GAMES.length + " Games (" + pct + "%)";
+          document.getElementById("resetBtn").textContent = "Reset";
+          document.getElementById("mobTitle").textContent = "📱 Offline Mobile Pack (iOS & Android)";
+          document.getElementById("mobDesc").textContent = "Play offline anywhere: (1) Download the All-in-One 7-Game Single HTML (~1.4 MB) and open directly on your phone; or (2) Open via GitHub Pages and tap Add to Home Screen for full PWA offline mode!";
+          document.getElementById("dlAllBtn").textContent = "⬇️ Download All-in-One Mobile HTML";
+          document.getElementById("openMobBtn").textContent = "📱 Open Mobile Shell";
+          document.getElementById("dlTitle").textContent = "📦 7 Standalone Single-File Mobile HTMLs (120–165 KB each)";
+        }
+
+        document.getElementById("gameGrid").innerHTML = GAMES.map(function (g) {
+          var done = !!cleared[g.id];
+          var title = lang === "zh" ? g.titleZh : g.titleEn;
+          var sub = lang === "zh" ? g.titleEn : g.titleZh;
+          var desc = lang === "zh" ? g.descZh : g.descEn;
+          var playTxt = lang === "zh" ? "🎮 立即开玩" : "🎮 Play Now";
+          var lessonTxt = lang === "zh" ? "🧪 交互课" : "🧪 Lesson";
+          var doneTxt = done ? (lang === "zh" ? "✅ 已通关" : "✅ Cleared") : (lang === "zh" ? "☐ 标通关" : "☐ Mark Done");
+          return '<article class="card' + (done ? ' cleared' : '') + '">' +
+            '<div class="card-top">' +
+              '<div class="icon-box" style="background:' + g.accent + ';">' + g.icon + '</div>' +
+              '<div class="meta-tags"><span class="tag">Game ' + g.num + ' · ' + g.source + '</span><span class="tag tag-exam">' + g.examTag + '</span></div>' +
+            '</div>' +
+            '<h3>' + title + '</h3>' +
+            '<div class="sub-en">' + sub + ' · ' + g.missions + '</div>' +
+            '<p class="desc">' + desc + '</p>' +
+            '<div class="card-actions">' +
+              '<a class="btn btn-primary" href="./' + g.id + '/game/index.html">' + playTxt + '</a>' +
+              '<a class="btn" href="' + g.lesson + '">' + lessonTxt + '</a>' +
+              '<button type="button" class="btn btn-done' + (done ? ' is-done' : '') + '" data-toggle="' + g.id + '">' + doneTxt + '</button>' +
+            '</div>' +
+          '</article>';
+        }).join("");
+
+        document.getElementById("dlGrid").innerHTML = GAMES.map(function (g) {
+          var label = lang === "zh" ? ("#" + g.num + " " + g.titleZh) : ("#" + g.num + " " + g.titleEn);
+          return '<a class="btn" href="./mobile/' + g.id + '.html" download="' + g.id + '.html">⬇️ ' + label + '</a>';
+        }).join("");
+
+        var btns = document.querySelectorAll("[data-toggle]");
+        for (var i = 0; i < btns.length; i++) {
+          btns[i].addEventListener("click", function () {
+            var id = this.getAttribute("data-toggle");
+            var cur = loadCleared();
+            if (cur[id]) delete cur[id]; else cur[id] = true;
+            saveCleared(cur);
+            render();
+          });
+        }
+      }
+
+      document.getElementById("langBtn").addEventListener("click", function () {
+        lang = lang === "zh" ? "en" : "zh";
+        document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
+        render();
+      });
+      document.getElementById("resetBtn").addEventListener("click", function () { saveCleared({}); render(); });
+
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById("installPwaBtn").style.display = "inline-flex";
+      });
+      document.getElementById("installPwaBtn").addEventListener("click", function () {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.finally(function () {
+          deferredPrompt = null;
+          document.getElementById("installPwaBtn").style.display = "none";
+        });
+      });
+
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>

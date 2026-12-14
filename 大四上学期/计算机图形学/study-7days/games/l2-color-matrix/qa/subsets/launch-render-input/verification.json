@@ -1,0 +1,566 @@
+{
+  "version": 1,
+  "game": "l2-color-matrix",
+  "gameVersion": "0.1.0",
+  "at": "2026-12-14T08:58:02.801Z",
+  "scope": "subset",
+  "status": "PASS",
+  "suites": {
+    "launch": {
+      "status": "PASS",
+      "summary": "loads, API complete, no errors",
+      "details": {
+        "url": "http://127.0.0.1:58032/game/index.html?seed=1",
+        "errors": [],
+        "api": {
+          "missing": [],
+          "json": true,
+          "status": "playing",
+          "n": 5,
+          "idle": 1,
+          "noId": 0
+        }
+      }
+    },
+    "render": {
+      "status": "PASS",
+      "summary": "drawn and alive on supported platforms",
+      "details": {
+        "platform": "desktop",
+        "width": 1280,
+        "height": 800,
+        "start": {
+          "variance": 636.8345789612627,
+          "colors": 120,
+          "hash": "293bf442"
+        },
+        "later": {
+          "variance": 628.7497053541867,
+          "colors": 120,
+          "hash": "fcedc8e0"
+        },
+        "profiles": {
+          "desktop": {
+            "status": "PASS",
+            "summary": "drawn (120 colours) and alive",
+            "details": {
+              "platform": "desktop",
+              "width": 1280,
+              "height": 800,
+              "start": {
+                "variance": 636.8345789612627,
+                "colors": 120,
+                "hash": "293bf442"
+              },
+              "later": {
+                "variance": 628.7497053541867,
+                "colors": 120,
+                "hash": "fcedc8e0"
+              }
+            }
+          },
+          "phone": {
+            "status": "PASS",
+            "summary": "drawn (362 colours) and alive",
+            "details": {
+              "platform": "phone",
+              "width": 390,
+              "height": 844,
+              "start": {
+                "variance": 1591.3146351924447,
+                "colors": 362,
+                "hash": "8bf63083"
+              },
+              "later": {
+                "variance": 1590.5444424396912,
+                "colors": 366,
+                "hash": "3cfff40e"
+              }
+            }
+          }
+        }
+      }
+    },
+    "input": {
+      "status": "PASS",
+      "summary": "live touch changed state on phone",
+      "details": {
+        "desktop": {
+          "status": "PASS",
+          "summary": "pointer on \"rgb-r\", state changed; all 5 actions clickable",
+          "details": {
+            "ids": [
+              "rgb-r",
+              "rgb-g",
+              "rgb-b",
+              "fire-stage",
+              "pulse-scan"
+            ],
+            "missing": [],
+            "target": "rgb-r",
+            "cold": {
+              "profile": "desktop",
+              "viewport": {
+                "width": 1280,
+                "height": 800
+              },
+              "method": "pointer",
+              "seed": 1,
+              "url": "http://127.0.0.1:58032/game/index.html?seed=1&lang=zh-CN",
+              "primary": false,
+              "locale": "zh-CN",
+              "opening": {
+                "state": {
+                  "seed": 1,
+                  "mode": "campaign",
+                  "stageId": "m1-rgb-1",
+                  "stageIdx": 0,
+                  "totalStages": 15,
+                  "status": "playing",
+                  "score": 0,
+                  "mistakes": 0,
+                  "maxMistakes": 8,
+                  "tick": 0,
+                  "progress": 0,
+                  "rgb": {
+                    "r": 0,
+                    "g": 0,
+                    "b": 0
+                  },
+                  "cmyk": {
+                    "c": 0,
+                    "m": 0,
+                    "y": 0,
+                    "k": 0
+                  },
+                  "formatStep": 0,
+                  "m2d": {
+                    "tx": 1,
+                    "ty": 1,
+                    "sx": 1,
+                    "sy": 1,
+                    "deg": -30,
+                    "refAxis": "y",
+                    "refSubIdx": 0,
+                    "show3dCard": false
+                  },
+                  "chain2": [
+                    "T",
+                    "R"
+                  ],
+                  "chain3": [
+                    "T",
+                    "S",
+                    "RefX"
+                  ],
+                  "m3d": {
+                    "refPlane": "xz",
+                    "sx": 2,
+                    "sy": 2,
+                    "sz": 2,
+                    "rotAxis": "x",
+                    "rotDeg": 90,
+                    "tx": 1,
+                    "ty": 1,
+                    "tz": 2
+                  },
+                  "completedStages": [],
+                  "lastEvent": "init"
+                },
+                "status": "playing",
+                "flow": null,
+                "feedback": [
+                  "●\n工坊就绪！点按聚光灯、油墨版或右侧矩阵参数开始实战。"
+                ]
+              },
+              "frames": {
+                "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l2-color-matrix\\qa\\subsets\\launch-render-input\\shots\\input-desktop-opening.png",
+                "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l2-color-matrix\\qa\\subsets\\launch-render-input\\shots\\input-desktop-first-move.png"
+              },
+              "mode": "direct",
+              "move": {
+                "action": "rgb-r",
+                "before": {
+                  "state": {
+                    "seed": 1,
+                    "mode": "campaign",
+                    "stageId": "m1-rgb-1",
+                    "stageIdx": 0,
+                    "totalStages": 15,
+                    "status": "playing",
+                    "score": 0,
+                    "mistakes": 0,
+                    "maxMistakes": 8,
+                    "tick": 0,
+                    "progress": 0,
+                    "rgb": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0
+                    },
+                    "cmyk": {
+                      "c": 0,
+                      "m": 0,
+                      "y": 0,
+                      "k": 0
+                    },
+                    "formatStep": 0,
+                    "m2d": {
+                      "tx": 1,
+                      "ty": 1,
+                      "sx": 1,
+                      "sy": 1,
+                      "deg": -30,
+                      "refAxis": "y",
+                      "refSubIdx": 0,
+                      "show3dCard": false
+                    },
+                    "chain2": [
+                      "T",
+                      "R"
+                    ],
+                    "chain3": [
+                      "T",
+                      "S",
+                      "RefX"
+                    ],
+                    "m3d": {
+                      "refPlane": "xz",
+                      "sx": 2,
+                      "sy": 2,
+                      "sz": 2,
+                      "rotAxis": "x",
+                      "rotDeg": 90,
+                      "tx": 1,
+                      "ty": 1,
+                      "tz": 2
+                    },
+                    "completedStages": [],
+                    "lastEvent": "init"
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "●\n工坊就绪！点按聚光灯、油墨版或右侧矩阵参数开始实战。"
+                  ]
+                },
+                "after": {
+                  "state": {
+                    "seed": 1,
+                    "mode": "campaign",
+                    "stageId": "m1-rgb-1",
+                    "stageIdx": 0,
+                    "totalStages": 15,
+                    "status": "playing",
+                    "score": 0,
+                    "mistakes": 0,
+                    "maxMistakes": 8,
+                    "tick": 1,
+                    "progress": 0,
+                    "rgb": {
+                      "r": 1,
+                      "g": 0,
+                      "b": 0
+                    },
+                    "cmyk": {
+                      "c": 0,
+                      "m": 0,
+                      "y": 0,
+                      "k": 0
+                    },
+                    "formatStep": 0,
+                    "m2d": {
+                      "tx": 1,
+                      "ty": 1,
+                      "sx": 1,
+                      "sy": 1,
+                      "deg": -30,
+                      "refAxis": "y",
+                      "refSubIdx": 0,
+                      "show3dCard": false
+                    },
+                    "chain2": [
+                      "T",
+                      "R"
+                    ],
+                    "chain3": [
+                      "T",
+                      "S",
+                      "RefX"
+                    ],
+                    "m3d": {
+                      "refPlane": "xz",
+                      "sx": 2,
+                      "sy": 2,
+                      "sz": 2,
+                      "rotAxis": "x",
+                      "rotDeg": 90,
+                      "tx": 1,
+                      "ty": 1,
+                      "tz": 2
+                    },
+                    "completedStages": [],
+                    "lastEvent": "init"
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "●\n工坊就绪！点按聚光灯、油墨版或右侧矩阵参数开始实战。"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "profiles": {
+          "phone": {
+            "status": "PASS",
+            "summary": "touch on \"rgb-r\", state changed; all 5 actions clickable",
+            "details": {
+              "ids": [
+                "rgb-r",
+                "rgb-g",
+                "rgb-b",
+                "fire-stage",
+                "pulse-scan"
+              ],
+              "missing": [],
+              "target": "rgb-r",
+              "cold": {
+                "profile": "phone",
+                "viewport": {
+                  "width": 390,
+                  "height": 844,
+                  "dpr": 3
+                },
+                "method": "touch",
+                "seed": 1,
+                "url": "http://127.0.0.1:58032/game/index.html?seed=1&lang=zh-CN",
+                "primary": true,
+                "locale": "zh-CN",
+                "opening": {
+                  "state": {
+                    "seed": 1,
+                    "mode": "campaign",
+                    "stageId": "m1-rgb-1",
+                    "stageIdx": 0,
+                    "totalStages": 15,
+                    "status": "playing",
+                    "score": 0,
+                    "mistakes": 0,
+                    "maxMistakes": 8,
+                    "tick": 0,
+                    "progress": 0,
+                    "rgb": {
+                      "r": 0,
+                      "g": 0,
+                      "b": 0
+                    },
+                    "cmyk": {
+                      "c": 0,
+                      "m": 0,
+                      "y": 0,
+                      "k": 0
+                    },
+                    "formatStep": 0,
+                    "m2d": {
+                      "tx": 1,
+                      "ty": 1,
+                      "sx": 1,
+                      "sy": 1,
+                      "deg": -30,
+                      "refAxis": "y",
+                      "refSubIdx": 0,
+                      "show3dCard": false
+                    },
+                    "chain2": [
+                      "T",
+                      "R"
+                    ],
+                    "chain3": [
+                      "T",
+                      "S",
+                      "RefX"
+                    ],
+                    "m3d": {
+                      "refPlane": "xz",
+                      "sx": 2,
+                      "sy": 2,
+                      "sz": 2,
+                      "rotAxis": "x",
+                      "rotDeg": 90,
+                      "tx": 1,
+                      "ty": 1,
+                      "tz": 2
+                    },
+                    "completedStages": [],
+                    "lastEvent": "init"
+                  },
+                  "status": "playing",
+                  "flow": null,
+                  "feedback": [
+                    "●\n工坊就绪！点按聚光灯、油墨版或右侧矩阵参数开始实战。"
+                  ]
+                },
+                "frames": {
+                  "opening": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l2-color-matrix\\qa\\subsets\\launch-render-input\\shots\\input-phone-opening.png",
+                  "first-move": "D:\\梅努斯\\大四上课件\\大四上课件\\cs426 Computer Graphics\\study-7days\\games\\l2-color-matrix\\qa\\subsets\\launch-render-input\\shots\\input-phone-first-move.png"
+                },
+                "mode": "direct",
+                "move": {
+                  "action": "rgb-r",
+                  "before": {
+                    "state": {
+                      "seed": 1,
+                      "mode": "campaign",
+                      "stageId": "m1-rgb-1",
+                      "stageIdx": 0,
+                      "totalStages": 15,
+                      "status": "playing",
+                      "score": 0,
+                      "mistakes": 0,
+                      "maxMistakes": 8,
+                      "tick": 0,
+                      "progress": 0,
+                      "rgb": {
+                        "r": 0,
+                        "g": 0,
+                        "b": 0
+                      },
+                      "cmyk": {
+                        "c": 0,
+                        "m": 0,
+                        "y": 0,
+                        "k": 0
+                      },
+                      "formatStep": 0,
+                      "m2d": {
+                        "tx": 1,
+                        "ty": 1,
+                        "sx": 1,
+                        "sy": 1,
+                        "deg": -30,
+                        "refAxis": "y",
+                        "refSubIdx": 0,
+                        "show3dCard": false
+                      },
+                      "chain2": [
+                        "T",
+                        "R"
+                      ],
+                      "chain3": [
+                        "T",
+                        "S",
+                        "RefX"
+                      ],
+                      "m3d": {
+                        "refPlane": "xz",
+                        "sx": 2,
+                        "sy": 2,
+                        "sz": 2,
+                        "rotAxis": "x",
+                        "rotDeg": 90,
+                        "tx": 1,
+                        "ty": 1,
+                        "tz": 2
+                      },
+                      "completedStages": [],
+                      "lastEvent": "init"
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "●\n工坊就绪！点按聚光灯、油墨版或右侧矩阵参数开始实战。"
+                    ]
+                  },
+                  "after": {
+                    "state": {
+                      "seed": 1,
+                      "mode": "campaign",
+                      "stageId": "m1-rgb-1",
+                      "stageIdx": 0,
+                      "totalStages": 15,
+                      "status": "playing",
+                      "score": 0,
+                      "mistakes": 0,
+                      "maxMistakes": 8,
+                      "tick": 1,
+                      "progress": 0,
+                      "rgb": {
+                        "r": 1,
+                        "g": 0,
+                        "b": 0
+                      },
+                      "cmyk": {
+                        "c": 0,
+                        "m": 0,
+                        "y": 0,
+                        "k": 0
+                      },
+                      "formatStep": 0,
+                      "m2d": {
+                        "tx": 1,
+                        "ty": 1,
+                        "sx": 1,
+                        "sy": 1,
+                        "deg": -30,
+                        "refAxis": "y",
+                        "refSubIdx": 0,
+                        "show3dCard": false
+                      },
+                      "chain2": [
+                        "T",
+                        "R"
+                      ],
+                      "chain3": [
+                        "T",
+                        "S",
+                        "RefX"
+                      ],
+                      "m3d": {
+                        "refPlane": "xz",
+                        "sx": 2,
+                        "sy": 2,
+                        "sz": 2,
+                        "rotAxis": "x",
+                        "rotDeg": 90,
+                        "tx": 1,
+                        "ty": 1,
+                        "tz": 2
+                      },
+                      "completedStages": [],
+                      "lastEvent": "init"
+                    },
+                    "status": "playing",
+                    "flow": null,
+                    "feedback": [
+                      "●\n工坊就绪！点按聚光灯、油墨版或右侧矩阵参数开始实战。"
+                    ]
+                  }
+                },
+                "result": {
+                  "unverified": "no retry control observed in the planned ending"
+                }
+              }
+            },
+            "viewport": {
+              "width": 390,
+              "height": 844,
+              "dpr": 3
+            }
+          }
+        }
+      }
+    }
+  },
+  "profile": "default",
+  "buildDigest": "sha256:8f427f0cfc91087a206f670df00c23efb6be8bdfd4b766c0214da212a2cce293",
+  "runtimeDigest": "05f170eb229bcdf9bf550f6a096f173f3caf2f972e0b932b3739decca8544050",
+  "evidenceSet": {
+    "id": "browser",
+    "version": 3,
+    "buildDigest": "sha256:8f427f0cfc91087a206f670df00c23efb6be8bdfd4b766c0214da212a2cce293"
+  },
+  "reportFile": "qa/subsets/launch-render-input/verification.json",
+  "savedFullReport": null
+}

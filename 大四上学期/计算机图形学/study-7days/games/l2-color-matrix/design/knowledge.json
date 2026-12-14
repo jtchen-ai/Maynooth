@@ -1,0 +1,79 @@
+{
+  "version": 1,
+  "goal": "Accurately apply RGB additive vs CMYK subtractive color mixing, digital image format selection, 2D 3x3 and 3D 4x4 column-vector homogeneous matrices, and matrix composition order to solve visual docking puzzles.",
+  "player": "Undergraduate CS426 Computer Graphics student preparing for exam questions on color models, 2D vs 3D representations, and 2D/3D matrix transformations.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "RGB is an additive screen model (0-255, R+G=Yellow, R+B=Magenta, G+B=Cyan, [1,1,1]=White), whereas CMYK is a subtractive print model (0-100%, M+Y=Red, C+Y=Green, C+M=Blue, [1,1,1]=Black).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Matches Dr. Srikanta Pal Lecture 2 pp. 2-6 canonical basis vectors.",
+      "misconception": "Treating [1,1,1] as White in CMYK or expecting Red+Green ink to make Yellow on paper.",
+      "source": "CS426FZ Computer Graphics Lecture 2 (Dr. Srikanta Pal), Slides 1-2 to 1-6",
+      "dependsOn": [],
+      "mechanic": "Mission 1A RGB spotlight beams combine additively to match stage cues; Mission 1B CMYK ink plates combine subtractively on white paper to match print targets.",
+      "verification": "Mission 1A cue matching and Mission 1B print press matching."
+    },
+    {
+      "id": "K2",
+      "statement": "Digital images are 2D pixel arrays Img(x,y) with size WxH, aspect ratio W:H, and resolution (pixels/unit); JPEG suits lossy photography, PNG suits lossless web graphics with transparency, GIF stores up to 256 colors/simple animations, and TIFF preserves high integrity for professional printing.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Matches Lecture 2 pp. 7-14.",
+      "misconception": "Picking JPEG for transparent lossless web graphics or GIF for full-color archival printing.",
+      "source": "CS426FZ Computer Graphics Lecture 2 (Dr. Srikanta Pal), Slides 1-7 to 1-14",
+      "dependsOn": [
+        "K1"
+      ],
+      "mechanic": "Mission 1C pixel grid inspector reveals Img(x,y) while format conveyor requires routing client assets to JPEG, PNG, GIF, or TIFF.",
+      "verification": "Mission 1C format dispatch validation."
+    },
+    {
+      "id": "K3",
+      "statement": "2D affine transformations unify into 3x3 column-vector homogeneous matrices M*P: Translation adds (Tx,Ty) in col 3; Scaling multiplies by (Sx,Sy) on diagonal; CCW Rotation uses [[cos,-sin,0],[sin,cos,0],[0,0,1]] (+CCW, -CW); Reflections flip sign across X-axis (y->-y), Y-axis (x->-x), Origin (both negate), or line y=x (swap x,y).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Matches Lecture 2 pp. 19-54 and 2024 Exam Q2(a) worked values.",
+      "misconception": "Flipping the -sin sign in CCW rotation or negating X when reflecting across the X-axis.",
+      "source": "CS426FZ Computer Graphics Lecture 2 (Dr. Srikanta Pal), Slides 1-19 to 1-54",
+      "dependsOn": [],
+      "mechanic": "Mission 2 live 2D grid and 3x3 matrix console animate exact matrix multiplication to dock into glowing silhouettes.",
+      "verification": "Mission 2A-2D exact vertex checks: (2,4)+(4,2)=(6,6), square*(3,4), (5,5) rot 30 deg=(1.83,6.83), and 4 reflections."
+    },
+    {
+      "id": "K4",
+      "statement": "Homogeneous coordinates allow chaining multiple affine transformations into a single composite matrix M_total = M_n * ... * M_2 * M_1 applied right-to-left on column vectors, and matrix multiplication is non-commutative (T*R != R*T).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Column-vector left-multiplication convention.",
+      "misconception": "Assuming Translate-then-Rotate produces the same final position as Rotate-then-Translate.",
+      "source": "CS426FZ Computer Graphics Lecture 2 & Hearn & Baker Ch. 5",
+      "dependsOn": [
+        "K3"
+      ],
+      "mechanic": "Mission 3 lets players swap transformation card order while previewing the live composite product matrix and ghost path around asteroid hazards.",
+      "verification": "Mission 3A T*R vs R*T docking and Mission 3B 3-card chain docking."
+    },
+    {
+      "id": "K5",
+      "statement": "3D transformations use 4x4 column-vector homogeneous matrices: Translation adds (Tx,Ty,Tz) in col 4; Scaling multiplies by (Sx,Sy,Sz); Principal-axis rotations keep the axis coordinate fixed with Ry(theta) placing +sin(theta) at (0,2) and -sin(theta) at (2,0); Coordinate-plane reflection negates the missing axis (xy->-z, xz->-y, yz->-x).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Exact match to Lecture 2 pp. 55-89 and 2024 Exam Q2(b)(c).",
+      "misconception": "Using -sin at row 1 col 3 for Ry(theta), or negating x and y during xy-plane reflection.",
+      "source": "CS426FZ Computer Graphics Lecture 2 (Dr. Srikanta Pal), Slides 1-55 to 1-89 & 2024 Exam Q2(b)(c)",
+      "dependsOn": [
+        "K3",
+        "K4"
+      ],
+      "mechanic": "Mission 4 orbitable 3D wireframe chamber executes exact 4x4 matrix products to dock Exam Q2(b) xy-reflection, Exam Q2(c) (3,4,4) scaling, Ry(+90) rotation, and (2,3,4) translation.",
+      "verification": "Mission 4A-4D exact 3D coordinate checks verified in Python."
+    }
+  ]
+}

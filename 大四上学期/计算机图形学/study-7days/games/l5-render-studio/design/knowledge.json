@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "goal": "Diagnose and tune hidden-surface depth buffers, ray-traced reflections/shadows, UV/bump/motion-blur features, keyframe morphing, light source models (Diffuse vs Specular vs Ambient), and Flat/Gouraud/Phong shading models.",
+  "player": "Undergraduate computer graphics student preparing for CS426FZ exams through hands-on rendering studio missions.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "Z-Buffer extends the frame buffer with two (x,y)-indexed arrays (Depth z and Intensity/Color); for each pixel of each surface, overwrite BOTH arrays only when z_new < z_buf (closest surface to observer wins regardless of draw order).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Relying on Painter's draw order fails on cyclic overlaps or overwriting color without updating the depth array corrupts later occlusion tests.",
+      "source": "CS426FZ Computer Graphics Lecture 5 (A/Prof. Srikanta Pal, Maynooth University), pp. 7-10 & 2024 Exam Q5(c).",
+      "dependsOn": [],
+      "mechanic": "Mission 1 depth duel where player switches from Painter's order to Z-Buffer and flushes surfaces S1, S2, S3 while inspecting dual Depth and Color arrays."
+    },
+    {
+      "id": "K2",
+      "statement": "Scan-Line rendering sweeps one horizontal line at a time using an Edge Table and Active Edge List (AEL), while Hidden-Line rendering strips wireframe edges occluded by opaque surfaces.",
+      "kind": "fact",
+      "role": "background",
+      "boundary": "exact",
+      "misconception": "Confusing pixel-by-pixel Z-Buffer arrays with horizontal Scan-Line Active Edge Lists.",
+      "source": "CS426FZ Computer Graphics Lecture 5, pp. 11-13.",
+      "dependsOn": ["K1"],
+      "mechanic": "Mission 1 mode switcher comparing Z-Buffer, Painter's, Scan-Line AEL sweep, and Hidden-Line occlusion."
+    },
+    {
+      "id": "K3",
+      "statement": "Ray Tracing shoots primary rays from the observer through screen pixels to object surfaces, casting shadow rays toward the light source and recursive reflected (theta_i = theta_r) / refracted rays (inspired by Descartes's water-filled glass sphere).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "simplified",
+      "boundaryNote": "2D studio optical cross-section with exact Snell refraction and specular reflection plus live 1D pixel-strip readout.",
+      "misconception": "Assuming rays only travel straight from camera to light without secondary reflection/refraction bounces or shadow-ray occlusion checks.",
+      "source": "CS426FZ Computer Graphics Lecture 5, pp. 14-15 & 2024 Exam Q5(b).",
+      "dependsOn": [],
+      "mechanic": "Mission 2 optical bench where player rotates a mirror and deploys a refracting glass sphere to hit the occluded beacon while testing shadow rays."
+    },
+    {
+      "id": "K4",
+      "statement": "Texture Mapping maps a 2D (u,v) pattern onto 3D surfaces; Bump Mapping perturbs surface normals to simulate roughness without adding geometry; Motion Blur arises from relative camera/object motion; Morphing transforms shapes via 3 steps (keyframes, key points, point interpolation).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Thinking bump mapping adds physical 3D polygons, or leaving UV coordinates skewed causing stretched surface textures.",
+      "source": "CS426FZ Computer Graphics Lecture 5, pp. 18-20, 33-41 & 2024 Exam Q5(d).",
+      "dependsOn": [],
+      "mechanic": "Mission 3 UV pin alignment, Bump Mapping normal toggle, Motion Blur shutter slider, and 3-step Keyframe Morphing / Panning / Zooming / Fractal showcase."
+    },
+    {
+      "id": "K5",
+      "statement": "Light sources include Point (radial with distance decay), Parallel (infinite distance, parallel rays), and Distributed (finite area). Diffuse reflection I = Ip*Kd*cos(theta) is view-independent; Specular reflection I = Ip*cos^n(alpha)*W(theta) strongly depends on viewer angle alpha; Ambient I = Ia*Ka is constant base fill.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Believing moving the viewer changes Lambertian diffuse brightness, or confusing incidence angle theta (N,L) with specular offset angle alpha (R,V).",
+      "source": "CS426FZ Computer Graphics Lecture 5, pp. 43-54 & 2024 Exam Q4(d), Q5(a).",
+      "dependsOn": [],
+      "mechanic": "Mission 4 live 3D sphere + interactive L/N/R/V vector stage where player drags light and viewer vectors to match target illumination."
+    },
+    {
+      "id": "K6",
+      "statement": "Flat shading computes one color per polygon (faceted); Gouraud shading interpolates vertex colors (smooth diffuse but misses mid-polygon specular highlights); Phong shading interpolates vertex normals per pixel (slower but renders sharp mid-face highlights).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Confusing Phong Shading (per-pixel normal interpolation) with Gouraud Shading (vertex color interpolation), or expecting Gouraud to capture highlights inside large triangles.",
+      "source": "CS426FZ Computer Graphics Lecture 5, pp. 55-59.",
+      "dependsOn": ["K5"],
+      "mechanic": "Mission 5 coarse 3D gem showcase where aiming the highlight at a triangle center exposes Gouraud drop-out until upgraded to Phong normal interpolation."
+    }
+  ]
+}

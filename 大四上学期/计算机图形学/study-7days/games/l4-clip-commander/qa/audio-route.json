@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "mode": "on-start",
+  "mute": "[data-ga-audio=\"mute\"]",
+  "scenes": [
+    {
+      "seed": 1,
+      "steps": [
+        { "event": "success", "selector": "[data-ga-action=\"m1-accept\"]", "impact": "[data-ga-feedback]", "role": "contact", "cue": "lock-ok" },
+        { "event": "costly", "selector": "[data-ga-action=\"m1-accept\"]", "impact": "[data-ga-feedback]", "role": "mistake", "cue": "breach-buzz" },
+        { "event": "retry", "selector": "[data-ga-ui=\"restart\"]", "impact": "[data-ga-feedback]", "role": "ack", "cue": "reset-chime" }
+      ]
+    },
+    {
+      "seed": 2,
+      "steps": [
+        { "event": "costly", "selector": "[data-ga-action=\"radar-sweep\"]", "impact": "[data-ga-feedback]", "role": "mistake", "cue": "sweep-warn" },
+        { "selector": "[data-ga-action=\"radar-sweep\"]" },
+        { "selector": "[data-ga-action=\"radar-sweep\"]" },
+        { "selector": "[data-ga-action=\"radar-sweep\"]" },
+        { "event": "loss", "selector": "[data-ga-action=\"radar-sweep\"]", "impact": "#result-banner", "role": "loss", "cue": "hull-down" },
+        { "event": "retry", "selector": "#result-banner [data-ga-ui=\"restart\"]", "impact": "[data-ga-feedback]", "role": "ack", "cue": "reset-chime" }
+      ]
+    }
+  ]
+}

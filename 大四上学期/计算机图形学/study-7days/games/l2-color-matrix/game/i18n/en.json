@@ -1,0 +1,106 @@
+{
+  "title": "Color & Matrix Studio",
+  "subtitle": "CS426 Lecture 2 · Optical Color Mixing, Formats & 2D/3D Homogeneous Matrix Docking",
+  "missions": {
+    "m1": "M1 Light & Ink",
+    "m2": "M2 2D Matrix",
+    "m3": "M3 Order Trap",
+    "m4": "M4 3D Hologram",
+    "sandbox": "Sandbox"
+  },
+  "hud": {
+    "score": "Score",
+    "stage": "Stage",
+    "shield": "Shield",
+    "scan": "Scan Pulse",
+    "recap": "Exam Recap",
+    "soundOn": "SFX On",
+    "soundOff": "Muted",
+    "lang": "中文",
+    "reset": "Reset",
+    "fire": "Fire Transform",
+    "lockMix": "Lock Mix",
+    "launchChain": "Launch Chain",
+    "nextStage": "Next Stage →",
+    "retry": "Retry Run",
+    "dragHint2d": "Tip: Drag/tap directly on the stage canvas or dial controls below",
+    "dragHint3d": "Tip: Drag anywhere on the 3D viewport to orbit the right-handed axes"
+  },
+  "stages": {
+    "m1-rgb-1": {
+      "title": "1A · Stage RGB Additive Spotlights (Cue 1/2)",
+      "brief": "Blend the additive light beams on the dark stage to match Yellow [1, 1, 0] (R=255, G=255, B=0)."
+    },
+    "m1-rgb-2": {
+      "title": "1A · Stage RGB Additive Spotlights (Cue 2/2)",
+      "brief": "Combine all three primary light beams to produce pure White [1, 1, 1] (255, 255, 255)."
+    },
+    "m1-cmyk-1": {
+      "title": "1B · Print Press CMYK Subtractive Plates (Order 1/2)",
+      "brief": "Layer ink plates on white paper! Mix subtractive CMYK to print pure Red [0, 1, 1] (M=100%, Y=100%)."
+    },
+    "m1-cmyk-2": {
+      "title": "1B · Print Press CMYK Subtractive Plates (Order 2/2)",
+      "brief": "See the duality: stack C+M+Y inks (or Key K) to absorb all light and print Black [1, 1, 1]!"
+    },
+    "m1-format": {
+      "title": "1C · Pixel Array Img(x,y) & Format Dispatch",
+      "brief": "Tap pixels to inspect Img(x,y) & resolution, then stamp the best format (JPEG / PNG / GIF / TIFF) for each client job."
+    },
+    "m2-translate": {
+      "title": "2A · 2D Translation 3x3 Matrix (Slide p.25 · Exam Q2a)",
+      "brief": "Probe sits at P(2, 4). Dial shift vector (Tx, Ty) to dock cleanly at Q(6, 6) without changing radius!"
+    },
+    "m2-scale": {
+      "title": "2B · 2D Scaling 3x3 Matrix (Slide pp.29-31)",
+      "brief": "Scale square P(1,4)Q(4,4)R(4,1)S(1,1) to dock into P'(3,16)Q'(12,16)R'(12,4)S'(3,4). Dial (Sx, Sy) and fire!"
+    },
+    "m2-rotate": {
+      "title": "2C · 2D Rotation (Slide pp.40-42 · +CCW / -CW)",
+      "brief": "Rotate laser arm (0,0)->(5,5) around origin to lock onto (1.83, 6.83). +beta is CCW, -beta is CW!"
+    },
+    "m2-reflect": {
+      "title": "2D · All Four 2D Reflections (Slide pp.45-54)",
+      "brief": "Choose the exact 3x3 reflection matrix to flip the ship 180 deg across the mirror axis into the target!"
+    },
+    "m3-noncomm": {
+      "title": "3A · Non-Commutativity Trap (T*R != R*T)",
+      "brief": "Ship at (2,1), target dock at (2,2), asteroid hazard ahead! Swap matrix card order, inspect ghost paths, and launch."
+    },
+    "m3-chain3": {
+      "title": "3B · 3-Stage Homogeneous Pipeline (M = M3*M2*M1)",
+      "brief": "Arrange Scale(2,1), Reflect X, and Translate(0,4) in the right sequence to steer (1,1) into (2,3)!"
+    },
+    "m4-ref-xy": {
+      "title": "4A · 3D xy-Plane Reflection (Exact 2024 Exam Q2b!)",
+      "brief": "Triangle P(4,5,2), Q(7,5,3), R(6,7,4) -> Target P'(4,5,-2), Q'(7,5,-3), R'(6,7,-4). Missing axis negates!"
+    },
+    "m4-scale3d": {
+      "title": "4B · 3D Scaling (3,4,4) (Exact 2024 Exam Q2c!)",
+      "brief": "Scale P(1,4,4), Q(4,4,6), R(4,1,2), T(1,1,1) via the 4x4 diagonal matrix to hit P'(3,16,16)...T'(3,4,4)!"
+    },
+    "m4-rot3d": {
+      "title": "4C · 3D Principal-Axis Rotation & Ry Sign Flip",
+      "brief": "Beacon points along +Z(0,0,4). Rotate it onto +X(4,0,0)! Verify Ry's +sin/-sin placement live."
+    },
+    "m4-trans3d": {
+      "title": "4D · 3D Translation 4x4 Matrix (Slide pp.59-60)",
+      "brief": "Satellite anchor at P(1,2,3). Dial column 4 (Tx, Ty, Tz) to dock at Q(3,5,7) and finish the campaign!"
+    },
+    "sandbox": {
+      "title": "Free Sandbox · Color & 2D/3D Matrix Lab",
+      "brief": "Freely explore RGB/CMYK, 2D 3x3, and 3D 4x4 homogeneous transforms with live vertex coordinates."
+    }
+  },
+  "feedback": {
+    "welcome": "Studio online! Mix beams, stamp formats, or dial matrices to dock.",
+    "docked": "Clean dock! Matrix math and vertices match 100%!",
+    "missColor": "Color mismatch: remember RGB adds to White, CMYK subtracts to Black!",
+    "missFormat": "Wrong format: check transparency, lossy photo, 256-color, or archival print!",
+    "missMatrix": "Missed target silhouette! Check vertex coordinates and sign conventions.",
+    "missOrder": "Collision! Column-vector chains apply right-to-left: M2*M1 runs M1 first!",
+    "campaignWon": "All 4 campaign missions cleared! Full CS426 Lecture 2 Exam Recap unlocked!",
+    "campaignLost": "Shield depleted! Retry the run or inspect the Exam Recap matrices.",
+    "scanPulse": "Calibration scan pulse complete. Coordinate sensors synchronized."
+  }
+}

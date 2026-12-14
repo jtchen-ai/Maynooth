@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "CS426 Lecture 4 Point Line Polygon and Text Clipping Game",
+  "learningClaim": "Players improve accuracy in classifying and executing Point, Line (Cohen-Sutherland TBRL, Liang-Barsky, Midpoint), Polygon (Sutherland-Hodgman, Weiler-Atherton), and Text Clipping rules from CS426 Lecture 4.",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Deliver an original playable clipping game covering CS426 Lecture 4 Point, Line, Polygon, and Text Clipping.",
+      "source": "user",
+      "quote": "CS426 Lecture 4 Point Line Polygon and Text Clipping Game",
+      "check": { "kind": "play" }
+    },
+    {
+      "id": "R2",
+      "text": "Mission 1 implements Window-to-Viewport mapping and exact 4-inequality Point Clipping (xwmin <= p <= xwmax AND ywmin <= q <= ywmax).",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": ["m1-accept"],
+        "expect": "s.score > 0 && s.waveIndex >= 1"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Mission 2 implements Cohen-Sutherland with exact Lecture 4 TBRL bit order (T=1000, B=0100, R=0010, L=0001), OR/AND checks, intersection formulas, Liang-Barsky pk/qk intervals, and Midpoint Subdivision bisection.",
+      "source": "domain",
+      "check": { "kind": "play" }
+    },
+    {
+      "id": "R4",
+      "text": "Mission 3 implements Sutherland-Hodgman 4-edge classification rules across Left-Right-Top-Bottom stages and Weiler-Atherton concave polygon ABCDEFG split without spurious edges.",
+      "source": "domain",
+      "check": { "kind": "play" }
+    },
+    {
+      "id": "R5",
+      "text": "Mission 4 implements all 3 Lecture 4 Text Clipping modes (All-or-None String, All-or-None Character, Individual Character stroke clipping).",
+      "source": "domain",
+      "check": { "kind": "play" }
+    },
+    {
+      "id": "R6",
+      "text": "Provide a Free Sandbox for real-time dragging and comparison of points, lines, polygons, and text strings across an interactive clipping window.",
+      "source": "genre",
+      "check": { "kind": "visual" }
+    },
+    {
+      "id": "R7",
+      "text": "Support desktop (1280x800) and phone (390x844) touch-first play with >=44px touch targets, WebAudio synth SFX with mute toggle, bilingual zh-CN/en live switching preserving state, and an Exam Recap card.",
+      "source": "harness",
+      "check": { "kind": "visual" }
+    },
+    {
+      "id": "R8",
+      "text": "Idle radar-sweep ticks drain shields deterministically to a clean loss state with working Restart back to playing.",
+      "source": "harness",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": ["radar-sweep", "radar-sweep", "radar-sweep", "radar-sweep", "radar-sweep"],
+        "expect": "st === 'lost' && s.shields === 0"
+      }
+    }
+  ]
+}

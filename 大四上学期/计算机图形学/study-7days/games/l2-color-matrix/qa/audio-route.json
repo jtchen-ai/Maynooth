@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "mode": "opt-in",
+  "mute": "[data-ga-mute]",
+  "loudness": false,
+  "notes": "Procedural WebAudio synth cues (opt-in on first gesture, toggleable via mute button in top HUD). Silent fallback in headless environments.",
+  "scenes": [
+    {
+      "seed": 17,
+      "steps": [
+        { "event": "start", "action": "pulse-scan" },
+        { "event": "enable", "action": "rgb-r" },
+        { "event": "success", "action": "fire-stage" },
+        { "event": "win", "action": "fire-stage" },
+        { "event": "retry", "action": "reset-run" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "l4-clip-commander",
+  "title": "视口裁剪指挥官",
+  "subtitle": "CS426 Lecture 4 雷达与激光裁剪战术控制台",
+  "tagline": "开关 TBRL 位码、激光切割线段、断头台裁剪多边形、部署霓虹文本看板",
+  "version": "1.0.0",
+  "entry": "game/index.html",
+  "domain": "CS426 Computer Graphics Lecture 4: Window-to-Viewport & Point, Line, Polygon, Text Clipping",
+  "knowledgeGoal": "Apply exact Lecture 4 clipping rules (Point 4-inequality test, Cohen-Sutherland TBRL outcodes & OR/AND, Liang-Barsky pk/qk parametric intervals, Midpoint bisection, Sutherland-Hodgman 4 edge rules, Weiler-Atherton concave dual-list split, and 3 Text Clipping strategies) to clip live geometric signals accurately.",
+  "genre": {
+    "zh-CN": "雷达激光裁剪战术",
+    "en": "Tactical Radar & Laser-Shear"
+  },
+  "minutes": 6,
+  "platforms": ["desktop", "phone"],
+  "orientation": "any",
+  "presentation": "dom",
+  "claims": {
+    "agents": false,
+    "knowledge": true
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "i18n": {
+    "locales": ["zh-CN", "en"],
+    "default": "zh-CN",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  },
+  "audio": {
+    "mode": "on-start",
+    "music": false,
+    "line": "code"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "neon-vector",
+    "stylisation": "Crisp dark-slate optical radar and laser-shear console with glowing phosphor gridlines, beveled hardware TBRL switches, emerald viewport lock frames, and high-contrast amber/crimson shear beams",
+    "palette": ["#07111d", "#0d1b2a", "#22d3ee", "#10b981", "#f59e0b", "#f43f5e", "#e2e8f0"],
+    "camera": "Top-down 2D tactical radar viewport with live coordinate HUD and dual world-to-viewport preview",
+    "conceit": "You command an optical graphics-pipeline clipping console defending a display viewport from out-of-bounds beacons, laser vectors, concave hulls, and neon marquee signs"
+  },
+  "catalogue": {
+    "setting": "radar-control-bay",
+    "era": "near-future",
+    "coreVerb": "clip",
+    "layout": "top-down-console",
+    "paletteFamily": "dark-neon"
+  },
+  "world": {
+    "layout": "spatial"
+  },
+  "life": {
+    "cast": "scene",
+    "dialogue": "none",
+    "depth": "flat"
+  },
+  "notext": {
+    "textDriven": false,
+    "endings": "win-loss"
+  },
+  "ux": {
+    "consequences": "preview",
+    "numericMeters": true,
+    "turnLimits": false,
+    "loss": "meter"
+  },
+  "playtest": {
+    "episodes": 8,
+    "maxSteps": 80,
+    "minWinSteps": 4
+  }
+}

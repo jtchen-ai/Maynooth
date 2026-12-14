@@ -1,0 +1,72 @@
+{
+  "id": "l3-pixel-forge",
+  "title": "像素锻造厂 · Pixel Forge",
+  "subtitle": "CS426 输出图元、区域填充与直线光栅化实战工坊",
+  "version": "0.1.0",
+  "entry": "game/index.html",
+  "genre": {
+    "zh-CN": "像素网格工程策略",
+    "en": "Pixel-Grid Engineering Tactics"
+  },
+  "domain": "CS426 Computer Graphics Lecture 3: Output Primitives, Region Fill, DDA, Bresenham & Mid-Point Line Drawing",
+  "knowledgeGoal": "Distinguish open polylines from closed polygons, diagnose Flood/Boundary (4- vs 8-connected) and Scan-Line fill behavior, apply all three DDA slope branches, and execute integer Bresenham and Mid-Point line decisions without floating-point arithmetic.",
+  "minutes": 10,
+  "platforms": [
+    "desktop",
+    "phone"
+  ],
+  "orientation": "any",
+  "claims": {
+    "agents": false,
+    "knowledge": true
+  },
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "zh-CN",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 2
+      }
+    }
+  },
+  "audio": {
+    "mode": "opt-in",
+    "music": false,
+    "line": "code"
+  },
+  "look": {
+    "dimension": "2d",
+    "style": "blueprint",
+    "stylisation": "Warm molten-amber foundry accents over crisp dark-slate Cartesian pixel blueprints with glowing laser beams and integer balance gauges.",
+    "palette": [
+      "#0b1120",
+      "#132038",
+      "#38bdf8",
+      "#f59e0b",
+      "#10b981",
+      "#f43f5e",
+      "#a78bfa",
+      "#f8fafc"
+    ],
+    "camera": "Top-down orthographic Cartesian pixel-grid workbench (Y-up math coordinates)",
+    "conceit": "Operate an integer-precision optical pixel foundry forging blueprints, flood/scan-line coolant chambers, DDA slope rails, and Bresenham/Mid-Point laser lines."
+  },
+  "catalogue": {
+    "setting": "pixel-foundry",
+    "era": "retro-computing",
+    "coreVerb": "rasterize",
+    "layout": "grid-workbench",
+    "paletteFamily": "blueprint-amber"
+  },
+  "playtest": {
+    "episodes": 12,
+    "maxSteps": 80,
+    "minWinSteps": 6
+  }
+}

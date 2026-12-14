@@ -1,0 +1,16 @@
+{
+  "version": 7,
+  "creationMode": "native",
+  "request": "CS426 Lecture 1 Display Hardware and Graphics Systems Game",
+  "lang": "en",
+  "created": "2026-12-14T08:37:48.474Z",
+  "timeline": [
+    {
+      "round": 1,
+      "stage": "create",
+      "reason": "ga.json is missing \"genre\"",
+      "at": "2026-12-14T08:37:48.492Z",
+      "elapsedMs": 18
+    }
+  ]
+}

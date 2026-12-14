@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "goal": "Classify and execute exact 2D clipping operations across Points, Lines, Polygons, and Text strings under CS426 Lecture 4 definitions.",
+  "player": "CS426 Computer Graphics undergraduate preparing for Assignment 5 and the final exam (Q4a Text Clipping, Q4b Point Clipping).",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "Point Clipping accepts point A=(p,q) if and only if all four inclusive inequalities hold: xwmin <= p, p <= xwmax, ywmin <= q, and q <= ywmax; otherwise the point is rejected.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Matches CS426 Lecture 4 pp. 8-14 and 2024 Exam Q4(b); boundary points satisfy <= and are accepted.",
+      "misconception": "Treating boundary points (e.g. p == xwmin or q == ywmax) as outside, or checking only X without Y.",
+      "source": "CS426FZ Computer Graphics Lecture 4 (A/Prof. Srikanta Pal), pp. 8-14; 2024 Exam Q4(b)",
+      "dependsOn": [],
+      "mechanic": "Mission 1 Radar Beacons: players inspect live 4-inequality LEDs, resize/drag the world window to view live viewport mapping, and execute Accept or Reject.",
+      "asOf": "2026-12-14"
+    },
+    {
+      "id": "K2",
+      "statement": "Cohen-Sutherland encodes 9 plane regions with 4-bit TBRL order (Top=1000, Bottom=0100, Right=0010, Left=0001): OR == 0000 gives Trivial Accept, AND != 0000 gives Trivial Reject, and AND == 0000 requires slope intersection clipping (which may still reject corner-missing diagonals).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Strictly uses CS426 Lecture 4 pp. 19-30 TBRL bit order (never LRTB) and boundary intersection equations m=(y1-y0)/(x1-x0).",
+      "misconception": "Swapping Left/Right bits (LRTB instead of TBRL) or assuming AND == 0000 guarantees the segment intersects the window.",
+      "source": "CS426FZ Computer Graphics Lecture 4, pp. 19-30; Assignment 5",
+      "dependsOn": ["K1"],
+      "mechanic": "Mission 2A TBRL Laser Grid: players toggle 4-bit TBRL switches for P1 and P2 and fire Trivial Accept, Trivial Reject, or Laser Slice (including a corner-miss trap).",
+      "asOf": "2026-12-14"
+    },
+    {
+      "id": "K3",
+      "statement": "Liang-Barsky represents a line parametrically as x=x1+t*dx, y=y1+t*dy with t1=0, t2=1 and p=[-dx, dx, -dy, dy], q=[x1-xwmin, xwmax-x1, y1-ywmin, ywmax-y1]; pk=0 & qk<0 rejects parallel outside lines, pk<0 updates t1=max(t1, qk/pk), pk>0 updates t2=min(t2, qk/pk), and t1<=t2 yields the clipped segment.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Matches Lecture 4 pp. 32-36; handles parallel-outside and t1 > t2 rejection cleanly.",
+      "misconception": "Updating t1 for pk > 0 (exiting) instead of pk < 0 (entering), or failing to check pk == 0 with qk < 0.",
+      "source": "CS426FZ Computer Graphics Lecture 4, pp. 32-36",
+      "dependsOn": ["K1"],
+      "mechanic": "Mission 2B Parametric Laser Caliper: players apply Left/Right/Bottom/Top pk/qk boundary gates to tighten [t1, t2] or reject parallel-outside vectors.",
+      "asOf": "2026-12-14"
+    },
+    {
+      "id": "K4",
+      "statement": "Midpoint Subdivision uses TBRL OR/AND classification and recursively bisects partially visible segments at Pm=((x1+x2)/2, (y1+y2)/2) without slope division until the visible boundary is reached.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Matches Lecture 4 pp. 37-41; binary bisection converges exactly onto xwmin=20.",
+      "misconception": "Assuming Midpoint Subdivision computes slope m=(y2-y1)/(x2-x1) or skips TBRL outcode classification.",
+      "source": "CS426FZ Computer Graphics Lecture 4, pp. 37-41",
+      "dependsOn": ["K2"],
+      "mechanic": "Mission 2B Midpoint Bisection wave: players fire binary midpoint splits that discard invisible halves and lock onto the viewport border.",
+      "asOf": "2026-12-14"
+    },
+    {
+      "id": "K5",
+      "statement": "Sutherland-Hodgman clips polygons sequentially through Left -> Right -> Top -> Bottom blades, applying 4 rules per directed edge V1->V2: Out->In emits [I, V2], In->In emits [V2], In->Out emits [I], and Out->Out emits nothing.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Matches Lecture 4 pp. 45-53; output list of each stage feeds directly into the next stage.",
+      "misconception": "Emitting V1 instead of V2 on Inside->Inside (causing duplicate vertices) or forgetting to emit I before V2 on Outside->Inside.",
+      "source": "CS426FZ Computer Graphics Lecture 4, pp. 45-53",
+      "dependsOn": ["K1"],
+      "mechanic": "Mission 3 Polygon Guillotine: players classify all 4 directed edge cases on the Left blade and execute the 4-stage Left->Right->Top->Bottom pipeline.",
+      "asOf": "2026-12-14"
+    },
+    {
+      "id": "K6",
+      "statement": "Weiler-Atherton clips concave polygons cleanly into multiple disjoint regions without spurious boundary edges by maintaining Subject and Clip vertex lists with Entering/Exiting intersections and switching from Subject to Clip at Exiting intersections until returning to the Entering start.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Reproduces Lecture 4 pp. 54-61 ABCDEFG example splitting into Region 1 (A',B,C,D',A') and Region 2 (E',E,F,F',E').",
+      "misconception": "Using single-list Sutherland-Hodgman on a concave polygon without noticing the spurious zero-width edge connecting disconnected lobes.",
+      "source": "CS426FZ Computer Graphics Lecture 4, pp. 54-61",
+      "dependsOn": ["K5"],
+      "mechanic": "Mission 3 Wave 3.3: players mark Entering/Exiting intersections on ABCDEFG, compare against Sutherland-Hodgman's spurious bridge edge, and trace both independent loops via Subject/Clip list switching.",
+      "asOf": "2026-12-14"
+    },
+    {
+      "id": "K7",
+      "statement": "Text Clipping has three strategies: All-or-None String (bounding box of whole string, fastest, rejects all on any overlap), All-or-None Character (per-character boxes, drops only crossing/outside letters), and Individual Character (clips outline font line segments right at the window edge).",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "boundaryNote": "Matches CS426 Lecture 4 pp. 62-69 and 2024 Exam Q4(a) (6 marks).",
+      "misconception": "Confusing All-or-None Character (drops the whole crossing letter) with Individual Character (slices the crossing letter's strokes).",
+      "source": "CS426FZ Computer Graphics Lecture 4, pp. 62-69; 2024 Exam Q4(a)",
+      "dependsOn": ["K2"],
+      "mechanic": "Mission 4 Neon Marquee Studio: players drag text signs and toggle the exact clipping strategy required by each client display spec.",
+      "asOf": "2026-12-14"
+    }
+  ]
+}

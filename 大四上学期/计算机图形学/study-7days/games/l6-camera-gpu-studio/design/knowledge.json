@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "goal": "Diagnose and operate camera optical systems, GPU display and parallel compute architectures, OpenGL API commands and data types, and Blender-to-Unity 3D studio pipelines without misconceptions.",
+  "player": "CS426FZ Computer Graphics university student preparing for mastery and final examination on Lecture 6.",
+  "rules": [
+    {
+      "id": "K1",
+      "statement": "Pinhole cameras use no lens (narrow pinhole is sharp but dim; wide pinhole is blurry), whereas Thin-Lens cameras use a convex lens (1/f = 1/u + 1/v) to gather enough light quickly for bright, sharp, high-contrast images.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "simplified",
+      "boundaryNote": "Ideal thin-lens equation and geometric circle-of-confusion model without wave diffraction.",
+      "misconception": "Widening a pinhole without a lens will produce both a bright and sharp modern photograph.",
+      "source": "CS426FZ Computer Graphics Lecture 6 (A/Prof. Srikanta Pal), slides 1-5 to 1-7",
+      "dependsOn": [],
+      "mechanic": "Mission 1 Shot 1 optical bench ray convergence and viewfinder clarity/brightness meter."
+    },
+    {
+      "id": "K2",
+      "statement": "Aperture ring controls light volume and depth of field; Leaf-type shutters open/close rapidly to freeze motion while Focal-plane curtains operate slower for extended exposures; Zoom lenses offer flexible focal lengths while Prime lenses are fixed and lightweight; Pop-up Flash adds intensity in dark scenes and Focusing Screen aids sharpness.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Using a slow focal-plane shutter without fast exposure freezes high-speed racing cars, or a fixed prime lens zooms optically across distant tracks.",
+      "source": "CS426FZ Computer Graphics Lecture 6 (A/Prof. Srikanta Pal), slides 1-8 to 1-18",
+      "dependsOn": ["K1"],
+      "mechanic": "Mission 1 Shots 2 & 3 interactive viewfinder capture with live race-car motion blur, bokeh DoF, and flash illumination."
+    },
+    {
+      "id": "K3",
+      "statement": "Discrete graphics cards plug into motherboard expansion slots with dedicated VRAM (e.g., 4GB-8GB) and dual-monitor support for high-resolution gaming and video editing; Integrated graphics are built into motherboards and hard to upgrade.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Integrated motherboard graphics with minimal shared memory can sustain 4K dual-screen video editing at 60 FPS.",
+      "source": "CS426FZ Computer Graphics Lecture 6 (A/Prof. Srikanta Pal), slides 1-20 to 1-28",
+      "dependsOn": [],
+      "mechanic": "Mission 2 Stage 1 workstation FPS/VRAM budget and dual-screen extended mode unlock."
+    },
+    {
+      "id": "K4",
+      "statement": "VGA (IBM 1987) carries analog signals limited to 640x480 lower quality; DVI transmits digital video up to 2560x1600; HDMI transmits high-bandwidth digital HD audio and video; DisplayPort drives high-bandwidth digital workstation displays.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Connecting an analog VGA cable carries HD audio and crisp 2560x1600 digital output without signal degradation.",
+      "source": "CS426FZ Computer Graphics Lecture 6 (A/Prof. Srikanta Pal), slides 1-29 to 1-32",
+      "dependsOn": ["K3"],
+      "mechanic": "Mission 2 Stage 1 monitor cable routing with live visual static/dropout on mismatched analog cables."
+    },
+    {
+      "id": "K5",
+      "statement": "NVIDIA CUDA is advanced with rich libraries but locked to NVIDIA hardware/drivers; OpenCL targets heterogeneous CPU/GPU/DSP/FPGA platforms; OpenACC (CAPS/NVIDIA/PGI) uses directives for HPC CPU/GPU offload in C/C++/Fortran; OpenMP targets multi-threaded CPU parallelism via compiler directives.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "CUDA kernels execute natively on non-NVIDIA AMD/FPGA heterogeneous hardware, or OpenMP is required for vendor-neutral FPGA dispatch.",
+      "source": "CS426FZ Computer Graphics Lecture 6 (A/Prof. Srikanta Pal), slides 1-33 to 1-38",
+      "dependsOn": ["K3"],
+      "mechanic": "Mission 2 Stages 2 & 3 parallel workload lane dispatcher against the 16.6ms frame budget."
+    },
+    {
+      "id": "K6",
+      "statement": "OpenGL consists of 3 libraries: Core GL ('gl' prefix) for geometric primitives and transforms, GLU ('glu' prefix) built atop GL for camera view/projection and quadrics, and GLUT ('glut' prefix) for OS window/input interaction and built-in models.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Core OpenGL directly creates OS windows without GLUT, or camera perspective utilities belong to GLUT rather than GLU.",
+      "source": "CS426FZ Computer Graphics Lecture 6 (A/Prof. Srikanta Pal), slides 1-40 to 1-44",
+      "dependsOn": [],
+      "mechanic": "Mission 3 OpenGL token assembler building OS window, perspective camera, color, and vertex draw calls."
+    },
+    {
+      "id": "K7",
+      "statement": "OpenGL functions follow lowercase prefix + CamelCase purpose + parameter count/type/vector suffix (e.g., glColor3f, glVertex3fv) and use fixed-width OpenGL types: GLbyte/GLubyte (8-bit), GLshort/GLushort (16-bit), GLint/GLuint (32-bit), GLfloat (32-bit), GLdouble (64-bit), GLboolean.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Using 8-bit GLbyte for 3D floating-point scene coordinates avoids precision loss and overflow glitches.",
+      "source": "CS426FZ Computer Graphics Lecture 6 (A/Prof. Srikanta Pal), slides 1-45 to 1-47",
+      "dependsOn": ["K6"],
+      "mechanic": "Mission 3 live 3D beacon viewport that glitches vertices visibly on bit-width overflow and renders cleanly on exact type match."
+    },
+    {
+      "id": "K8",
+      "statement": "Blender (1994, free open-source, C/C++/Python, uniform OpenGL GUI on Linux/macOS/Windows, Stable vs Regular build) provides full 3D modeling/texturing/rigging/animation; Unity (2005, Personal free vs Plus/Pro paid) excels at 2D/3D cross-platform deployment (PC/Android/iOS) with runtime debugging and distortion-free adaptable graphics.",
+      "kind": "skill",
+      "role": "deciding",
+      "boundary": "exact",
+      "misconception": "Production rigs require unstable nightly builds and paid Unity Pro licenses for basic indie cross-platform deployment without runtime debugging.",
+      "source": "CS426FZ Computer Graphics Lecture 6 (A/Prof. Srikanta Pal), slides 1-48 to 1-56",
+      "dependsOn": ["K6"],
+      "mechanic": "Mission 4 Blender-to-Unity 3D studio mascot creation, runtime console debugging, and multi-device deployment."
+    }
+  ]
+}

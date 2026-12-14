@@ -1,0 +1,99 @@
+{
+  "title": "光影渲染制片厂",
+  "subtitle": "CS426 Lecture 5 · 渲染、消隐、光追、贴图、光照与着色实验室",
+  "tabs": {
+    "m1": "M1 深度缓冲",
+    "m2": "M2 光线追踪",
+    "m3": "M3 贴图动画",
+    "m4": "M4 光源反射",
+    "m5": "M5 着色模型",
+    "sandbox": "自由沙盒"
+  },
+  "hud": {
+    "score": "制片分",
+    "takes": "过审镜头",
+    "budget": "片场时限",
+    "realtime": "实时渲染 · 60fps",
+    "offline": "离线渲染 · HQ",
+    "mute": "静音",
+    "unmute": "声音",
+    "lang": "EN",
+    "guide": "考点手账",
+    "tick": "推进帧"
+  },
+  "missions": {
+    "m1": {
+      "name": "M1 · Z-Buffer 深度决斗场",
+      "goal": "切到 Z-Buffer 双数组模式，依次写入乱序的 S1/S2/S3（z 越小越近），消灭画家算法循环遮挡穿模！",
+      "examTag": "Exam Q5(c) · Z-Buffer / Scan-Line / Hidden-Line"
+    },
+    "m2": {
+      "name": "M2 · 光线追踪反弹实验室",
+      "goal": "拖动/旋转反射镜并启用笛卡尔水球折射，引导主光线绕过遮挡柱命中目标晶体，同时验证阴影射线！",
+      "examTag": "Exam Q5(b) · Ray Tracing + Descartes"
+    },
+    "m3": {
+      "name": "M3 · 贴图工坊与关键帧动画",
+      "goal": "将 4 枚 UV 图钉对齐 [0,1]² 消除拉伸，开启凹凸贴图（不增面数）、调好运动模糊并播放关键帧变形动画！",
+      "examTag": "Exam Q5(d) · UV / Bump / Motion Blur / Morphing"
+    },
+    "m4": {
+      "name": "M4 · 舞台布光师：光源与反射",
+      "goal": "拖动光源 L̂ 与观察眼 V̂：先移动视角体验漫反射不变而高光移动，再匹配导演目标光型、角度与高光质感！",
+      "examTag": "Exam Q5(a) + Q4(d) · Lights & Diffuse/Specular/Ambient"
+    },
+    "m5": {
+      "name": "M5 · 着色器总装：Flat / Gouraud / Phong",
+      "goal": "把聚光灯对准低模宝石的三角面中心，目睹 Gouraud 丢失高光后升级为 Phong 逐像素法线插值恢复丝滑高光！",
+      "examTag": "Lecture 5 pp.55-59 · Flat vs Gouraud vs Phong"
+    },
+    "sandbox": {
+      "name": "自由制片沙盒 · 全管线实验台",
+      "goal": "自由组合光源、着色模型、深度热图、扫描线、UV 凹凸贴图与关键帧动画，观察实时物理公式变化！",
+      "examTag": "Full Lecture 5 Pipeline"
+    }
+  },
+  "actions": {
+    "m1_zbuf": "切 Z-Buffer",
+    "m1_painter": "画家算法(穿模)",
+    "m1_scanline": "扫描线 AEL",
+    "m1_hidden": "隐藏线模式",
+    "m1_s1": "写入 S1",
+    "m1_s2": "写入 S2",
+    "m1_s3": "写入 S3",
+    "m1_reset": "重置缓冲",
+    "m2_rotL": "镜面左转 -3°",
+    "m2_rotR": "镜面右转 +3°",
+    "m2_glass": "笛卡尔水球折射",
+    "m2_blocker": "移动遮挡柱",
+    "m2_fire": "发射采样光束",
+    "m3_snap": "对齐下一 UV 钉",
+    "m3_bump": "凹凸贴图开关",
+    "m3_blur": "调优运动模糊",
+    "m3_morph": "播放关键帧变形",
+    "m3_panzoom": "平移/缩放/分形",
+    "m4_type": "切换光源类型",
+    "m4_view": "移动视角 V̂",
+    "m4_light": "校准光源 L̂",
+    "m4_gloss": "调高光指数 n",
+    "m4_check": "导演测光过审",
+    "m5_flat": "Flat 平面",
+    "m5_gouraud": "Gouraud 颜色插值",
+    "m5_phong": "Phong 法线插值",
+    "m5_center": "光斑对准面中心",
+    "m5_gloss": "锐化高光 n+",
+    "sb_mode": "切换渲染层",
+    "sb_shade": "切换着色器",
+    "sb_light": "切换光源",
+    "sb_fx": "贴图/凹凸切换",
+    "retry": "重新开拍",
+    "nextMission": "下一场戏 →",
+    "close": "继续实验"
+  },
+  "recap": {
+    "approved": "TAKE APPROVED · 镜头过审！",
+    "premiere": "STUDIO PREMIERE · 全部 5 场戏杀青！",
+    "timeout": "片场档期耗尽 · 渲染超时",
+    "timeoutCause": "片场时限归零前未能完成目标镜头，点击「重新开拍」即可立刻续拍！"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "mode": "on-start",
+  "line": "code",
+  "engine": "WebAudio procedural synthesizer (zero external audio files)",
+  "cues": [
+    {
+      "id": "depth-write",
+      "trigger": "Z-Buffer accepts closer pixel or flushes surface",
+      "character": "Crisp high-tech cyan triangle ping (520Hz -> 780Hz, 90ms)"
+    },
+    {
+      "id": "depth-reject",
+      "trigger": "Z-Buffer rejects occluded fragment or Painter glitch detected",
+      "character": "Muted low thud (170Hz -> 125Hz, 110ms)"
+    },
+    {
+      "id": "ray-bounce",
+      "trigger": "Mirror rotation, refraction hit, or beacon lock in Ray Tracer",
+      "character": "Crystalline harmonic chime (660Hz + 990Hz sine shimmer, 140ms)"
+    },
+    {
+      "id": "uv-snap",
+      "trigger": "UV pin aligned or Bump/Motion/Keyframe toggle",
+      "character": "Soft mechanical click + warm marimba blip (440Hz -> 660Hz, 85ms)"
+    },
+    {
+      "id": "light-lock",
+      "trigger": "Light/Viewer vector alignment or Shader model upgrade",
+      "character": "Warm studio dimmer swell (330Hz -> 495Hz -> 660Hz, 160ms)"
+    },
+    {
+      "id": "take-approved",
+      "trigger": "Mission target achieved / Studio Premiere won",
+      "character": "Bright major-9th cinema clapboard chord (C5-E5-G5-D6, 420ms)"
+    }
+  ],
+  "quietRoute": {
+    "control": "#muteBtn",
+    "description": "Dedicated header Mute toggle silences all WebAudio oscillators immediately without affecting visual feedback or game state; deliberate silence between interactions keeps darkroom focus."
+  }
+}

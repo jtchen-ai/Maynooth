@@ -1,0 +1,3051 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>像素锻造厂 · Pixel Forge — CS426 Lecture 3</title>
+<style>
+  :root {
+    --bg-deep: #090f1d;
+    --bg-panel: #111b30;
+    --bg-card: #16233d;
+    --bg-card-hi: #1d2e50;
+    --border: rgba(56, 189, 248, 0.24);
+    --border-hi: rgba(245, 158, 11, 0.55);
+    --cyan: #38bdf8;
+    --cyan-soft: rgba(56, 189, 248, 0.14);
+    --amber: #f59e0b;
+    --amber-hi: #fbbf24;
+    --amber-soft: rgba(245, 158, 11, 0.16);
+    --emerald: #10b981;
+    --emerald-soft: rgba(16, 185, 129, 0.16);
+    --ruby: #f43f5e;
+    --ruby-soft: rgba(244, 63, 94, 0.16);
+    --violet: #a78bfa;
+    --violet-soft: rgba(167, 139, 250, 0.18);
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --font-sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100dvh;
+    background: radial-gradient(circle at 20% 0%, #152442 0%, var(--bg-deep) 60%, #060a14 100%);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  .app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 8px 12px 14px;
+    gap: 8px;
+  }
+
+  /* Top HUD Bar */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(17, 27, 48, 0.92);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    backdrop-filter: blur(8px);
+  }
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .brand-emblem {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: #0b1120;
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+    flex-shrink: 0;
+  }
+  .brand-titles { min-width: 0; }
+  .brand-titles h1 {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.2;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .brand-titles .sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .util-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-util {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+  .btn-util:hover { border-color: var(--cyan); background: var(--bg-card-hi); }
+  .btn-util:active { transform: scale(0.96); }
+  .btn-util.highlight {
+    border-color: var(--amber);
+    background: var(--amber-soft);
+    color: var(--amber-hi);
+  }
+
+  /* Mission Tabs + Meters Strip */
+  .nav-meters-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mission-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tab-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(22, 35, 61, 0.85);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .tab-btn .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #475569;
+  }
+  .tab-btn.cleared .dot { background: var(--emerald); box-shadow: 0 0 6px var(--emerald); }
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(56, 189, 248, 0.16));
+    border-color: var(--amber);
+    color: #fff;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.25);
+  }
+  .tab-btn.active .dot { background: var(--amber-hi); box-shadow: 0 0 8px var(--amber); }
+
+  .hud-meters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .meter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    min-height: 36px;
+    border-radius: 9px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    font-size: 12.5px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .meter-pill .lbl { color: var(--text-muted); font-family: var(--font-sans); font-weight: 600; }
+  .meter-pill .val { font-weight: 800; color: var(--cyan); }
+  .meter-pill.warn .val { color: var(--amber-hi); }
+  .meter-pill.danger { border-color: var(--ruby); background: var(--ruby-soft); }
+  .meter-pill.danger .val { color: #fda4af; }
+
+  /* Main Spatial Stage */
+  .stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+    gap: 10px;
+    flex: 1;
+    align-items: start;
+  }
+
+  .world-frame {
+    position: relative;
+    background: linear-gradient(180deg, #0d1629 0%, #09101f 100%);
+    border: 1.5px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 0 28px rgba(56, 189, 248, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stage-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+  }
+  .stage-goal {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--amber-hi);
+    line-height: 1.35;
+  }
+  .stage-badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--cyan-soft);
+    color: var(--cyan);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    white-space: nowrap;
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 11;
+    max-height: 520px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #070d19;
+    border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+  #forgeCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+  }
+
+  .canvas-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 0 2px;
+  }
+  .coord-live {
+    font-family: var(--font-mono);
+    color: var(--cyan);
+    font-weight: 700;
+  }
+
+  /* Instrument & Controls Side Panel */
+  .console-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: rgba(17, 27, 48, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 12px;
+  }
+
+  .feedback-strip {
+    min-height: 44px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    background: rgba(15, 23, 42, 0.9);
+    font-size: 13px;
+    line-height: 1.4;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .feedback-strip.ok { border-color: var(--emerald); background: var(--emerald-soft); color: #d1fae5; }
+  .feedback-strip.err { border-color: var(--ruby); background: var(--ruby-soft); color: #ffe4e6; }
+  .feedback-strip.warn { border-color: var(--amber); background: var(--amber-soft); color: #fef3c7; }
+
+  /* Telemetry & Balance Gauge Card */
+  .gauge-card {
+    background: #0c1426;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .gauge-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .zero-float-badge {
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 800;
+    background: var(--emerald-soft);
+    color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+  }
+  .float-cost-badge {
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 800;
+    background: var(--amber-soft);
+    color: var(--amber-hi);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+  }
+
+  .telemetry-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tele-cell {
+    background: rgba(22, 35, 61, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .tele-cell .k { font-size: 11px; color: var(--text-muted); font-family: var(--font-sans); }
+  .tele-cell .v { font-size: 14px; font-weight: 800; color: #f8fafc; margin-top: 1px; }
+  .tele-cell.neg .v { color: #fda4af; }
+  .tele-cell.pos .v { color: #6ee7b7; }
+  .tele-cell.hi .v { color: var(--amber-hi); }
+
+  /* Integer p_k Balance Beam */
+  .pk-beam-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pk-bar {
+    position: relative;
+    height: 18px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.35) 0%, rgba(15, 23, 42, 0.95) 50%, rgba(16, 185, 129, 0.35) 100%);
+    border: 1px solid rgba(148, 163, 184, 0.3);
+    overflow: hidden;
+  }
+  .pk-zero {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #fbbf24;
+  }
+  .pk-needle {
+    position: absolute;
+    top: 2px;
+    bottom: 2px;
+    width: 14px;
+    border-radius: 99px;
+    background: #fbbf24;
+    box-shadow: 0 0 10px #f59e0b;
+    transform: translateX(-50%);
+    transition: left 0.18s ease;
+  }
+  .pk-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Tactile Action Deck */
+  .action-deck {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .act-btn {
+    min-height: 48px;
+    min-width: 44px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    border: 1.5px solid rgba(56, 189, 248, 0.38);
+    background: linear-gradient(180deg, #1b2c4e 0%, #13203b 100%);
+    color: #f8fafc;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 2px;
+    line-height: 1.25;
+    transition: transform 0.08s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+  .act-btn:hover { border-color: var(--amber-hi); box-shadow: 0 0 14px rgba(245, 158, 11, 0.24); }
+  .act-btn:active { transform: scale(0.97); }
+  .act-btn.primary {
+    border-color: var(--amber);
+    background: linear-gradient(180deg, rgba(245, 158, 11, 0.28) 0%, rgba(180, 83, 9, 0.28) 100%);
+    color: #fef3c7;
+  }
+  .act-btn.emerald {
+    border-color: var(--emerald);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.28) 0%, rgba(6, 95, 70, 0.3) 100%);
+    color: #d1fae5;
+  }
+  .act-btn.violet {
+    border-color: var(--violet);
+    background: linear-gradient(180deg, rgba(167, 139, 250, 0.26) 0%, rgba(91, 33, 182, 0.28) 100%);
+    color: #ede9fe;
+  }
+  .act-btn.idle-btn {
+    border-color: rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .act-btn.full { grid-column: 1 / -1; }
+  .act-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    opacity: 0.85;
+    font-weight: 600;
+  }
+
+  /* Live Trace Table */
+  .trace-box {
+    max-height: 190px;
+    overflow: auto;
+    border-radius: 9px;
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    background: #0a1222;
+  }
+  .trace-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .trace-table th, .trace-table td {
+    padding: 5px 6px;
+    text-align: center;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  }
+  .trace-table th {
+    position: sticky;
+    top: 0;
+    background: #13213c;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+  .trace-table tr.latest {
+    background: rgba(245, 158, 11, 0.18);
+    color: #fef3c7;
+    font-weight: 700;
+  }
+
+  /* Sandbox Extra Toolbar */
+  .sb-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .sb-chip {
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    font-size: 12px;
+    font-family: var(--font-mono);
+    cursor: pointer;
+  }
+  .sb-chip.active { border-color: var(--amber); background: var(--amber-soft); color: var(--amber-hi); }
+
+  /* Modal / Result & Exam Recap Overlay */
+  .overlay-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 9, 20, 0.84);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    z-index: 60;
+    overflow-y: auto;
+  }
+  .overlay-backdrop.open { display: flex; }
+
+  .modal-card {
+    width: 100%;
+    max-width: 820px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: #0f1a30;
+    border: 1.5px solid var(--amber);
+    border-radius: 16px;
+    padding: 16px 18px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+  .modal-head h2 {
+    margin: 0;
+    font-size: 18px;
+    color: var(--amber-hi);
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .modal-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 16px;
+    border-radius: 10px;
+    border: 1.5px solid var(--cyan);
+    background: var(--cyan-soft);
+    color: #fff;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .modal-btn.amber {
+    border-color: var(--amber);
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #0b1120;
+  }
+  .modal-btn.emerald {
+    border-color: var(--emerald);
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #052e16;
+  }
+
+  .cause-banner {
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .cause-banner.won { background: var(--emerald-soft); border: 1px solid var(--emerald); color: #d1fae5; }
+  .cause-banner.lost { background: var(--ruby-soft); border: 1px solid var(--ruby); color: #ffe4e6; }
+  .cause-banner.info { background: var(--cyan-soft); border: 1px solid var(--cyan); color: #e0f2fe; }
+
+  .recap-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .recap-section {
+    background: #0b1324;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .recap-section.wide { grid-column: 1 / -1; }
+  .recap-section h3 {
+    margin: 0 0 6px;
+    font-size: 13.5px;
+    color: var(--cyan);
+  }
+  .recap-code {
+    margin: 6px 0 0;
+    padding: 8px;
+    border-radius: 8px;
+    background: #060b16;
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    color: #e2e8f0;
+  }
+  .svg-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+  }
+  .svg-card {
+    background: #070d19;
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 8px;
+    padding: 6px;
+  }
+  .svg-card svg { width: 100%; height: auto; display: block; }
+
+  /* Mobile Phone Layout (<= 820px, incl. 390x844) */
+  @media (max-width: 860px) {
+    .app-shell { padding: 6px 8px 12px; gap: 6px; }
+    .topbar { padding: 6px 8px; }
+    .brand-titles h1 { font-size: 14px; }
+    .brand-titles .sub { display: none; }
+    .btn-util { padding: 6px 9px; font-size: 12px; }
+    .mission-tabs {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .tab-btn {
+      padding: 4px 4px;
+      font-size: 11px;
+      justify-content: center;
+      text-align: center;
+      flex-direction: column;
+      gap: 3px;
+      min-height: 44px;
+    }
+    .hud-meters { width: 100%; justify-content: space-between; }
+    .meter-pill { flex: 1; justify-content: center; padding: 5px 6px; font-size: 11.5px; }
+    .stage-grid { grid-template-columns: 1fr; gap: 8px; }
+    .canvas-wrap { aspect-ratio: 4 / 3; max-height: 300px; }
+    .console-panel { padding: 8px 10px; }
+    .act-btn { font-size: 12px; min-height: 48px; padding: 6px 6px; }
+    .recap-grid, .svg-pair { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Top HUD -->
+  <header class="topbar" data-ga-hud>
+    <div class="brand-group">
+      <div class="brand-emblem" aria-hidden="true">PF</div>
+      <div class="brand-titles">
+        <h1 id="uiTitle">像素锻造厂 · Pixel Forge</h1>
+        <div class="sub" id="uiSubtitle">CS426 输出图元、区域填充与直线光栅化</div>
+      </div>
+    </div>
+    <div class="util-btns">
+      <button type="button" class="btn-util" id="langBtn" data-ga-locale-switch aria-label="Switch Language">EN</button>
+      <button type="button" class="btn-util" id="audioBtn" data-ga-audio-toggle aria-label="Toggle Sound">🔊 音效开</button>
+      <button type="button" class="btn-util highlight" id="recapBtn" aria-label="Exam Recap">📋 真题复盘</button>
+      <button type="button" class="btn-util" id="resetBtn" aria-label="Reset Mission">↺ 重置</button>
+    </div>
+  </header>
+
+  <!-- Mission Tabs & Live Meters -->
+  <div class="nav-meters-row" data-ga-hud>
+    <nav class="mission-tabs" id="missionTabs" aria-label="Missions">
+      <button type="button" class="tab-btn active" data-mission="m1-primitives"><span class="dot"></span><span id="tabM1">M1 图元</span></button>
+      <button type="button" class="tab-btn" data-mission="m2-fill"><span class="dot"></span><span id="tabM2">M2 填充</span></button>
+      <button type="button" class="tab-btn" data-mission="m3-dda"><span class="dot"></span><span id="tabM3">M3 DDA</span></button>
+      <button type="button" class="tab-btn" data-mission="m4-bresenham"><span class="dot"></span><span id="tabM4">M4 整数 Boss</span></button>
+      <button type="button" class="tab-btn" data-mission="sandbox"><span class="dot"></span><span id="tabSb">自由沙盒</span></button>
+    </nav>
+    <div class="hud-meters">
+      <div class="meter-pill" id="pillIntegrity" data-ga-meter="integrity">
+        <span class="lbl" id="lblIntegrity">锻炉完整度</span>
+        <span class="val" id="valIntegrity">5/5</span>
+      </div>
+      <div class="meter-pill" id="pillClock" data-ga-meter="shiftClock">
+        <span class="lbl" id="lblClock">班次燃料</span>
+        <span class="val" id="valClock">10</span>
+      </div>
+      <div class="meter-pill" id="pillScore" data-ga-meter="score">
+        <span class="lbl" id="lblScore">锻造分</span>
+        <span class="val" id="valScore">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Spatial Play Stage + Instrument Console -->
+  <main class="stage-grid">
+    <section class="world-frame" data-ga-world data-ga-art-stage>
+      <div class="stage-banner">
+        <div class="stage-goal" id="stageGoal" data-ga-goal>1A · 开放折线 Polyline</div>
+        <div class="stage-badge" id="stageBadge">M1 · 1/3</div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="forgeCanvas" width="760" height="520" aria-label="Interactive Cartesian Pixel Grid Forge"></canvas>
+      </div>
+      <div class="canvas-foot">
+        <span id="uiTapHint">支持直接点击/拖拽像素网格或点按下方操控键</span>
+        <span class="coord-live" id="coordLive">Cursor: (—, —)</span>
+      </div>
+    </section>
+
+    <aside class="console-panel">
+      <div class="feedback-strip" id="feedbackStrip" data-ga-feedback role="status" aria-live="polite"></div>
+      <div class="gauge-card" id="gaugeCard"></div>
+      <div class="action-deck" id="actionDeck"></div>
+      <div class="trace-box" id="traceBox" style="display:none;"></div>
+    </aside>
+  </main>
+</div>
+
+<!-- Result & Post-Level Exam Recap Modal -->
+<div class="overlay-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="modalTitle">CS426 期末真题 Q3 复盘卡</h2>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+    <div id="modalCause" class="cause-banner info" data-ga-cause></div>
+    <div id="modalRecapBody" class="recap-grid"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  window.__GA_READY__ = false;
+
+  /* =========================================================================
+   * 1. BILINGUAL I18N TABLES (INLINE FOR 100% OFFLINE SINGLE-FILE PLAY)
+   * ========================================================================= */
+  var I18N = {
+    "zh-CN": {
+      title: "像素锻造厂 · Pixel Forge",
+      subtitle: "CS426 输出图元、区域填充与直线光栅化",
+      langToggle: "EN",
+      soundOn: "音效开",
+      soundOff: "静音",
+      recapBtn: "真题复盘",
+      resetBtn: "重置",
+      tabs: { m1: "M1 图元", m2: "M2 填充", m3: "M3 DDA", m4: "M4 整数Boss", sb: "自由沙盒" },
+      hud: { integrity: "完整度", clock: "燃料", score: "锻造分" },
+      common: {
+        wait: "待机降温 (跳过)",
+        waitSub: "燃料 -1",
+        restart: "重新锻造",
+        nextMission: "进入下一关 →",
+        closeRecap: "返回工坊",
+        examCardTitle: "CS426 期末真题 Q3 复盘卡（20 分满分速查）",
+        missionClearTitle: "本工段锻造完成！真题复盘",
+        wonTitle: "全部 4 关通关！整数锻造大师",
+        wonDesc: "你已亲手完成输出图元、种子/扫描线填充、DDA 三斜率分支、2024 真题 Q3(c) Bresenham (9,18)→(14,22) 与 Mid-Point (6,10)→(13,17)！",
+        lostTitle: "班次中断 · 锻炉失稳",
+        lostClock: "班次燃料耗尽：待机过久导致激光锻炉冷却，请重新启动锻造。",
+        lostIntegrity: "锻炉完整度归零：规则误判触发了过载保护，复盘公式后重新挑战！",
+        tapHint: "直接点按/拖拽像素网格，或使用右侧操控键"
+      },
+      m1: {
+        stageA: "1A · 开放折线 Polyline（N=4 顶点，N−1=3 条边，首尾不连）",
+        stageB: "1B · 封闭凸多边形 Convex Polygon（N=4 顶点，N=4 条边）",
+        stageC: "1C · 封闭凹多边形 Concave Polygon（N=5 顶点，内凹角 >180°）",
+        plotNext: "锚定下一顶点",
+        commitPolyline: "确认开放折线 (N−1 边)",
+        commitPolygon: "闭合多边形 (N 边)",
+        errNeedVerts: "请先点亮全部发光蓝图锚点，再确认图元类型！",
+        errMustOpen: "折线（Polyline）是开放图元：N 个点仅连 N−1 条边，首尾绝不闭合！",
+        errMustClose: "多边形（Polygon）必须将末点连回起点形成闭合回路（N 条边）！",
+        okVert: "已焊接顶点",
+        okStage: "蓝图校验通过！顶点、边数与凹凸属性完全吻合。",
+        intro: "按蓝图点亮整数坐标像素，并辨别开放折线 (N−1 边) 与闭合多边形 (N 边)。",
+        badgeOpen: "开放 · Polyline",
+        badgeConvex: "闭合 · 凸多边形",
+        badgeConcave: "闭合 · 凹多边形",
+        kVerts: "已锚定顶点 N",
+        kEdges: "当前边数",
+        kClosure: "拓扑状态",
+        kShape: "凹凸检测"
+      },
+      m2: {
+        stageA: "2A · 对角墙舱室：避开 8-连通漏水，用 4-连通 Flood 密封！",
+        stageB: "2B · 双色合金金库：Boundary 会击穿铜墙，选 Flood Fill！",
+        stageC: "2C · 凹 U 形冷却槽：启动 Scan-Line 水平扫描线求交成对填充！",
+        flood4: "4-连通 Flood Fill",
+        flood4Sub: "匹配旧内部色 · 4邻域",
+        flood8: "8-连通 Flood Fill",
+        flood8Sub: "含对角邻域 · 谨防渗漏",
+        boundary: "Boundary Fill",
+        boundarySub: "仅遇石板边界色停止",
+        scanline: "Scan-Line 水平扫描",
+        scanlineSub: "求交排序 [x1,x2] 成对填",
+        intro: "点击舱内网格可移动种子点 S；选择正确填充算法，避免漏水与边界击穿！",
+        leak8: "漏水警报！8-连通穿过对角像素接缝涌出舱外——对角墙必须选 4-连通！",
+        breachBoundary: "边界击穿！Boundary Fill 只认石板色边界，遇到右侧铜色外墙未停止！",
+        wrongScan: "凹 U 形槽请启动 Scan-Line 扫描线，按水平交点对 [x1,x2], [x3,x4] 无递归填满！",
+        wrongOrderA: "本舱是种子填充演练：请比较 4-连通 vs 8-连通 Flood Fill。",
+        wrongOrderB: "本金库专门测试 Flood Fill vs Boundary Fill 的停止条件差异！",
+        ok2A: "4-连通波前稳稳停在对角墙内，零渗漏密封成功！",
+        ok2B: "Flood Fill 仅替换相连旧内部色，面对双色外墙完美止步！",
+        ok2C: "Scan-Line 激光逐行求交排序，零递归栈填满凹 U 形多边形！",
+        stepScan: "扫描线推进！已捕获当前行排序交点对并完成成对区间着色。",
+        seedMoved: "种子点 S 已重定位至",
+        kSeed: "种子坐标 S",
+        kFilled: "已填充像素",
+        kLeak: "泄漏 / 击穿",
+        kPairs: "当前扫描交点对"
+      },
+      m3: {
+        stageA: "3A · 平缓轨道 (2,3)→(8,7) · Δx=6, Δy=4, m=0.667",
+        stageB: "3B · 陡峭轨道 (3,2)→(6,9) · Δx=3, Δy=7, m=2.333",
+        stageC: "3C · 课件原题 (1,7)→(11,17) · Δx=10, Δy=10, m=1",
+        caseLt1: "Case 1 (m < 1)",
+        caseLt1Sub: "x+1, y+m",
+        caseGt1: "Case 2 (m > 1)",
+        caseGt1Sub: "y+1, x+1/m",
+        caseEq1: "Case 3 (m = 1)",
+        caseEq1Sub: "x+1, y+1",
+        roundLow: "取下整像素",
+        roundHigh: "取上整像素",
+        stepDiag: "对角步进 (x+1, y+1)",
+        stepHoriz: "误走水平 (x+1, y)",
+        burstDiag: "极速连发完成对角线",
+        intro: "先看 Δx, Δy, m 锁定 DDA 三种斜率分支，再对每步浮点坐标四舍五入锻造像素！",
+        wrongCase: "斜率分支选错！m<1 步进 x (y+m)；m>1 步进 y (x+1/m，切勿写成 +m)；m=1 同步加 1！",
+        wrongRound: "舍入选错！对比当前浮点坐标，选距离最近的整数像素（或直接点击网格上的正确像素）。",
+        lockedCase: "斜率分支锁定！现在按浮点累加器四舍五入点亮每一个像素。",
+        okStep: "DDA 像素已锻造（消耗 1 次浮点加法 + 1 次四舍五入）。",
+        okStage: "DDA 轨道完成！注意右侧累计浮点开销——下一关用纯整数彻底消灭它！",
+        kSlope: "斜率 m = Δy/Δx",
+        kFloat: "浮点累加 (x, y)",
+        kCost: "浮点运算开销",
+        kDrift: "当前舍入误差"
+      },
+      m4: {
+        stageA: "4A · 2024真题 Q3(c) Bresenham: (9,18)→(14,22)",
+        stageB: "4B · 课件 Mid-Point 原题: (6,10)→(13,17)",
+        stageC: "4C · 进阶 Mid-Point 震荡线: (2,3)→(9,6)",
+        chooseE: "东移 E (x+1, y)",
+        chooseESub: "p<0 → +2Δy",
+        chooseNE: "东北移 NE (x+1, y+1)",
+        chooseNESub: "p≥0 → +2Δy−2Δx",
+        chooseNESubMid: "d≥0 → +Δd",
+        intro: "纯整数锻造 Boss！零浮点！盯紧平衡仪符号：负值走东 E，非负走东北 NE（可直接点网格发光像素）！",
+        wrongE: "符号误判！当前决策值 ≥ 0（理想线在中点 M 上方或重合），应走东北 NE 并加 2Δy−2Δx（即 Δd）！",
+        wrongNE: "符号误判！当前决策值 < 0（理想线在中点 M 下方），应走东移 E 并加 2Δy！",
+        okStep: "纯整数命中！0 次浮点运算，考场四列表格已刻录。",
+        okStageA: "2024 真题 Q3(c) (9,18)→(14,22) 完美通关！序列 3→1→−1→7→5→3 全对！",
+        okStageB: "课件 Mid-Point (6,10)→(13,17) 通关！Δd=0 恒定走 NE！",
+        okStageC: "Mid-Point 震荡线通关！已验证 Δd=2(Δy−Δx) 与 Bresenham 代数完全等价！",
+        kParam: "当前决策参数",
+        kConsts: "整数增量常量",
+        kZeroFloat: "0 浮点运算",
+        kNext: "当前像素"
+      },
+      sb: {
+        bannerLine: "自由沙盒 · 直线竞速（拖拽/点击两端点，对比 DDA vs Bresenham vs Mid-Point）",
+        bannerFill: "自由沙盒 · 自定义多边形填充（点击网格绘制外墙，对比 4种填充算法）",
+        raceStep: "单步推进竞速",
+        raceAll: "一键跑完对比",
+        presetNext: "切换真题/斜率预设",
+        toggleMode: "切换 直线 / 填充",
+        fillRun: "运行当前填充",
+        fillCycle: "切换填充算法",
+        introLine: "在像素网格上点击两次或拖拽设置起点与终点，实时对比三算法像素与浮点/整数开销！",
+        introFill: "点击网格切换外墙像素，选择 Flood-4 / Flood-8 / Boundary / Scan-Line 观察真实扩散！"
+      }
+    },
+    "en": {
+      title: "Pixel Forge · 像素锻造厂",
+      subtitle: "CS426 Output Primitives, Region Fill & Line Rasterization",
+      langToggle: "中文",
+      soundOn: "SFX On",
+      soundOff: "Muted",
+      recapBtn: "Exam Recap",
+      resetBtn: "Reset",
+      tabs: { m1: "M1 Primitives", m2: "M2 Fill", m3: "M3 DDA", m4: "M4 Int Boss", sb: "Sandbox" },
+      hud: { integrity: "Integrity", clock: "Fuel", score: "Score" },
+      common: {
+        wait: "Hold Beam (Wait)",
+        waitSub: "Fuel -1",
+        restart: "Restart Forge",
+        nextMission: "Next Mission →",
+        closeRecap: "Back to Forge",
+        examCardTitle: "CS426 Exam Q3 Recap Sheet (20/20 Marks)",
+        missionClearTitle: "Mission Cleared! Exam Recap",
+        wonTitle: "All 4 Missions Cleared! Integer Forge Master",
+        wonDesc: "You forged Output Primitives, Seed vs Scan-Line Fill, 3-case DDA, 2024 Exam Q3(c) Bresenham (9,18)→(14,22), and Mid-Point (6,10)→(13,17)!",
+        lostTitle: "Shift Halted · Forge Unstable",
+        lostClock: "Shift fuel depleted: idling too long cooled the optical forge.",
+        lostIntegrity: "Forge integrity reached zero after repeated rule violations.",
+        tapHint: "Tap/drag directly on the pixel grid or press the console controls"
+      },
+      m1: {
+        stageA: "1A · Open Polyline (N=4 vertices, N−1=3 edges, NOT closed)",
+        stageB: "1B · Closed Convex Polygon (N=4 vertices, N=4 edges)",
+        stageC: "1C · Closed Concave Polygon (N=5 vertices, reflex bend >180°)",
+        plotNext: "Plot Next Anchor",
+        commitPolyline: "Commit Open Polyline (N−1)",
+        commitPolygon: "Close & Seal Polygon (N)",
+        errNeedVerts: "Plot all glowing blueprint anchor points before committing!",
+        errMustOpen: "A Polyline is OPEN: N vertices connect with N−1 edges — do NOT close first & last!",
+        errMustClose: "A Polygon MUST close its last vertex back to the first (N edges)!",
+        okVert: "Welded vertex",
+        okStage: "Blueprint verified! Vertex count, edges, and closure match.",
+        intro: "Tap glowing anchors on the Cartesian grid and distinguish open Polylines (N−1 edges) from closed Polygons (N edges).",
+        badgeOpen: "OPEN · Polyline",
+        badgeConvex: "CLOSED · Convex",
+        badgeConcave: "CLOSED · Concave",
+        kVerts: "Vertices N",
+        kEdges: "Edge Count",
+        kClosure: "Closure",
+        kShape: "Convexity"
+      },
+      m2: {
+        stageA: "2A · Diagonal Chamber: Avoid 8-connected leak — seal with 4-connected Flood!",
+        stageB: "2B · Dual-Alloy Vault: Boundary breaches copper wall — pick Flood Fill!",
+        stageC: "2C · Concave U-Chamber: Sweep Scan-Line sorted intersection pairs!",
+        flood4: "4-Connected Flood",
+        flood4Sub: "Match old interior · 4-way",
+        flood8: "8-Connected Flood",
+        flood8Sub: "Includes diagonals · leak risk",
+        boundary: "Boundary Fill",
+        boundarySub: "Stops only on slate border",
+        scanline: "Scan-Line Sweeper",
+        scanlineSub: "Sort x-pairs [x1,x2] per row",
+        intro: "Tap any interior cell to relocate Seed S; run the right fill rule to prevent leaks or breaches!",
+        leak8: "LEAK ALERT! 8-connected slipped through diagonal corner pixels — use 4-connected!",
+        breachBoundary: "WALL BREACH! Boundary Fill only stops on slate color and pierced the copper wall!",
+        wrongScan: "Use Scan-Line Fill on the concave U-chamber to fill sorted pairs [x1,x2], [x3,x4] with zero recursion!",
+        wrongOrderA: "This chamber tests 4-connected vs 8-connected Flood Fill.",
+        wrongOrderB: "This vault tests Flood Fill vs Boundary Fill stopping conditions!",
+        ok2A: "4-connected wave sealed cleanly inside diagonal corners with zero leak!",
+        ok2B: "Flood Fill replaces only old interior pixels and stopped at both wall alloys!",
+        ok2C: "Scan-Line laser sorted row intersections with zero stack overflow!",
+        stepScan: "Scan-line advanced! Sorted intersection pairs filled cleanly.",
+        seedMoved: "Seed S moved to",
+        kSeed: "Seed S",
+        kFilled: "Filled Pixels",
+        kLeak: "Leak / Breach",
+        kPairs: "Active Scan Pairs"
+      },
+      m3: {
+        stageA: "3A · Gentle Rail (2,3)→(8,7) · Δx=6, Δy=4, m=0.667",
+        stageB: "3B · Steep Rail (3,2)→(6,9) · Δx=3, Δy=7, m=2.333",
+        stageC: "3C · Lecture Slide (1,7)→(11,17) · Δx=10, Δy=10, m=1",
+        caseLt1: "Case 1 (m < 1)",
+        caseLt1Sub: "x+1, y+m",
+        caseGt1: "Case 2 (m > 1)",
+        caseGt1Sub: "y+1, x+1/m",
+        caseEq1: "Case 3 (m = 1)",
+        caseEq1Sub: "x+1, y+1",
+        roundLow: "Round Floor Pixel",
+        roundHigh: "Round Ceil Pixel",
+        stepDiag: "Step Diagonal (x+1, y+1)",
+        stepHoriz: "Wrong Horizontal (x+1, y)",
+        burstDiag: "Auto-Finish Diagonal",
+        intro: "Inspect Δx, Δy, m to lock the right DDA branch, then round each floating-point step onto the pixel grid!",
+        wrongCase: "Wrong slope case! m<1 steps x (+m); m>1 steps y (+1/m, never +m); m=1 steps both by +1.",
+        wrongRound: "Rounding mismatch! Check the float coordinate and pick the nearest integer pixel.",
+        lockedCase: "Slope branch locked! Now round each floating-point accumulator step.",
+        okStep: "DDA pixel forged (+1 float add & +1 round op).",
+        okStage: "DDA rail complete! Notice the float-op cost — next mission eliminates floats completely!",
+        kSlope: "Slope m = Δy/Δx",
+        kFloat: "Float Accum (x, y)",
+        kCost: "Float-Op Cost",
+        kDrift: "Rounding Delta"
+      },
+      m4: {
+        stageA: "4A · 2024 Exam Q3(c) Bresenham: (9,18)→(14,22)",
+        stageB: "4B · Lecture Slide Mid-Point: (6,10)→(13,17)",
+        stageC: "4C · Oscillating Mid-Point: (2,3)→(9,6)",
+        chooseE: "East E (x+1, y)",
+        chooseESub: "p<0 → +2Δy",
+        chooseNE: "North-East NE (x+1, y+1)",
+        chooseNESub: "p≥0 → +2Δy−2Δx",
+        chooseNESubMid: "d≥0 → +Δd",
+        intro: "Pure-Integer Boss! Zero floats! Read the balance gauge: <0 pick East E; ≥0 pick North-East NE (or tap the glowing pad)!",
+        wrongE: "Sign mismatch! Decision value ≥ 0 (line at/above midpoint M) → pick NE and add 2Δy−2Δx (Δd)!",
+        wrongNE: "Sign mismatch! Decision value < 0 (line below midpoint M) → pick East E and add 2Δy!",
+        okStep: "Pure integer hit! 0 float ops — exam table forged.",
+        okStageA: "2024 Exam Q3(c) (9,18)→(14,22) cleared! Sequence 3→1→−1→7→5→3 exact!",
+        okStageB: "Slide Mid-Point (6,10)→(13,17) cleared! Δd=0 steps NE every turn!",
+        okStageC: "Oscillating Mid-Point cleared! Proved Δd=2(Δy−Δx) ≡ Bresenham!",
+        kParam: "Decision Param",
+        kConsts: "Int Increments",
+        kZeroFloat: "0 FLOAT OPS",
+        kNext: "Current Pixel"
+      },
+      sb: {
+        bannerLine: "Sandbox · Line Race (Click/drag 2 endpoints — compare DDA vs Bresenham vs Mid-Point)",
+        bannerFill: "Sandbox · Custom Polygon Fill Lab (Tap cells to edit walls & run 4 fill algorithms)",
+        raceStep: "Step Race",
+        raceAll: "Run All",
+        presetNext: "Next Exam Preset",
+        toggleMode: "Switch Line / Fill",
+        fillRun: "Run Active Fill",
+        fillCycle: "Cycle Fill Algo",
+        introLine: "Click twice or drag on the grid to pick endpoints and race DDA, Bresenham, and Mid-Point live!",
+        introFill: "Tap cells to toggle wall pixels, then run Flood-4, Flood-8, Boundary, or Scan-Line Fill!"
+      }
+    }
+  };
+
+  /* =========================================================================
+   * 2. AUDIO SYNTHESIZER (WEB AUDIO API, PROCEDURAL, MUTEABLE, ZERO ASSETS)
+   * ========================================================================= */
+  var audioEnabled = true;
+  var audioCtx = null;
+
+  function ensureAudio() {
+    if (!audioEnabled) return null;
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function () {});
+    }
+    return audioCtx;
+  }
+
+  function playSfx(kind) {
+    if (!audioEnabled || FAST_MODE) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      if (kind === "weld") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.start(now); osc.stop(now + 0.12);
+      } else if (kind === "anvil") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, now);
+        osc.frequency.exponentialRampToValueAtTime(1046, now + 0.09);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now); osc.stop(now + 0.15);
+      } else if (kind === "sweep") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.14);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.17);
+      } else if (kind === "err") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(115, now + 0.18);
+        gain.gain.setValueAtTime(0.11, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.start(now); osc.stop(now + 0.21);
+      } else if (kind === "win") {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (freq, idx) {
+          var o2 = ctx.createOscillator();
+          var g2 = ctx.createGain();
+          o2.type = "triangle";
+          o2.connect(g2); g2.connect(ctx.destination);
+          o2.frequency.setValueAtTime(freq, now + idx * 0.07);
+          g2.gain.setValueAtTime(0.1, now + idx * 0.07);
+          g2.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.22);
+          o2.start(now + idx * 0.07); o2.stop(now + idx * 0.07 + 0.23);
+        });
+        return;
+      } else {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(300, now);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now); osc.stop(now + 0.09);
+      }
+    } catch (_) {}
+  }
+
+  /* =========================================================================
+   * 3. EXACT LECTURE 3 ALGORITHMS & STATIC STAGE DEFINITIONS
+   * ========================================================================= */
+  var M1_STAGES = [
+    {
+      id: "1A",
+      kind: "polyline",
+      gridW: 12, gridH: 10,
+      targets: [{ x: 2, y: 2 }, { x: 5, y: 5 }, { x: 8, y: 3 }, { x: 10, y: 7 }]
+    },
+    {
+      id: "1B",
+      kind: "convex",
+      gridW: 12, gridH: 10,
+      targets: [{ x: 3, y: 2 }, { x: 9, y: 2 }, { x: 10, y: 7 }, { x: 2, y: 6 }]
+    },
+    {
+      id: "1C",
+      kind: "concave",
+      gridW: 12, gridH: 10,
+      targets: [{ x: 2, y: 2 }, { x: 10, y: 2 }, { x: 10, y: 8 }, { x: 6, y: 5 }, { x: 2, y: 8 }]
+    }
+  ];
+
+  var M2_GRID_W = 14, M2_GRID_H = 10;
+  var M2_CONCAVE_VERTS = [
+    { x: 2, y: 2 }, { x: 12, y: 2 }, { x: 12, y: 8 }, { x: 9, y: 8 },
+    { x: 9, y: 5 }, { x: 5, y: 5 }, { x: 5, y: 8 }, { x: 2, y: 8 }
+  ];
+
+  var M3_STAGES = [
+    { id: "3A", x1: 2, y1: 3, x2: 8, y2: 7, expectedCase: "lt1", xMin: 0, xMax: 10, yMin: 0, yMax: 9 },
+    { id: "3B", x1: 3, y1: 2, x2: 6, y2: 9, expectedCase: "gt1", xMin: 0, xMax: 9, yMin: 0, yMax: 10 },
+    { id: "3C", x1: 1, y1: 7, x2: 11, y2: 17, expectedCase: "eq1", xMin: 0, xMax: 13, yMin: 5, yMax: 19 }
+  ];
+
+  var M4_STAGES = [
+    { id: "4A", algo: "bresenham", x1: 9, y1: 18, x2: 14, y2: 22, xMin: 8, xMax: 15, yMin: 17, yMax: 23 },
+    { id: "4B", algo: "midpoint",  x1: 6, y1: 10, x2: 13, y2: 17, xMin: 5, xMax: 14, yMin: 9, yMax: 18 },
+    { id: "4C", algo: "midpoint",  x1: 2, y1: 3,  x2: 9,  y2: 6,  xMin: 1, xMax: 10, yMin: 2, yMax: 7 }
+  ];
+
+  var SB_LINE_PRESETS = [
+    { name: "Q3(c) (9,18)→(14,22)", x1: 9, y1: 18, x2: 14, y2: 22 },
+    { name: "Mid-Point (6,10)→(13,17)", x1: 6, y1: 10, x2: 13, y2: 17 },
+    { name: "DDA m=1 (1,7)→(11,17)", x1: 1, y1: 7, x2: 11, y2: 17 },
+    { name: "Oscillating (2,3)→(9,6)", x1: 2, y1: 3, x2: 9, y2: 6 },
+    { name: "Steep m>1 (3,2)→(8,15)", x1: 3, y1: 2, x2: 8, y2: 15 }
+  ];
+
+  function classifyPolygon(verts, closed) {
+    if (!closed || verts.length < 3) return "open";
+    var signs = [];
+    var n = verts.length;
+    for (var i = 0; i < n; i++) {
+      var a = verts[i];
+      var b = verts[(i + 1) % n];
+      var c = verts[(i + 2) % n];
+      var cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+      if (cross !== 0) signs.push(cross > 0 ? 1 : -1);
+    }
+    var hasPos = signs.indexOf(1) >= 0;
+    var hasNeg = signs.indexOf(-1) >= 0;
+    return (hasPos && hasNeg) ? "concave" : "convex";
+  }
+
+  function buildM2Board(stageIdx) {
+    // 0 = outside, 1 = interior, 2 = slate wall (wall1), 3 = copper wall (wall2)
+    var grid = [];
+    for (var r = 0; r < M2_GRID_H; r++) {
+      var row = [];
+      for (var c = 0; c < M2_GRID_W; c++) row.push(0);
+      grid.push(row);
+    }
+    if (stageIdx === 0) {
+      // Manhattan diamond: diagonal-only walls at dist == 3 around (7,5)
+      for (var r0 = 0; r0 < M2_GRID_H; r0++) {
+        for (var c0 = 0; c0 < M2_GRID_W; c0++) {
+          var d = Math.abs(c0 - 7) + Math.abs(r0 - 5);
+          if (d <= 2) grid[r0][c0] = 1;
+          else if (d === 3) grid[r0][c0] = 2;
+        }
+      }
+      return { grid: grid, defaultSeed: { x: 7, y: 5 } };
+    }
+    if (stageIdx === 1) {
+      // Dual-alloy vault: slate walls on left/top/bottom, copper wall (3) on right c=10
+      for (var r1 = 2; r1 <= 7; r1++) {
+        for (var c1 = 3; c1 <= 10; c1++) {
+          if (r1 === 2 || r1 === 7 || c1 === 3) grid[r1][c1] = 2;
+          else if (c1 === 10) grid[r1][c1] = 3;
+          else grid[r1][c1] = 1;
+        }
+      }
+      return { grid: grid, defaultSeed: { x: 6, y: 4 } };
+    }
+    // Stage 2C: Concave U-Chamber (scan-line polygon)
+    for (var r2 = 2; r2 < 8; r2++) {
+      var xs = scanIntersections(M2_CONCAVE_VERTS, r2 + 0.5);
+      for (var i = 0; i + 1 < xs.length; i += 2) {
+        for (var c2 = 0; c2 < M2_GRID_W; c2++) {
+          if (c2 + 0.5 > xs[i] && c2 + 0.5 < xs[i + 1]) grid[r2][c2] = 1;
+        }
+      }
+    }
+    return { grid: grid, defaultSeed: { x: 3, y: 3 } };
+  }
+
+  function scanIntersections(verts, scanY) {
+    var xs = [];
+    var n = verts.length;
+    for (var i = 0; i < n; i++) {
+      var a = verts[i], b = verts[(i + 1) % n];
+      if (a.y === b.y) continue;
+      var yMin = Math.min(a.y, b.y), yMax = Math.max(a.y, b.y);
+      if (scanY >= yMin && scanY < yMax) {
+        xs.push(a.x + ((scanY - a.y) * (b.x - a.x)) / (b.y - a.y));
+      }
+    }
+    xs.sort(function (u, v) { return u - v; });
+    return xs;
+  }
+
+  function simulateSeedFill(grid, sx, sy, mode) {
+    // mode: 'flood4' | 'flood8' | 'boundary'
+    var h = grid.length, w = grid[0].length;
+    var oldColor = grid[sy][sx];
+    var dirs = mode === "flood8"
+      ? [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]
+      : [[1,0],[-1,0],[0,1],[0,-1]];
+    var visited = {};
+    var waves = [];
+    var filled = [];
+    var leaked = [];
+    var q = [{ x: sx, y: sy }];
+    visited[sx + "," + sy] = true;
+    var maxCells = w * h;
+    while (q.length && filled.length + leaked.length < maxCells) {
+      waves.push(q.slice());
+      var next = [];
+      for (var i = 0; i < q.length; i++) {
+        var cur = q[i];
+        var cellVal = grid[cur.y][cur.x];
+        if (cellVal === 0 || (mode === "boundary" && cellVal === 3)) {
+          leaked.push(cur);
+        } else {
+          filled.push(cur);
+        }
+        for (var d = 0; d < dirs.length; d++) {
+          var nx = cur.x + dirs[d][0];
+          var ny = cur.y + dirs[d][1];
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          var k = nx + "," + ny;
+          if (visited[k]) continue;
+          var nv = grid[ny][nx];
+          var pass = false;
+          if (mode === "boundary") {
+            // Stops ONLY on slate boundary color (2)
+            pass = (nv !== 2);
+          } else {
+            // Flood fill matches old interior color (1), OR if it leaked into outside (0) via diagonal it floods outside too
+            pass = (nv === oldColor || (mode === "flood8" && nv === 0));
+          }
+          if (pass) {
+            visited[k] = true;
+            next.push({ x: nx, y: ny });
+          }
+        }
+      }
+      q = next;
+    }
+    return { waves: waves, filled: filled, leaked: leaked };
+  }
+
+  function computeDDATrace(x1, y1, x2, y2) {
+    var dx = x2 - x1, dy = y2 - y1;
+    var steps = Math.max(Math.abs(dx), Math.abs(dy));
+    var pts = [{ x: x1, y: y1, xf: x1, yf: y1, k: 0 }];
+    if (steps === 0) return { dx: 0, dy: 0, m: 0, caseName: "eq1", pts: pts };
+    var m = dx === 0 ? Infinity : dy / dx;
+    var caseName = Math.abs(m) < 1 ? "lt1" : (Math.abs(m) > 1 ? "gt1" : "eq1");
+    var xInc = dx / steps;
+    var yInc = dy / steps;
+    var x = x1, y = y1;
+    for (var k = 1; k <= steps; k++) {
+      x += xInc;
+      y += yInc;
+      pts.push({ x: Math.round(x), y: Math.round(y), xf: Number(x.toFixed(4)), yf: Number(y.toFixed(4)), k: k });
+    }
+    return { dx: dx, dy: dy, m: dx === 0 ? 999 : Number(m.toFixed(4)), caseName: caseName, pts: pts };
+  }
+
+  function computeBresenhamGeneral(x1, y1, x2, y2) {
+    // Exact Lecture 3 slide convention for 0 <= dy <= dx, generalized to all octants for Free Sandbox
+    var dx = x2 - x1, dy = y2 - y1;
+    var rows = [];
+    var pts = [{ x: x1, y: y1 }];
+    if (dx >= 0 && dy >= 0 && dy <= dx) {
+      var p = 2 * dy - dx;
+      var x = x1, y = y1;
+      for (var k = 0; k < dx; k++) {
+        var pCur = p;
+        var chosen;
+        if (pCur < 0) {
+          p = pCur + 2 * dy;
+          x += 1;
+          chosen = "E";
+        } else {
+          p = pCur + 2 * dy - 2 * dx;
+          x += 1;
+          y += 1;
+          chosen = "NE";
+        }
+        rows.push({ k: k, pk: pCur, pk1: p, x: x, y: y, move: chosen });
+        pts.push({ x: x, y: y });
+      }
+      return { dx: dx, dy: dy, exactOctant0: true, rows: rows, pts: pts };
+    }
+    // Generalized integer Bresenham for all octants in Sandbox
+    var adx = Math.abs(dx), ady = Math.abs(dy);
+    var sx = dx >= 0 ? 1 : -1, sy = dy >= 0 ? 1 : -1;
+    var gx = x1, gy = y1;
+    if (adx >= ady) {
+      var pg = 2 * ady - adx;
+      for (var i = 0; i < adx; i++) {
+        var pc = pg;
+        if (pc < 0) { pg = pc + 2 * ady; gx += sx; }
+        else { pg = pc + 2 * ady - 2 * adx; gx += sx; gy += sy; }
+        rows.push({ k: i, pk: pc, pk1: pg, x: gx, y: gy, move: pc < 0 ? "E" : "NE" });
+        pts.push({ x: gx, y: gy });
+      }
+    } else {
+      var py = 2 * adx - ady;
+      for (var j = 0; j < ady; j++) {
+        var pcy = py;
+        if (pcy < 0) { py = pcy + 2 * adx; gy += sy; }
+        else { py = pcy + 2 * adx - 2 * ady; gx += sx; gy += sy; }
+        rows.push({ k: j, pk: pcy, pk1: py, x: gx, y: gy, move: pcy < 0 ? "N" : "NE" });
+        pts.push({ x: gx, y: gy });
+      }
+    }
+    return { dx: dx, dy: dy, exactOctant0: false, rows: rows, pts: pts };
+  }
+
+  /* =========================================================================
+   * 4. DETERMINISTIC GAME STATE & PURE RULES ENGINE
+   * ========================================================================= */
+  var params = new URLSearchParams(window.location.search);
+  var FAST_MODE = params.get("fast") === "1";
+  var initLang = params.get("lang") === "en" ? "en" : "zh-CN";
+  var initSeed = parseInt(params.get("seed"), 10);
+  if (!Number.isFinite(initSeed) || initSeed <= 0) initSeed = 1;
+
+  var LANG = initLang;
+  var S = null; // Pure JSON game state (returned by window.__GA__.state())
+  var animVisual = {
+    pulse: 0,
+    sparks: [],
+    waveProgress: 1,
+    hoverCell: null,
+    dragStart: null,
+    modalMode: null // null | 'recap' | 'mission-clear' | 'terminal'
+  };
+
+  function T() { return I18N[LANG] || I18N["zh-CN"]; }
+
+  function cloneJSON(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+  function makeInitialState(seed) {
+    var s = {
+      seed: Number.isFinite(seed) ? (seed | 0) : 1,
+      turn: 0,
+      phase: "m1-primitives",
+      status: "playing", // 'playing' | 'won' | 'lost'
+      lossReason: "",
+      integrity: 5,
+      maxIntegrity: 5,
+      shiftClock: 10,
+      maxShiftClock: 10,
+      score: 0,
+      cleared: { m1: false, m2: false, m3: false, m4: false },
+      feedbackKey: "m1.intro",
+      feedbackExtra: "",
+      feedbackTone: "info",
+      m1: initM1State(0),
+      m2: initM2State(0),
+      m3: initM3State(0),
+      m4: initM4State(0),
+      sb: initSandboxState()
+    };
+    return s;
+  }
+
+  function initM1State(stageIdx) {
+    return {
+      stageIdx: stageIdx,
+      vertices: [],
+      closed: false,
+      lastShape: "open"
+    };
+  }
+
+  function initM2State(stageIdx) {
+    var b = buildM2Board(stageIdx);
+    return {
+      stageIdx: stageIdx,
+      seed: { x: b.defaultSeed.x, y: b.defaultSeed.y },
+      lastAlgo: "",
+      filledCells: [],
+      leakedCells: [],
+      scanRowDone: 0, // 0..6 rows (r=2..7)
+      lastPairs: []
+    };
+  }
+
+  function initM3State(stageIdx) {
+    var st = M3_STAGES[stageIdx];
+    return {
+      stageIdx: stageIdx,
+      caseLocked: "",
+      stepIdx: 0,
+      xFloat: st.x1,
+      yFloat: st.y1,
+      plotted: [{ x: st.x1, y: st.y1, xf: st.x1, yf: st.y1, k: 0 }],
+      floatOps: 0,
+      lastDrift: 0,
+      badPreview: ""
+    };
+  }
+
+  function initM4State(stageIdx) {
+    var st = M4_STAGES[stageIdx];
+    var dx = st.x2 - st.x1;
+    var dy = st.y2 - st.y1;
+    var p0 = 2 * dy - dx;
+    return {
+      stageIdx: stageIdx,
+      algo: st.algo,
+      dx: dx,
+      dy: dy,
+      twoDy: 2 * dy,
+      twoDyMinusTwoDx: 2 * (dy - dx),
+      pCur: p0,
+      curX: st.x1,
+      curY: st.y1,
+      stepIdx: 0,
+      plotted: [{ x: st.x1, y: st.y1 }],
+      rows: [],
+      intOps: 0
+    };
+  }
+
+  function initSandboxState() {
+    var p = SB_LINE_PRESETS[0];
+    var b = buildM2Board(0);
+    return {
+      mode: "line", // 'line' | 'fill'
+      presetIdx: 0,
+      x1: p.x1, y1: p.y1, x2: p.x2, y2: p.y2,
+      raceStep: 5,
+      fillAlgo: "flood4", // 'flood4' | 'flood8' | 'boundary' | 'scanline'
+      fillGrid: b.grid,
+      fillSeed: { x: 7, y: 5 },
+      fillCells: [],
+      leakCells: [],
+      pickSecond: false
+    };
+  }
+
+  function setFeedback(key, tone, extra) {
+    S.feedbackKey = key;
+    S.feedbackTone = tone || "info";
+    S.feedbackExtra = extra || "";
+  }
+
+  function damageIntegrity(msgKey, extra) {
+    S.integrity = Math.max(0, S.integrity - 1);
+    setFeedback(msgKey, "err", extra);
+    playSfx("err");
+    if (S.integrity <= 0) {
+      S.status = "lost";
+      S.lossReason = "integrity";
+      animVisual.modalMode = "terminal";
+    }
+  }
+
+  function computeProgress() {
+    var m1Frac = S.cleared.m1 ? 1 : (S.m1.stageIdx + S.m1.vertices.length / (M1_STAGES[S.m1.stageIdx].targets.length + 1)) / 3;
+    var m2Frac = S.cleared.m2 ? 1 : (S.m2.stageIdx + (S.m2.stageIdx === 2 ? S.m2.scanRowDone / 6 : 0)) / 3;
+    var m3Frac = S.cleared.m3 ? 1 : (S.m3.stageIdx + (S.m3.caseLocked ? 0.35 + 0.65 * (S.m3.stepIdx / Math.max(1, Math.abs(M3_STAGES[S.m3.stageIdx].x2 - M3_STAGES[S.m3.stageIdx].x1), Math.abs(M3_STAGES[S.m3.stageIdx].y2 - M3_STAGES[S.m3.stageIdx].y1))) : 0)) / 3;
+    var m4Frac = S.cleared.m4 ? 1 : (S.m4.stageIdx + S.m4.stepIdx / Math.max(1, S.m4.dx)) / 3;
+    var total = (m1Frac + m2Frac + m3Frac + m4Frac) / 4;
+    if (S.status === "won") return 1;
+    return Number(Math.max(0, Math.min(0.99, total)).toFixed(4));
+  }
+
+  function getDDACandidates() {
+    var st = M3_STAGES[S.m3.stageIdx];
+    var dx = st.x2 - st.x1, dy = st.y2 - st.y1;
+    var m = dy / dx;
+    if (S.m3.caseLocked === "lt1") {
+      var nx = S.m3.xFloat + 1;
+      var ny = S.m3.yFloat + m;
+      var fl = Math.floor(ny), cl = Math.ceil(ny);
+      if (fl === cl) cl = fl + 1;
+      return {
+        nxFloat: nx, nyFloat: ny,
+        low: { x: Math.round(nx), y: fl },
+        high: { x: Math.round(nx), y: cl },
+        correct: Math.round(ny) === fl ? "low" : "high"
+      };
+    }
+    if (S.m3.caseLocked === "gt1") {
+      var ny2 = S.m3.yFloat + 1;
+      var nx2 = S.m3.xFloat + (1 / m);
+      var fl2 = Math.floor(nx2), cl2 = Math.ceil(nx2);
+      if (fl2 === cl2) cl2 = fl2 + 1;
+      return {
+        nxFloat: nx2, nyFloat: ny2,
+        low: { x: fl2, y: Math.round(ny2) },
+        high: { x: cl2, y: Math.round(ny2) },
+        correct: Math.round(nx2) === fl2 ? "low" : "high"
+      };
+    }
+    // eq1
+    var nx3 = S.m3.xFloat + 1, ny3 = S.m3.yFloat + 1;
+    return {
+      nxFloat: nx3, nyFloat: ny3,
+      diag: { x: Math.round(nx3), y: Math.round(ny3) },
+      horiz: { x: Math.round(nx3), y: Math.round(S.m3.yFloat) }
+    };
+  }
+
+  function getLegalActions() {
+    if (S.status !== "playing") return [];
+    var t = T();
+    var acts = [];
+    if (S.phase === "m1-primitives") {
+      var st1 = M1_STAGES[S.m1.stageIdx];
+      if (S.m1.vertices.length < st1.targets.length) {
+        var nxt = st1.targets[S.m1.vertices.length];
+        acts.push({ id: "m1-plot-next", type: "plot", label: t.m1.plotNext + " (" + nxt.x + "," + nxt.y + ")" });
+      }
+      acts.push({ id: "m1-commit-polyline", type: "commit", label: t.m1.commitPolyline });
+      acts.push({ id: "m1-commit-polygon", type: "commit", label: t.m1.commitPolygon });
+    } else if (S.phase === "m2-fill") {
+      acts.push({ id: "m2-run-flood4", type: "fill", label: t.m2.flood4 });
+      acts.push({ id: "m2-run-flood8", type: "fill", label: t.m2.flood8 });
+      acts.push({ id: "m2-run-boundary", type: "fill", label: t.m2.boundary });
+      acts.push({ id: "m2-step-scanline", type: "scanline", label: t.m2.scanline });
+    } else if (S.phase === "m3-dda") {
+      if (!S.m3.caseLocked) {
+        acts.push({ id: "m3-case-lt1", type: "branch", label: t.m3.caseLt1 });
+        acts.push({ id: "m3-case-gt1", type: "branch", label: t.m3.caseGt1 });
+        acts.push({ id: "m3-case-eq1", type: "branch", label: t.m3.caseEq1 });
+      } else if (S.m3.caseLocked === "eq1") {
+        acts.push({ id: "m3-step-diag", type: "step", label: t.m3.stepDiag });
+        acts.push({ id: "m3-step-horiz", type: "step", label: t.m3.stepHoriz });
+        acts.push({ id: "m3-burst-diag", type: "burst", label: t.m3.burstDiag });
+      } else {
+        var cand = getDDACandidates();
+        acts.push({ id: "m3-round-low", type: "round", label: t.m3.roundLow + " (" + cand.low.x + "," + cand.low.y + ")" });
+        acts.push({ id: "m3-round-high", type: "round", label: t.m3.roundHigh + " (" + cand.high.x + "," + cand.high.y + ")" });
+      }
+    } else if (S.phase === "m4-bresenham") {
+      var cx = S.m4.curX, cy = S.m4.curY;
+      acts.push({ id: "m4-choose-e", type: "decide", label: t.m4.chooseE + " → (" + (cx + 1) + "," + cy + ")" });
+      acts.push({ id: "m4-choose-ne", type: "decide", label: t.m4.chooseNE + " → (" + (cx + 1) + "," + (cy + 1) + ")" });
+    } else {
+      // Sandbox
+      if (S.sb.mode === "line") {
+        acts.push({ id: "sb-race-step", type: "race", label: t.sb.raceStep });
+        acts.push({ id: "sb-race-all", type: "race", label: t.sb.raceAll });
+        acts.push({ id: "sb-preset-next", type: "preset", label: t.sb.presetNext });
+      } else {
+        acts.push({ id: "sb-fill-run", type: "fill", label: t.sb.fillRun });
+        acts.push({ id: "sb-fill-cycle", type: "algo", label: t.sb.fillCycle });
+      }
+      acts.push({ id: "sb-toggle-mode", type: "mode", label: t.sb.toggleMode });
+    }
+    acts.push({ id: "wait", type: "wait", idle: true, label: t.common.wait });
+    return acts;
+  }
+
+  function getActionTags(action) {
+    var id = typeof action === "string" ? action : (action && action.id);
+    if (!id || id === "wait") return [];
+    if (S.phase === "m1-primitives") {
+      var st1 = M1_STAGES[S.m1.stageIdx];
+      var full = S.m1.vertices.length === st1.targets.length;
+      if (id === "m1-plot-next") return ["K1:follow"];
+      if (id === "m1-commit-polyline") return (full && st1.kind === "polyline") ? ["K1:follow"] : ["K1:violate"];
+      if (id === "m1-commit-polygon") return (full && st1.kind !== "polyline") ? ["K1:follow"] : ["K1:violate"];
+    }
+    if (S.phase === "m2-fill") {
+      if (S.m2.stageIdx === 0) {
+        if (id === "m2-run-flood4") return ["K2:follow"];
+        if (id === "m2-run-flood8") return ["K2:violate"];
+        return ["K2:violate"];
+      }
+      if (S.m2.stageIdx === 1) {
+        if (id === "m2-run-flood4" || id === "m2-run-flood8") return ["K2:follow"];
+        if (id === "m2-run-boundary") return ["K2:violate"];
+        return ["K2:violate"];
+      }
+      if (S.m2.stageIdx === 2) {
+        return id === "m2-step-scanline" ? ["K3:follow"] : ["K3:violate"];
+      }
+    }
+    if (S.phase === "m3-dda") {
+      var st3 = M3_STAGES[S.m3.stageIdx];
+      if (id.indexOf("m3-case-") === 0) {
+        return id === ("m3-case-" + st3.expectedCase) ? ["K4:follow"] : ["K4:violate"];
+      }
+      if (id === "m3-step-diag" || id === "m3-burst-diag") return ["K4:follow"];
+      if (id === "m3-step-horiz") return ["K4:violate"];
+      if (id === "m3-round-low" || id === "m3-round-high") {
+        var c3 = getDDACandidates();
+        return id === ("m3-round-" + c3.correct) ? ["K4:follow"] : ["K4:violate"];
+      }
+    }
+    if (S.phase === "m4-bresenham") {
+      var rule = S.m4.algo === "bresenham" ? "K5" : "K6";
+      var expectNE = S.m4.pCur >= 0;
+      if (id === "m4-choose-ne") return [rule + (expectNE ? ":follow" : ":violate")];
+      if (id === "m4-choose-e") return [rule + (!expectNE ? ":follow" : ":violate")];
+    }
+    return [];
+  }
+
+  function advanceFromMission(missionKey, nextPhase) {
+    S.cleared[missionKey] = true;
+    S.score += 100;
+    S.shiftClock = S.maxShiftClock;
+    playSfx("win");
+    if (S.cleared.m1 && S.cleared.m2 && S.cleared.m3 && S.cleared.m4) {
+      S.status = "won";
+      animVisual.modalMode = "terminal";
+    } else if (nextPhase) {
+      S.phase = nextPhase;
+      if (nextPhase === "m2-fill") { S.m2 = initM2State(0); setFeedback("m2.intro", "ok"); }
+      else if (nextPhase === "m3-dda") { S.m3 = initM3State(0); setFeedback("m3.intro", "ok"); }
+      else if (nextPhase === "m4-bresenham") { S.m4 = initM4State(0); setFeedback("m4.intro", "ok"); }
+      animVisual.modalMode = "mission-clear";
+    }
+  }
+
+  function spawnSpark(gx, gy, color) {
+    if (FAST_MODE) return;
+    for (var i = 0; i < 8; i++) {
+      var ang = (Math.PI * 2 * i) / 8 + (i % 2) * 0.25;
+      animVisual.sparks.push({
+        gx: gx, gy: gy,
+        vx: Math.cos(ang) * (1.2 + (i % 3) * 0.5),
+        vy: Math.sin(ang) * (1.2 + (i % 3) * 0.5),
+        life: 1.0,
+        color: color || "#fbbf24"
+      });
+    }
+  }
+
+  function applyStep(action) {
+    if (S.status !== "playing") return false;
+    var id = typeof action === "string" ? action : (action && action.id);
+    var legal = getLegalActions();
+    if (!legal.some(function (a) { return a.id === id; })) return false;
+
+    S.turn += 1;
+
+    // Idle action: Wait / Cool Furnace
+    if (id === "wait") {
+      S.shiftClock = Math.max(0, S.shiftClock - 1);
+      setFeedback("common.wait", "warn", " (" + S.shiftClock + "/" + S.maxShiftClock + ")");
+      playSfx("tick");
+      if (S.shiftClock <= 0) {
+        S.status = "lost";
+        S.lossReason = "clock";
+        playSfx("err");
+        animVisual.modalMode = "terminal";
+      }
+      renderAll();
+      return true;
+    }
+
+    // Active play keeps furnace fuel topped modestly (never stalls active learner)
+    S.shiftClock = Math.min(S.maxShiftClock, S.shiftClock + 1);
+
+    /* ---------- MISSION 1: OUTPUT PRIMITIVES ---------- */
+    if (S.phase === "m1-primitives") {
+      var st1 = M1_STAGES[S.m1.stageIdx];
+      if (id === "m1-plot-next") {
+        var pt = st1.targets[S.m1.vertices.length];
+        S.m1.vertices.push({ x: pt.x, y: pt.y });
+        S.score += 15;
+        spawnSpark(pt.x, pt.y, "#fbbf24");
+        setFeedback("m1.okVert", "ok", " (" + pt.x + ", " + pt.y + ")  [N=" + S.m1.vertices.length + "]");
+        playSfx("weld");
+      } else if (id === "m1-commit-polyline") {
+        if (S.m1.vertices.length < st1.targets.length) {
+          damageIntegrity("m1.errNeedVerts");
+        } else if (st1.kind !== "polyline") {
+          damageIntegrity("m1.errMustClose");
+        } else {
+          S.m1.closed = false;
+          S.score += 40;
+          playSfx("anvil");
+          if (S.m1.stageIdx + 1 < M1_STAGES.length) {
+            S.m1 = initM1State(S.m1.stageIdx + 1);
+            setFeedback("m1.okStage", "ok");
+          } else {
+            advanceFromMission("m1", "m2-fill");
+          }
+        }
+      } else if (id === "m1-commit-polygon") {
+        if (S.m1.vertices.length < st1.targets.length) {
+          damageIntegrity("m1.errNeedVerts");
+        } else if (st1.kind === "polyline") {
+          S.m1.closed = true;
+          damageIntegrity("m1.errMustOpen");
+        } else {
+          S.m1.closed = true;
+          S.m1.lastShape = classifyPolygon(S.m1.vertices, true);
+          S.score += 45;
+          playSfx("anvil");
+          if (S.m1.stageIdx + 1 < M1_STAGES.length) {
+            S.m1 = initM1State(S.m1.stageIdx + 1);
+            setFeedback("m1.okStage", "ok");
+          } else {
+            advanceFromMission("m1", "m2-fill");
+          }
+        }
+      }
+    }
+
+    /* ---------- MISSION 2: SEED FILL vs SCAN-LINE FILL ---------- */
+    else if (S.phase === "m2-fill") {
+      var board2 = buildM2Board(S.m2.stageIdx);
+      animVisual.waveProgress = FAST_MODE ? 1 : 0.08;
+      if (id === "m2-run-flood4" || id === "m2-run-flood8" || id === "m2-run-boundary") {
+        if (S.m2.stageIdx === 2) {
+          S.m2.lastAlgo = id;
+          damageIntegrity("m2.wrongScan");
+        } else {
+          var algoMode = id === "m2-run-flood4" ? "flood4" : (id === "m2-run-flood8" ? "flood8" : "boundary");
+          var sim = simulateSeedFill(board2.grid, S.m2.seed.x, S.m2.seed.y, algoMode);
+          S.m2.lastAlgo = algoMode;
+          S.m2.filledCells = sim.filled;
+          S.m2.leakedCells = sim.leaked;
+          if (sim.leaked.length > 0) {
+            damageIntegrity(algoMode === "flood8" ? "m2.leak8" : "m2.breachBoundary");
+          } else if (S.m2.stageIdx === 0 && algoMode === "boundary") {
+            // Even though 4-way boundary wouldn't leak in 2A, stage 2A specifically tests 4- vs 8-connected Flood
+            S.score += 45;
+            playSfx("sweep");
+            S.m2 = initM2State(1);
+            setFeedback("m2.ok2A", "ok");
+          } else {
+            S.score += 50;
+            playSfx("sweep");
+            if (S.m2.stageIdx === 0) {
+              S.m2 = initM2State(1);
+              setFeedback("m2.ok2A", "ok");
+            } else {
+              S.m2 = initM2State(2);
+              setFeedback("m2.ok2B", "ok");
+            }
+          }
+        }
+      } else if (id === "m2-step-scanline") {
+        if (S.m2.stageIdx < 2) {
+          damageIntegrity(S.m2.stageIdx === 0 ? "m2.wrongOrderA" : "m2.wrongOrderB");
+        } else {
+          S.m2.lastAlgo = "scanline";
+          var rowsPerStep = 2;
+          var newDone = Math.min(6, S.m2.scanRowDone + rowsPerStep);
+          var filledAll = [];
+          var lastPairs = [];
+          for (var rr = 0; rr < newDone; rr++) {
+            var yRow = 2 + rr;
+            var xs = scanIntersections(M2_CONCAVE_VERTS, yRow + 0.5);
+            var pairs = [];
+            for (var pi = 0; pi + 1 < xs.length; pi += 2) {
+              pairs.push([Number(xs[pi].toFixed(1)), Number(xs[pi + 1].toFixed(1))]);
+              for (var cc = 0; cc < M2_GRID_W; cc++) {
+                if (cc + 0.5 > xs[pi] && cc + 0.5 < xs[pi + 1]) filledAll.push({ x: cc, y: yRow });
+              }
+            }
+            lastPairs = pairs;
+          }
+          S.m2.scanRowDone = newDone;
+          S.m2.filledCells = filledAll;
+          S.m2.leakedCells = [];
+          S.m2.lastPairs = lastPairs;
+          S.score += 25;
+          playSfx("sweep");
+          if (newDone >= 6) {
+            setFeedback("m2.ok2C", "ok");
+            advanceFromMission("m2", "m3-dda");
+          } else {
+            setFeedback("m2.stepScan", "ok", " (y=" + (2 + newDone - 0.5) + ")");
+          }
+        }
+      }
+    }
+
+    /* ---------- MISSION 3: DDA FLOATING-POINT PLOTTER ---------- */
+    else if (S.phase === "m3-dda") {
+      var st3 = M3_STAGES[S.m3.stageIdx];
+      var totalSteps3 = Math.max(Math.abs(st3.x2 - st3.x1), Math.abs(st3.y2 - st3.y1));
+      if (id === "m3-case-lt1" || id === "m3-case-gt1" || id === "m3-case-eq1") {
+        var chosenCase = id.replace("m3-case-", "");
+        if (chosenCase !== st3.expectedCase) {
+          S.m3.badPreview = chosenCase;
+          damageIntegrity("m3.wrongCase");
+        } else {
+          S.m3.caseLocked = chosenCase;
+          S.m3.badPreview = "";
+          S.score += 30;
+          setFeedback("m3.lockedCase", "ok");
+          playSfx("anvil");
+        }
+      } else if (id === "m3-round-low" || id === "m3-round-high") {
+        var cand3 = getDDACandidates();
+        var picked = id === "m3-round-low" ? "low" : "high";
+        if (picked !== cand3.correct) {
+          damageIntegrity("m3.wrongRound");
+        } else {
+          var chosenPt = cand3[picked];
+          S.m3.stepIdx += 1;
+          S.m3.xFloat = Number(cand3.nxFloat.toFixed(4));
+          S.m3.yFloat = Number(cand3.nyFloat.toFixed(4));
+          S.m3.floatOps += 2; // 1 float add + 1 round()
+          S.m3.lastDrift = Number(Math.abs((S.m3.caseLocked === "lt1" ? cand3.nyFloat - chosenPt.y : cand3.nxFloat - chosenPt.x)).toFixed(3));
+          S.m3.plotted.push({ x: chosenPt.x, y: chosenPt.y, xf: S.m3.xFloat, yf: S.m3.yFloat, k: S.m3.stepIdx });
+          S.score += 15;
+          spawnSpark(chosenPt.x, chosenPt.y, "#38bdf8");
+          playSfx("weld");
+          if (S.m3.stepIdx >= totalSteps3) {
+            if (S.m3.stageIdx + 1 < M3_STAGES.length) {
+              S.m3 = initM3State(S.m3.stageIdx + 1);
+              setFeedback("m3.okStage", "ok");
+              playSfx("anvil");
+            } else {
+              advanceFromMission("m3", "m4-bresenham");
+            }
+          } else {
+            setFeedback("m3.okStep", "ok", " → (" + chosenPt.x + "," + chosenPt.y + ")");
+          }
+        }
+      } else if (id === "m3-step-horiz") {
+        damageIntegrity("m3.wrongRound");
+      } else if (id === "m3-step-diag" || id === "m3-burst-diag") {
+        var count = id === "m3-burst-diag" ? (totalSteps3 - S.m3.stepIdx) : 1;
+        for (var bi = 0; bi < count; bi++) {
+          S.m3.stepIdx += 1;
+          S.m3.xFloat += 1;
+          S.m3.yFloat += 1;
+          S.m3.floatOps += 2;
+          S.m3.lastDrift = 0;
+          S.m3.plotted.push({ x: S.m3.xFloat, y: S.m3.yFloat, xf: S.m3.xFloat, yf: S.m3.yFloat, k: S.m3.stepIdx });
+          S.score += 10;
+        }
+        spawnSpark(S.m3.xFloat, S.m3.yFloat, "#10b981");
+        playSfx("weld");
+        if (S.m3.stepIdx >= totalSteps3) {
+          advanceFromMission("m3", "m4-bresenham");
+        } else {
+          setFeedback("m3.okStep", "ok", " → (" + S.m3.xFloat + "," + S.m3.yFloat + ")");
+        }
+      }
+    }
+
+    /* ---------- MISSION 4: BRESENHAM (9,18)->(14,22) & MID-POINT ---------- */
+    else if (S.phase === "m4-bresenham") {
+      var st4 = M4_STAGES[S.m4.stageIdx];
+      var pCur = S.m4.pCur;
+      var expectNE = pCur >= 0;
+      if (id === "m4-choose-e" && expectNE) {
+        damageIntegrity("m4.wrongE", " [p=" + pCur + "]");
+      } else if (id === "m4-choose-ne" && !expectNE) {
+        damageIntegrity("m4.wrongNE", " [p=" + pCur + "]");
+      } else {
+        var nx4 = S.m4.curX + 1;
+        var ny4 = expectNE ? (S.m4.curY + 1) : S.m4.curY;
+        var pNext = expectNE ? (pCur + S.m4.twoDyMinusTwoDx) : (pCur + S.m4.twoDy);
+        S.m4.rows.push({ k: S.m4.stepIdx, pk: pCur, pk1: pNext, x: nx4, y: ny4, move: expectNE ? "NE" : "E" });
+        S.m4.pCur = pNext;
+        S.m4.curX = nx4;
+        S.m4.curY = ny4;
+        S.m4.stepIdx += 1;
+        S.m4.intOps += 1;
+        S.m4.plotted.push({ x: nx4, y: ny4 });
+        S.score += 25;
+        spawnSpark(nx4, ny4, "#10b981");
+        playSfx("anvil");
+        if (S.m4.stepIdx >= S.m4.dx) {
+          if (S.m4.stageIdx === 0) {
+            S.m4 = initM4State(1);
+            setFeedback("m4.okStageA", "ok");
+            playSfx("win");
+          } else if (S.m4.stageIdx === 1) {
+            S.m4 = initM4State(2);
+            setFeedback("m4.okStageB", "ok");
+            playSfx("win");
+          } else {
+            setFeedback("m4.okStageC", "ok");
+            advanceFromMission("m4", null);
+          }
+        } else {
+          setFeedback("m4.okStep", "ok", " → (" + nx4 + "," + ny4 + "), next=" + pNext);
+        }
+      }
+    }
+
+    /* ---------- FREE SANDBOX ---------- */
+    else if (S.phase === "sandbox") {
+      if (id === "sb-toggle-mode") {
+        S.sb.mode = S.sb.mode === "line" ? "fill" : "line";
+        setFeedback(S.sb.mode === "line" ? "sb.introLine" : "sb.introFill", "info");
+        playSfx("tick");
+      } else if (id === "sb-preset-next") {
+        S.sb.presetIdx = (S.sb.presetIdx + 1) % SB_LINE_PRESETS.length;
+        var pr = SB_LINE_PRESETS[S.sb.presetIdx];
+        S.sb.x1 = pr.x1; S.sb.y1 = pr.y1; S.sb.x2 = pr.x2; S.sb.y2 = pr.y2;
+        S.sb.raceStep = Math.max(Math.abs(pr.x2 - pr.x1), Math.abs(pr.y2 - pr.y1));
+        setFeedback("sb.introLine", "ok", " [" + pr.name + "]");
+        playSfx("anvil");
+      } else if (id === "sb-race-step") {
+        var maxR = Math.max(Math.abs(S.sb.x2 - S.sb.x1), Math.abs(S.sb.y2 - S.sb.y1));
+        S.sb.raceStep = S.sb.raceStep >= maxR ? 1 : S.sb.raceStep + 1;
+        playSfx("weld");
+      } else if (id === "sb-race-all") {
+        S.sb.raceStep = Math.max(Math.abs(S.sb.x2 - S.sb.x1), Math.abs(S.sb.y2 - S.sb.y1));
+        playSfx("sweep");
+      } else if (id === "sb-fill-cycle") {
+        var order = ["flood4", "flood8", "boundary", "scanline"];
+        var idx = (order.indexOf(S.sb.fillAlgo) + 1) % order.length;
+        S.sb.fillAlgo = order[idx];
+        S.sb.fillCells = [];
+        S.sb.leakCells = [];
+        setFeedback("sb.introFill", "info", " [" + S.sb.fillAlgo + "]");
+        playSfx("tick");
+      } else if (id === "sb-fill-run") {
+        animVisual.waveProgress = FAST_MODE ? 1 : 0.08;
+        if (S.sb.fillAlgo === "scanline") {
+          var scanOut = [];
+          for (var ry = 0; ry < M2_GRID_H; ry++) {
+            var walls = [];
+            for (var cx = 0; cx < M2_GRID_W; cx++) {
+              if (S.sb.fillGrid[ry][cx] === 2 || S.sb.fillGrid[ry][cx] === 3) walls.push(cx);
+            }
+            if (walls.length >= 2) {
+              var lo = walls[0], hi = walls[walls.length - 1];
+              for (var fx = lo + 1; fx < hi; fx++) {
+                if (S.sb.fillGrid[ry][fx] === 1 || S.sb.fillGrid[ry][fx] === 0) scanOut.push({ x: fx, y: ry });
+              }
+            }
+          }
+          S.sb.fillCells = scanOut;
+          S.sb.leakCells = [];
+        } else {
+          var sr = simulateSeedFill(S.sb.fillGrid, S.sb.fillSeed.x, S.sb.fillSeed.y, S.sb.fillAlgo);
+          S.sb.fillCells = sr.filled;
+          S.sb.leakCells = sr.leaked;
+        }
+        playSfx("sweep");
+      }
+    }
+
+    renderAll();
+    return true;
+  }
+
+  /* =========================================================================
+   * 5. CARTESIAN PIXEL GRID CANVAS RENDERER (60FPS ANIMATED FOUNDRY BLUEPRINT)
+   * ========================================================================= */
+  var canvas = document.getElementById("forgeCanvas");
+  var ctx = canvas.getContext("2d");
+  var viewMetrics = { xMin: 0, xMax: 12, yMin: 0, yMax: 10, padL: 44, padR: 20, padT: 22, padB: 36, cw: 30, ch: 30, w: 760, h: 520 };
+
+  function getActiveBounds() {
+    if (S.phase === "m1-primitives") {
+      var st1 = M1_STAGES[S.m1.stageIdx];
+      return { xMin: 0, xMax: st1.gridW, yMin: 0, yMax: st1.gridH, cellCentered: true };
+    }
+    if (S.phase === "m2-fill") {
+      return { xMin: 0, xMax: M2_GRID_W - 1, yMin: 0, yMax: M2_GRID_H - 1, cellCentered: true };
+    }
+    if (S.phase === "m3-dda") {
+      var st3 = M3_STAGES[S.m3.stageIdx];
+      return { xMin: st3.xMin, xMax: st3.xMax, yMin: st3.yMin, yMax: st3.yMax, cellCentered: true };
+    }
+    if (S.phase === "m4-bresenham") {
+      var st4 = M4_STAGES[S.m4.stageIdx];
+      return { xMin: st4.xMin, xMax: st4.xMax, yMin: st4.yMin, yMax: st4.yMax, cellCentered: true };
+    }
+    // Sandbox
+    if (S.sb.mode === "fill") {
+      return { xMin: 0, xMax: M2_GRID_W - 1, yMin: 0, yMax: M2_GRID_H - 1, cellCentered: true };
+    }
+    var loX = Math.min(0, S.sb.x1, S.sb.x2);
+    var hiX = Math.max(18, S.sb.x1 + 2, S.sb.x2 + 2);
+    var loY = Math.min(0, S.sb.y1, S.sb.y2);
+    var hiY = Math.max(22, S.sb.y1 + 2, S.sb.y2 + 2);
+    return { xMin: loX, xMax: hiX, yMin: loY, yMax: hiY, cellCentered: true };
+  }
+
+  function syncCanvasSize() {
+    var rect = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.max(300, Math.round(rect.width));
+    var h = Math.max(220, Math.round(rect.height));
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    viewMetrics.w = w;
+    viewMetrics.h = h;
+    var b = getActiveBounds();
+    viewMetrics.xMin = b.xMin; viewMetrics.xMax = b.xMax;
+    viewMetrics.yMin = b.yMin; viewMetrics.yMax = b.yMax;
+    viewMetrics.padL = w < 420 ? 34 : 46;
+    viewMetrics.padR = 14;
+    viewMetrics.padT = 18;
+    viewMetrics.padB = w < 420 ? 28 : 34;
+    var cols = (b.xMax - b.xMin + 1);
+    var rows = (b.yMax - b.yMin + 1);
+    var plotW = w - viewMetrics.padL - viewMetrics.padR;
+    var plotH = h - viewMetrics.padT - viewMetrics.padB;
+    var cell = Math.min(plotW / cols, plotH / rows);
+    viewMetrics.cw = cell;
+    viewMetrics.ch = cell;
+    viewMetrics.originX = viewMetrics.padL + (plotW - cell * cols) / 2;
+    viewMetrics.originY = viewMetrics.padT + (plotH - cell * rows) / 2;
+    viewMetrics.cols = cols;
+    viewMetrics.rows = rows;
+  }
+
+  // Cartesian Y-up cell mapping: cell (gx, gy) box top-left & center
+  function cellBox(gx, gy) {
+    var col = gx - viewMetrics.xMin;
+    var rowFromTop = viewMetrics.yMax - gy;
+    var x = viewMetrics.originX + col * viewMetrics.cw;
+    var y = viewMetrics.originY + rowFromTop * viewMetrics.ch;
+    return { x: x, y: y, w: viewMetrics.cw, h: viewMetrics.ch, cx: x + viewMetrics.cw / 2, cy: y + viewMetrics.ch / 2 };
+  }
+
+  function pointToGrid(px, py) {
+    var col = Math.floor((px - viewMetrics.originX) / viewMetrics.cw);
+    var rowFromTop = Math.floor((py - viewMetrics.originY) / viewMetrics.ch);
+    var gx = viewMetrics.xMin + col;
+    var gy = viewMetrics.yMax - rowFromTop;
+    if (gx < viewMetrics.xMin || gx > viewMetrics.xMax || gy < viewMetrics.yMin || gy > viewMetrics.yMax) return null;
+    return { x: gx, y: gy };
+  }
+
+  function drawGridBase(tNow) {
+    var w = viewMetrics.w, h = viewMetrics.h;
+    ctx.clearRect(0, 0, w, h);
+
+    // Rich dark blueprint background
+    var bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, "#0a1326");
+    bg.addColorStop(1, "#060b16");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle moving phosphor scanline beam (alive at rest for render check & arcade feel!)
+    var scanPos = ((tNow * 0.045) % (h + 60)) - 30;
+    var beam = ctx.createLinearGradient(0, scanPos - 26, 0, scanPos + 26);
+    beam.addColorStop(0, "rgba(56, 189, 248, 0)");
+    beam.addColorStop(0.5, "rgba(56, 189, 248, 0.075)");
+    beam.addColorStop(1, "rgba(56, 189, 248, 0)");
+    ctx.fillStyle = beam;
+    ctx.fillRect(0, scanPos - 26, w, 52);
+
+    // Grid cells
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.16)";
+    ctx.lineWidth = 1;
+    for (var gx = viewMetrics.xMin; gx <= viewMetrics.xMax; gx++) {
+      for (var gy = viewMetrics.yMin; gy <= viewMetrics.yMax; gy++) {
+        var b = cellBox(gx, gy);
+        ctx.strokeRect(b.x, b.y, b.w, b.h);
+      }
+    }
+
+    // Coordinate Axis Labels (Cartesian Y-up)
+    var stepX = viewMetrics.cols > 15 ? 2 : 1;
+    var stepY = viewMetrics.rows > 14 ? 2 : 1;
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 " + (w < 420 ? 10 : 11) + "px ui-monospace, Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (var ax = viewMetrics.xMin; ax <= viewMetrics.xMax; ax += stepX) {
+      var bx = cellBox(ax, viewMetrics.yMin);
+      ctx.fillText(String(ax), bx.cx, bx.y + bx.h + 5);
+    }
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (var ay = viewMetrics.yMin; ay <= viewMetrics.yMax; ay += stepY) {
+      var by = cellBox(viewMetrics.xMin, ay);
+      ctx.fillText(String(ay), by.x - 6, by.cy);
+    }
+
+    // Axis arrows X / Y
+    ctx.fillStyle = "#38bdf8";
+    ctx.font = "700 11px ui-monospace, Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText("Y↑", 6, viewMetrics.originY + 8);
+    ctx.textAlign = "right";
+    ctx.fillText("X→", w - 8, h - 10);
+
+    // Corner live foundry LED indicator
+    var ledAlpha = 0.55 + 0.45 * Math.sin(tNow * 0.005);
+    ctx.fillStyle = "rgba(245, 158, 11, " + ledAlpha.toFixed(2) + ")";
+    ctx.beginPath();
+    ctx.arc(w - 14, 12, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function fillPixelCell(gx, gy, fill, stroke, label) {
+    var b = cellBox(gx, gy);
+    var pad = Math.max(1.5, b.w * 0.07);
+    ctx.fillStyle = fill;
+    ctx.fillRect(b.x + pad, b.y + pad, b.w - pad * 2, b.h - pad * 2);
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(b.x + pad, b.y + pad, b.w - pad * 2, b.h - pad * 2);
+    }
+    if (label) {
+      ctx.fillStyle = "#06101e";
+      ctx.font = "800 " + Math.max(10, Math.min(13, Math.floor(b.w * 0.34))) + "px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, b.cx, b.cy);
+    }
+  }
+
+  function drawForgeFrame(tNow) {
+    syncCanvasSize();
+    drawGridBase(tNow);
+    var pulse = 0.5 + 0.5 * Math.sin(tNow * 0.006);
+
+    if (S.phase === "m1-primitives") drawM1Scene(pulse);
+    else if (S.phase === "m2-fill") drawM2Scene(pulse, tNow);
+    else if (S.phase === "m3-dda") drawM3Scene(pulse);
+    else if (S.phase === "m4-bresenham") drawM4Scene(pulse);
+    else drawSandboxScene(pulse);
+
+    // Hover highlight
+    if (animVisual.hoverCell) {
+      var hb = cellBox(animVisual.hoverCell.x, animVisual.hoverCell.y);
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.7)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(hb.x + 1, hb.y + 1, hb.w - 2, hb.h - 2);
+    }
+
+    // Update & render welding sparks
+    for (var si = animVisual.sparks.length - 1; si >= 0; si--) {
+      var sp = animVisual.sparks[si];
+      var sb = cellBox(sp.gx, sp.gy);
+      ctx.fillStyle = sp.color;
+      ctx.globalAlpha = Math.max(0, sp.life);
+      ctx.beginPath();
+      ctx.arc(sb.cx + sp.vx * (1 - sp.life) * 26, sb.cy - sp.vy * (1 - sp.life) * 26, 3.2 * sp.life, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      sp.life -= 0.045;
+      if (sp.life <= 0) animVisual.sparks.splice(si, 1);
+    }
+
+    if (animVisual.waveProgress < 1) {
+      animVisual.waveProgress = Math.min(1, animVisual.waveProgress + 0.06);
+    }
+  }
+
+  function drawM1Scene(pulse) {
+    var st = M1_STAGES[S.m1.stageIdx];
+    // Blueprint ghost outline
+    ctx.save();
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.42)";
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    ctx.beginPath();
+    for (var i = 0; i < st.targets.length; i++) {
+      var tb = cellBox(st.targets[i].x, st.targets[i].y);
+      if (i === 0) ctx.moveTo(tb.cx, tb.cy); else ctx.lineTo(tb.cx, tb.cy);
+    }
+    if (st.kind !== "polyline") ctx.closePath();
+    ctx.stroke();
+    ctx.restore();
+
+    // Ghost target beacons
+    for (var j = 0; j < st.targets.length; j++) {
+      var tg = st.targets[j];
+      var plotted = j < S.m1.vertices.length;
+      var isNext = j === S.m1.vertices.length;
+      if (!plotted) {
+        var gb = cellBox(tg.x, tg.y);
+        ctx.fillStyle = isNext ? ("rgba(245, 158, 11, " + (0.28 + 0.35 * pulse).toFixed(2) + ")") : "rgba(56, 189, 248, 0.14)";
+        ctx.fillRect(gb.x + 2, gb.y + 2, gb.w - 4, gb.h - 4);
+        ctx.strokeStyle = isNext ? "#fbbf24" : "rgba(56, 189, 248, 0.55)";
+        ctx.lineWidth = isNext ? 2.4 : 1.3;
+        ctx.strokeRect(gb.x + 2, gb.y + 2, gb.w - 4, gb.h - 4);
+        ctx.fillStyle = isNext ? "#fef3c7" : "#94a3b8";
+        ctx.font = "700 11px ui-monospace, Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("P" + j, gb.cx, gb.cy);
+      }
+    }
+
+    // Welded edges
+    if (S.m1.vertices.length >= 2) {
+      ctx.save();
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 3.5;
+      ctx.shadowColor = "#10b981";
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      for (var v = 0; v < S.m1.vertices.length; v++) {
+        var vb = cellBox(S.m1.vertices[v].x, S.m1.vertices[v].y);
+        if (v === 0) ctx.moveTo(vb.cx, vb.cy); else ctx.lineTo(vb.cx, vb.cy);
+      }
+      if (S.m1.closed) ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Welded vertices
+    for (var k = 0; k < S.m1.vertices.length; k++) {
+      var vt = S.m1.vertices[k];
+      var isReflex = st.kind === "concave" && k === 3;
+      fillPixelCell(vt.x, vt.y, isReflex ? "#a78bfa" : "#f59e0b", "#fef3c7", "P" + k);
+    }
+  }
+
+  function drawM2Scene(pulse, tNow) {
+    var b = buildM2Board(S.m2.stageIdx);
+    var grid = b.grid;
+    for (var r = 0; r < M2_GRID_H; r++) {
+      for (var c = 0; c < M2_GRID_W; c++) {
+        var v = grid[r][c];
+        if (v === 2) fillPixelCell(c, r, "#334155", "#64748b"); // Slate wall
+        else if (v === 3) fillPixelCell(c, r, "#b45309", "#f59e0b"); // Copper wall
+        else if (v === 1) fillPixelCell(c, r, "rgba(56, 189, 248, 0.08)", null); // Interior
+      }
+    }
+
+    // Filled cells (animated reveal)
+    var showFill = Math.ceil(S.m2.filledCells.length * animVisual.waveProgress);
+    for (var fi = 0; fi < showFill; fi++) {
+      var fc = S.m2.filledCells[fi];
+      var isEdge = fi >= showFill - 4 && animVisual.waveProgress < 1;
+      fillPixelCell(fc.x, fc.y, isEdge ? "#34d399" : "rgba(16, 185, 129, 0.65)", "#6ee7b7");
+    }
+
+    // Leaked cells (dramatic ruby flood!)
+    var showLeak = Math.ceil(S.m2.leakedCells.length * animVisual.waveProgress);
+    for (var li = 0; li < showLeak; li++) {
+      var lc = S.m2.leakedCells[li];
+      fillPixelCell(lc.x, lc.y, "rgba(244, 63, 94, " + (0.55 + 0.25 * pulse).toFixed(2) + ")", "#fda4af");
+    }
+
+    // Stage 2C concave outline + horizontal scanline laser + intersection dots
+    if (S.m2.stageIdx === 2) {
+      ctx.save();
+      ctx.strokeStyle = "#f8fafc";
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (var vi = 0; vi < M2_CONCAVE_VERTS.length; vi++) {
+        var p = M2_CONCAVE_VERTS[vi];
+        var px = viewMetrics.originX + (p.x - viewMetrics.xMin) * viewMetrics.cw;
+        var py = viewMetrics.originY + (viewMetrics.yMax - p.y + 1) * viewMetrics.ch;
+        if (vi === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      // Active scanline beam
+      var activeY = 2 + Math.max(0, S.m2.scanRowDone - 1);
+      var scanRowBox = cellBox(0, activeY);
+      ctx.strokeStyle = "#a78bfa";
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      ctx.moveTo(viewMetrics.originX, scanRowBox.cy);
+      ctx.lineTo(viewMetrics.originX + viewMetrics.cols * viewMetrics.cw, scanRowBox.cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw orange intersection nodes on the latest swept row
+      if (S.m2.scanRowDone > 0) {
+        var xs = scanIntersections(M2_CONCAVE_VERTS, activeY + 0.5);
+        for (var xi = 0; xi < xs.length; xi++) {
+          var ix = viewMetrics.originX + (xs[xi] - viewMetrics.xMin) * viewMetrics.cw;
+          ctx.fillStyle = "#fbbf24";
+          ctx.beginPath();
+          ctx.arc(ix, scanRowBox.cy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    } else {
+      // Draw pulsing Seed S
+      var sx = S.m2.seed.x, sy = S.m2.seed.y;
+      fillPixelCell(sx, sy, "#f59e0b", "#fef3c7", "S");
+      var sb = cellBox(sx, sy);
+      ctx.strokeStyle = "rgba(251, 191, 36, " + (0.4 + 0.5 * pulse).toFixed(2) + ")";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sb.cx, sb.cy, sb.w * (0.55 + 0.18 * pulse), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  function drawIdealLine(x1, y1, x2, y2, color) {
+    var b1 = cellBox(x1, y1), b2 = cellBox(x2, y2);
+    ctx.save();
+    ctx.strokeStyle = color || "rgba(251, 191, 36, 0.85)";
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(b1.cx, b1.cy);
+    ctx.lineTo(b2.cx, b2.cy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawM3Scene(pulse) {
+    var st = M3_STAGES[S.m3.stageIdx];
+    drawIdealLine(st.x1, st.y1, st.x2, st.y2, "rgba(251, 191, 36, 0.85)");
+
+    // Endpoint beacons
+    fillPixelCell(st.x1, st.y1, "#0284c7", "#7dd3fc", "P1");
+    fillPixelCell(st.x2, st.y2, "#7c3aed", "#c4b5fd", "P2");
+
+    // Plotted pixels
+    for (var i = 1; i < S.m3.plotted.length; i++) {
+      var pt = S.m3.plotted[i];
+      fillPixelCell(pt.x, pt.y, i === S.m3.plotted.length - 1 ? "#10b981" : "#38bdf8", "#e0f2fe");
+    }
+
+    // Wrong slope gap preview if player just picked wrong case
+    if (!S.m3.caseLocked && S.m3.badPreview) {
+      ctx.save();
+      ctx.fillStyle = "rgba(244, 63, 94, 0.45)";
+      var dx = st.x2 - st.x1, dy = st.y2 - st.y1;
+      for (var gi = 1; gi <= 3; gi++) {
+        var gx = S.m3.badPreview === "lt1" ? st.x1 + gi : st.x1 + Math.round(gi * (dy / dx));
+        var gy = S.m3.badPreview === "lt1" ? Math.round(st.y1 + gi * (dy / dx)) : st.y1 + gi;
+        if (gx <= viewMetrics.xMax && gy <= viewMetrics.yMax) {
+          fillPixelCell(gx, gy, "rgba(244, 63, 94, 0.45)", "#fda4af", "×");
+        }
+      }
+      ctx.restore();
+    }
+
+    // Candidate pixel pads + exact float dot
+    if (S.m3.caseLocked) {
+      var cand = getDDACandidates();
+      var pads = S.m3.caseLocked === "eq1" ? [cand.diag, cand.horiz] : [cand.low, cand.high];
+      var labels = S.m3.caseLocked === "eq1" ? ["NE", "E"] : ["⌊·⌋", "⌈·⌉"];
+      for (var ci = 0; ci < pads.length; ci++) {
+        var pd = pads[ci];
+        if (pd.x <= viewMetrics.xMax && pd.y <= viewMetrics.yMax) {
+          var pb = cellBox(pd.x, pd.y);
+          ctx.fillStyle = "rgba(245, 158, 11, " + (0.2 + 0.3 * pulse).toFixed(2) + ")";
+          ctx.fillRect(pb.x + 2, pb.y + 2, pb.w - 4, pb.h - 4);
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 2.2;
+          ctx.strokeRect(pb.x + 2, pb.y + 2, pb.w - 4, pb.h - 4);
+          ctx.fillStyle = "#fef3c7";
+          ctx.font = "800 11px ui-monospace, Consolas, monospace";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(labels[ci], pb.cx, pb.cy);
+        }
+      }
+      // Exact floating-point dot
+      var fx = viewMetrics.originX + (cand.nxFloat - viewMetrics.xMin + 0.5) * viewMetrics.cw;
+      var fy = viewMetrics.originY + (viewMetrics.yMax - cand.nyFloat + 0.5) * viewMetrics.ch;
+      ctx.fillStyle = "#f43f5e";
+      ctx.beginPath();
+      ctx.arc(fx, fy, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+
+  function drawM4Scene(pulse) {
+    var st = M4_STAGES[S.m4.stageIdx];
+    drawIdealLine(st.x1, st.y1, st.x2, st.y2, "rgba(251, 191, 36, 0.92)");
+
+    // Target end beacon
+    fillPixelCell(st.x2, st.y2, "rgba(167, 139, 250, 0.35)", "#a78bfa", "END");
+
+    // Plotted integer pixels
+    for (var i = 0; i < S.m4.plotted.length; i++) {
+      var pt = S.m4.plotted[i];
+      var isCur = i === S.m4.plotted.length - 1;
+      fillPixelCell(pt.x, pt.y, isCur ? "#f59e0b" : "#10b981", isCur ? "#fef3c7" : "#a7f3d0", "P" + (i + 1));
+    }
+
+    // Glowing E and NE candidate pads + Amber Diamond Midpoint M = (xk+1, yk+0.5)
+    if (S.m4.stepIdx < S.m4.dx) {
+      var ex = S.m4.curX + 1, ey = S.m4.curY;
+      var nex = S.m4.curX + 1, ney = S.m4.curY + 1;
+      var eb = cellBox(ex, ey);
+      var neb = cellBox(nex, ney);
+
+      ctx.fillStyle = "rgba(56, 189, 248, " + (0.2 + 0.28 * pulse).toFixed(2) + ")";
+      ctx.fillRect(eb.x + 2, eb.y + 2, eb.w - 4, eb.h - 4);
+      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.4;
+      ctx.strokeRect(eb.x + 2, eb.y + 2, eb.w - 4, eb.h - 4);
+      ctx.fillStyle = "#e0f2fe";
+      ctx.font = "800 12px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("E", eb.cx, eb.cy);
+
+      ctx.fillStyle = "rgba(16, 185, 129, " + (0.2 + 0.28 * pulse).toFixed(2) + ")";
+      ctx.fillRect(neb.x + 2, neb.y + 2, neb.w - 4, neb.h - 4);
+      ctx.strokeStyle = "#10b981"; ctx.lineWidth = 2.4;
+      ctx.strokeRect(neb.x + 2, neb.y + 2, neb.w - 4, neb.h - 4);
+      ctx.fillStyle = "#d1fae5";
+      ctx.fillText("NE", neb.cx, neb.cy);
+
+      // Diamond Midpoint M at (xk+1, yk+0.5) -> midpoint between E center and NE center!
+      var mx = eb.cx;
+      var my = (eb.cy + neb.cy) / 2;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(-5.5, -5.5, 11, 11);
+      ctx.strokeStyle = "#090f1d";
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(-5.5, -5.5, 11, 11);
+      ctx.restore();
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "800 11px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText("M", mx + 9, my);
+    }
+  }
+
+  function drawSandboxScene(pulse) {
+    if (S.sb.mode === "fill") {
+      for (var r = 0; r < M2_GRID_H; r++) {
+        for (var c = 0; c < M2_GRID_W; c++) {
+          var v = S.sb.fillGrid[r][c];
+          if (v === 2) fillPixelCell(c, r, "#334155", "#64748b");
+          else if (v === 3) fillPixelCell(c, r, "#b45309", "#f59e0b");
+          else if (v === 1) fillPixelCell(c, r, "rgba(56, 189, 248, 0.08)", null);
+        }
+      }
+      var sf = Math.ceil(S.sb.fillCells.length * animVisual.waveProgress);
+      for (var i = 0; i < sf; i++) fillPixelCell(S.sb.fillCells[i].x, S.sb.fillCells[i].y, "rgba(16, 185, 129, 0.65)", "#6ee7b7");
+      var sl = Math.ceil(S.sb.leakCells.length * animVisual.waveProgress);
+      for (var j = 0; j < sl; j++) fillPixelCell(S.sb.leakCells[j].x, S.sb.leakCells[j].y, "rgba(244, 63, 94, 0.65)", "#fda4af");
+      fillPixelCell(S.sb.fillSeed.x, S.sb.fillSeed.y, "#f59e0b", "#fef3c7", "S");
+      return;
+    }
+
+    // Line Race Mode: Overlay DDA (cyan outer) + Bresenham/Mid-Point (emerald inner)
+    var dda = computeDDATrace(S.sb.x1, S.sb.y1, S.sb.x2, S.sb.y2);
+    var brs = computeBresenhamGeneral(S.sb.x1, S.sb.y1, S.sb.x2, S.sb.y2);
+    var lim = Math.min(S.sb.raceStep + 1, Math.max(dda.pts.length, brs.pts.length));
+    for (var di = 0; di < Math.min(lim, dda.pts.length); di++) {
+      fillPixelCell(dda.pts[di].x, dda.pts[di].y, "rgba(56, 189, 248, 0.42)", "#38bdf8");
+    }
+    for (var bi = 0; bi < Math.min(lim, brs.pts.length); bi++) {
+      var bb = cellBox(brs.pts[bi].x, brs.pts[bi].y);
+      ctx.fillStyle = "rgba(16, 185, 129, 0.78)";
+      ctx.fillRect(bb.x + bb.w * 0.24, bb.y + bb.h * 0.24, bb.w * 0.52, bb.h * 0.52);
+    }
+    drawIdealLine(S.sb.x1, S.sb.y1, S.sb.x2, S.sb.y2, "#fbbf24");
+    fillPixelCell(S.sb.x1, S.sb.y1, "#f59e0b", "#fef3c7", "A");
+    fillPixelCell(S.sb.x2, S.sb.y2, "#a78bfa", "#ede9fe", "B");
+  }
+
+  /* =========================================================================
+   * 6. DIRECT CANVAS POINTER / TOUCH INTERACTION (TAPPING & DRAGGING PIXELS)
+   * ========================================================================= */
+  function canvasEventToGrid(e) {
+    var rect = canvas.getBoundingClientRect();
+    var px = e.clientX - rect.left;
+    var py = e.clientY - rect.top;
+    return pointToGrid(px, py);
+  }
+
+  canvas.addEventListener("pointermove", function (e) {
+    var g = canvasEventToGrid(e);
+    animVisual.hoverCell = g;
+    document.getElementById("coordLive").textContent = g ? ("Pixel: (" + g.x + ", " + g.y + ")") : "Pixel: (—, —)";
+    if (animVisual.dragStart && g && S.phase === "sandbox" && S.sb.mode === "line") {
+      S.sb.x2 = g.x; S.sb.y2 = g.y;
+      S.sb.raceStep = Math.max(Math.abs(S.sb.x2 - S.sb.x1), Math.abs(S.sb.y2 - S.sb.y1));
+      renderConsole();
+    }
+  });
+
+  canvas.addEventListener("pointerleave", function () {
+    animVisual.hoverCell = null;
+    animVisual.dragStart = null;
+  });
+
+  canvas.addEventListener("pointerdown", function (e) {
+    if (S.status !== "playing") return;
+    ensureAudio();
+    var g = canvasEventToGrid(e);
+    if (!g) return;
+
+    if (S.phase === "m1-primitives") {
+      var st1 = M1_STAGES[S.m1.stageIdx];
+      if (S.m1.vertices.length < st1.targets.length) {
+        var nxt = st1.targets[S.m1.vertices.length];
+        if (g.x === nxt.x && g.y === nxt.y) {
+          applyStep("m1-plot-next");
+        } else {
+          spawnSpark(g.x, g.y, "#f43f5e");
+          setFeedback("m1.errNeedVerts", "warn", " → (" + nxt.x + "," + nxt.y + ")");
+          playSfx("tick");
+          renderConsole();
+        }
+      }
+    } else if (S.phase === "m2-fill") {
+      var b2 = buildM2Board(S.m2.stageIdx);
+      if (S.m2.stageIdx < 2 && b2.grid[g.y][g.x] === 1) {
+        S.m2.seed = { x: g.x, y: g.y };
+        S.m2.filledCells = []; S.m2.leakedCells = [];
+        setFeedback("m2.seedMoved", "info", " (" + g.x + ", " + g.y + ")");
+        playSfx("tick");
+        renderConsole();
+      } else if (S.m2.stageIdx === 2) {
+        applyStep("m2-step-scanline");
+      }
+    } else if (S.phase === "m3-dda") {
+      if (S.m3.caseLocked) {
+        var c3 = getDDACandidates();
+        if (S.m3.caseLocked === "eq1") {
+          if (g.x === c3.diag.x && g.y === c3.diag.y) applyStep("m3-step-diag");
+          else if (g.x === c3.horiz.x && g.y === c3.horiz.y) applyStep("m3-step-horiz");
+        } else {
+          if (g.x === c3.low.x && g.y === c3.low.y) applyStep("m3-round-low");
+          else if (g.x === c3.high.x && g.y === c3.high.y) applyStep("m3-round-high");
+        }
+      }
+    } else if (S.phase === "m4-bresenham") {
+      if (g.x === S.m4.curX + 1 && g.y === S.m4.curY) applyStep("m4-choose-e");
+      else if (g.x === S.m4.curX + 1 && g.y === S.m4.curY + 1) applyStep("m4-choose-ne");
+    } else if (S.phase === "sandbox") {
+      if (S.sb.mode === "line") {
+        animVisual.dragStart = g;
+        S.sb.x1 = g.x; S.sb.y1 = g.y;
+        S.sb.x2 = Math.min(viewMetrics.xMax, g.x + 5);
+        S.sb.y2 = Math.min(viewMetrics.yMax, g.y + 4);
+        S.sb.raceStep = Math.max(Math.abs(S.sb.x2 - S.sb.x1), Math.abs(S.sb.y2 - S.sb.y1));
+        playSfx("tick");
+        renderConsole();
+      } else {
+        // Toggle custom wall or place seed if tapping center
+        var cur = S.sb.fillGrid[g.y][g.x];
+        if (g.x === S.sb.fillSeed.x && g.y === S.sb.fillSeed.y) return;
+        S.sb.fillGrid[g.y][g.x] = cur === 2 ? 1 : 2;
+        S.sb.fillCells = []; S.sb.leakCells = [];
+        playSfx("tick");
+        renderConsole();
+      }
+    }
+  });
+
+  canvas.addEventListener("pointerup", function () { animVisual.dragStart = null; });
+
+  /* =========================================================================
+   * 7. DOM HUD, TELEMETRY GAUGES, ACTION DECK & EXAM RECAP RENDERER
+   * ========================================================================= */
+  function resolveKey(pathStr) {
+    var parts = pathStr.split(".");
+    var cur = T();
+    for (var i = 0; i < parts.length; i++) cur = cur && cur[parts[i]];
+    return typeof cur === "string" ? cur : pathStr;
+  }
+
+  function renderHeaderAndMeters() {
+    var t = T();
+    document.documentElement.lang = LANG;
+    document.getElementById("uiTitle").textContent = t.title;
+    document.getElementById("uiSubtitle").textContent = t.subtitle;
+    document.getElementById("langBtn").textContent = t.langToggle;
+    document.getElementById("audioBtn").textContent = (audioEnabled ? "🔊 " + t.soundOn : "🔇 " + t.soundOff);
+    document.getElementById("recapBtn").textContent = "📋 " + t.recapBtn;
+    document.getElementById("resetBtn").textContent = "↺ " + t.resetBtn;
+    document.getElementById("uiTapHint").textContent = t.common.tapHint;
+
+    document.getElementById("tabM1").textContent = t.tabs.m1;
+    document.getElementById("tabM2").textContent = t.tabs.m2;
+    document.getElementById("tabM3").textContent = t.tabs.m3;
+    document.getElementById("tabM4").textContent = t.tabs.m4;
+    document.getElementById("tabSb").textContent = t.tabs.sb;
+
+    document.getElementById("lblIntegrity").textContent = t.hud.integrity;
+    document.getElementById("lblClock").textContent = t.hud.clock;
+    document.getElementById("lblScore").textContent = t.hud.score;
+    document.getElementById("valIntegrity").textContent = S.integrity + "/" + S.maxIntegrity;
+    document.getElementById("valClock").textContent = String(S.shiftClock);
+    document.getElementById("valScore").textContent = String(S.score);
+
+    var pInt = document.getElementById("pillIntegrity");
+    pInt.className = "meter-pill" + (S.integrity <= 1 ? " danger" : (S.integrity <= 2 ? " warn" : ""));
+    var pClk = document.getElementById("pillClock");
+    pClk.className = "meter-pill" + (S.shiftClock <= 2 ? " danger" : (S.shiftClock <= 4 ? " warn" : ""));
+
+    var tabMap = { "m1-primitives": "m1", "m2-fill": "m2", "m3-dda": "m3", "m4-bresenham": "m4" };
+    document.querySelectorAll(".tab-btn").forEach(function (btn) {
+      var m = btn.getAttribute("data-mission");
+      btn.classList.toggle("active", m === S.phase);
+      btn.classList.toggle("cleared", !!(tabMap[m] && S.cleared[tabMap[m]]));
+    });
+  }
+
+  function renderConsole() {
+    var t = T();
+    // Stage Banner
+    var goalEl = document.getElementById("stageGoal");
+    var badgeEl = document.getElementById("stageBadge");
+    if (S.phase === "m1-primitives") {
+      goalEl.textContent = [t.m1.stageA, t.m1.stageB, t.m1.stageC][S.m1.stageIdx];
+      badgeEl.textContent = "M1 · " + (S.m1.stageIdx + 1) + "/3";
+    } else if (S.phase === "m2-fill") {
+      goalEl.textContent = [t.m2.stageA, t.m2.stageB, t.m2.stageC][S.m2.stageIdx];
+      badgeEl.textContent = "M2 · " + (S.m2.stageIdx + 1) + "/3";
+    } else if (S.phase === "m3-dda") {
+      goalEl.textContent = [t.m3.stageA, t.m3.stageB, t.m3.stageC][S.m3.stageIdx];
+      badgeEl.textContent = "M3 · " + (S.m3.stageIdx + 1) + "/3";
+    } else if (S.phase === "m4-bresenham") {
+      goalEl.textContent = [t.m4.stageA, t.m4.stageB, t.m4.stageC][S.m4.stageIdx];
+      badgeEl.textContent = "M4 · " + (S.m4.stageIdx + 1) + "/3";
+    } else {
+      goalEl.textContent = S.sb.mode === "line" ? t.sb.bannerLine : t.sb.bannerFill;
+      badgeEl.textContent = "SANDBOX";
+    }
+
+    // Feedback strip
+    var fb = document.getElementById("feedbackStrip");
+    fb.className = "feedback-strip " + (S.feedbackTone || "");
+    fb.textContent = resolveKey(S.feedbackKey) + (S.feedbackExtra || "");
+
+    // Gauge Card
+    var gCard = document.getElementById("gaugeCard");
+    var traceBox = document.getElementById("traceBox");
+    traceBox.style.display = "none";
+    traceBox.innerHTML = "";
+
+    if (S.phase === "m1-primitives") {
+      var st1 = M1_STAGES[S.m1.stageIdx];
+      var nV = S.m1.vertices.length;
+      var edges = nV < 2 ? 0 : (S.m1.closed ? nV : nV - 1);
+      var shapeTag = S.m1.closed ? classifyPolygon(S.m1.vertices, true) : "open";
+      var wantBadge = st1.kind === "polyline" ? t.m1.badgeOpen : (st1.kind === "convex" ? t.m1.badgeConvex : t.m1.badgeConcave);
+      gCard.innerHTML =
+        '<div class="gauge-head"><span>PRIMITIVE VALIDATOR</span><span class="zero-float-badge">' + wantBadge + '</span></div>' +
+        '<div class="telemetry-grid">' +
+          '<div class="tele-cell hi"><div class="k">' + t.m1.kVerts + '</div><div class="v">' + nV + ' / ' + st1.targets.length + '</div></div>' +
+          '<div class="tele-cell"><div class="k">' + t.m1.kEdges + '</div><div class="v">' + edges + ' (' + (st1.kind === "polyline" ? "N−1" : "N") + ')</div></div>' +
+          '<div class="tele-cell"><div class="k">' + t.m1.kClosure + '</div><div class="v">' + (S.m1.closed ? "CLOSED" : "OPEN") + '</div></div>' +
+          '<div class="tele-cell"><div class="k">' + t.m1.kShape + '</div><div class="v">' + shapeTag.toUpperCase() + '</div></div>' +
+        '</div>';
+    } else if (S.phase === "m2-fill") {
+      var pairsTxt = S.m2.lastPairs.length ? S.m2.lastPairs.map(function (p) { return "[" + p[0] + "," + p[1] + "]"; }).join(" & ") : "—";
+      gCard.innerHTML =
+        '<div class="gauge-head"><span>FILL CHAMBER TELEMETRY</span><span class="' + (S.m2.leakedCells.length ? "float-cost-badge" : "zero-float-badge") + '">' + (S.m2.lastAlgo ? S.m2.lastAlgo.toUpperCase() : "READY") + '</span></div>' +
+        '<div class="telemetry-grid">' +
+          '<div class="tele-cell hi"><div class="k">' + t.m2.kSeed + '</div><div class="v">(' + S.m2.seed.x + ', ' + S.m2.seed.y + ')</div></div>' +
+          '<div class="tele-cell pos"><div class="k">' + t.m2.kFilled + '</div><div class="v">' + S.m2.filledCells.length + ' px</div></div>' +
+          '<div class="tele-cell ' + (S.m2.leakedCells.length ? "neg" : "") + '"><div class="k">' + t.m2.kLeak + '</div><div class="v">' + S.m2.leakedCells.length + ' px</div></div>' +
+          '<div class="tele-cell"><div class="k">' + t.m2.kPairs + '</div><div class="v">' + pairsTxt + '</div></div>' +
+        '</div>';
+    } else if (S.phase === "m3-dda") {
+      var st3 = M3_STAGES[S.m3.stageIdx];
+      var dx3 = st3.x2 - st3.x1, dy3 = st3.y2 - st3.y1;
+      var m3 = (dy3 / dx3).toFixed(3);
+      var invM3 = (dx3 / dy3).toFixed(3);
+      gCard.innerHTML =
+        '<div class="gauge-head"><span>DDA FLOAT PLOTTER</span><span class="float-cost-badge">FLOAT OPS: ' + S.m3.floatOps + '</span></div>' +
+        '<div class="telemetry-grid">' +
+          '<div class="tele-cell hi"><div class="k">' + t.m3.kSlope + '</div><div class="v">' + dy3 + '/' + dx3 + ' = ' + m3 + '</div></div>' +
+          '<div class="tele-cell"><div class="k">1/m · Δx, Δy</div><div class="v">' + invM3 + ' · (' + dx3 + ',' + dy3 + ')</div></div>' +
+          '<div class="tele-cell"><div class="k">' + t.m3.kFloat + '</div><div class="v">(' + S.m3.xFloat.toFixed(2) + ', ' + S.m3.yFloat.toFixed(2) + ')</div></div>' +
+          '<div class="tele-cell ' + (S.m3.lastDrift > 0.25 ? "neg" : "pos") + '"><div class="k">' + t.m3.kDrift + '</div><div class="v">±' + S.m3.lastDrift.toFixed(3) + '</div></div>' +
+        '</div>';
+      if (S.m3.plotted.length > 1) {
+        traceBox.style.display = "block";
+        var h3 = '<table class="trace-table"><thead><tr><th>k</th><th>x_float</th><th>y_float</th><th>Pixel</th></tr></thead><tbody>';
+        for (var i3 = 0; i3 < S.m3.plotted.length; i3++) {
+          var r3 = S.m3.plotted[i3];
+          h3 += '<tr class="' + (i3 === S.m3.plotted.length - 1 ? "latest" : "") + '"><td>' + r3.k + '</td><td>' + Number(r3.xf).toFixed(2) + '</td><td>' + Number(r3.yf).toFixed(2) + '</td><td>(' + r3.x + ',' + r3.y + ')</td></tr>';
+        }
+        traceBox.innerHTML = h3 + '</tbody></table>';
+        traceBox.scrollTop = traceBox.scrollHeight;
+      }
+    } else if (S.phase === "m4-bresenham") {
+      var isMid = S.m4.algo === "midpoint";
+      var pLbl = isMid ? "d_i" : "p_k";
+      var pNextLbl = isMid ? "d_n" : "p_{k+1}";
+      var c2Lbl = isMid ? ("Δd = 2(Δy−Δx) = " + S.m4.twoDyMinusTwoDx) : ("2Δy−2Δx = " + S.m4.twoDyMinusTwoDx);
+      // Map pCur onto 10%..90% needle gauge (0 at 50%)
+      var norm = Math.max(-10, Math.min(10, S.m4.pCur));
+      var pct = 50 + norm * 4;
+      gCard.innerHTML =
+        '<div class="gauge-head"><span>' + (isMid ? "MID-POINT BALANCE" : "BRESENHAM BALANCE") + '</span><span class="zero-float-badge">⚡ ' + t.m4.kZeroFloat + '</span></div>' +
+        '<div class="pk-beam-wrap">' +
+          '<div class="pk-bar"><div class="pk-zero"></div><div class="pk-needle" style="left:' + pct + '%"></div></div>' +
+          '<div class="pk-labels"><span>&lt; 0 → E (+' + S.m4.twoDy + ')</span><span>0</span><span>≥ 0 → NE (' + S.m4.twoDyMinusTwoDx + ')</span></div>' +
+        '</div>' +
+        '<div class="telemetry-grid">' +
+          '<div class="tele-cell ' + (S.m4.pCur < 0 ? "neg" : "pos") + '"><div class="k">' + t.m4.kParam + ' (' + pLbl + ')</div><div class="v">' + S.m4.pCur + (S.m4.pCur < 0 ? " &lt; 0 (E)" : " ≥ 0 (NE)") + '</div></div>' +
+          '<div class="tele-cell hi"><div class="k">' + t.m4.kNext + '</div><div class="v">(' + S.m4.curX + ', ' + S.m4.curY + ')</div></div>' +
+          '<div class="tele-cell"><div class="k">2Δy</div><div class="v">+' + S.m4.twoDy + ' (Δx=' + S.m4.dx + ', Δy=' + S.m4.dy + ')</div></div>' +
+          '<div class="tele-cell ' + (S.m4.twoDyMinusTwoDx < 0 ? "neg" : "pos") + '"><div class="k">' + t.m4.kConsts + '</div><div class="v">' + c2Lbl + '</div></div>' +
+        '</div>';
+      traceBox.style.display = "block";
+      var h4 = '<table class="trace-table"><thead><tr><th>' + pLbl + '</th><th>' + pNextLbl + '</th><th>x_{k+1}</th><th>y_{k+1}</th><th>Move</th></tr></thead><tbody>';
+      h4 += '<tr><td>init</td><td>—</td><td>' + M4_STAGES[S.m4.stageIdx].x1 + '</td><td>' + M4_STAGES[S.m4.stageIdx].y1 + '</td><td>P1</td></tr>';
+      for (var i4 = 0; i4 < S.m4.rows.length; i4++) {
+        var r4 = S.m4.rows[i4];
+        h4 += '<tr class="' + (i4 === S.m4.rows.length - 1 ? "latest" : "") + '"><td>' + r4.pk + '</td><td>' + r4.pk1 + '</td><td>' + r4.x + '</td><td>' + r4.y + '</td><td>' + r4.move + '</td></tr>';
+      }
+      traceBox.innerHTML = h4 + '</tbody></table>';
+      traceBox.scrollTop = traceBox.scrollHeight;
+    } else {
+      // Sandbox telemetry
+      if (S.sb.mode === "line") {
+        var dda = computeDDATrace(S.sb.x1, S.sb.y1, S.sb.x2, S.sb.y2);
+        var brs = computeBresenhamGeneral(S.sb.x1, S.sb.y1, S.sb.x2, S.sb.y2);
+        var matchCount = 0;
+        var minLen = Math.min(dda.pts.length, brs.pts.length);
+        for (var mi = 0; mi < minLen; mi++) {
+          if (dda.pts[mi].x === brs.pts[mi].x && dda.pts[mi].y === brs.pts[mi].y) matchCount++;
+        }
+        gCard.innerHTML =
+          '<div class="gauge-head"><span>DDA vs BRESENHAM vs MID-POINT</span><span class="zero-float-badge">MATCH ' + matchCount + '/' + minLen + '</span></div>' +
+          '<div class="telemetry-grid">' +
+            '<div class="tele-cell hi"><div class="k">Endpoints A → B</div><div class="v">(' + S.sb.x1 + ',' + S.sb.y1 + ')→(' + S.sb.x2 + ',' + S.sb.y2 + ')</div></div>' +
+            '<div class="tele-cell"><div class="k">Slope m</div><div class="v">' + dda.m + ' (' + dda.caseName + ')</div></div>' +
+            '<div class="tele-cell neg"><div class="k">DDA Float Ops</div><div class="v">' + (Math.max(0, dda.pts.length - 1) * 2) + ' float+round</div></div>' +
+            '<div class="tele-cell pos"><div class="k">Bresenham / Mid-Point</div><div class="v">0 floats · ' + brs.rows.length + ' int</div></div>' +
+          '</div>';
+      } else {
+        gCard.innerHTML =
+          '<div class="gauge-head"><span>CUSTOM FILL LAB</span><span class="zero-float-badge">' + S.sb.fillAlgo.toUpperCase() + '</span></div>' +
+          '<div class="telemetry-grid">' +
+            '<div class="tele-cell hi"><div class="k">Algorithm</div><div class="v">' + S.sb.fillAlgo + '</div></div>' +
+            '<div class="tele-cell"><div class="k">Seed S</div><div class="v">(' + S.sb.fillSeed.x + ',' + S.sb.fillSeed.y + ')</div></div>' +
+            '<div class="tele-cell pos"><div class="k">Filled</div><div class="v">' + S.sb.fillCells.length + ' px</div></div>' +
+            '<div class="tele-cell ' + (S.sb.leakCells.length ? "neg" : "") + '"><div class="k">Leaked</div><div class="v">' + S.sb.leakCells.length + ' px</div></div>' +
+          '</div>';
+      }
+    }
+
+    // Action Deck (EXACT 1-to-1 match with window.__GA__.legalActions()!)
+    var deck = document.getElementById("actionDeck");
+    deck.innerHTML = "";
+    var legal = getLegalActions();
+    legal.forEach(function (act) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("data-ga-action", act.id);
+      var cls = "act-btn";
+      var sub = "";
+      if (act.idle) { cls += " idle-btn full"; sub = t.common.waitSub; }
+      else if (act.id === "m1-plot-next" || act.id === "m4-choose-ne" || act.id === "m3-step-diag") cls += " emerald";
+      else if (act.id === "m2-step-scanline" || act.id === "m3-burst-diag" || act.id === "sb-toggle-mode") cls += " violet";
+      else if (act.id === "m4-choose-e" || act.id === "m1-commit-polygon" || act.id === "m2-run-flood4") cls += " primary";
+
+      if (act.id === "m2-run-flood4") sub = t.m2.flood4Sub;
+      else if (act.id === "m2-run-flood8") sub = t.m2.flood8Sub;
+      else if (act.id === "m2-run-boundary") sub = t.m2.boundarySub;
+      else if (act.id === "m2-step-scanline") sub = t.m2.scanlineSub;
+      else if (act.id === "m3-case-lt1") sub = t.m3.caseLt1Sub;
+      else if (act.id === "m3-case-gt1") sub = t.m3.caseGt1Sub;
+      else if (act.id === "m3-case-eq1") sub = t.m3.caseEq1Sub;
+      else if (act.id === "m4-choose-e") sub = t.m4.chooseESub;
+      else if (act.id === "m4-choose-ne") sub = S.m4.algo === "midpoint" ? t.m4.chooseNESubMid : t.m4.chooseNESub;
+
+      btn.className = cls;
+      btn.innerHTML = '<span>' + act.label + '</span>' + (sub ? '<span class="act-sub">' + sub + '</span>' : '');
+      btn.addEventListener("click", function () {
+        ensureAudio();
+        applyStep(act.id);
+      });
+      deck.appendChild(btn);
+    });
+  }
+
+  function buildExamRecapHTML() {
+    var zh = LANG === "zh-CN";
+    var q3a =
+      '<div class="recap-section wide">' +
+        '<h3>' + (zh ? '1. 2024 真题 Q3(a) · Seed Fill vs Scan-Line Fill（6 分必画图）' : '1. 2024 Exam Q3(a) · Seed Fill vs Scan-Line Fill (6 Marks)') + '</h3>' +
+        '<div class="svg-pair">' +
+          '<div class="svg-card"><svg viewBox="0 0 320 150" role="img" aria-label="Seed Fill SVG">' +
+            '<rect width="320" height="150" fill="#070d19"/>' +
+            '<text x="160" y="18" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">Seed Fill (Flood / Boundary)</text>' +
+            '<polygon points="60,36 250,32 275,102 190,128 45,108" fill="rgba(56,189,248,0.14)" stroke="#f8fafc" stroke-width="2.2"/>' +
+            '<circle cx="155" cy="80" r="22" fill="none" stroke="#38bdf8" stroke-dasharray="4 3"/>' +
+            '<circle cx="155" cy="80" r="40" fill="none" stroke="#38bdf8" stroke-dasharray="4 3"/>' +
+            '<circle cx="155" cy="80" r="7" fill="#f59e0b"/><text x="168" y="75" fill="#fbbf24" font-size="11" font-weight="700">Seed S(xs,ys)</text>' +
+            '<text x="160" y="144" text-anchor="middle" fill="#94a3b8" font-size="10">Flood: match old interior | Boundary: stop on border color</text>' +
+          '</svg></div>' +
+          '<div class="svg-card"><svg viewBox="0 0 320 150" role="img" aria-label="Scan-Line Fill SVG">' +
+            '<rect width="320" height="150" fill="#070d19"/>' +
+            '<text x="160" y="18" text-anchor="middle" fill="#a78bfa" font-size="12" font-weight="700">Scan-Line Fill (Sorted x-Pairs)</text>' +
+            '<polygon points="50,36 115,36 155,82 195,36 265,36 248,122 68,122" fill="rgba(167,139,250,0.12)" stroke="#f8fafc" stroke-width="2.2"/>' +
+            '<line x1="22" y1="58" x2="298" y2="58" stroke="#64748b" stroke-dasharray="4 3"/>' +
+            '<line x1="55" y1="58" x2="134" y2="58" stroke="#10b981" stroke-width="5"/>' +
+            '<line x1="176" y1="58" x2="260" y2="58" stroke="#10b981" stroke-width="5"/>' +
+            '<circle cx="55" cy="58" r="4" fill="#fbbf24"/><circle cx="134" cy="58" r="4" fill="#fbbf24"/>' +
+            '<circle cx="176" cy="58" r="4" fill="#fbbf24"/><circle cx="260" cy="58" r="4" fill="#fbbf24"/>' +
+            '<line x1="22" y1="102" x2="298" y2="102" stroke="#64748b" stroke-dasharray="4 3"/>' +
+            '<line x1="63" y1="102" x2="253" y2="102" stroke="#10b981" stroke-width="5"/>' +
+            '<text x="160" y="144" text-anchor="middle" fill="#94a3b8" font-size="10">Intersect horizontal y → sort x → fill [x1,x2], [x3,x4]</text>' +
+          '</svg></div>' +
+        '</div>' +
+      '</div>';
+
+    var q3b =
+      '<div class="recap-section">' +
+        '<h3>' + (zh ? '2. 2024 真题 Q3(b) · DDA 6步伪代码（7 分）' : '2. 2024 Exam Q3(b) · DDA 6-Step Pseudocode (7 Marks)') + '</h3>' +
+        '<pre class="recap-code">Step 1: Start.\nStep 2: Input (x1, y1) and (x2, y2).\nStep 3: Δx = x2 − x1, Δy = y2 − y1, m = Δy / Δx.\nStep 4: Three slope cases:\n  • Case 1 (m &lt; 1): x_{k+1} = x_k + 1,  y_{k+1} = y_k + m\n  • Case 2 (m &gt; 1): y_{k+1} = y_k + 1,  x_{k+1} = x_k + 1/m\n  • Case 3 (m = 1): x_{k+1} = x_k + 1,  y_{k+1} = y_k + 1\nStep 5: Round &amp; plot until (x2, y2) is reached.\nStep 6: Stop. (Slide: (1,7)→(11,17), m=1, 10 steps)</pre>' +
+      '</div>';
+
+    var q3c =
+      '<div class="recap-section">' +
+        '<h3>' + (zh ? '3. 2024 真题 Q3(c) · Bresenham (9,18)→(14,22) 满分表（7 分）' : '3. 2024 Exam Q3(c) · Bresenham (9,18)→(14,22) Table (7 Marks)') + '</h3>' +
+        '<div style="font-family:var(--font-mono);font-size:11.5px;color:#cbd5e1;margin-bottom:5px;">Δx=5, Δy=4, 2Δy=8, 2Δy−2Δx=−2, p₀=2(4)−5=3</div>' +
+        '<table class="trace-table"><thead><tr><th>p_k</th><th>p_{k+1}</th><th>x_{k+1}</th><th>y_{k+1}</th></tr></thead><tbody>' +
+          '<tr><td>init</td><td>—</td><td>9</td><td>18</td></tr>' +
+          '<tr><td>3</td><td>1</td><td>10</td><td>19</td></tr>' +
+          '<tr><td>1</td><td>−1</td><td>11</td><td>20</td></tr>' +
+          '<tr><td>−1</td><td>7</td><td>12</td><td>20</td></tr>' +
+          '<tr><td>7</td><td>5</td><td>13</td><td>21</td></tr>' +
+          '<tr><td>5</td><td>3</td><td>14</td><td>22</td></tr>' +
+        '</tbody></table>' +
+        '<div style="font-size:11.5px;color:#6ee7b7;margin-top:5px;">Mid-Point (Pitteway &amp; Van Aken): Δd = 2(Δy−Δx), d_i = 2Δy−Δx; Slide (6,10)→(13,17): Δd=0, d_i=7.</div>' +
+      '</div>';
+
+    return q3a + q3b + q3c;
+  }
+
+  function renderModal() {
+    var bd = document.getElementById("modalBackdrop");
+    var titleEl = document.getElementById("modalTitle");
+    var causeEl = document.getElementById("modalCause");
+    var actionsEl = document.getElementById("modalActions");
+    var bodyEl = document.getElementById("modalRecapBody");
+    var t = T();
+
+    if (!animVisual.modalMode) {
+      bd.classList.remove("open");
+      return;
+    }
+    bd.classList.add("open");
+    actionsEl.innerHTML = "";
+    bodyEl.innerHTML = buildExamRecapHTML();
+
+    if (animVisual.modalMode === "terminal") {
+      if (S.status === "won") {
+        titleEl.textContent = t.common.wonTitle;
+        causeEl.className = "cause-banner won";
+        causeEl.textContent = t.common.wonDesc;
+      } else {
+        titleEl.textContent = t.common.lostTitle;
+        causeEl.className = "cause-banner lost";
+        causeEl.textContent = S.lossReason === "clock" ? t.common.lostClock : t.common.lostIntegrity;
+      }
+      var restartBtn = document.createElement("button");
+      restartBtn.type = "button";
+      restartBtn.className = "modal-btn amber";
+      restartBtn.setAttribute("data-ga-ui", "restart");
+      restartBtn.textContent = "↺ " + t.common.restart;
+      restartBtn.addEventListener("click", function () {
+        ensureAudio();
+        window.__GA__.reset(S.seed);
+      });
+      actionsEl.appendChild(restartBtn);
+    } else if (animVisual.modalMode === "mission-clear") {
+      titleEl.textContent = t.common.missionClearTitle;
+      causeEl.className = "cause-banner won";
+      causeEl.textContent = resolveKey(S.feedbackKey);
+      var nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "modal-btn emerald";
+      nextBtn.textContent = t.common.nextMission;
+      nextBtn.addEventListener("click", function () {
+        animVisual.modalMode = null;
+        renderModal();
+      });
+      actionsEl.appendChild(nextBtn);
+    } else {
+      titleEl.textContent = t.common.examCardTitle;
+      causeEl.className = "cause-banner info";
+      causeEl.textContent = LANG === "zh-CN"
+        ? "Polyline = N点 N−1边(开放)；Polygon = N点 N边(封闭)；Bresenham 与 Mid-Point 纯整数无浮点且像素完全等价。"
+        : "Polyline = N pts, N−1 edges (open); Polygon = N pts, N edges (closed); Bresenham & Mid-Point are pure-integer and pixel-identical.";
+      var closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "modal-btn";
+      closeBtn.textContent = t.common.closeRecap;
+      closeBtn.addEventListener("click", function () {
+        animVisual.modalMode = null;
+        renderModal();
+      });
+      actionsEl.appendChild(closeBtn);
+    }
+  }
+
+  function renderAll() {
+    renderHeaderAndMeters();
+    renderConsole();
+    renderModal();
+    drawForgeFrame(performance.now());
+  }
+
+  /* =========================================================================
+   * 8. WIRE NAVIGATION, LOCALE SWITCH, AUDIO MUTE & RECAP BUTTONS
+   * ========================================================================= */
+  document.getElementById("langBtn").addEventListener("click", function () {
+    LANG = LANG === "zh-CN" ? "en" : "zh-CN";
+    playSfx("tick");
+    renderAll();
+  });
+
+  document.getElementById("audioBtn").addEventListener("click", function () {
+    audioEnabled = !audioEnabled;
+    if (audioEnabled) { ensureAudio(); playSfx("anvil"); }
+    renderHeaderAndMeters();
+  });
+
+  document.getElementById("recapBtn").addEventListener("click", function () {
+    animVisual.modalMode = animVisual.modalMode === "recap" ? null : "recap";
+    playSfx("tick");
+    renderModal();
+  });
+
+  document.getElementById("resetBtn").addEventListener("click", function () {
+    ensureAudio();
+    var keepPhase = S.phase;
+    S = makeInitialState(S.seed);
+    S.phase = keepPhase;
+    if (keepPhase === "m2-fill") setFeedback("m2.intro", "info");
+    else if (keepPhase === "m3-dda") setFeedback("m3.intro", "info");
+    else if (keepPhase === "m4-bresenham") setFeedback("m4.intro", "info");
+    else if (keepPhase === "sandbox") setFeedback("sb.introLine", "info");
+    animVisual.modalMode = null;
+    playSfx("tick");
+    renderAll();
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      if (S.status !== "playing") {
+        S = makeInitialState(S.seed);
+      }
+      var target = btn.getAttribute("data-mission");
+      S.phase = target;
+      animVisual.modalMode = null;
+      if (target === "m1-primitives") setFeedback("m1.intro", "info");
+      else if (target === "m2-fill") setFeedback("m2.intro", "info");
+      else if (target === "m3-dda") setFeedback("m3.intro", "info");
+      else if (target === "m4-bresenham") setFeedback("m4.intro", "info");
+      else setFeedback(S.sb.mode === "line" ? "sb.introLine" : "sb.introFill", "info");
+      playSfx("tick");
+      renderAll();
+    });
+  });
+
+  window.addEventListener("resize", function () {
+    if (S) drawForgeFrame(performance.now());
+  });
+
+  /* =========================================================================
+   * 9. GAME-ANYTHING v1 CONTRACT (window.__GA__ + window.__GA_READY__)
+   * ========================================================================= */
+  window.__GA__ = {
+    version: 1,
+    reset: function (seed) {
+      S = makeInitialState(seed !== undefined ? seed : initSeed);
+      animVisual.modalMode = null;
+      animVisual.sparks = [];
+      animVisual.waveProgress = 1;
+      renderAll();
+      return cloneJSON(S);
+    },
+    state: function () { return cloneJSON(S); },
+    status: function () { return S.status; },
+    legalActions: function () { return getLegalActions(); },
+    step: function (action) { return applyStep(action); },
+    progress: function () { return computeProgress(); },
+    snapshot: function () { return cloneJSON(S); },
+    restore: function (snap) {
+      S = cloneJSON(snap);
+      animVisual.modalMode = S.status === "playing" ? null : "terminal";
+      renderAll();
+    },
+    actionTags: function (action) { return getActionTags(action); },
+    phase: function () { return S.phase; }
+  };
+
+  /* =========================================================================
+   * 10. BOOT & 60FPS ANIMATION LOOP
+   * ========================================================================= */
+  S = makeInitialState(initSeed);
+  renderAll();
+  window.__GA_READY__ = true;
+
+  function rafLoop(ts) {
+    drawForgeFrame(ts);
+    window.requestAnimationFrame(rafLoop);
+  }
+  window.requestAnimationFrame(rafLoop);
+})();
+</script>
+</body>
+</html>

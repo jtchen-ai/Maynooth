@@ -1,0 +1,62 @@
+{
+  "id": "l2-color-matrix",
+  "title": "色彩魔盒与齐次矩阵变换工坊",
+  "subtitle": "混光印墨、编排 3×3 与 4×4 齐次矩阵，将 2D/3D 线框精准泊入全息目标",
+  "version": "0.1.0",
+  "entry": "game/index.html",
+  "genre": {
+    "zh-CN": "光学混色与空间矩阵解谜",
+    "en": "Optical Color & Matrix Docking Puzzle"
+  },
+  "domain": "CS426 Computer Graphics — Lecture 2: Color Models, Digital Images & 2D/3D Homogeneous Matrix Transformations",
+  "knowledgeGoal": "Master RGB additive vs CMYK subtractive color vectors, pixel array image formats, 2D 3x3 homogeneous transforms and reflections, composite matrix non-commutativity (T*R != R*T), and 3D 4x4 homogeneous transforms including xy/xz/yz reflections and Ry sign-flip.",
+  "platforms": [
+    "desktop",
+    "phone"
+  ],
+  "orientation": "any",
+  "claims": {
+    "agents": false,
+    "knowledge": true
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  },
+  "audio": {
+    "mode": "opt-in",
+    "music": false,
+    "line": "code"
+  },
+  "look": {
+    "dimension": "2.5d",
+    "style": "blueprint",
+    "stylisation": "Optical precision studio workbench with volumetric additive spotlights, lithographic CMYK ink plates, and luminous holographic 2D/3D wireframe grids.",
+    "palette": [
+      "#0b1120",
+      "#131c31",
+      "#f8fafc",
+      "#38bdf8",
+      "#10b981",
+      "#f59e0b",
+      "#f43f5e"
+    ],
+    "camera": "Interactive 2D optical stage and orbitable right-handed 3D orthographic projection chamber.",
+    "conceit": "You operate an optical color & homogeneous transformation studio where every spotlight mix, ink plate, and 3x3 or 4x4 matrix equation drives physical stage rigs and 3D holograms."
+  },
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "zh-CN",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 3
+      }
+    }
+  }
+}

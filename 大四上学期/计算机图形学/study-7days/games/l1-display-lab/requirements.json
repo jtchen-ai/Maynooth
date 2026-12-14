@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "frozen": true,
+  "userWords": "CS426 Lecture 1 Display Hardware and Graphics Systems Game",
+  "requirements": [
+    {
+      "id": "R1",
+      "text": "Mission 1 routes live studio orders across Interactive vs Passive control and Raster vs Vector pipelines with a live optical zoom comparison.",
+      "source": "domain",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "m1-route-iv"
+        ],
+        "expect": "s.completedSteps === 1 && s.score > 0 && st === 'playing'"
+      }
+    },
+    {
+      "id": "R2",
+      "text": "Mission 2 assembles the 7 GUI elements and Entertainment/CAD/Presentation/Visualization pipelines on a live studio monitor.",
+      "source": "domain",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R3",
+      "text": "Mission 3 classifies Manual vs Direct input sensors (including Microphone and Light pen traps), Impact vs Non-Impact printers, and Flatbed vs Drum vector plotters.",
+      "source": "domain",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R4",
+      "text": "Mission 4 operates live CRT Raster/Random scan, Color CRT Beam-Penetration vs Shadow-Mask, DVST Primary Gun -> Storage Grid -> Flood Gun sequence, and LCD/LED/Plasma/3D panels.",
+      "source": "domain",
+      "check": {
+        "kind": "play"
+      }
+    },
+    {
+      "id": "R5",
+      "text": "Game opens as a self-contained single-file offline HTML page with smooth canvas motion, bilingual zh-CN/en live switching without losing state, and WebAudio mute control.",
+      "source": "user",
+      "quote": "CS426 Lecture 1 Display Hardware and Graphics Systems Game",
+      "check": {
+        "kind": "visual"
+      }
+    },
+    {
+      "id": "R6",
+      "text": "Repeatedly letting the shift clock expire or suffering hardware faults transitions cleanly to a lost state with a Retry control; clearing all 4 missions transitions to a won state.",
+      "source": "harness",
+      "check": {
+        "kind": "state",
+        "seed": 1,
+        "script": [
+          "m1-route-pr",
+          "m1-route-pr",
+          "m1-route-pr"
+        ],
+        "expect": "st === 'lost' && s.integrity === 0"
+      }
+    }
+  ]
+}

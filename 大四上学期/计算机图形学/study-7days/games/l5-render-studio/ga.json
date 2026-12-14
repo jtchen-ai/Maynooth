@@ -1,0 +1,84 @@
+{
+  "id": "l5-render-studio",
+  "title": "光影渲染制片厂 · Light & Render Studio",
+  "subtitle": "Interactive 3D Rendering, Z-Buffer, Ray Tracing, Texture, Lighting & Shading Studio",
+  "version": "1.0.0",
+  "entry": "game/index.html",
+  "genre": {
+    "zh-CN": "图形渲染制片厂模拟解谜",
+    "en": "Graphics Rendering Studio Puzzle"
+  },
+  "domain": "CS426 Computer Graphics Lecture 5 — Rendering, Z-Buffer, Scan-Line, Hidden Line, Ray Tracing, Textures, Animation, Light Sources, Reflection & Shading Models",
+  "knowledgeGoal": "Diagnose and tune Z-Buffer depth occlusion, ray-tracing paths, UV texture & bump mapping, keyframe morphing, point/parallel/distributed illumination (Diffuse vs Specular), and Flat/Gouraud/Phong shading in a live interactive render studio.",
+  "platforms": [
+    "desktop",
+    "phone"
+  ],
+  "orientation": "any",
+  "i18n": {
+    "locales": [
+      "zh-CN",
+      "en"
+    ],
+    "default": "zh-CN",
+    "dir": "game/i18n",
+    "viewports": {
+      "phone": {
+        "width": 390,
+        "height": 844,
+        "dpr": 2
+      }
+    }
+  },
+  "claims": {
+    "agents": false,
+    "knowledge": true
+  },
+  "look": {
+    "dimension": "2.5d",
+    "style": "motion-graphics",
+    "stylisation": "Darkroom cinema rendering studio console with glowing optical rays, live software-rasterized 3D spheres, and dual-array depth buffers",
+    "palette": [
+      "#0b0f19",
+      "#121829",
+      "#38bdf8",
+      "#f59e0b",
+      "#34d399",
+      "#f43f5e"
+    ],
+    "camera": "Split interactive cinema viewport with direct canvas drag controls",
+    "conceit": "Calibrate five live rendering stages and an open sandbox before the studio premiere"
+  },
+  "audio": {
+    "mode": "on-start",
+    "music": false,
+    "line": "code"
+  },
+  "notext": {
+    "textDriven": false,
+    "endings": "win-loss"
+  },
+  "world": {
+    "layout": "spatial"
+  },
+  "life": {
+    "cast": "scene",
+    "dialogue": "none",
+    "depth": "spatial"
+  },
+  "ux": {
+    "consequences": "preview",
+    "numericMeters": true,
+    "turnLimits": false,
+    "loss": "meter"
+  },
+  "playtest": {
+    "episodes": 12,
+    "maxSteps": 40,
+    "minWinSteps": 3
+  },
+  "viewport": {
+    "width": 1280,
+    "height": 800
+  }
+}
